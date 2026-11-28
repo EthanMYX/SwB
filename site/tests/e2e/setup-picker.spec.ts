@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test, type Locator } from '@playwright/test';
 
 async function dimensions(locator: Locator) {
@@ -105,6 +107,24 @@ test('the hero CTA and all hub apps link to localized Get started routes', async
     }
     await expect(page.locator('dialog')).toHaveCount(0);
   }
+});
+
+test('the setup picker uses the canonical WeChat mark and copies the QR setup prompt', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/docs/setup');
+  const picker = page.locator('[data-setup-picker]');
+  const choice = picker.getByRole('checkbox', { name: 'WeChat ClawBot', exact: true });
+  await choice.check();
+  const mark = picker.locator('label').filter({ has: page.getByRole('checkbox', { name: 'WeChat ClawBot', exact: true }) }).locator('img');
+  await expect(mark).toBeVisible();
+  const response = await page.request.get((await mark.getAttribute('src'))!);
+  expect(response.ok()).toBe(true);
+  expect(await response.body()).toEqual(readFileSync(resolve(__dirname, '../../../web/src/assets/wechat.svg')));
+  const preview = await picker.getByRole('textbox', { name: 'Setup prompt' }).inputValue();
+  expect(preview).toContain('https://swb.one/docs/setup/wechat');
+  expect(preview).toContain('connect(what="wechat")');
+  await picker.getByRole('button', { name: 'Copy prompt', exact: true }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(preview);
 });
 
 for (const [locale, path, heading, label] of [

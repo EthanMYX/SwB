@@ -119,6 +119,7 @@ BLOCK_ROLES: dict[str, dict[str, Role]] = {
         "link_duplicate": "grant", "notify_owner": "grant", "reply": "grant",
     },
     "webhook": {"create": "owner", "rotate": "owner", "revoke": "owner", "test": "owner"},
+    "wechat": {"reply": "self"},
 }
 BLOCK_READ_ROLES: dict[str, dict[str, ReadPolicy]] = {"webhook": {"list": ("owner", None)}}
 
@@ -245,7 +246,7 @@ def mutation_roles(core: Switchboard) -> dict[str, Role]:
     return {
         **MUTATION_ROLES,
         **{f"{block.name}_{suffix}": role for block in core.blocks.values()
-           for suffix, role in (CHAT_ROLES if isinstance(block, ChatBlock) else BLOCK_ROLES.get(block.manifest.id, {})).items()},
+           for suffix, role in BLOCK_ROLES.get(block.manifest.id, CHAT_ROLES if isinstance(block, ChatBlock) else {}).items()},
     }
 
 

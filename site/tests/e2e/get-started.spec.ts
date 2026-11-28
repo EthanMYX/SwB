@@ -9,7 +9,7 @@ const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/Zheha
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'GitHub', 'Webhooks',
+  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');
@@ -141,6 +141,30 @@ test('shows the Muse connector and copies its setup prompt', async ({ page, cont
   await section.getByRole('button', { name: 'Copy prompt' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sourcePrompt('muse'));
   await expect(section.getByRole('link', { name: 'Full guide' })).toHaveAttribute('href', '/docs/setup/muse');
+});
+
+test('WeChat preselection links to the local guide and uses localized copy', async ({ page }) => {
+  const descriptions = [
+    ['', 'SwB owner access', 'one-to-one ClawBot chat'],
+    ['/de', 'SwB-Inhaberzugriff', 'Einzelchat'],
+    ['/es', 'acceso de propietario de SwB', 'chat privado'],
+    ['/fr', 'droits du propriétaire', 'conversation privée'],
+    ['/ja', 'オーナー権限', '個別チャット'],
+    ['/ko', '소유자 권한', '일대일 채팅'],
+    ['/zh-Hans', '所有者权限', '单聊'],
+    ['/zh-Hant', '擁有者權限', '一對一聊天'],
+  ];
+  for (const [prefix, before, after] of descriptions) {
+    await page.goto(`${prefix}${start}?agents=wechat`);
+    await expect(tile(page, 'WeChat ClawBot')).toHaveAttribute('aria-pressed', 'true');
+    const section = agent(page, 'WeChat ClawBot');
+    await expect(section.locator('h3 img')).toBeVisible();
+    await expect(section.locator('[data-agent-before]')).toContainText(before);
+    await expect(section.locator('[data-agent-after]')).toContainText(after);
+    await expect(section.locator('p').last()).toContainText('PIN');
+    await expect(section.locator('a').first()).toHaveAttribute('href', `${prefix}/docs/setup/wechat`);
+    expect(await section.locator('pre').textContent()).toBe(sourcePrompt('wechat'));
+  }
 });
 
 test('explains the prompts and links companion setup without offering it as an agent', async ({ page }) => {
