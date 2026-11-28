@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from switchboard.companion.caps import registry
-from switchboard.companion.caps.base import CompanionContext
+from switchboard.companion.caps.base import CapabilityError, CompanionContext, JobContext
 from switchboard.companion.caps.hooks import HooksCapability
 from switchboard.companion.harness import REPLY_MAX, Harness
 from switchboard.companion.hook import LINE_LIMIT, STDIN_LIMIT, event_payload, event_state, supported
@@ -60,7 +60,7 @@ def test_hook_registry_supports_linux_and_macos_only(monkeypatch, tmp_path, plat
     assert ("hooks" in caps) == available
     assert ("hooks" in unavailable) != available
     if available:
-        assert caps["hooks"].actions == {}
+        assert set(caps["hooks"].actions) == {"prompt"}
 
 
 @pytest.mark.parametrize(("agent", "event", "answer_field"), [
@@ -113,9 +113,9 @@ def hook_home(monkeypatch):
 
 
 @asynccontextmanager
-async def receiver(home, ctx, **options):
+async def receiver(home, ctx, *, capability=None, **options):
     path = home / "hooks.sock"
-    task = asyncio.create_task(HooksCapability(**options).run(ctx))
+    task = asyncio.create_task((capability or HooksCapability(**options)).run(ctx))
     try:
         async with asyncio.timeout(2):
             while True:
@@ -153,6 +153,127 @@ async def run_cli(agent, data):
     )
     assert await asyncio.wait_for(proc.communicate(data), 5) == (b"", b"")
     assert proc.returncode == 0
+
+
+@pytest.mark.parametrize(("event", "state"), [
+    ("start", "idle"), ("working", "working"), ("blocked", "blocked"),
+    ("idle", "idle"), ("done", "done"), ("ended", "ended"),
+])
+def test_neutral_hook_state_and_final_text(event, state):
+    value = {"event": event, "session": "sample.123", "name": "Sample", "dir": "/private/work", "text": "answer"}
+    result = event_payload("sample-ade", value, from_stdin=True)
+    assert result == {"harness": "sample-ade", "hook_event_name": event, "session_id": "sample.123",
+                      "name": "Sample", "dir": "work", **({"text": "answer"} if event == "done" else {})}
+    assert event_payload("sample-ade", result) == result
+    assert event_state("sample-ade", event, "") == state
+
+
+@pytest.mark.parametrize(("agent", "event", "session"), [
+    ("sample ade", "start", "test"), ("Sample", "start", "test"), ("sample-ade", "running", "test"),
+    ("sample-ade", [], "test"), ("sample-ade", "start", "../session"), ("sample-ade", "start", None),
+])
+def test_neutral_hook_rejects_invalid_events(agent, event, session):
+    assert event_payload(agent, {"event": event, "session": session}, from_stdin=True) is None
+
+
+@pytest.mark.parametrize(("environment", "ade", "name"), [
+    ({"CONDUCTOR_WORKSPACE_NAME": "Brighton"}, "conductor", "Brighton"),
+    ({"PASEO_WORKSPACE_ID": "workspace-1", "PASEO_WORKTREE_PATH": "/work/paseo-tree"}, "paseo", "paseo-tree"),
+    ({"PASEO_TERMINAL_ID": "terminal-1"}, "paseo", "work"),
+    ({"ORCA_WORKSPACE_NAME": "Orca Workspace"}, "orca", "Orca Workspace"),
+    ({"ORCA_PANE_KEY": "session:1"}, "orca", "work"),
+])
+async def test_ade_names_hooks_without_changing_session_ids(hook_home, monkeypatch, environment, ade, name):
+    shared = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.hooks.harness", lambda: shared)
+    events = asyncio.Queue()
+
+    async def emit(kind, payload):
+        events.put_nowait((kind, payload))
+        return {}
+
+    for key, value in environment.items():
+        monkeypatch.setenv(key, value)
+    async with receiver(hook_home, CompanionContext("companion", emit)):
+        await run_cli("codex", b'{"hook_event_name":"SessionStart","session_id":"session-1","cwd":"/private/work"}')
+        await run_cli("sample-ade", b'{"event":"start","session":"thread-1","dir":"/private/work"}')
+        for agent, session in (("codex", "session-1"), ("sample-ade", "thread-1")):
+            assert await asyncio.wait_for(events.get(), 2) == (
+                "hooks.session", {"harness": agent, "agent": agent, "session": session, "name": name,
+                                  "dir": "work", "state": "idle", "detail": f"ade: {ade}"},
+            )
+
+
+async def test_hook_cli_exits_silently_even_with_partial_stdin(hook_home):
+    async with receiver(hook_home, CompanionContext("companion", None)):
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-m", "switchboard", "hook", "sample-ade",
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        proc.stdin.write(b'{"event":')
+        await asyncio.wait_for(proc.wait(), 1)
+        assert await proc.communicate() == (b"", b"")
+        assert proc.returncode == 0
+
+
+async def test_hook_wakes_stream_is_scoped_and_relays_a_single_answer(hook_home, monkeypatch):
+    shared = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.hooks.harness", lambda: shared)
+    emitted = asyncio.Queue()
+
+    async def emit(kind, payload):
+        emitted.put_nowait((kind, payload))
+        return {}
+
+    capability = HooksCapability()
+    context = CompanionContext("companion", emit)
+    job = JobContext("job", None, None)
+    args = {"harness": "sample-ade", "agent": "sample-ade", "session": "thread-1",
+            "conversation": "conversation-1", "text": "first line\nsecond line"}
+    stream = None
+    try:
+        async with receiver(hook_home, context, capability=capability):
+            with pytest.raises(CapabilityError, match="No wake stream"):
+                await capability.invoke("prompt", args, job)
+            stream = await asyncio.create_subprocess_exec(
+                sys.executable, "-m", "switchboard", "hook", "sample-ade", "--wakes", "thread-1",
+                stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+            )
+            async with asyncio.timeout(2):
+                while True:
+                    try:
+                        await capability.invoke("prompt", args, job)
+                        break
+                    except CapabilityError as exc:
+                        assert "No wake stream" in str(exc)
+                        await asyncio.sleep(0.01)
+            frame = await asyncio.wait_for(stream.stdout.readline(), 2)
+            assert json.loads(frame) == {key: args[key] for key in ("text", "conversation")}
+            with pytest.raises(CapabilityError, match="pending wake"):
+                await capability.invoke("prompt", {**args, "conversation": "conversation-2"}, job)
+            for event in (
+                {"event": "done", "session": "other", "text": "Wrong session."},
+                {"event": "done", "session": "thread-1", "text": "Unrelated turn.", "conversation": ""},
+            ):
+                await run_cli("sample-ade", json.dumps(event).encode())
+                assert (await asyncio.wait_for(emitted.get(), 2))[0] == "hooks.session"
+                assert emitted.empty() and shared.wakes
+            await run_cli("sample-ade", b'{"event":"done","session":"thread-1","text":"The answer."}')
+            assert await asyncio.wait_for(emitted.get(), 2) == (
+                "hooks.reply", {"session": "thread-1", "conversation": "conversation-1", "agent": "sample-ade",
+                                "text": "The answer."},
+            )
+            await run_cli("sample-ade", b'{"event":"blocked","session":"thread-1"}')
+            assert (await asyncio.wait_for(emitted.get(), 2))[1]["state"] == "blocked"
+            with pytest.raises(CapabilityError, match="waiting on a prompt"):
+                await capability.invoke("prompt", args, job)
+            assert not shared.wakes and emitted.empty()
+        assert await asyncio.wait_for(stream.communicate(), 2) == (b"", b"")
+        assert stream.returncode == 0
+    finally:
+        if stream is not None and stream.returncode is None:
+            stream.kill()
+            await stream.wait()
 
 
 @pytest.mark.parametrize("flag", ["-h", "--help"])

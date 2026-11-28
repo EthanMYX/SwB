@@ -8,7 +8,7 @@ import yaml
 from conftest import CAPY_KEY, PUBLIC, STATIC_KEY, base_config, call, payload
 from switchboard.auth import Principal
 
-AGENTS = ("claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "other")
+AGENTS = ("claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other")
 
 
 def connect(client, agent=None, token=STATIC_KEY):
@@ -29,6 +29,8 @@ def entry(agent, snippet):
         return config
     if agent == "opencode":
         return json.loads(snippet)["mcp"]["servers"]["swb"]
+    if agent == "amp":
+        return json.loads(snippet)["amp.mcpServers"]["swb"]
     return json.loads(snippet)["mcpServers"]["swb"]
 
 
@@ -60,6 +62,9 @@ def test_coding_agent_snippet_uses_remote_url_and_oauth_where_supported(make, ag
             assert out["next"][-2]["do"] == "Sign in to SwB from /mcp in Claude Code."
             assert snippet == f"claude mcp add --transport http --scope user swb {PUBLIC}/mcp"
             assert "Claude Code channel" in out["next"][-1]["do"]
+        elif agent == "amp":
+            assert snippet == f"amp mcp add swb {PUBLIC}/mcp"
+            assert out["next"][-2]["do"] == "Sign in to SwB when Amp opens the browser."
         else:
             config = entry(agent, snippet)
             assert (config.get("httpUrl") or config.get("url") or config["uri"]) == f"{PUBLIC}/mcp"
@@ -76,6 +81,8 @@ def test_coding_agent_bearer_configuration_without_oauth(make, agent):
     if agent != "other":
         headers = entry(agent, snippet)
         assert (headers.get("http_headers") or headers["headers"]) == {"Authorization": "Bearer <key>"}
+        if agent == "amp":
+            assert "~/.config/amp/settings.json" in next(step["do"] for step in out["next"] if "snippet" in step)
     code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
     paired = client.post("/connect", json={"code": code}).json()
     assert paired["agent"] == agent and paired["key"] not in json.dumps(out)

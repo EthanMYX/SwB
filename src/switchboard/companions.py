@@ -364,6 +364,13 @@ class Companions:
         finally:
             self._close(companion_id, stream, "closed")
 
+    def actions(self, companion_id: str, capability: str) -> tuple[str, ...] | None:
+        row = self.store.one("SELECT capabilities FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,))
+        if row is None:
+            return None
+        return tuple(spec["name"] for cap in json.loads(row["capabilities"]) if cap["id"] == capability
+                     for spec in cap["actions"])
+
     async def invoke(self, companion_id: str, capability: str, action: str, args: dict[str, Any], timeout_s: float = 30,
                      on_progress: Progress | None = None, *, principal: Principal | None = None) -> dict[str, Any]:
         target = companion_id if COMPANION_ID.fullmatch(companion_id) else None
@@ -374,11 +381,10 @@ class Companions:
             stream = self._streams.get(companion_id)
             if stream is None:
                 raise CompanionError(OFFLINE)
-            row = self.store.one("SELECT capabilities FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,))
-            if row is None:
+            actions = self.actions(companion_id, capability)
+            if actions is None:
                 raise CompanionError(OFFLINE)
-            if not any(cap["id"] == capability and any(spec["name"] == action for spec in cap["actions"])
-                       for cap in json.loads(row["capabilities"])):
+            if action not in actions:
                 raise CompanionError("Companion action unavailable.")
             ref = f"{capability}.{action}"
             if stream.events.full():

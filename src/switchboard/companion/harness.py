@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 import time
 from collections.abc import Iterable
 from dataclasses import asdict, dataclass
@@ -13,6 +14,7 @@ if TYPE_CHECKING:
     from .caps.base import CompanionContext
 
 STATES = ("working", "blocked", "idle", "done", "ended", "unknown")
+LOCAL_SESSION_ID = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}")
 WAKE_TTL_S = 1800
 REPLY_MAX = 12_000
 COALESCE_S = 1.0
