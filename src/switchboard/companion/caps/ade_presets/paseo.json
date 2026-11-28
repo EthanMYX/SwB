@@ -22,6 +22,20 @@
     "argv": ["paseo", "send", "{session}", "--behavior", "queue", "--no-wait", "--json", "--", "{text}"],
     "expect": {"agentId": "{session}", "status": "queued", "activeTurnBehavior": "queue"}
   },
+  "without_caller": {
+    "send": {
+      "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+      "expect": {"agentId": "{session}", "status": "sent"}
+    },
+    "reply": {
+      "items": "items",
+      "after": {"type": "user_message", "text": "{text}"},
+      "until": [{"type": "user_message"}, {"agentMessage.event": "message"}],
+      "match": {"type": "assistant_message"},
+      "text": "text",
+      "first": true
+    }
+  },
   "wait": {
     "argv": ["paseo", "wait", "{session}", "--timeout", "110", "--json"],
     "timeout": 115,

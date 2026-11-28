@@ -47,6 +47,8 @@ def _probe(driver: Driver) -> str | None:
     command = driver.available
     if not (program := _executable(driver, command)):
         return f"{driver.name}: CLI unavailable."
+    if driver.caller_error and not _caller(driver):
+        return driver.caller_error
     try:
         result = subprocess.run((program, *command.argv[1:]), env=_env(driver), timeout=command.timeout,
                                 stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
@@ -136,6 +138,7 @@ class AdeCapability(Capability):
     def __init__(self) -> None:
         self._drivers: dict[str, Driver] = {}
         self._unavailable: dict[str, str] = {}
+        self._unavailable_reason = _UNAVAILABLE
         self._loaded = False
         self._context: CompanionContext | None = None
         self._group: asyncio.TaskGroup | None = None
@@ -150,12 +153,14 @@ class AdeCapability(Capability):
             for name, driver in manifests.items():
                 if reason := _probe(driver):
                     self._unavailable[name] = reason
+                    if reason == driver.caller_error:
+                        self._unavailable_reason = reason
                 else:
                     self._drivers[name] = driver
         if self._drivers:
             return None
         return next((reason for key, reason in self._unavailable.items() if key.endswith(".json") or key == "config"),
-                    _UNAVAILABLE)
+                    self._unavailable_reason)
 
     async def _snapshot(self, driver: Driver) -> dict[str, Session]:
         bindings = {"caller": _caller(driver)}
@@ -211,14 +216,21 @@ class AdeCapability(Capability):
         if action != "prompt":
             raise CapabilityError("Choose an ADE action.")
         name = args.get("harness")
-        if not isinstance(name, str) or not (driver := self._drivers.get(name)):
+        if not isinstance(name, str):
             raise CapabilityError("Choose an available ADE driver.")
+        if not (driver := self._drivers.get(name)):
+            raise CapabilityError(self._unavailable.get(name, "Choose an available ADE driver."))
         ident, text, conversation, agent = prompt_args({key: value for key, value in args.items() if key != "harness"})
         if not LOCAL_SESSION_ID.fullmatch(ident) or ident.startswith("-") or agent != name:
             raise CapabilityError("Choose an ADE session.")
         caller = _caller(driver)
         if driver.caller_env and not caller:
-            raise CapabilityError(f"Start the companion with {driver.caller_env} from its own ADE session.")
+            if driver.without_caller:
+                send, reply = driver.without_caller
+                assert driver.read is not None
+                driver = replace(driver, send=send, read=replace(driver.read, reply=reply))
+            else:
+                raise CapabilityError(driver.caller_error or "Start the companion in its own ADE session.")
         monitor = harness()
         key, bindings = (name, ident), {"session": ident, "text": text, "caller": caller}
         keys = [f"{name}:{ident}"]

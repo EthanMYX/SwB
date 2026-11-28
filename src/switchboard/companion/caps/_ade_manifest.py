@@ -108,6 +108,7 @@ class Reply:
     match: Conditions = ()
     after: Conditions = ()
     until: tuple[Conditions, ...] = ()
+    first: bool = False
 
     def select(self, value: Any, bindings: dict[str, str]) -> Any:
         if self.items is None:
@@ -120,20 +121,22 @@ class Reply:
                           if matches(items[index], self.after, bindings)), None)
             if start is None or any(matches(item, test, bindings) for item in items[start + 1:] for test in self.until):
                 return MISSING
-            items = reversed(items[start + 1:])
+            items = items[start + 1:] if self.first else reversed(items[start + 1:])
         return next((at(item, self.path) for item in items if matches(item, self.match, bindings)), MISSING)
 
 
 def _reply(value: Any, fields: set[str]) -> Reply:
     if isinstance(value, str):
         return Reply(_path(value))
-    data = _object(value, "items text match", "after until")
+    data = _object(value, "items text match", "after until first")
     until = data.get("until", [])
     _require(isinstance(until, list) and len(until) <= 8 and ("after" in data or not until), "Invalid reply boundary.")
     parsed = tuple(_conditions(test, fields) for test in until)
     _require(all(parsed), "Empty reply boundary.")
+    first = data.get("first", False)
+    _require(type(first) is bool and (not first or "after" in data), "Invalid reply selection order.")
     return Reply(_path(data["text"]), _path(data["items"]), _conditions(data["match"], fields),
-                 _conditions(data["after"], fields) if "after" in data else (), parsed)
+                 _conditions(data["after"], fields) if "after" in data else (), parsed, first)
 
 
 @dataclass(frozen=True)
@@ -187,6 +190,7 @@ class Driver:
     where: Conditions
     present: tuple[tuple[str, ...], ...]
     caller_env: str
+    caller_error: str
     environment: tuple[str, ...]
     linux_executable: str | None
     check: Command | None
@@ -194,17 +198,21 @@ class Driver:
     wait: Command | None
     read: Command | None
     read_for: int
+    without_caller: tuple[Command, Reply] | None
 
 
 def manifest(raw: bytes) -> Driver:
     _require(len(raw) <= _MAX_FILE, "Manifest is too large.")
     data = _object(json.loads(raw, object_pairs_hook=_unique, parse_constant=invalid_constant), "name available list send",
-                   "caller_env environment linux_executable check wait read read_for")
+                   "caller_env caller_error environment linux_executable check wait read read_for without_caller")
     name = data["name"]
     _require(driver_name(name), "Invalid or reserved driver name.")
     caller = data.get("caller_env", "")
+    caller_error = data.get("caller_error", "")
     env = data.get("environment", [])
     _require(isinstance(caller, str) and (not caller or _ENV_NAME.fullmatch(caller)), "Invalid caller variable.")
+    _require(_valid_text(caller_error, 120) and (not caller_error or caller and "without_caller" not in data),
+             "Invalid missing-caller message.")
     _require(isinstance(env, list) and len(env) <= 8
              and all(isinstance(item, str) and _ENV_NAME.fullmatch(item) for item in env)
              and len(set(env)) == len(env), "Invalid environment variables.")
@@ -229,15 +237,22 @@ def manifest(raw: bytes) -> Driver:
     read = _command(data["read"], "read", post_fields)[0] if "read" in data else None
     read_for = data.get("read_for", 0)
     _require(type(read_for) is int and 0 <= read_for <= 120 and (read or read_for == 0), "Invalid reply read timeout.")
+    fallback = None
+    if "without_caller" in data:
+        alt = _object(data["without_caller"], "send reply")
+        _require(caller and read and send.receipt is None, "A caller fallback needs a caller and a separate read.")
+        fallback_send, _ = _command(alt["send"], "send", {"session", "text"})
+        _require(fallback_send.receipt is None and fallback_send.reply is None, "A caller fallback needs a separate read.")
+        fallback = fallback_send, _reply(alt["reply"], {"session", "text"})
     linux_executable = data.get("linux_executable")
     if "linux_executable" in data:
         _require(_valid_executable(linux_executable)
                  and all(command is None or command.argv[0] == available.argv[0]
-                         for command in (listing, check, send, wait, read)),
+                         for command in (listing, check, send, wait, read, fallback[0] if fallback else None)),
                  "Use one bare or absolute Linux executable for all operations.")
     return Driver(name, available, listing, *(_path(fields[key]) for key in ("sessions", "id", "name", "dir", "state")),
                   states, _conditions(fields.get("where", {}), common), tuple(map(_path, present)),
-                  caller, tuple(env), linux_executable, check, send, wait, read, read_for)
+                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, read_for, fallback)
 
 
 def drivers() -> tuple[dict[str, Driver], dict[str, str]]:

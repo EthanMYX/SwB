@@ -2,6 +2,7 @@
   "name": "orca",
   "linux_executable": "orca-ide",
   "caller_env": "ORCA_TERMINAL_HANDLE",
+  "caller_error": "Run the companion in an Orca terminal.",
   "available": {
     "argv": ["orca", "status", "--json"]
   },

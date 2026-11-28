@@ -217,6 +217,12 @@ async def test_output_timeout_and_errors_are_bounded(isolated, script, message):
         assert not found["sessions"] and not events
 
 
+def test_orca_reports_missing_terminal_when_installed(isolated):
+    root, _ = isolated
+    executable(root, "orca-ide" if sys.platform == "linux" else "orca", "raise SystemExit(2)")
+    assert registry(("ade",), root) == ({}, {"ade": "Run the companion in an Orca terminal."})
+
+
 async def test_orca_preset_never_types_and_correlates_mail_reply(isolated, monkeypatch):
     root, _ = isolated
     monkeypatch.setenv("ORCA_TERMINAL_HANDLE", "term_caller")
@@ -256,14 +262,18 @@ print(json.dumps({"ok":True, "result":result}))
         assert (await until_reply(events))[0]["text"] == "Orca answer"
 
 
-async def test_paseo_preset_queues_and_reads_only_its_turn(isolated, monkeypatch):
+@pytest.mark.parametrize("has_caller", [False, True], ids=["standalone", "queue"])
+async def test_paseo_preset_sends_and_reads_only_its_turn(isolated, monkeypatch, has_caller):
     root, _ = isolated
-    monkeypatch.setenv("PASEO_AGENT_ID", "agent_caller")
+    if has_caller:
+        monkeypatch.setenv("PASEO_AGENT_ID", "agent_caller")
+    executable(root, "orca-ide" if sys.platform == "linux" else "orca", "raise SystemExit(2)")
     executable(root, "paseo", '''
 import json, os, sys
 a = sys.argv[1:]
 assert a[-1] == "--json" or a[-2:] == ["--", "A wake"]
-assert os.environ["PASEO_AGENT_ID"] == "agent_caller"
+caller = os.environ.get("PASEO_AGENT_ID")
+assert caller in (None, "agent_caller")
 if a == ["daemon", "status", "--json"]:
     result = {}
 elif a == ["ls", "--global", "--json"]:
@@ -273,15 +283,22 @@ elif a == ["ls", "--global", "--json"]:
 elif a[:1] == ["inspect"]:
     result = {"Id":a[1], "Status":"idle", "Archived":False,
               "PendingPermissions":[] if a[1] == "agent_target" else ["approval"]}
-elif a == ["send", "agent_target", "--behavior", "queue", "--no-wait", "--json", "--", "A wake"]:
-    result = {"agentId":"agent_target","status":"queued","activeTurnBehavior":"queue"}
+elif a[:2] == ["send", "agent_target"]:
+    assert a[2:] == (["--behavior", "queue"] if caller else []) + ["--no-wait", "--json", "--", "A wake"]
+    result = {"agentId":"agent_target","status":"queued","activeTurnBehavior":"queue"} if caller else {
+        "agentId":"agent_target","status":"sent"}
 elif a == ["wait", "agent_target", "--timeout", "110", "--json"]:
     result = {"agentId":"agent_target","status":"idle"}
 elif a == ["logs", "agent_target", "--tail", "16", "--json"]:
+    queued = {"type":"tool_call","agentMessage":{"event":"message","sender":{"id":"agent_caller"},"text":"A wake"}}
+    direct = {"type":"user_message","text":"A wake"}
     result = {"agentId":"agent_target","items":[
+        {"type":"user_message","text":"A wake, not exact"},
         {"type":"assistant_message","text":"old answer"},
-        {"type":"tool_call","agentMessage":{"event":"message","sender":{"id":"agent_caller"},"text":"A wake"}},
-        {"type":"assistant_message","text":"Paseo answer"},
+        queued if caller else direct,
+        {"type":"reasoning","text":"Not a reply"},
+        {"type":"assistant_message","text":"Paseo first answer"},
+        {"type":"assistant_message","text":"Paseo second answer"},
     ]}
 else:
     raise SystemExit(2)
@@ -289,20 +306,31 @@ print(json.dumps(result))
 ''')
     async with connected(cap := AdeCapability()) as events:
         result = await cap.invoke("list", {}, None)
-        assert [(row["session"], row["state"]) for row in result["sessions"]] == [
+        assert result["unavailable"]["orca"] == "Run the companion in an Orca terminal."
+        expected = [
             ("agent_target", "idle"), ("agent_blocked", "idle"), ("agent_active", "working")
         ]
+        if not has_caller:
+            expected.append(("agent_caller", "idle"))
+        assert [(row["session"], row["state"]) for row in result["sessions"]] == expected
         for ident in ("agent_blocked", "agent_active", "agent_closed"):
             with pytest.raises(CapabilityError, match="not ready"):
                 await cap.invoke("prompt", wake("paseo", ident), None)
         assert await cap.invoke("prompt", wake("paseo", "agent_target"), None) == {"delivered": True}
-        assert (await until_reply(events))[0]["text"] == "Paseo answer"
+        assert (await until_reply(events))[0]["text"] == ("Paseo second answer" if has_caller else "Paseo first answer")
 
 
-def test_paseo_turn_boundary_refuses_an_unrelated_final():
+@pytest.mark.parametrize("has_caller", [False, True], ids=["standalone", "queue"])
+def test_paseo_turn_boundary_refuses_an_unrelated_final(has_caller):
     raw = Path("src/switchboard/companion/caps/ade_presets/paseo.json").read_bytes()
-    selector = manifest(raw).read.reply
-    start = {"agentMessage": {"event": "message", "sender": {"id": "caller"}, "text": "wake"}}
+    driver = manifest(raw)
+    if has_caller:
+        selector = driver.read.reply
+        start = {"agentMessage": {"event": "message", "sender": {"id": "caller"}, "text": "wake"}}
+    else:
+        selector = driver.without_caller[1]
+        start = {"type": "user_message", "text": "wake"}
     unrelated = {"type": "user_message", "text": "manual follow-up"}
     answer = {"type": "assistant_message", "text": "unrelated"}
     assert not isinstance(selector.select({"items": [start, unrelated, answer]}, {"caller": "caller", "text": "wake"}), str)
+    assert not isinstance(selector.select({"items": [unrelated, answer]}, {"caller": "caller", "text": "wake"}), str)
