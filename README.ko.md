@@ -19,7 +19,7 @@
 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/connected-dark.png"><img src="./docs/assets/readme/ko/connected-light.png" alt="설정할 앱을 고르는 SwB 화면" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
 </p>
 
 ## 사용 예
@@ -32,12 +32,7 @@ Slack 메시지를 ChatGPT로 보내는 라우트를 설정하세요. ChatGPT가
 
 ## 빠른 시작
 
-<p align="center">
-  <a href="https://swb.one/ko/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="Claude 설정" height="28"></a>
-  <a href="https://swb.one/ko/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="ChatGPT 설정" height="28"></a>
-  <a href="https://swb.one/ko/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="Capy Captain 설정" height="28"></a>
-  <a href="https://swb.one/ko/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="Claude Code 설정" height="28"></a>
-</p>
+에이전트와 함께 SwB를 설정하려면 [시작하기](https://swb.one/ko/docs/get-started)를 여세요.
 
 [uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
 
@@ -57,9 +52,9 @@ swb up
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render에 배포" height="40"></a>
   <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Railway에 배포" height="40"></a>
-  <a href="https://swb.one/ko/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="Fly.io에 배포" height="40"></a>
-  <a href="https://swb.one/ko/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Cloudflare Tunnel 안내" height="40"></a>
 </p>
+
+[Fly.io](https://swb.one/ko/docs/deploy#fly)와 [Cloudflare Tunnel](https://swb.one/ko/docs/cloudflare) 안내를 읽으세요.
 
 ## 연결 방식
 
@@ -85,7 +80,7 @@ swb up
 ## 작동 방식
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/flow-architecture-dark.png"><img src="./docs/assets/readme/ko/flow-architecture-light.png" alt="SwB 배포 옵션" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
 </p>
 
 블록은 앱을 SwB에 연결합니다. 설정, 라우트, 메모리, 도구는 [문서](https://swb.one/ko/docs)를 참고하세요.

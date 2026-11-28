@@ -8,15 +8,7 @@ const base = process.argv[2] ?? 'https://swb.one';
 const out = fileURLToPath(new URL('../../docs/assets/readme/', import.meta.url));
 const padding = 16;
 const locales = ['en', 'zh-Hans', 'zh-Hant', 'ja', 'ko', 'es', 'fr', 'de'];
-const captures = [
-  { route: '/', width: 900, components: [
-    { name: 'flow-message', selector: '[data-exchange-window="grok-bot"], [data-exchange-window="slack"]', count: 2 },
-    { name: 'flow-architecture', selector: '[data-deploy-grid]', width: 1140 },
-  ] },
-  { route: '/docs/get-started', width: 1180, components: [
-    { name: 'connected', selector: '[data-app-picker="toggle"]' },
-  ] },
-];
+const selector = '[data-exchange-window="grok-bot"], [data-exchange-window="slack"]';
 
 const optimizer = spawnSync('oxipng', ['--version'], { stdio: 'ignore' });
 if (optimizer.error || optimizer.status !== 0) {
@@ -26,12 +18,12 @@ if (optimizer.error || optimizer.status !== 0) {
 const images = [];
 const browser = await chromium.launch();
 
-async function capture(page, { name, selector, count = 1 }, locale, theme) {
-  const file = `${locale}/${name}-${theme}.png`;
+async function capture(page, locale, theme) {
+  const file = `${locale}/flow-message-${theme}.png`;
   const elements = page.locator(selector);
   const targets = await elements.all();
-  if (targets.length !== count) {
-    throw new Error(`${file}: expected ${count} matches for ${selector} at ${page.url()}, found ${targets.length}`);
+  if (targets.length !== 2) {
+    throw new Error(`${file}: expected two exchange windows at ${page.url()}, found ${targets.length}`);
   }
 
   await targets[0].evaluate((node) => node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' }));
@@ -39,7 +31,7 @@ async function capture(page, { name, selector, count = 1 }, locale, theme) {
   await elements.locator('img').evaluateAll((images) =>
     Promise.all(images.filter((image) => image.getClientRects().length).map((image) => image.decode())));
   const boxes = await Promise.all(targets.map((target) => target.boundingBox()));
-  if (boxes.some((box) => !box) || (boxes.length > 1 && boxes[0].y !== boxes[1].y)) {
+  if (boxes.some((box) => !box) || boxes[0].y !== boxes[1].y) {
     throw new Error(`Unexpected layout for ${file}`);
   }
 
@@ -55,7 +47,7 @@ async function capture(page, { name, selector, count = 1 }, locale, theme) {
   await elements.evaluateAll((nodes) => {
     for (const node of nodes) node.setAttribute('data-readme-capture', '');
   });
-  const style = await page.addStyleTag({ content: `
+  await page.addStyleTag({ content: `
     html, body, body :has([data-readme-capture]) {
       background: transparent !important;
     }
@@ -107,11 +99,6 @@ async function capture(page, { name, selector, count = 1 }, locale, theme) {
   await writeFile(path, Buffer.from(data, 'base64'));
   images.push(path);
   console.log(`${file} ${width}x${height}`);
-
-  await style.evaluate((node) => node.remove());
-  await elements.evaluateAll((nodes) => {
-    for (const node of nodes) node.removeAttribute('data-readme-capture');
-  });
 }
 
 try {
@@ -119,24 +106,18 @@ try {
     await mkdir(join(out, locale), { recursive: true });
     for (const colorScheme of ['light', 'dark']) {
       const page = await browser.newPage({
+        viewport: { width: 900, height: 1100 },
         deviceScaleFactor: 2, colorScheme, reducedMotion: 'reduce', locale: locale === 'en' ? 'en-US' : locale,
       });
       await page.route('https://static.cloudflareinsights.com/**', (route) => route.abort());
-      for (const { route, width, components } of captures) {
-        const localRoute = locale === 'en' ? route : `/${locale}${route === '/' ? '' : route}`;
-        await page.setViewportSize({ width, height: 1100 });
-        const response = await page.goto(new URL(localRoute, base).href, { waitUntil: 'domcontentloaded' });
-        if (!response?.ok()) throw new Error(`Failed to load ${localRoute} (${response?.status()})`);
-        await page.waitForFunction((theme) => document.documentElement.classList.contains(theme), colorScheme);
-        if (await page.locator('html').getAttribute('lang') !== locale) {
-          throw new Error(`Unexpected language for ${localRoute}`);
-        }
-        for (const component of components) {
-          const captureWidth = component.width ?? width;
-          if (captureWidth !== page.viewportSize().width) await page.setViewportSize({ width: captureWidth, height: 1100 });
-          await capture(page, component, locale, colorScheme);
-        }
+      const route = locale === 'en' ? '/' : `/${locale}`;
+      const response = await page.goto(new URL(route, base).href, { waitUntil: 'domcontentloaded' });
+      if (!response?.ok()) throw new Error(`Failed to load ${route} (${response?.status()})`);
+      await page.waitForFunction((theme) => document.documentElement.classList.contains(theme), colorScheme);
+      if (await page.locator('html').getAttribute('lang') !== locale) {
+        throw new Error(`Unexpected language for ${route}`);
       }
+      await capture(page, locale, colorScheme);
       await page.close();
     }
   }
