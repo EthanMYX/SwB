@@ -28,7 +28,7 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
     const rest = width === 390 ? ['menu'] : [];
     const search = width < 1024 ? 'search-icon' : 'search';
     expect(Object.keys(home)).toEqual([
-      'header', 'brand', ...tabs, search, 'address', 'language', 'github', ...rest,
+      'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
     ]);
 
     for (const path of ['/docs', '/docs/install']) {
@@ -61,14 +61,13 @@ test('landing, About and docs render matching header control gaps before hydrati
     const cluster = page.locator('[data-header-controls]');
     await expect(cluster.locator('[data-header-item="address"]')).toBeVisible();
     const docs = path.startsWith('/docs/');
-    await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(docs ? 1 : 0);
-    await expect(cluster.locator('[data-header-slot="version"]')).toHaveCount(docs ? 0 : 1);
+    await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(1);
     const layout = await cluster.evaluate((element) => {
-      const items = [...element.querySelectorAll<HTMLElement>('[data-header-item], [data-header-slot]')]
+      const items = [...element.querySelectorAll<HTMLElement>('[data-header-item]')]
         .filter((control) => control.getClientRects().length);
       const controls = items.map((control) => control.getBoundingClientRect());
       return {
-        order: items.map((control) => control.dataset.headerItem ?? control.dataset.headerSlot),
+        order: items.map((control) => control.dataset.headerItem),
         columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
         gaps: controls.slice(1).map((control, index) => control.left - controls[index].right),
         right: element.getBoundingClientRect().right,
