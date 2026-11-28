@@ -15,7 +15,7 @@ from .routes import route_audit_name
 from .trust import neutralize
 
 SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
-NOT_TARGETS = frozenset({"slack", "local", "discord", "telegram", "wechat"})
+NOT_TARGETS = frozenset({"slack", "local", "discord", "telegram", "wechat", "lark"})
 LEGACY_KINDS = ("captain", "project", "thread")
 CAPTAIN_SLUG = "captain"
 

@@ -54,6 +54,8 @@ def block_items(core):
         elif use == "slack":
             names = {env.split("_")[-2].lower(): env for env in manifest.secrets}
             labels = {field.name: field.label for field in slack_workspace("<workspace>", names)[2]}
+        elif use == "lark":
+            labels = dict(zip(manifest.secrets, ("App ID", "App Secret", "Verification Token", "Encrypt Key"), strict=True))
         for env in manifest.secrets:
             if env not in labels:
                 if env == INSTALLATION_ID_ENV or env.endswith("*"):

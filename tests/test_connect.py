@@ -33,7 +33,7 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent", "discord",
-                             "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
+                             "dots", "github", "grok", "grok-bot", "lark", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
 
 
 @pytest.mark.parametrize(("kind", "block", "env_names"), [
@@ -43,6 +43,7 @@ def test_connect_schema_and_unknown_kinds(make):
     ("dots", "dots", ()),
     ("github", "github", ("GITHUB_WEBHOOK_SECRET",)),
     ("grok-bot", "grok-routine", ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET")),
+    ("lark", "lark", ()),
     ("slack", "slack", ("SLACK_A2A_APP_TOKEN", "SLACK_A2A_BOT_TOKEN")),
     ("telegram", "telegram", ("TELEGRAM_BOT_TOKEN",)),
 ])
@@ -97,6 +98,18 @@ def test_connect_uses_chosen_dot_in_the_config_snippet(make):
     assert yaml.safe_load(configure["snippet"])["dots"]["dots"] == {
         "research-dot": {"name": "Research Dot", "mailbox": "chatgpt"},
     }
+
+
+def test_connect_lark_offers_the_requested_domain_and_owner_console(make):
+    env = {"SWITCHBOARD_KEY_OWNER": STATIC_KEY}
+    cfg = base_config(version=2, blocks={"mcp": {}})
+    _, client = make(config=cfg, env=env)
+    result = connect(client, "lark", choose={"domain": "feishu"})
+    assert result["guide"] == {"prompt": "setup-lark", "resource": "swb://setup/lark"}
+    cfg["blocks"].update(yaml.safe_load(result["next"][0]["snippet"]))
+    assert cfg["blocks"]["lark"]["domain"] == "feishu"
+    _, client = make(config=cfg, env=env)
+    assert connect(client, "lark")["next"][0]["link"] == PUBLIC + "/connections/lark"
 
 
 def test_connect_checks_the_chosen_dot_in_an_enabled_mailbox_block(make):

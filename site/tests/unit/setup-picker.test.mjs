@@ -82,6 +82,15 @@ test('adds one WeChat ClawBot section with the owner setup and reply check', () 
   }
 });
 
+test('includes the Feishu / Lark app setup in the combined prompt', () => {
+  const prompt = combineSetupPrompts(sources, ['lark', 'telegram', 'lark']);
+  assert.equal(count(prompt, '### Feishu / Lark'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/lark'), 1);
+  for (const text of ['connect(what="lark"', '/connections/lark', 'im.message.receive_v1', 'Which agent answers here?']) {
+    assert.ok(prompt.includes(text), text);
+  }
+});
+
 test('omits Companion from the choices and preserves its standalone prompt', () => {
   assert.ok(setupChoices.every(({ id }) => id !== 'companion'));
   assert.ok(!setupSourceIds.includes('companion'));

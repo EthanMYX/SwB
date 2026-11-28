@@ -14,6 +14,7 @@ import { channelModesQuery, type ModeRow, type ModesStatus } from "@/lib/channel
 import { connectionQuery, type DiscordDetails, type StatusPlatform, type TelegramDetails, type Webhook } from "@/lib/connections"
 import { cn } from "@/lib/utils"
 import { WeChatConnection } from "@/pages/connections/wechat"
+import { LarkConnection } from "@/pages/connections/lark"
 
 const cell = "py-3 pe-3 align-top wrap-anywhere"
 const identityRow = "grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5"
@@ -281,7 +282,7 @@ export function ConnectionsPage() {
       <Link to="/settings" className="hidden w-fit items-center gap-1 text-muted-foreground hover:text-foreground md:flex">
         <ChevronLeft aria-hidden className="size-4" /> Settings
       </Link>
-      {platform === "wechat" ? <WeChatConnection /> : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
+      {platform === "wechat" ? <WeChatConnection /> : platform === "lark" ? <LarkConnection /> : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
     </div>
   )
 }

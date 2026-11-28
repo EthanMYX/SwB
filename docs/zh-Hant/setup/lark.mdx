@@ -1,0 +1,20 @@
+---
+title: 連接 Feishu / Lark
+description: 將自建應用程式連接至 SwB。
+---
+
+<SetupPrompt name="lark" lang="zh-Hant" />
+
+將設定提示詞交給具備 SwB 擁有者權限的代理。
+
+開啟[飛書](https://open.feishu.cn/app)或 [Lark](https://open.larksuite.com/app) 的開發者主控台。
+
+建立自建應用程式。加入機器人功能。依提示詞開通權限。
+
+開啟 SwB 伺服器上的 `/connections/lark`。在表單中儲存四項憑證。
+
+從同一頁面複製請求網址。在**事件與回呼**中選擇**將事件傳送至開發者伺服器**。
+
+在開放平台儲存請求網址。加入 `im.message.receive_v1` 事件。發布應用程式版本。
+
+傳一則一對一訊息給機器人。與代理確認你的開放 ID。選擇在此對話中回覆的代理。

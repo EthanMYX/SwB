@@ -13,6 +13,7 @@ export const setupChoices = [
   { id: 'slack', prompt: 'slack', name: 'Slack', mark: 'slack' },
   { id: 'discord', prompt: 'discord', name: 'Discord', mark: 'discord' },
   { id: 'telegram', prompt: 'telegram', name: 'Telegram', mark: 'telegram' },
+  { id: 'lark', prompt: 'lark', name: 'Feishu / Lark', mark: 'lark' },
   { id: 'wechat', prompt: 'wechat', name: 'WeChat ClawBot', mark: 'wechat' },
   { id: 'github', prompt: 'github', name: 'GitHub', mark: 'github' },
   { id: 'webhook', prompt: 'webhook', name: 'Webhooks', mark: 'webhook' },

@@ -8,26 +8,31 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
-from .blocks import Block
+from .blocks import Block, BlockError
 from .blocks.discord import DiscordBlock
 from .blocks.github import GitHubBlock
+from .blocks.lark import LarkBlock
 from .blocks.slack import SlackBlock
 from .blocks.telegram import TelegramBlock
 from .blocks.webhook import WebhookBlock
 from .blocks.wechat import WeChatBlock
+from .chat.claims import ClaimError
 from .guard import audit_client_ip
 
-BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "slack": SlackBlock, "telegram": TelegramBlock,
+BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "lark": LarkBlock, "slack": SlackBlock, "telegram": TelegramBlock,
                "webhook": WebhookBlock, "wechat": WeChatBlock}
 AVATAR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
 
 
-def _block(request: Request) -> tuple[str, Block | None]:
-    platform = request.path_params["platform"]
+def _block(request: Request, platform: str | None = None) -> tuple[str, Block | None]:
+    platform = platform or request.path_params["platform"]
     kind = BLOCK_TYPES.get(platform)
     if kind is None:
         raise HTTPException(404)
     blocks = request.app.state.core.blocks
+    if platform == "lark" and (selected := request.query_params.get("block")):
+        block = blocks.get(selected)
+        return platform, block if isinstance(block, LarkBlock) else None
     exact = blocks.get(platform)
     return platform, exact if isinstance(exact, kind) else next((b for b in blocks.values() if isinstance(b, kind)), None)
 
@@ -99,7 +104,7 @@ async def connection(request: Request) -> JSONResponse:
     if isinstance(block, WebhookBlock):
         connected = True
         details = {"webhooks": block.hook_views()}
-    elif isinstance(block, WeChatBlock):
+    elif isinstance(block, (WeChatBlock, LarkBlock)):
         connected = block.connected()
         details = block.setup()
     elif block is not None:
@@ -123,6 +128,22 @@ async def connection(request: Request) -> JSONResponse:
             details = {"workspaces": workspaces}
     state = state or ("not_configured" if block is None else "connected" if connected else "disconnected")
     return JSONResponse({"platform": platform, "block": block.name if block is not None else None, "state": state, "details": details})
+
+
+async def lark_credentials(request: Request) -> JSONResponse:
+    _, block = _block(request, "lark")
+    if not isinstance(block, LarkBlock):
+        raise HTTPException(404)
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(400)
+    try:
+        credentials = await request.json()
+        block.save_credentials(credentials, f"admin:{request.state.owner.label}")
+    except (BlockError, ValueError, RecursionError):
+        raise HTTPException(400) from None
+    except ClaimError:
+        raise HTTPException(503) from None
+    return JSONResponse({"ok": True})
 
 
 def avatar(request: Request) -> Response:
@@ -198,6 +219,7 @@ async def companion_revoke(request: Request) -> JSONResponse:
 
 
 CONNECTION_ROUTES = [Route("/connections/{platform}", connection), Route("/connections/{platform}/avatar", avatar),
+                     Route("/connections/lark/credentials", lark_credentials, methods=["POST"]),
                      Route("/connections/wechat/qr", wechat_qr),
                      Route("/connections/wechat/login", wechat_login, methods=["POST"]),
                      Route("/connections/wechat/login/pin", wechat_pin, methods=["POST"]),
