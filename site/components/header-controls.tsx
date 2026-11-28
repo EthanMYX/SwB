@@ -5,11 +5,11 @@ import { ChevronDown } from 'lucide-react';
 import type { ComponentProps } from 'react';
 
 export const headerIconButton = 'grid size-9 shrink-0 place-items-center rounded-md p-1.5 text-fd-muted-foreground transition-colors duration-100 hover:bg-fd-muted hover:text-fd-foreground data-[state=open]:bg-fd-accent max-sm:size-10 max-sm:p-2.5 max-sm:[&>svg]:size-5!';
-export const headerVersionButton = 'col-start-2 row-start-1 text-sm font-medium tabular-nums max-sm:w-[3.625rem] max-sm:justify-items-stretch sm:w-auto sm:min-w-[52px] lg:justify-items-end lg:ps-3 lg:pe-0';
+export const headerVersionButton = 'col-start-2 row-start-1 text-sm font-medium tabular-nums max-sm:w-[3.625rem] max-sm:justify-items-stretch sm:w-(--swb-version-width) lg:justify-items-end lg:ps-3 lg:pe-0';
 
 export function HeaderVersionLabel({ version }: { version: string }) {
   return (
-    <span className="flex items-center gap-1 max-sm:min-w-0 max-sm:justify-between max-sm:gap-0.5 lg:gap-0">
+    <span className="flex items-center gap-1 max-sm:min-w-0 max-sm:justify-between max-sm:gap-0.5">
       <span className="max-sm:truncate">{version}</span>
       <ChevronDown className="size-3.5 shrink-0 max-sm:[&>path]:origin-center max-sm:[&>path]:scale-110" aria-hidden="true" />
     </span>
