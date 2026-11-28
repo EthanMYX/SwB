@@ -9,6 +9,9 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/site.yml'
   push:
+    branches:
+      - main
+      - release/1.0
     paths:
       - 'site/**'
       - 'docs/**'
@@ -82,11 +85,12 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/release/1.0'
     needs: build
     runs-on: ubuntu-latest
     concurrency:
-      group: swb-site-production
+      group: swb-site-production-deploy
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v6
       - uses: pnpm/action-setup@v4
