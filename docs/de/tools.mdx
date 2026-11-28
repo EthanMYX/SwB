@@ -37,6 +37,7 @@ Der Inhaber kann Tools mit `auth.key_tools` und Sendeziele mit `auth.key_targets
 | `cancel` | Beendet die Verfolgung einer Unterhaltung |
 | `targets` | Listet die verfügbaren Zieladressen auf. Ihr Schlüssel und die Regeln des Ziels bestimmen, wohin Sie senden dürfen |
 | `get_message` | Liest eine gespeicherte Nachricht mit der `message_id` aus Ihrem Posteingang oder einem MCP-Ereignis |
+| `message_trace` | Zeigt die Route, die Ergebnisse der Zustellung und die Gründe für eine Ablehnung. Übergeben Sie die Kennung der Unterhaltung. Verwenden Sie die Anmeldung des Inhabers |
 
 Mit `to="agent:owner"` in `send` richten Sie eine Nachricht an den Inhaber. SwB wählt den empfangenden Agenten nach den [Regeln für Inhabernachrichten](/de/docs/config#owner-messages).
 
@@ -113,6 +114,7 @@ Für ein privates Projekt brauchen Sie eine Freigabe, die dieses Projekt nennt, 
 | `connect_code` | Erstellt einen Kopplungscode für einen neuen Agenten |
 | `connect_list` | Listet Agentenschlüssel auf |
 | `connect_revoke` | Entfernt einen Agentenschlüssel |
+| `agent_rename` | Benennt einen gekoppelten Agenten um und behält seine Schlüssel, Routen, sein Gedächtnis und sein Postfach. Verwenden Sie die Anmeldung des Inhabers |
 | `login_link` | Erstellt einen Einmal-Anmeldelink für den Inhaber |
 | `modes_status` | Zeigt Modi, Ziele und Einrichtungsprobleme für die Kanäle und Repositories, auf die Sie Zugriff haben |
 | `space_mode` | Legt als Inhaber den Modus, das Projekt und die erlaubten Aktionen fest. Mit `inherit` löschen Sie die Einstellung |
@@ -145,7 +147,8 @@ Verwenden Sie diese Tools als Inhaber.
 | Tool | Titel | Zweck |
 | - | - | - |
 | `companion_code` | Pair a companion | Erstellt einen Kopplungscode für ein Gerät |
-| `companion_list` | List companions | Zeigt gekoppelte Geräte, ihren Status und ihre Aktionen |
+| `companion_list` | List companions | Zeigt gekoppelte Geräte, ihren Status, ihre Aktionen und ihre ausstehenden Funktionen |
+| `companion_grant` | Grant companion capabilities | Gibt ausgewählte ausstehende Funktionen frei. Rufen Sie die Geräte-ID und die Funktions-IDs mit `companion_list` ab |
 | `companion_invoke` | Run a companion action | Führt eine Aktion auf einem verbundenen Gerät aus. Geräte-ID und Aktionsdetails liefert `companion_list` |
 | `companion_revoke` | Disconnect a companion | Widerruft den Geräteschlüssel und schließt seine Verbindung |
 

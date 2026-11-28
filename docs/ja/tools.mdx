@@ -37,6 +37,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `cancel` | 会話の追跡をやめます |
 | `targets` | 使える送信先のアドレスを一覧表示します。送れる相手は、キーと送信先のルールで決まります |
 | `get_message` | インボックスか MCP イベントにある `message_id` を使って、保存済みのメッセージを読みます |
+| `message_trace` | ルート、配信結果、拒否の理由を表示します。会話のハンドルを渡してください。オーナーのサインインを使ってください |
 
 オーナー宛てのメッセージを送るときは、`send` で `to="agent:owner"` を使ってください。SwB は、[オーナー宛てメッセージのルール](/ja/docs/config#owner-messages)に従って、受け取るエージェントを選びます。
 
@@ -129,6 +130,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `connect_code` | 新しいエージェント用のペアリングコードを作成します |
 | `connect_list` | エージェントのキーを一覧表示します |
 | `connect_revoke` | エージェントのキーを削除します |
+| `agent_rename` | ペアリング済みのエージェントの名前を変更します。キー、ルート、メモリ、メールボックスを保持します。オーナーのサインインを使ってください |
 | `login_link` | オーナー用のワンタイムのサインインリンクを作成します |
 | `modes_status` | アクセスできるチャンネルとリポジトリについて、モード、送信先、セットアップの問題を表示します |
 | `space_mode` | オーナーとして、モード、プロジェクト、許可する操作を設定します。設定を消すときは `inherit` を使います |
@@ -161,7 +163,8 @@ description: SwB がエージェントに提供する MCP ツールです。
 | ツール | タイトル | 用途 |
 | - | - | - |
 | `companion_code` | Pair a companion | デバイス用のペアリングコードを作成します |
-| `companion_list` | List companions | ペアリング済みのデバイスと、その状態と操作を表示します |
+| `companion_list` | List companions | ペアリング済みのデバイスと、その状態と操作を表示します。承認待ちの機能も表示します |
+| `companion_grant` | Grant companion capabilities | 承認待ちの機能を選んで承認します。デバイス ID と機能 ID は `companion_list` で取得してください |
 | `companion_invoke` | Run a companion action | 接続中のデバイスで操作を実行します。デバイス ID と操作の詳細は `companion_list` で取得します |
 | `companion_revoke` | Disconnect a companion | デバイスのキーを取り消し、その接続を閉じます |
 

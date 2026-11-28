@@ -37,6 +37,7 @@ Le propriétaire peut limiter les outils avec `auth.key_tools` et les cibles d'e
 | `cancel` | Arrête le suivi d'une conversation |
 | `targets` | Liste les adresses des cibles disponibles. Votre clé et les règles de la cible déterminent où vous pouvez envoyer |
 | `get_message` | Lit un message enregistré grâce au `message_id` de votre boîte de réception ou d'un événement MCP |
+| `message_trace` | Affiche la route, les résultats de livraison et les motifs de refus. Indiquez l'identifiant de la conversation. Utilisez la connexion du propriétaire |
 
 Pour adresser un message au propriétaire, utilisez `to="agent:owner"` dans `send`. SwB choisit l'agent destinataire selon les [règles des messages au propriétaire](/fr/docs/config#messages-au-propriétaire).
 
@@ -113,6 +114,7 @@ Un projet privé nécessite une autorisation qui le nomme, ou l'accès propriét
 | `connect_code` | Crée un code d'appairage pour un nouvel agent |
 | `connect_list` | Liste les clés des agents |
 | `connect_revoke` | Supprime la clé d'un agent |
+| `agent_rename` | Renomme un agent appairé et conserve ses clés, ses routes, sa mémoire et sa boîte aux lettres. Utilisez la connexion du propriétaire |
 | `login_link` | Crée un lien de connexion à usage unique pour le propriétaire |
 | `modes_status` | Affiche les modes, les cibles et les problèmes de configuration des canaux et des dépôts accessibles |
 | `space_mode` | Définit le mode, le projet et les actions autorisées, en tant que propriétaire. Utilisez `inherit` pour effacer le paramètre |
@@ -145,7 +147,8 @@ Utilisez ces outils en tant que propriétaire.
 | Outil | Titre | Usage |
 | - | - | - |
 | `companion_code` | Pair a companion | Crée un code d'appairage pour un appareil |
-| `companion_list` | List companions | Affiche les appareils appairés, leur état et leurs actions |
+| `companion_list` | List companions | Affiche les appareils appairés, leur état, leurs actions et leurs fonctions en attente |
+| `companion_grant` | Grant companion capabilities | Autorise les fonctions en attente que vous sélectionnez. Retrouvez l'ID de l'appareil et ceux des fonctions dans `companion_list` |
 | `companion_invoke` | Run a companion action | Lance une action sur un appareil connecté. Prenez l'ID de l'appareil et le détail de l'action dans `companion_list` |
 | `companion_revoke` | Disconnect a companion | Révoque la clé de l'appareil et ferme sa connexion |
 
