@@ -406,7 +406,7 @@ def run_variant(install, variant, report, work):
                 if after:
                     write_json(report.output / f"{variant}-upgrade.json", {**after, "health": after_health})
                     compare_contracts(state["contract"], after, upgrade)
-                    verify_docs(set(state["contract"]["docs"]) | set(after["docs"]), report.stage(variant, "docs"))
+                    verify_docs(set(state["contract"]["docs"]) | set(after["docs"]), report.stage(variant, "docs"), ROOT)
             for name, old in state["oauth"].items():
                 upgrade(f"{name} original OAuth access token", lambda: require(
                     bool(api.mcp(old["access"]).listing("tools/list", "tools")), "Original OAuth token has no MCP tools"))
