@@ -72,6 +72,7 @@ Read the answer with `result` and the conversation from `send`.
 ## Check the connection
 
 Call `inbox` from the client paired as `conductor`.
+Call `swb_guide(trigger="setup")` from the same client.
 From the owner client, use `send` to send a test message to `agent:conductor`.
 Read it with `inbox` from the paired client.
 Answer with `reply` and the item's handle.
