@@ -15,7 +15,6 @@ import re
 import secrets
 import socket
 import ssl
-import tempfile
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -33,6 +32,7 @@ from mcp.shared.exceptions import MCPError
 from mcp_types import RequestParams
 
 from ...auth import Principal
+from ...sealed import key_material, open_aes
 from .policy import can_read_conversation
 
 if TYPE_CHECKING:
@@ -188,23 +188,15 @@ async def _resolve(host: str, port: int) -> list[str]:
     return [entry[4][0] for entry in entries]
 
 
-def _cipher(path: Path) -> AESGCM:
+def _cipher(store: Any, path: Path) -> AESGCM | None:
     if not path.exists():
-        with tempfile.NamedTemporaryFile(dir=path.parent) as temp:
-            os.fchmod(temp.fileno(), 0o600)
-            temp.write(AESGCM.generate_key(bit_length=256))
-            temp.flush()
-            os.fsync(temp.fileno())
-            try:
-                os.link(temp.name, path)
-            except FileExistsError:
-                pass
+        key_material(store, path, lambda: AESGCM.generate_key(bit_length=256))
     with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
         if os.fstat(f.fileno()).st_mode & 0o077:
             raise ValueError("MCP event key file must be private")
         material = f.read(33)
         if len(material) != 32:
-            raise ValueError("MCP event key file must contain one 256-bit key")
+            return None
         return AESGCM(material)
 
 
@@ -229,7 +221,7 @@ class EventsExtension(Extension):
     def __init__(self, origin: MCPBlock, *, resolver: Resolver = _resolve, transport: httpx.AsyncBaseTransport | None = None):
         self.core = origin.core
         self.store = self.core.store
-        self.cipher = _cipher(self.core.data_dir / "mcp-events.key")
+        self.cipher = _cipher(self.store, self.core.data_dir / "mcp-events.key")
         self.resolver = resolver
         self.transport = transport
         self.wake = asyncio.Event()
@@ -292,16 +284,31 @@ class EventsExtension(Extension):
                                outcome="ok", target=EVENT, ref=sid)
 
     def _seal(self, sid: str, key: bytes) -> bytes:
+        if self.cipher is None:
+            raise InvalidTag
         nonce = secrets.token_bytes(12)
         return nonce + self.cipher.encrypt(nonce, key, sid.encode())
 
     def _open(self, sid: str, sealed: bytes) -> bytes:
-        return self.cipher.decrypt(sealed[:12], sealed[12:], sid.encode())
+        if self.cipher is None:
+            raise InvalidTag
+        try:
+            return open_aes(self.cipher, sealed, sid.encode())
+        except (ValueError, TypeError):
+            raise InvalidTag from None
 
     def _grant(self, p: Principal | Row) -> bool:
         if isinstance(p, Principal):
             return self.core.auth.grant_active(source=p.source, kind=p.kind, client_id=p.client_id, credential=p.credential)
         return self.core.auth.grant_active(source=p["source"], kind=p["kind"], client_id=p["client_id"], credential=p["credential"])
+
+    def _subscription_id(self, p: Principal, url: str, arguments: str, raw: dict[str, str]) -> str:
+        existing = self.store.one(
+            """SELECT id FROM mcp_event_subscriptions WHERE source = ? AND kind = ? AND client_id = ?
+               AND url = ? AND name = ? AND arguments = ? ORDER BY created_at DESC LIMIT 1""",
+            (p.source, p.kind, p.client_id, url, EVENT, arguments),
+        )
+        return existing["id"] if existing else _subscription_id(p, url, EVENT, raw)
 
     async def subscribe(self, ctx: Any, params: SubscribeParams) -> dict[str, Any]:
         p = _principal(ctx)
@@ -320,7 +327,7 @@ class EventsExtension(Extension):
         if ttl is not None and (type(ttl) is not int or ttl <= 0):
             raise MCPError(code=-32602, message="Invalid subscription lifetime")
         callback = _callback_url(url)
-        sid = _subscription_id(p, url, EVENT, params.arguments)
+        sid = self._subscription_id(p, url, arguments, params.arguments)
         verified = self.store.one("SELECT at FROM mcp_event_verifications WHERE source = ? AND client_id = ? AND url = ? AND at > ?",
                                   (p.source, p.client_id, url, self.store.clock() - DAY))
         if verified is None:
@@ -395,8 +402,8 @@ class EventsExtension(Extension):
             raise MCPError(code=-32024, message=str(e)) from e
         sid = params.id
         if any(v is not None for v in (params.name, params.arguments, params.delivery)):
-            _, url = _event_filter(params.name, params.arguments, params.delivery)
-            derived = _subscription_id(p, url, EVENT, params.arguments)
+            arguments, url = _event_filter(params.name, params.arguments, params.delivery)
+            derived = self._subscription_id(p, url, arguments, params.arguments)
             if sid is not None and sid != derived:
                 raise MCPError(code=-32602, message="Subscription selectors differ")
             sid = derived

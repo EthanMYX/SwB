@@ -22,6 +22,7 @@ import logging
 import os
 import re
 import secrets
+import sqlite3
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -55,7 +56,8 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS routines (name TEXT PRIMARY KEY, routine_id TEXT NOT NULL, agent TEXT NOT NULL, project TEXT, kind TEXT NOT NULL,
   token TEXT NOT NULL, created_at REAL NOT NULL, created_by TEXT NOT NULL)
 """
-FIRES = "CREATE TABLE IF NOT EXISTS routine_fires (name TEXT PRIMARY KEY, fired_at REAL NOT NULL, last_status TEXT NOT NULL)"
+FIRES = ("CREATE TABLE IF NOT EXISTS routine_fires (name TEXT PRIMARY KEY, fired_at REAL NOT NULL, last_status TEXT NOT NULL, "
+         "credential_tag BLOB)")
 PICKUPS = """
 CREATE TABLE IF NOT EXISTS routine_pickups (handle TEXT PRIMARY KEY, routine TEXT NOT NULL, routine_id TEXT NOT NULL, project TEXT, text TEXT NOT NULL,
   created_at REAL NOT NULL, picked_at REAL)
@@ -64,8 +66,9 @@ PICKUP_TTL_S = 86_400
 CLAIMS = """
 CREATE TABLE IF NOT EXISTS routine_claims (code_hash TEXT PRIMARY KEY, owner_ref TEXT, routine_id TEXT NOT NULL, name TEXT NOT NULL, project TEXT NOT NULL,
   new_project TEXT, title TEXT, is_primary INTEGER NOT NULL DEFAULT 0, created_by TEXT NOT NULL, created_at REAL NOT NULL,
-  expires_at REAL NOT NULL, used_at REAL, superseded_at REAL)
+  expires_at REAL NOT NULL, used_at REAL, superseded_at REAL, replacement_tag BLOB)
 """
+REPLACED_CLAIM = "this link was replaced by a newer registration; use the latest link"
 
 INSTRUCTIONS = """Send to claude with project=<slug> to wake the project's primary Claude Code routine.
 Use claude:<project> for the same route or the routine name for a specific routine.
@@ -77,6 +80,10 @@ Give the owner the one-time link to enter the routine token."""
 
 def _sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _credential_tag(sealed: str) -> bytes:
+    return hashlib.sha256(sealed.encode()).digest()
 
 
 def reply_hint(handle: str, sender: str, project: str | None, *, listen: bool = False) -> str:
@@ -142,27 +149,31 @@ class ClaudeRoutineBlock(Block):
         core.store.x(FIRES)
         core.store.x(CLAIMS)
         core.store.x(PICKUPS)
+        if "credential_tag" not in {r["name"] for r in core.store.q("PRAGMA table_info(routine_fires)")}:
+            core.store.x("ALTER TABLE routine_fires ADD COLUMN credential_tag BLOB")
         cols = {r["name"] for r in core.store.q("PRAGMA table_info(routines)")}
         if "title" not in cols:
             core.store.x("ALTER TABLE routines ADD COLUMN title TEXT")
         if "is_primary" not in cols:
             core.store.x("ALTER TABLE routines ADD COLUMN is_primary INTEGER NOT NULL DEFAULT 0")
+        if "public_url" not in cols:
+            core.store.x("ALTER TABLE routines ADD COLUMN public_url TEXT")
         claim_cols = {r["name"] for r in core.store.q("PRAGMA table_info(routine_claims)")}
         if "superseded_at" not in claim_cols:
             core.store.x("ALTER TABLE routine_claims ADD COLUMN superseded_at REAL")
         if "owner_ref" not in claim_cols:
             core.store.x("ALTER TABLE routine_claims ADD COLUMN owner_ref TEXT")
+        if "replacement_tag" not in claim_cols:
+            core.store.x("ALTER TABLE routine_claims ADD COLUMN replacement_tag BLOB")
         core.store.x("UPDATE routine_claims SET owner_ref = lower(hex(randomblob(16))) WHERE owner_ref IS NULL AND used_at IS NULL")
         core.store.x("CREATE UNIQUE INDEX IF NOT EXISTS routine_claims_owner_ref ON routine_claims(owner_ref)")
 
     # Registry --------------------------------------------------------------------------------
 
     def _key(self) -> bytes:
-        path = self.core.data_dir / "routine-key"
-        if not path.exists():
-            path.write_bytes(secrets.token_bytes(32))
-            path.chmod(0o600)
-        return path.read_bytes()
+        from ...sealed import key_material
+
+        return key_material(self.core.store, self.core.data_dir / "routine-key", lambda: secrets.token_bytes(32))
 
     def _seal(self, token: str) -> str:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -201,6 +212,30 @@ class ClaudeRoutineBlock(Block):
             return self.core.secret(r["token_env"])
         return self._open(r["sealed"])
 
+    def credential_version(self, name: str) -> bytes | None:
+        routine_name = name.removeprefix("routine:")
+        if routine_name == name:
+            return super().credential_version(name)
+        if routine_name in self.configured:
+            return None
+        row = self.core.store.one("SELECT token FROM routines WHERE name = ?", (routine_name,))
+        return _credential_tag(row["token"]) if row else None
+
+    def replacement_credential_claim(self, name: str, *, connection: sqlite3.Connection) -> str:
+        routine_name = name.removeprefix("routine:")
+        routine = connection.execute("SELECT * FROM routines WHERE name = ?", (routine_name,)).fetchone()
+        if routine is None or routine_name in self.configured or routine_name == name:
+            raise BlockError("Choose an existing Claude routine.")
+        code = secrets.token_urlsafe(24)
+        now = self.core.clock()
+        connection.execute(
+            "INSERT INTO routine_claims(code_hash, owner_ref, routine_id, name, project, title, is_primary, created_by, "
+            "created_at, expires_at, replacement_tag) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+            (_sha(code), secrets.token_hex(16), routine["routine_id"], routine["name"], routine["project"] or "", routine["title"],
+             routine["is_primary"], "system:SwB", now, now + CLAIM_TTL_S, _credential_tag(routine["token"])),
+        )
+        return f"{self.core.base_url}/routines/claim/{code}"
+
     def slugs(self, r: dict[str, Any], routines: dict[str, dict[str, Any]] | None = None) -> list[str]:
         """The routine's name, its own slugs, and <agent>-<project> for the project's primary routine only (unless another
         routine is named that)."""
@@ -212,18 +247,24 @@ class ClaudeRoutineBlock(Block):
     def _status_of(self, r: dict[str, Any], fire: Any) -> str:
         if not r["routine_id"] or not self.token(r):
             return "no token" if r["routine_id"] else "no routine id"
+        if fire and fire["credential_tag"] is not None:
+            credential = f"routine:{r['name']}" if r["source"] == "stored" else r["token_env"]
+            if fire["credential_tag"] != self.credential_version(credential):
+                return "untested"
         return {"ok": "tested"}.get(fire["last_status"], fire["last_status"]) if fire else "untested"
 
-    def _record_fire(self, name: str, status: str) -> None:
-        self.core.store.x("INSERT INTO routine_fires(name, fired_at, last_status) VALUES (?,?,?) ON CONFLICT(name) DO UPDATE SET "
-                          "fired_at = excluded.fired_at, last_status = excluded.last_status", (name, self.core.clock(), status))
+    def _record_fire(self, name: str, status: str, *, credential: str = "", tag: bytes | None = None) -> None:
+        if tag is None or tag == self.credential_version(credential):
+            self.core.store.x("INSERT INTO routine_fires(name, fired_at, last_status, credential_tag) VALUES (?,?,?,?) "
+                              "ON CONFLICT(name) DO UPDATE SET fired_at = excluded.fired_at, last_status = excluded.last_status, "
+                              "credential_tag = excluded.credential_tag", (name, self.core.clock(), status, tag))
 
     def rows(self, *, details: bool = False) -> list[dict[str, Any]]:
         routines = self.routines()
         out = []
         for n, r in routines.items():
             lead = self.primary(r["project"], r["agent"], routines)
-            fire = self.core.store.one("SELECT last_status, fired_at FROM routine_fires WHERE name = ?", (n,))
+            fire = self.core.store.one("SELECT last_status, fired_at, credential_tag FROM routine_fires WHERE name = ?", (n,))
             out.append({"name": n, "routine_id": r["routine_id"], "agent": r["agent"], "project": r["project"], "kind": r["kind"], "source": r["source"],
                         "claude_project": r["title"], "primary": lead is not None and lead["name"] == n, "slugs": self.slugs(r, routines),
                         "status": self._status_of(r, fire), "visibility": self.core.visibility.rule(f"target:{n}"),
@@ -252,7 +293,8 @@ class ClaudeRoutineBlock(Block):
     def _claimed(self, routine_id: str, skip: str | None = None) -> dict[str, str]:
         """Names held by registrations still waiting for the owner, other than this routine's own (or the claim skip)."""
         return {r["name"]: r["routine_id"] for r in self.core.store.q(
-            "SELECT name, routine_id, code_hash FROM routine_claims WHERE used_at IS NULL AND expires_at > ?", (self.core.clock(),))
+            "SELECT name, routine_id, code_hash FROM routine_claims WHERE used_at IS NULL AND replacement_tag IS NULL AND expires_at > ?",
+            (self.core.clock(),))
             if r["routine_id"] != routine_id and r["code_hash"] != skip}
 
     def _check_name(self, name: str, routine_id: str, replace: bool, skip: str | None = None) -> None:
@@ -290,10 +332,14 @@ class ClaudeRoutineBlock(Block):
         def run(db: Any) -> None:
             if mark:
                 db.execute("UPDATE routines SET is_primary = 0 WHERE agent = ? AND project IS ?", (agent, slug))
-            db.execute("INSERT INTO routines(name, routine_id, agent, project, kind, token, created_at, created_by, title, is_primary) VALUES (?,?,?,?,?,?,?,?,?,?) "
+            db.execute("INSERT INTO routines(name, routine_id, agent, project, kind, token, created_at, created_by, title, is_primary, public_url) "
+                       "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
                        "ON CONFLICT(name) DO UPDATE SET routine_id = excluded.routine_id, agent = excluded.agent, project = excluded.project, "
-                       "kind = excluded.kind, token = excluded.token, created_by = excluded.created_by, title = excluded.title, is_primary = excluded.is_primary",
-                       (name, rid, agent, slug, "project" if slug else "general", self._seal(token), self.core.clock(), actor, title, int(mark)))
+                       "kind = excluded.kind, token = excluded.token, created_by = excluded.created_by, title = excluded.title, is_primary = excluded.is_primary, "
+                       "public_url = CASE WHEN routines.routine_id != excluded.routine_id THEN excluded.public_url ELSE routines.public_url END",
+                       (name, rid, agent, slug, "project" if slug else "general", self._seal(token), self.core.clock(), actor, title,
+                        int(mark), self.core.cfg.issuer))
+            db.execute("DELETE FROM routine_fires WHERE name = ?", (name,))
 
         self.core.store.tx(run)
         self.core.changed()
@@ -378,7 +424,7 @@ class ClaudeRoutineBlock(Block):
         code = secrets.token_urlsafe(24)
 
         def run(db: Any) -> tuple[str, list[str]]:
-            replaced = [r for r in db.execute("SELECT code_hash, name, title FROM routine_claims WHERE project = ? AND used_at IS NULL "
+            replaced = [r for r in db.execute("SELECT code_hash, name, title FROM routine_claims WHERE project = ? AND used_at IS NULL AND replacement_tag IS NULL "
                                                "AND expires_at > ? ORDER BY created_at", (slug, now))
                         if (r["title"] or "").casefold() == title.casefold()]
             db.executemany("UPDATE routine_claims SET used_at = ?, superseded_at = ? WHERE code_hash = ?",
@@ -413,12 +459,15 @@ class ClaudeRoutineBlock(Block):
         if row is None:
             raise BlockError("this link isn't valid; ask the Claude session for a new one")
         if row["superseded_at"] is not None:
-            raise BlockError("this link was replaced by a newer registration; use the latest link")
+            raise BlockError(REPLACED_CLAIM)
         if row["used_at"] is not None:
             raise BlockError("this link was already used")
         if row["expires_at"] <= self.core.clock():
             raise BlockError("this link has expired; ask the Claude session to call routine_register again")
-        return {**{k: row[k] for k in ("routine_id", "name", "project", "title", "created_by")}, "primary": bool(row["is_primary"]),
+        if row["replacement_tag"] is not None and self.credential_version(f"routine:{row['name']}") != row["replacement_tag"]:
+            raise BlockError(REPLACED_CLAIM)
+        return {**{k: row[k] for k in ("routine_id", "name", "title", "created_by")}, "project": row["project"] or row["name"],
+                "primary": bool(row["is_primary"]),
                 "new_project": json.loads(row["new_project"]) if row["new_project"] else None, "expires_at": row["expires_at"]}
 
     def claim(self, code: str, *, registration: str | None = None) -> dict[str, Any]:
@@ -431,6 +480,16 @@ class ClaudeRoutineBlock(Block):
         if not TOKEN_RE.fullmatch((token or "").strip()):
             raise BlockError("that doesn't look like a routine token (sk-ant-oat01-…)")
         code_hash = row["code_hash"]
+        if row["replacement_tag"] is not None:
+            def replace_token(db: Any) -> None:
+                self._claim_details(self._claim_row(code, registration))
+                db.execute("UPDATE routines SET token = ? WHERE name = ?", (self._seal(token.strip()), c["name"]))
+                db.execute("UPDATE routine_claims SET used_at = ? WHERE code_hash = ?", (self.core.clock(), code_hash))
+                db.execute("DELETE FROM routine_fires WHERE name = ?", (c["name"],))
+
+            self.core.store.tx(replace_token)
+            self.core.changed()
+            return {**next(r for r in self.rows() if r["name"] == c["name"]), "created_project": False}
         self._check_name(c["name"], c["routine_id"], False, skip=code_hash)
         if not self.core.store.n("UPDATE routine_claims SET used_at = ? WHERE code_hash = ? AND used_at IS NULL", (self.core.clock(), code_hash)):
             raise BlockError("this link was already used")
@@ -448,7 +507,7 @@ class ClaudeRoutineBlock(Block):
         now = self.core.clock()
         rows = self.core.store.q(
             "SELECT owner_ref, name, routine_id, project, title, created_by, created_at, expires_at, is_primary, new_project "
-            "FROM routine_claims WHERE used_at IS NULL AND expires_at > ? ORDER BY created_at", (now,),
+            "FROM routine_claims WHERE used_at IS NULL AND replacement_tag IS NULL AND expires_at > ? ORDER BY created_at", (now,),
         )
         return [{"name": r["name"], "routine_id": r["routine_id"], "project": r["project"], "claude_project": r["title"],
                  "requested_by": r["created_by"], "expires_in_s": int(r["expires_at"] - now),
@@ -520,7 +579,7 @@ class ClaudeRoutineBlock(Block):
         if p:
             done.append(f"Using Switchboard project {p.slug}.")
         actor = f"{principal.kind}:{principal.source}"
-        pending = [r for r in self.core.store.q("SELECT * FROM routine_claims WHERE used_at IS NULL AND expires_at > ? ORDER BY created_at",
+        pending = [r for r in self.core.store.q("SELECT * FROM routine_claims WHERE used_at IS NULL AND replacement_tag IS NULL AND expires_at > ? ORDER BY created_at",
                                                 (self.core.clock(),))
                    if (r["project"] == slug if slug else r["created_by"] == actor) and (not rid or rid == r["routine_id"])
                    and (not title or title.casefold() == (r["title"] or "").casefold())]
@@ -695,6 +754,9 @@ class ClaudeRoutineBlock(Block):
         base = {**out, "routine": name, "routine_project": routine["project"]}
         if not token or not routine["routine_id"]:
             return {**base, "fired": False, "note": f"no token for routine {name}: left in the {routine['agent']} mailbox"}
+        stored = routine["source"] == "stored"
+        credential = f"routine:{name}" if stored else routine["token_env"]
+        tag = _credential_tag(routine["sealed"]) if stored else self.core.credential_tag(credential, token)
         sender = self.core.agents.label(call.principal.source)
         title = mailbox_subject(title, sender, task, trust=call.principal.trust)
         text = lead_with_subject(title, task.strip()[:MAX_TEXT]) + reply_hint(
@@ -708,13 +770,17 @@ class ClaudeRoutineBlock(Block):
                 resp = await self.http.post(FIRE_URL.format(routine_id=routine["routine_id"]), json={}, headers=headers)
         except httpx.HTTPError as e:
             log.warning("routine %s: fire failed: %s", name, type(e).__name__)
-            self._record_fire(name, f"failed: {type(e).__name__}")
+            self._record_fire(name, f"failed: {type(e).__name__}", credential=credential, tag=tag)
             return {**base, "fired": False, "note": f"routine {name} didn't start ({type(e).__name__}); the message is in the mailbox"}
         if resp.status_code >= 300:
             log.warning("routine %s: fire HTTP %d", name, resp.status_code)
-            self._record_fire(name, f"failed: HTTP {resp.status_code}")
+            self._record_fire(name, f"failed: HTTP {resp.status_code}", credential=credential, tag=tag)
+            if tag is not None and resp.status_code == 401:
+                self.core.credential_rejected(self, credential, tag, kind=None if stored else "token")
             return {**base, "fired": False, "note": f"routine {name} didn't start (HTTP {resp.status_code}); the message is in the mailbox"}
-        self._record_fire(name, "ok")
+        self._record_fire(name, "ok", credential=credential, tag=tag)
+        if tag is not None and resp.is_success:
+            self.core.credential_accepted(self, credential, tag)
         if bare:
             self.core.store.x("INSERT OR REPLACE INTO routine_pickups(handle, routine, routine_id, project, text, created_at) VALUES (?,?,?,?,?,?)",
                               (handle, name, routine["routine_id"], project, text, self.core.clock()))

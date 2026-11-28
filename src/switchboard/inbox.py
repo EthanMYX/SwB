@@ -211,11 +211,12 @@ class Inbox:
                   {**data, "for_owner": True, "resolved_by": step}, connection=db)
 
     def store_owner_item(self, *, source: str, project: str | None, title: str | None, meta: dict[str, Any],
-                         kind: str, data: dict[str, Any], handle: str | None = None, connection: Any = None) -> tuple[str, str | None]:
+                         kind: str, data: dict[str, Any], handle: str | None = None, connection: Any = None,
+                         resolution: tuple[str, str] | None = None) -> tuple[str, str | None]:
         handle = handle or self.new_handle()
 
         def write(db: Any) -> str | None:
-            resolved = self.owner_delivery.resolve(project, data.get("block"), data.get("space"))
+            resolved = resolution or self.owner_delivery.resolve(project, data.get("block"), data.get("space"))
             at = self.store.clock()
             db.execute("""INSERT INTO handles(handle, owner, destination, ref, project, title, meta, created_at, updated_at, open, status)
                         VALUES (?, '', 'mailbox', ?, ?, ?, ?, ?, ?, 0, ?)""",
@@ -235,6 +236,8 @@ class Inbox:
         return handle, recipient
 
     def flush_owner_delivery(self) -> None:
+        self.owner_delivery.core.flush_credential_rejections()
+
         def write(db: Any) -> list[tuple[str, str, dict[str, Any]]]:
             db.execute("""DELETE FROM owner_delivery_pending WHERE NOT EXISTS (
                 SELECT 1 FROM handles h WHERE h.handle = owner_delivery_pending.handle AND h.status = ?)""", (PENDING_OWNER_ROUTE,))

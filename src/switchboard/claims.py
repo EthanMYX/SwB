@@ -6,20 +6,19 @@ import asyncio
 import hashlib
 import ipaddress
 import json
-import os
 import re
 import secrets
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from tempfile import NamedTemporaryFile
 from typing import Any
 from urllib.parse import urlsplit
 
 from cryptography.exceptions import UnsupportedAlgorithm
-from cryptography.fernet import Fernet
+from cryptography.fernet import Fernet, InvalidToken
 from cryptography.hazmat.primitives.serialization import load_pem_private_key
 
+from .sealed import key_material
 from .store import Store
 
 CLAIM_PATH = "/claim"
@@ -48,7 +47,8 @@ CREATE TABLE IF NOT EXISTS claim_links (
   require_https INTEGER NOT NULL,
   kind TEXT NOT NULL,
   label TEXT NOT NULL,
-  resolved INTEGER NOT NULL DEFAULT 0
+  resolved INTEGER NOT NULL DEFAULT 0,
+  replacement_tag BLOB
 )
 """
 
@@ -151,18 +151,7 @@ class ClaimUnavailable(ClaimError):
 def _key(store: Store) -> bytes:
     if store.path == ":memory:":
         return Fernet.generate_key()
-    path = Path(store.path).with_name("claim-key")
-    try:
-        return path.read_bytes()
-    except FileNotFoundError:
-        with NamedTemporaryFile(dir=path.parent) as temp:
-            temp.write(Fernet.generate_key())
-            temp.flush()
-            try:
-                os.link(temp.name, path)
-            except FileExistsError:
-                pass
-        return path.read_bytes()
+    return key_material(store, Path(store.path).with_name("claim-key"), Fernet.generate_key)
 
 
 def _digest(code: str) -> str:
@@ -195,14 +184,21 @@ def valid_webhook_url(value: str, *, allow_private: bool = False) -> bool:
 class Claims:
     def __init__(self, store: Store):
         self.store = store
-        self._cipher = Fernet(_key(store))
+        material = _key(store)
+        try:
+            self._cipher = Fernet(material)
+        except ValueError:
+            self._cipher = None
         self._name_checks: dict[str, ClaimCheck] = {}
         self._kind_checks: dict[str, ClaimCheck] = {}
         self._online_checks: dict[str, ClaimOnlineCheck] = {}
         store.x(SCHEMA)
         store.x(LINK_SCHEMA)
-        if "resolved" not in {r["name"] for r in store.q("PRAGMA table_info(claim_links)")}:
+        link_columns = {r["name"] for r in store.q("PRAGMA table_info(claim_links)")}
+        if "resolved" not in link_columns:
             store.x("ALTER TABLE claim_links ADD COLUMN resolved INTEGER NOT NULL DEFAULT 0")
+        if "replacement_tag" not in link_columns:
+            store.x("ALTER TABLE claim_links ADD COLUMN replacement_tag BLOB")
         store.x("CREATE INDEX IF NOT EXISTS claim_links_name ON claim_links(name, expires_at)")
         store.x(GROUP_SCHEMA)
         columns = {r["name"] for r in store.q("PRAGMA table_info(secrets)")}
@@ -218,6 +214,11 @@ class Claims:
             db.execute("UPDATE secrets SET code_hash = NULL, expires_at = NULL WHERE code_hash IS NOT NULL")
 
         store.tx(migrate)
+
+    def _encrypt(self, value: str) -> bytes:
+        if self._cipher is None:
+            raise ClaimError("Restore the original claim-key file and restart SwB.")
+        return self._cipher.encrypt(value.encode())
 
     def register_name(self, name: str, check: ClaimCheck) -> None:
         self._name_checks[name] = check
@@ -241,7 +242,8 @@ class Claims:
             check(value)
         return value
 
-    def mint(self, name: str, public_url: str | None, *, url: bool = False, kind: str = "token", label: str = "") -> str:
+    def mint(self, name: str, public_url: str | None, *, url: bool = False, kind: str = "token", label: str = "",
+             replacement_tag: bytes | None = None, connection: Any = None) -> str:
         if name != MEMORY_BACKUP_CREDENTIAL and not NAME_RE.fullmatch(name):
             raise ClaimError("A claim needs an environment variable name.")
         if not public_url:
@@ -253,21 +255,29 @@ class Claims:
 
         def register(db: Any) -> None:
             db.execute("DELETE FROM claim_links WHERE expires_at <= ?", (now,))
-            db.execute("INSERT INTO claim_links(code_hash, name, expires_at, require_https, kind, label) VALUES (?, ?, ?, ?, ?, ?)",
-                       (_digest(code), name, now + CLAIM_TTL_S, url, "url" if url else kind, label))
+            db.execute("INSERT INTO claim_links(code_hash, name, expires_at, require_https, kind, label, replacement_tag) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (_digest(code), name, now + CLAIM_TTL_S, url, "url" if url else kind, label, replacement_tag))
 
-        self.store.tx(register)
+        if connection is None:
+            self.store.tx(register)
+        else:
+            register(connection)
         return f"{public_url.rstrip('/')}{CLAIM_PATH}/{code}"
 
     def inspect(self, code: str) -> str:
         return self.inspect_details(code)["name"]
 
     def inspect_details(self, code: str) -> dict[str, Any]:
-        row = self.store.one("SELECT name, expires_at, require_https, kind, label FROM claim_links WHERE code_hash = ? AND expires_at > ?",
+        row = self.store.one("SELECT name, expires_at, require_https, kind, label, replacement_tag FROM claim_links "
+                             "WHERE code_hash = ? AND expires_at > ?",
                              (_digest(code), self.store.clock()))
-        if row is None:
+        if row is None or (row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"])):
             raise ClaimUnavailable(UNUSABLE)
-        return dict(row)
+        details = {k: row[k] for k in row.keys() if k != "replacement_tag"}
+        if row["replacement_tag"] is not None:
+            details["replacement"] = True
+        return details
 
     def expired(self, code: str) -> bool:
         if not CODE_RE.fullmatch(code):
@@ -300,12 +310,13 @@ class Claims:
         return self._normalize(claim["name"], kind, value)
 
     def _save(self, code: str, value: str) -> str:
-        digest, sealed = _digest(code), self._cipher.encrypt(value.encode())
+        digest, sealed = _digest(code), self._encrypt(value)
 
         def save(db: Any) -> str:
-            row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? RETURNING rowid, name, require_https",
+            row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? "
+                             "RETURNING rowid, name, require_https, replacement_tag",
                              (digest, self.store.clock())).fetchone()
-            if row is None:
+            if row is None or (row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"])):
                 raise ClaimUnavailable(UNUSABLE)
             db.execute("UPDATE claim_links SET resolved = 1 WHERE name = ? AND rowid < ?", (row["name"], row["rowid"]))
             db.execute("""INSERT INTO secrets(name, sealed, require_https) VALUES (?, ?, ?)
@@ -362,7 +373,7 @@ class Claims:
         for (f, _, _), error in zip(online, errors):
             if error:
                 raise GroupFieldError(f, error)
-        sealed = {f.name: self._cipher.encrypt(value.encode()) for f, value in normalized}
+        sealed = {f.name: self._encrypt(value) for f, value in normalized}
 
         def save(db: Any) -> None:
             if db.execute("DELETE FROM claim_groups WHERE code_hash = ? AND expires_at > ? RETURNING code_hash",
@@ -382,10 +393,26 @@ class Claims:
         if value is None:
             self.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
-        sealed = self._cipher.encrypt(value.encode())
+        sealed = self._encrypt(value)
         conflict = "DO UPDATE SET sealed = excluded.sealed" if replace else "DO NOTHING"
         self.store.x(f"INSERT INTO secrets(name, sealed) VALUES (?, ?) ON CONFLICT(name) {conflict}", (name, sealed))
 
     def secret(self, name: str) -> str | None:
         row = self.store.one("SELECT sealed FROM secrets WHERE name = ?", (name,))
-        return self._cipher.decrypt(row["sealed"]).decode() if row is not None and row["sealed"] is not None else None
+        if row is None or row["sealed"] is None:
+            return None
+        if self._cipher is None:
+            raise InvalidToken
+        try:
+            return self._cipher.decrypt(row["sealed"]).decode()
+        except (TypeError, UnicodeError):
+            raise InvalidToken from None
+
+    def credential_tag(self, name: str, value: str | None = None) -> bytes | None:
+        row = self.store.one("SELECT sealed FROM secrets WHERE name = ?", (name,))
+        if row is None or row["sealed"] is None or self._cipher is None:
+            return None
+        sealed = row["sealed"]
+        if value is not None and not secrets.compare_digest(self._cipher.decrypt(sealed), value.encode()):
+            return None
+        return hashlib.sha256(sealed).digest()

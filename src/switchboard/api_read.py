@@ -20,7 +20,7 @@ from .api_display import (
     local_avatar_url, slack_profile_avatar,
 )
 from .slack.avatar_files import agent_avatar_url
-from .audit import iso
+from .audit import CONVERSATION_RE, iso
 from .blocks import BLOCKS, ON_DEMAND_BLOCKS, load
 from .env import env_value
 from .inbox_filters import InboxFilters, unread_handles
@@ -146,9 +146,12 @@ async def audit(request: Request) -> JSONResponse:
     actions = list(dict.fromkeys(a.strip() for name in ("action", "actions") for a in params.get(name, "").split(",") if a.strip()))
     if len(actions) > 50 or any(len(a) > 100 for a in actions):
         return _error("invalid actions")
+    conversation = params.get("conversation")
+    if conversation is not None and not CONVERSATION_RE.fullmatch(conversation):
+        return _error("Choose a conversation handle that starts with h_.")
     try:
         rows, next_cursor = core.audit.page(actions=actions, origin=params.get("origin"), outcome=params.get("outcome"),
-                                            limit=limit, cursor=cursor or None)
+                                            limit=limit, cursor=cursor or None, conversation=conversation)
     except ValueError:
         return _error("invalid cursor")
     captains = await captain_targets(core, (

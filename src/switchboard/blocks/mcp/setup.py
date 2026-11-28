@@ -127,7 +127,7 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         if not signed_in and principal.is_unrestricted_owner:
             signed_in = core.store.one(
                 "SELECT 1 FROM oauth_tokens WHERE source = ? AND resource IN (SELECT value FROM json_each(?)) AND expires_at > ? AND revoked_at IS NULL LIMIT 1",
-                (kind, json.dumps(core.cfg.resources), core.clock()),
+                (kind, json.dumps(core.auth.token_resources), core.clock()),
             ) is not None
         if signed_in:
             hook = [{"by": "you", "do": "Set up the Muse hook to wake Muse when SwB messages arrive.",

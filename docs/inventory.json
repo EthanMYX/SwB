@@ -283,6 +283,21 @@
       "use": "wechat"
     },
     {
+      "arguments": [],
+      "command": "swb backup",
+      "flags": [
+        "--dir",
+        "--help",
+        "--include-env",
+        "--out",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:backup",
+      "kind": "command",
+      "label": "swb backup"
+    },
+    {
       "arguments": [
         {
           "choices": [
@@ -499,6 +514,48 @@
       "label": "swb login-link"
     },
     {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "old"
+        },
+        {
+          "choices": [],
+          "name": "new"
+        }
+      ],
+      "command": "swb rename-agent",
+      "flags": [
+        "--dir",
+        "--help",
+        "--url",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:rename-agent",
+      "kind": "command",
+      "label": "swb rename-agent"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "file"
+        }
+      ],
+      "command": "swb restore",
+      "flags": [
+        "--dir",
+        "--force",
+        "--help",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:restore",
+      "kind": "command",
+      "label": "swb restore"
+    },
+    {
       "arguments": [],
       "command": "swb serve",
       "flags": [
@@ -511,6 +568,32 @@
       "id": "command:serve",
       "kind": "command",
       "label": "swb serve"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [
+            "install",
+            "start",
+            "stop",
+            "status",
+            "logs",
+            "uninstall"
+          ],
+          "name": "service_action"
+        }
+      ],
+      "command": "swb service",
+      "flags": [
+        "--dir",
+        "--help",
+        "--tunnel",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:service",
+      "kind": "command",
+      "label": "swb service"
     },
     {
       "arguments": [],
@@ -551,6 +634,25 @@
       "id": "command:targets",
       "kind": "command",
       "label": "swb targets"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "conversation"
+        }
+      ],
+      "command": "swb trace",
+      "flags": [
+        "--dir",
+        "--help",
+        "--url",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:trace",
+      "kind": "command",
+      "label": "swb trace"
     },
     {
       "arguments": [],
@@ -2719,6 +2821,18 @@
       "label": "OpenCode"
     },
     {
+      "description": "Rename a paired agent. Keep its keys, routes, memory and mailbox.",
+      "icon": null,
+      "id": "tool:agent_rename",
+      "input_properties": [
+        "new",
+        "old"
+      ],
+      "kind": "tool",
+      "label": "Rename an agent",
+      "name": "agent_rename"
+    },
+    {
       "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox (to='claude', 'chatgpt', 'gemini', 'claude-code'). It waits until that agent next calls wait or inbox. You are named as the sender from your sign-in.",
       "icon": null,
       "id": "tool:agent_send",
@@ -2884,6 +2998,18 @@
       "name": "companion_code"
     },
     {
+      "description": "Grant selected pending capabilities on a paired device. Get the device ID and pending capability IDs from companion_list.",
+      "icon": null,
+      "id": "tool:companion_grant",
+      "input_properties": [
+        "capabilities",
+        "companion"
+      ],
+      "kind": "tool",
+      "label": "Grant companion capabilities",
+      "name": "companion_grant"
+    },
+    {
       "description": "Run an advertised capability action on a connected device. Use the device ID and action schema from companion_list.",
       "icon": null,
       "id": "tool:companion_invoke",
@@ -2899,7 +3025,7 @@
       "name": "companion_invoke"
     },
     {
-      "description": "List paired devices, their connection status, and their available actions.",
+      "description": "List paired devices, their connection status, their available actions and their pending capabilities.",
       "icon": null,
       "id": "tool:companion_list",
       "input_properties": [],
@@ -3455,6 +3581,17 @@
       "kind": "tool",
       "label": "Save to shared memory",
       "name": "memory_write"
+    },
+    {
+      "description": "Show the route, delivery results and refusal reasons for a conversation handle.",
+      "icon": null,
+      "id": "tool:message_trace",
+      "input_properties": [
+        "conversation"
+      ],
+      "kind": "tool",
+      "label": "Trace a message",
+      "name": "message_trace"
     },
     {
       "description": "Read the modes and targets for channels and repositories you can see. See which agent handles triage.",

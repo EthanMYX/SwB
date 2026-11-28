@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, create_model
 from starlette.routing import BaseRoute, Mount
 
 from ... import __version__
+from ...audit import CONVERSATION_RE
 from ...auth import Principal
 from ...doc_links import rewrite_doc_links
 from ...guard import MCP_BODY_LIMIT
@@ -132,10 +133,16 @@ class LimitedServer(MCPServer):
     read_roles: dict[str, ReadPolicy]
     github_actions: dict[str, str]
 
-    def _audit_refusal(self, p: Principal | None, tool: str | None, reason: str) -> None:
-        self.modes.core.audit.record(origin=p.origin if p else "mcp", source=p.source if p else "-",
-                                     client=p.client_id if p else "-", destination="mcp", action="tool_refused",
-                                     outcome="refused", target=tool, detail=reason)
+    def _audit_refusal(self, p: Principal | None, tool: str | None, reason: str, arguments: dict[str, Any] | None = None) -> None:
+        arguments = arguments or {}
+        conversation = next((value for key in ("conversation", "handle", "forward", "in_reply_to", "ref")
+                             if isinstance(value := arguments.get(key), str) and CONVERSATION_RE.fullmatch(value)), None)
+        core = self.modes.core
+        if conversation and not core.store.one("SELECT 1 FROM handles WHERE handle = ?", (conversation,)):
+            conversation = None
+        core.audit.record(origin=p.origin if p else "mcp", source=p.source if p else "-",
+                          client=p.client_id if p else "-", destination="mcp", action="tool_refused",
+                          outcome="refused", target=tool, conversation=conversation, detail=reason)
 
     async def call_tool(self, name: str, arguments: dict[str, Any], context: Context | None = None) -> CallToolResult | InputRequiredResult:
         request_context = getattr(context, "request_context", None)
@@ -155,7 +162,7 @@ class LimitedServer(MCPServer):
                 reason = await self._argument_refusal(p, name, role, arguments)
         if reason:
             if reason.startswith("Error: The path "):
-                self._audit_refusal(p, tool.name if tool else None, MEMORY_NOT_FOUND)
+                self._audit_refusal(p, tool.name if tool else None, MEMORY_NOT_FOUND, arguments)
                 return CallToolResult(content=[TextContent(type="text", text=reason)], is_error=True)
             message = reason
             if reason == OWNER_REQUIRED and p is not None and p.kind == "connect":
@@ -163,7 +170,7 @@ class LimitedServer(MCPServer):
             elif reason == TOOL_REQUIRED and p is not None:
                 message = f"the {p.source} key may call only {', '.join(p.tools or ()) or 'no tools'}"
             refusal = PolicyRefusal(reason, message)
-            self._audit_refusal(p, tool.name if tool else None, refusal.reason)
+            self._audit_refusal(p, tool.name if tool else None, refusal.reason, arguments)
             refusal.audited = True
             raise ToolError(str(refusal)) from refusal
         if role and p is not None and name not in ("wait", "inbox", "capy_wait", "capy_inbox", "slack_wait"):
@@ -177,7 +184,7 @@ class LimitedServer(MCPServer):
             while cause is not None:
                 if isinstance(cause, PolicyRefusal):
                     if not cause.audited:
-                        self._audit_refusal(p, name, cause.reason)
+                        self._audit_refusal(p, name, cause.reason, arguments)
                         cause.audited = True
                     if isinstance(cause, MemoryError_):
                         return CallToolResult(content=[TextContent(type="text", text=str(cause))], is_error=True)
@@ -264,7 +271,7 @@ class LimitedServer(MCPServer):
         try:
             self.modes.check(p, ref if isinstance(ref, str) else None, action, repo if isinstance(repo, str) else None)
         except PolicyRefusal as refusal:
-            self._audit_refusal(p, name, refusal.reason)
+            self._audit_refusal(p, name, refusal.reason, arguments)
             refusal.audited = True
             raise ToolError(str(refusal)) from refusal
 
@@ -674,9 +681,7 @@ class MCPBlock(Block):
         @mcp.tool(title="Explain a route", description="Show the route that send would use for an agent and project. The agent defaults to you. Pass block to check one destination.", annotations=READ)
         async def routes_resolve(ctx: Context, project: str | None = None, agent: str | None = None, block: str | None = None) -> dict[str, Any]:
             p = who(ctx)
-            r, tried = core.routes.resolve(destination=route_destinations(block), agent=agent or p.source, project=project)
-            addr = core.address_for_route(r) if r else None
-            return {"agent": agent or p.source, "project": project, "checked": tried, "route": r.as_dict() if r else None, "to": str(addr) if addr else None}
+            return core.explain_route(agent or p.source, project, route_destinations(block))
 
         @mcp.tool(title="SwB status", description="Who you are signed in as (your agent name for routes), your wait limits, the blocks and their levels, and what is configured or degraded.", annotations=READ)
         async def switchboard_status(ctx: Context) -> dict[str, Any]:
