@@ -19,6 +19,7 @@ from .auth import COMPANION_KEY_PREFIX, Principal, sha
 from .blocks import BlockError
 from .companion import COMPANION_ID, LEGACY_PROTOCOL, MIN_PROTOCOL, UPDATE_REQUIRED
 from .companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, memory_source_key
+from .config import REQUEST_BASE
 from .connect import CODE_TTL_S, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
 from .memory import MemoryRefused
@@ -189,6 +190,7 @@ class Job:
 class Companions:
     def __init__(self, store: Store, audit: Audit, core: Switchboard):
         self.store, self.audit = store, audit
+        self.core = core
         self._streams: dict[str, Stream] = {}
         self._jobs: dict[str, Job] = {}
         self._claims: dict[str, tuple[Claim, str | None, str | None]] = {}
@@ -204,6 +206,8 @@ class Companions:
                 store.db.execute("ALTER TABLE companions ADD COLUMN pending_capabilities TEXT NOT NULL DEFAULT '[]'")
             if "capabilities_changed" not in columns:
                 store.db.execute("ALTER TABLE companions ADD COLUMN capabilities_changed INTEGER NOT NULL DEFAULT 0")
+            if "public_url" not in columns:
+                store.db.execute("ALTER TABLE companions ADD COLUMN public_url TEXT")
             store.db.execute("UPDATE companions SET granted_capabilities = capabilities WHERE granted_capabilities IS NULL")
 
     def mint(self, url: str, *, origin: str, source: str, client: str) -> dict[str, Any]:
@@ -225,8 +229,8 @@ class Companions:
                 raise InvalidCode()
             name, platform, version, caps = _declaration(body)
             companion_id, key = "cmp_" + secrets.token_hex(12), COMPANION_KEY_PREFIX + secrets.token_urlsafe(32)
-            db.execute("INSERT INTO companions(id, key_hash, name, platform, version, capabilities, granted_capabilities, created_at) "
-                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (companion_id, sha(key), name, platform, version, caps, caps, now))
+            db.execute("INSERT INTO companions(id, key_hash, name, platform, version, capabilities, granted_capabilities, created_at, public_url) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (companion_id, sha(key), name, platform, version, caps, caps, now, self.core.cfg.issuer))
             return {"companion_id": companion_id, "device_key": key}
 
         out = self.store.tx(redeem)
@@ -269,8 +273,9 @@ class Companions:
             active = [cap for ident, cap in caps.items() if ident in granted]
             pending = [cap for ident, cap in caps.items() if ident not in granted]
             db.execute("UPDATE companions SET name = ?, platform = ?, version = ?, capabilities = ?, pending_capabilities = ?, "
-                       "capabilities_changed = capabilities_changed OR ?, last_seen = ? WHERE id = ?",
-                       (name, platform, version, dumps(active), dumps(pending), changed, self.store.clock(), companion_id))
+                       "capabilities_changed = capabilities_changed OR ?, last_seen = ?, public_url = coalesce(?, public_url) WHERE id = ?",
+                       (name, platform, version, dumps(active), dumps(pending), changed, self.store.clock(), REQUEST_BASE.get(),
+                        companion_id))
             return dumps({"old": sorted(old), "new": sorted(caps)}) if changed else None
 
         if (ref := self.store.tx(update)) is not None:
