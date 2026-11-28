@@ -485,7 +485,7 @@ class Switchboard:
             if principal is not None:
                 got = b.filter_targets(principal, got)
             for t in got:
-                out.append({**t, "address": str(Address(name, t["kind"], t["id"])), "block": name, "level": b.manifest.level_out,
+                out.append({**t, "address": b.target_address(t["kind"], t["id"]), "block": name, "level": b.manifest.level_out,
                             "slugs": [s for s in t.get("slugs") or [] if s]})
         if not block or block == "agent":
             for a in self.known_agents():
@@ -832,6 +832,9 @@ class Switchboard:
                 return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
                         "delivered": False, "status": "cancelled",
                         **({"to_owner": True} if to_owner else {"to": f"agent:{h['ref']}", "mailbox": True})}
+            if h["meta"].get("single_final_reply") and self.inbox.has_final_reply(h):
+                return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
+                        "delivered": False, "status": "answered"}
         channel_mode = None
         if verb in ("reply", "cancel"):
             try:

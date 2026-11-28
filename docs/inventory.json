@@ -130,6 +130,21 @@
       "use": "claude-routine"
     },
     {
+      "block_kind": "sink",
+      "connect_target": "conductor",
+      "credentials": [
+        {
+          "claim_label": "Token",
+          "env": "CONDUCTOR_API_KEY"
+        }
+      ],
+      "icon": null,
+      "id": "block:conductor",
+      "kind": "block",
+      "label": "Conductor Cloud",
+      "use": "conductor"
+    },
+    {
       "block_kind": "both",
       "connect_target": "discord",
       "credentials": [
@@ -816,6 +831,41 @@
       "key": "blocks.claude-routine.use",
       "kind": "config_key",
       "label": "blocks.claude-routine.use"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor",
+      "key": "blocks.conductor",
+      "kind": "config_key",
+      "label": "blocks.conductor"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.agent",
+      "key": "blocks.conductor.agent",
+      "kind": "config_key",
+      "label": "blocks.conductor.agent"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.enabled",
+      "key": "blocks.conductor.enabled",
+      "kind": "config_key",
+      "label": "blocks.conductor.enabled"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.model",
+      "key": "blocks.conductor.model",
+      "kind": "config_key",
+      "label": "blocks.conductor.model"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.conductor.use",
+      "key": "blocks.conductor.use",
+      "kind": "config_key",
+      "label": "blocks.conductor.use"
     },
     {
       "icon": null,
@@ -2623,6 +2673,12 @@
       "label": "Codex"
     },
     {
+      "icon": null,
+      "id": "provider:conductor",
+      "kind": "provider",
+      "label": "Conductor"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "provider:dsh",
       "kind": "provider",
@@ -2859,7 +2915,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, discord, dots, github, grok, grok-bot, mcp-client, muse, slack, telegram, webhook. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, mcp-client, muse, slack, telegram, webhook. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
