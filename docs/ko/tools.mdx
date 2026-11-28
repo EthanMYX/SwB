@@ -119,6 +119,14 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `visibility_list` | 기본 접근 규칙과 개별 리소스 규칙을 보여 줍니다. 소유자 로그인을 사용합니다 |
 | `visibility_set` | 소유자 권한으로 리소스를 비공개나 공유로 설정합니다. 도구는 항상 비공개입니다 |
 
+### swb_guide
+
+도구를 호출한 에이전트에 맞는 최신 SwB 지침을 돌려줍니다. SwB은 로그인 정보를 바탕으로 역할을 정합니다. Capy Captain과 코디네이터의 역할은 `captain`입니다. 코딩 에이전트의 역할은 `coding-agent`입니다. 다른 에이전트의 역할은 `routine`입니다.
+
+선택 항목인 `trigger`에는 `wake`, `message`, `handoff`, `setup` 중 하나를 넣습니다. 기본값은 `wake`입니다. 선택 항목인 `include_docs`의 기본값은 `false`입니다. `true`로 설정하면 이 SwB 버전에 맞는 링크의 문서가 `docs`에 들어갑니다.
+
+결과에는 `role`, `trigger`, `version`, `project`, `text`, `docs_version`이 들어 있습니다. `version`은 지침의 버전입니다. `docs_version`은 문서 버전입니다. 로그인 정보로 프로젝트 하나를 특정하면 `project`에 프로젝트의 짧은 이름이 들어갑니다. 그 밖의 경우 값은 `null`입니다.
+
 ### Muse 훅 도구
 
 이 도구는 호출한 에이전트의 우편함을 대상으로 동작합니다. [Muse](/ko/docs/setup/muse)를 참고하세요.

@@ -174,10 +174,10 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
         names = [args.block] if args.block else list(core.blocks)
         setup = core.block_setup() if args.action == "check" else {}
         if args.action == "check" and not args.block:
-            from .config import RETIRED_BLOCKS
+            from .config import retired_block_warning
 
             for use in core.cfg.retired_blocks:
-                print(RETIRED_BLOCKS[use])
+                print(retired_block_warning(use))
         for name in names:
             b = core.blocks[name]
             if args.action == "list":

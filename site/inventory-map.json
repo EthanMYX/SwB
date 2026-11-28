@@ -426,6 +426,7 @@
   "tool:slack_write_requests": "docs/en/tools.mdx",
   "tool:space_mode": "docs/en/tools.mdx",
   "tool:status": "docs/en/tools.mdx",
+  "tool:swb_guide": "docs/en/tools.mdx",
   "tool:switchboard_status": "docs/en/tools.mdx",
   "tool:targets": "docs/en/tools.mdx",
   "tool:telegram_post": "docs/en/tools.mdx",

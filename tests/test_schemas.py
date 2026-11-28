@@ -4,13 +4,14 @@ from importlib.metadata import version
 import pytest
 
 from conftest import STATIC_KEY, base_config, rpc
+from switchboard.doc_links import docs_version
 
 CORE = {"memory_write", "memory_search", "memory_read", "memory_list", "memory_delete", "context_pack", "project_list", "project_create",
         "project_update", "project_sync", "memory_move", "memory_promote", "routes_list", "routes_set", "routes_remove", "routes_resolve", "switchboard_status", "agent_send",
         "modes_status", "space_mode", "memory_view", "memory_create", "memory_str_replace", "memory_insert", "memory_rename",
         "memory_history", "memory_restore", "memory_summary", "memory_sync", "memory_settings",
         "memory_export", "memory_import", "memory_backup_status", "memory_backup_configure",
-        "memory_backup_now", "memory_backup_restore"}
+        "memory_backup_now", "memory_backup_restore", "swb_guide"}
 GENERIC = {"send", "reply", "wait", "inbox", "get_message", "status", "result", "cancel", "targets", "connect", "connect_code", "connect_list", "connect_revoke", "visibility_list", "visibility_set", "login_link"}
 COMPANION = {"companion_code", "companion_list", "companion_invoke", "companion_revoke"}
 CAPY = {"capy_delegate", "capy_wait", "capy_inbox", "capy_status", "capy_list", "capy_reply", "capy_result", "capy_captain_digest", "capy_captains", "capy_cancel"}
@@ -86,7 +87,7 @@ def test_initialize_advertises_swb_and_enabled_block_instructions(make, capy_ena
     assert (info["name"], info["title"], info["version"]) == ("swb", "SwB", version("swb-one"))
     instructions = r["result"]["instructions"]
     assert instructions.startswith("SwB is a shared workspace")
-    assert "Read https://swb.one/docs/get-started#swb=https%3A%2F%2Fswitchboard.example.test." in instructions
+    assert f"Read https://swb.one/docs/v{docs_version()}/how-it-works#swb=https%3A%2F%2Fswitchboard.example.test" in instructions
     assert re.search(r"\b(switchboard|he|him|his)\b", instructions, re.IGNORECASE) is None
     assert ("capy" in instructions.lower()) == capy_enabled
     assert ("Slack" in instructions) == slack_enabled

@@ -1,0 +1,161 @@
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from zipfile import ZipFile
+
+import pytest
+
+from conftest import STATIC_KEY, base_config, call, default_env, error_text, payload, rpc
+from switchboard.agents import Agents
+from switchboard.auth import Principal
+from switchboard.blocks import BLOCKS
+from switchboard.blocks.capy import CapyBlock
+from switchboard.blocks.mcp.coding import GUIDES as CODING_CONNECT_GUIDES
+from switchboard.doc_links import docs_version, rewrite_doc_links
+from switchboard.guidance import guide_bundle, guide_role
+
+ROOT = Path(__file__).resolve().parents[1]
+BUILD = Path("scripts/build_guides.py")
+BUNDLE = Path("src/switchboard/guides/bundle.json")
+ROLES = {"nightly": "Routine", "claude-code": "Coding agent", "coordinator": "Captain"}
+
+
+@pytest.fixture
+def guides(make):
+    cfg = base_config(version=2, blocks={"mcp": {}, "capy": {}})
+    cfg["auth"]["key_scopes"] = {"nightly": ["project:example"], "ambiguous": ["project:example", "project:other-project"],
+                                "contradictory": ["project:other-project"]}
+    scoped_keys = {"SWITCHBOARD_KEY_NIGHTLY": "n" * 32, "SWITCHBOARD_KEY_AMBIGUOUS": "a" * 32}
+    core, client = make(cfg, {**default_env(), **scoped_keys})
+    core.projects.create(slug="example", name="Example", private=True)
+    core.projects.create(slug="other-project", name="Other project", private=True)
+
+    def pair(agent, project="example"):
+        code = payload(call(client, STATIC_KEY, "connect_code", {"agent": agent, "project": project}))["code"]
+        return client.post("/connect", json={"code": code}).json()["key"]
+
+    return core, client, pair, scoped_keys
+
+
+@pytest.mark.parametrize("agent, heading", ROLES.items())
+@pytest.mark.parametrize("trigger", ["wake", "message", "handoff", "setup"])
+def test_guide_for_each_role_and_trigger(guides, agent, heading, trigger):
+    core, client, pair, _ = guides
+    role = heading.lower().replace(" ", "-")
+    out = payload(call(client, pair(agent), "swb_guide", {"trigger": trigger}))
+    expected = guide_bundle()["guides"][role]
+    assert out == {"role": role, "trigger": trigger, "version": expected["version"], "project": "example",
+                   "docs_version": docs_version(), "text": rewrite_doc_links(expected["text"], core.cfg.public_url)}
+    assert f"# {heading}\n" in out["text"]
+    assert f"## {trigger.title()}\n" in out["text"]
+
+
+def test_mapping_supports_registry_aliases_and_known_agents():
+    configured = Agents.build({"engineer": {"preset": "codex"}, "team-lead": {"preset": "capy"}}, CapyBlock.manifest.agents)
+    for name, expected in {
+        **dict.fromkeys(set(CODING_CONNECT_GUIDES) - {"other"}, "coding-agent"),
+        "engineer": "coding-agent", "coding-agent": "coding-agent", "dsh": "coding-agent", "capy": "captain",
+        "capy-captain": "captain", "coordinator": "captain", "team-lead": "captain", "claude": "routine",
+        "grok": "routine", "other": "routine", "unregistered": "routine",
+    }.items():
+        assert guide_role(Principal(name, f"key:{name}", "key"), configured) == expected
+
+
+def test_guide_project_comes_from_the_credential_and_inline_docs_are_scoped(guides):
+    _, client, pair, scoped_keys = guides
+    key = pair("claude-code")
+    out = payload(call(client, key, "swb_guide", {"include_docs": True}))
+    assert out["project"] == "example" and out["trigger"] == "wake"
+    assert set(out["docs"]) == {"how-it-works"}
+    assert "## Conversations" in out["docs"]["how-it-works"]
+    assert len(out["docs"]["how-it-works"]) < 6_000
+
+    for forbidden in ("other-project", "capy_captain_digest", "memory_settings", "project_create", "routine_register", "connect_code"):
+        assert forbidden not in str(out)
+    assert payload(call(client, scoped_keys["SWITCHBOARD_KEY_NIGHTLY"], "swb_guide"))["project"] == "example"
+    for unbound in (scoped_keys["SWITCHBOARD_KEY_AMBIGUOUS"], pair("contradictory"), pair("unassigned", None), STATIC_KEY):
+        assert payload(call(client, unbound, "swb_guide"))["project"] is None
+
+    injected = call(client, key, "swb_guide", {"agent": "coordinator", "role": "captain", "project": "other-project"})
+    if not injected.get("isError"):
+        assert payload(injected)["role"] == "coding-agent" and payload(injected)["project"] == "example"
+    assert "trigger" in error_text(call(client, key, "swb_guide", {"trigger": "bad"}))
+
+
+def test_initialize_has_the_baseline_and_guide_has_only_public_inputs(guides):
+    core, client, pair, _ = guides
+    key = pair("nightly")
+    init = rpc(client, key, "initialize", {
+        "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"},
+    }).json()["result"]["instructions"]
+    baseline = guide_bundle()["guides"]["baseline"]["text"].strip()
+    assert init.startswith(rewrite_doc_links(baseline, core.cfg.public_url))
+    assert "capy_captain_digest" not in init
+    assert len(init) < 1_000
+    tools = rpc(client, key, "tools/list").json()["result"]["tools"]
+    tool = next(t for t in tools if t["name"] == "swb_guide")
+    assert tool["annotations"]["readOnlyHint"] is True
+    assert set(tool["inputSchema"]["properties"]) == {"trigger", "include_docs"}
+
+
+async def test_guide_tool_names_are_registered_and_not_owner_only(make):
+    core, _ = make(base_config(version=2, blocks={use: {"use": use} for use in BLOCKS}))
+    mcp = core.blocks["mcp"].mcp
+    names = {tool.name for tool in await mcp.list_tools()}
+    owner_only = {name for name, role in mcp.roles.items() if role == "owner"}
+    owner_only |= {name for name, (role, _) in mcp.read_roles.items() if role == "owner"}
+    for guide in guide_bundle()["guides"].values():
+        mentioned = set(re.findall(r"`([a-z][a-z_]+)`", guide["text"]))
+        assert {"swb_guide", "inbox", "reply", "send", "memory_write"} <= mentioned
+        assert mentioned <= names - owner_only
+
+
+def test_routine_prompt_copies_use_the_canonical_stub():
+    stub = (ROOT / "guides/routine-stub.txt").read_text(encoding="utf-8")
+    assert stub == guide_bundle()["routine_stub"]
+    assert len(stub.splitlines()) == 3
+    sources = [ROOT / f"docs/prompts/{name}.md" for name in ("claude-project", "grok-bot", "coordinator")]
+    sources.extend((ROOT / "docs").glob("*/connect.mdx"))
+    for source in sources:
+        assert f"```text\n{stub}```" in source.read_text(encoding="utf-8"), source
+
+
+def test_generator_stale_artifacts_and_source_version(tmp_path):
+    def run(root, *args):
+        return subprocess.run([sys.executable, str(root / BUILD), *args], cwd=root, capture_output=True)
+
+    checked = run(ROOT, "--check")
+    assert checked.returncode == 0, checked.stderr
+    for name in (BUILD, Path("pyproject.toml"), Path("src/switchboard/__init__.py"), Path("src/switchboard/doc_links.py"),
+                 Path("docs/en/how-it-works.mdx")):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / name, tmp_path / name)
+    shutil.copytree(ROOT / "guides", tmp_path / "guides")
+    assert run(tmp_path).returncode == 0
+    bundle = tmp_path / BUNDLE
+    bundle.write_text("stale\n", encoding="utf-8")
+    failed = run(tmp_path, "--check")
+    assert failed.returncode == 1 and b"stale" in failed.stderr
+    assert bundle.read_text(encoding="utf-8") == "stale\n"
+    assert run(tmp_path).returncode == 0
+    assert run(tmp_path, "--check").returncode == 0
+
+    for role in ("routine", "coding-agent", "captain"):
+        name = f"swb-{role}"
+        skill = tmp_path / "channel/skills" / name / "SKILL.md"
+        with ZipFile(tmp_path / "site/public/downloads" / f"{name}.zip") as archive:
+            member = f"{name}/SKILL.md"
+            assert archive.namelist() == [member]
+            assert archive.read(member) == skill.read_bytes()
+        assert f"name: {name}\n" in skill.read_text(encoding="utf-8")
+        assert "swb_version:" in skill.read_text(encoding="utf-8")
+
+    for name in ("routine", "baseline"):
+        source = tmp_path / f"guides/{name}.md"
+        original = source.read_text(encoding="utf-8")
+        source.write_text(original + "New text for the same version.\n", encoding="utf-8")
+        failed = run(tmp_path, "--check")
+        assert failed.returncode == 1 and b"Bump its version" in failed.stderr
+        source.write_text(original, encoding="utf-8")

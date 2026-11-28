@@ -25,17 +25,6 @@
   display: none;
 }
 
-.runHelp {
-  color: var(--color-fd-muted-foreground);
-  font-size: .875rem;
-  font-weight: 400;
-  line-height: 1.5;
-}
-
-.runHelp {
-  margin: -.25rem 0 .75rem;
-}
-
 .segments {
   display: grid;
   grid-template-columns: repeat(3, minmax(max-content, 1fr));
@@ -139,6 +128,7 @@
   max-height: 12rem;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  hyphens: none;
 }
 
 .alternative {

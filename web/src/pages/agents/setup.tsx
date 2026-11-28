@@ -11,27 +11,26 @@ import { isObject, requestJson } from "@/lib/api"
 import { connectionQuery } from "@/lib/connections"
 import type { Agent } from "./data"
 
-const prompts = import.meta.glob("../../../../src/switchboard/prompts/setup/*.md", {
-  eager: true, query: "?raw", import: "default",
-}) as Record<string, string>
 const connectionPlatforms = Object.keys(connectionNames) as ConnectionPlatform[]
 
-function setupDocs(prompt: string, origin: string) {
+function setupDocs(prompt: string, origin: string, version: string) {
   const locale = document.documentElement.lang
   const prefix = /^(zh-Hans|zh-Hant|es|fr|de|ko|ja)$/.test(locale) ? `/${locale}` : ""
-  const path = prompt === "webhook" ? "/docs/blocks/webhooks" : `/docs/setup/${prompt}`
-  return `${siteUrl}${prefix}${path}#swb=${encodeURIComponent(origin)}`
+  const path = prompt === "webhook" ? "blocks/webhooks" : `setup/${prompt}`
+  return `${siteUrl}${prefix}/docs/v${version}/${path}#swb=${encodeURIComponent(origin)}`
 }
 
 export function AgentSetup({ agents }: { agents: Agent[] }) {
-  const origin = useQuery({
-    queryKey: ["agent-setup-origin"],
-    queryFn: async ({ signal }) => (await requestJson("/api/agents/setup",
-      (value): value is { public_origin: string | null } => isObject(value)
-        && (value.public_origin === null || typeof value.public_origin === "string"), { signal })).public_origin,
+  const setup = useQuery({
+    queryKey: ["agent-setup"],
+    queryFn: ({ signal }) => requestJson("/api/agents/setup",
+      (value): value is { public_origin: string | null; docs_version: string; prompts: Record<string, string> } => isObject(value)
+        && (value.public_origin === null || typeof value.public_origin === "string")
+        && typeof value.docs_version === "string" && /^\d+\.\d+$/.test(value.docs_version)
+        && isObject(value.prompts) && Object.values(value.prompts).every((prompt) => typeof prompt === "string"), { signal }),
   })
   const connections = useQueries({ queries: connectionPlatforms.map(connectionQuery) })
-  const publicOrigin = origin.data ?? location.origin
+  const publicOrigin = setup.data?.public_origin ?? location.origin
   const registered = new Set(agents.filter(agent => agent.type !== "pending").map(agent =>
     agent.type === "captain" ? "capy-captain" : agent.type === "dot" ? "dots" :
       agent.type === "routine" && agent.logo === "claude" ? "claude-project" : agent.logo))
@@ -41,7 +40,7 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
   }
 
   async function copy(id: SetupChoice, name: string) {
-    const text = prompts[`../../../../src/switchboard/prompts/setup/${name}.md`]
+    const text = setup.data?.prompts[name]
     if (!text) return
     try {
       const prompt = name === "coding-agent" ? selectCodingAgents(text, [id]) : text
@@ -67,8 +66,8 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
             </div>
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <Button variant="outline" size="sm" className="min-h-8 px-2" aria-label={`Copy ${name} setup prompt`}
-                disabled={origin.isPending} onClick={() => void copy(id, prompt)}><Copy aria-hidden /> Copy prompt</Button>
-              <a href={setupDocs(prompt, publicOrigin)} aria-label={`${name} setup guide`}
+                disabled={!setup.data?.prompts[prompt]} onClick={() => void copy(id, prompt)}><Copy aria-hidden /> Copy prompt</Button>
+              <a href={setup.data && setupDocs(prompt, publicOrigin, setup.data.docs_version)} aria-label={`${name} setup guide`}
                 className="text-caption text-muted-foreground underline-offset-2 hover:underline" target="_blank" rel="noreferrer">Guide</a>
             </div>
           </li>
