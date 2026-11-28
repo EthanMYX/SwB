@@ -59,11 +59,11 @@ export function DocsVersionControl({ lang, version, options }: {
 
   return (
     <Popover>
-      <HeaderControl data-header-item="version" className="w-16 text-sm font-medium tabular-nums"
+      <HeaderControl data-header-item="version" className="w-16 text-sm font-medium tabular-nums max-sm:w-[3.625rem] max-sm:justify-items-stretch"
         aria-label={`${label.version} ${version}`}>
-        <span className="flex min-w-0 items-center gap-1">
+        <span className="flex min-w-0 items-center gap-1 max-sm:justify-between max-sm:gap-0.5">
           <span className="truncate">{version}</span>
-          <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+          <ChevronDown className="size-3.5 shrink-0 max-sm:[&>path]:origin-center max-sm:[&>path]:scale-110" aria-hidden="true" />
         </span>
       </HeaderControl>
       <HeaderPopover aria-label={label.version} className="grid w-36 min-w-0 p-1 text-sm">

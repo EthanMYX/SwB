@@ -64,6 +64,8 @@ ditto -c -k --sequesterRsrc --keepParent "$app" "$work/swb-companion-macos.zip"
 
 ## Tag the merge commit
 
+Check the results of the Upgrade compatibility job before you create the release tag.
+
 Verify the merge commit on `main`. Replace `<main-merge-commit>` with its full commit ID.
 
 ```sh
