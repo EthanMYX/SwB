@@ -16,8 +16,8 @@ from .. import WEBHOOK_ROUTE_LIMIT, webhook_agent
 _FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}")
 _SECRET_ENV = re.compile(r"SWB_WEBHOOK_[A-Z0-9_]{1,52}")
 _MAX_FILE = 32_768
-_PRIVATE = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")))
-_LOCAL_URL = "Use a loopback or private webhook address."
+_LOCAL_NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "100.64.0.0/10", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")))
+_LOCAL_URL = "Use a loopback, private or shared webhook address."
 
 
 @dataclass(frozen=True)
@@ -38,7 +38,7 @@ def resolve(url: URL) -> list[dict[str, Any]]:
     for family, _, proto, _, address in addresses:
         ip = ipaddress.ip_address(address[0])
         local = (ip.ipv4_mapped or ip) if isinstance(ip, ipaddress.IPv6Address) else ip
-        if not (local.is_loopback or any(local in network for network in _PRIVATE)):
+        if not (local.is_loopback or any(local in network for network in _LOCAL_NETWORKS)):
             raise ValueError(_LOCAL_URL)
         resolved.append({"hostname": host, "host": str(ip), "port": port, "family": family, "proto": proto,
                          "flags": socket.AI_NUMERICHOST | socket.AI_NUMERICSERV})

@@ -117,14 +117,19 @@ def test_manifest_loading_reports_bad_files_and_keeps_valid_ones(tmp_path, monke
     assert "Webhook manifest bad.json." in caplog.text
 
 
-@pytest.mark.parametrize("host", ["8.8.8.8", "[2001:4860:4860::8888]", "169.254.169.254", "100.64.0.1", "0.0.0.0",
-                                  "[::ffff:8.8.8.8]", "192.0.2.1", "239.0.0.1"])
+@pytest.mark.parametrize("host", [
+    "8.8.8.8", "[2001:4860:4860::8888]", "169.254.169.254", "[fe80::1]", "0.0.0.0",
+    "100.63.255.255", "100.128.0.0", "[::ffff:8.8.8.8]", "[::ffff:169.254.169.254]", "192.0.2.1", "239.0.0.1",
+])
 def test_manifest_rejects_nonprivate_addresses(host):
-    with pytest.raises(ValueError, match="loopback or private"):
+    with pytest.raises(ValueError, match="loopback, private or shared"):
         manifest(encode(url=f"http://{host}/"))
 
 
-@pytest.mark.parametrize("host", ["127.0.0.1", "10.0.0.1", "172.16.0.1", "192.168.0.1", "[::1]", "[fd00::1]"])
+@pytest.mark.parametrize("host", [
+    "127.0.0.1", "10.0.0.1", "172.16.0.1", "192.168.0.1", "[::1]", "[fd00::1]",
+    "100.64.0.0", "100.127.255.255", "[::ffff:100.64.0.1]",
+])
 def test_manifest_accepts_loopback_and_private_addresses(host):
     assert manifest(encode(url=f"http://{host}/")).name == "assistant"
 
@@ -137,7 +142,7 @@ def test_manifest_checks_every_dns_address(monkeypatch):
         return original("127.0.0.1", port, **kwargs) + original("8.8.8.8", port, **kwargs)
 
     monkeypatch.setattr(socket, "getaddrinfo", getaddrinfo)
-    with pytest.raises(ValueError, match="loopback or private"):
+    with pytest.raises(ValueError, match="loopback, private or shared"):
         manifest(encode(url="http://receiver.test/"))
 
 
