@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import logging
 from collections import Counter
 from typing import TYPE_CHECKING, Any
 from uuid import uuid4
@@ -23,6 +24,8 @@ if TYPE_CHECKING:
 
     from ...core import Switchboard
 
+log = logging.getLogger(__name__)
+
 AGENT = "conductor"
 DEFAULT_MODELS = {"codex": "gpt-6.2-sol", "claude": "opus-5-5-1m", "cursor": "composer-2.5"}
 CONFIG_EXAMPLE = {"agent": "codex", "model": DEFAULT_MODELS["codex"]}
@@ -41,7 +44,6 @@ CREATE TABLE IF NOT EXISTS conductor_dispatches (
     deadline REAL NOT NULL,
     next_at REAL,
     interval INTEGER NOT NULL,
-    working INTEGER NOT NULL DEFAULT 0,
     settled TEXT
 )
 """
@@ -276,15 +278,22 @@ class ConductorBlock(Block):
             if row is None:
                 await self._changed.wait()
                 continue
-            delay = row["next_at"] - self.core.clock()
-            if delay > 0:
+            try:
+                delay = row["next_at"] - self.core.clock()
+                if delay > 0:
+                    try:
+                        async with asyncio.timeout(delay):
+                            await self._changed.wait()
+                    except TimeoutError:
+                        pass
+                    continue
+                await self._poll(row)
+            except Exception as exc:
+                log.warning("Conductor follow failed: %s", type(exc).__name__)
                 try:
-                    async with asyncio.timeout(delay):
-                        await self._changed.wait()
-                except TimeoutError:
-                    pass
-                continue
-            await self._poll(row)
+                    self._stop(row["conversation"], "failed")
+                except Exception as exc:
+                    log.warning("Conductor follow status could not be updated: %s", type(exc).__name__)
 
     def _open(self, conversation: str) -> bool:
         h = self.core.inbox.handle(conversation)
@@ -304,19 +313,18 @@ class ConductorBlock(Block):
         if self.core.clock() >= row["deadline"]:
             self._stop(conversation, "expired")
             return
-        working = bool(row["working"])
+        settled = row["settled"]
         retry_at = 0.0
         try:
             path = f"sessions/{segment(row['session'])}"
-            status = row["settled"] or field(await self.api.request("GET", f"{path}/status"), "status")
+            status = settled or field(await self.api.request("GET", f"{path}/status"), "status")
             if status not in ("working", "idle", "error"):
                 raise ConductorError("Conductor returned an unknown session status.")
-            if working and status != "working":
+            if status != "working":
                 if not self._open(conversation):
                     self._stop(conversation)
                     return
-                if row["settled"] is None:
-                    self.core.store.x("UPDATE conductor_dispatches SET settled = ? WHERE conversation = ?", (status, conversation))
+                settled = status
                 last = ""
                 remaining = row["deadline"] - self.core.clock()
                 async with asyncio.timeout(min(remaining, TRANSCRIPT_TIMEOUT)):
@@ -328,7 +336,10 @@ class ConductorBlock(Block):
                 if self.core.clock() >= row["deadline"]:
                     self._stop(conversation, "expired")
                     return
-                if last and self._open(conversation):
+                if last:
+                    if not self._open(conversation):
+                        self._stop(conversation)
+                        return
                     if key := self._key():
                         last = last.replace(key, "[redacted]")
                     actor = Principal(AGENT, "conductor:cloud", "service", origin=AGENT, trust="external")
@@ -337,9 +348,9 @@ class ConductorBlock(Block):
                     except (BlockError, CoreError):
                         self._stop(conversation, "failed")
                         return
-                self._stop(conversation, "failed" if status == "error" else "settled")
-                return
-            working |= status == "working"
+                    self._stop(conversation)
+                    return
+                settled = None
         except ConductorError as exc:
             if not exc.retryable:
                 self._stop(conversation, "failed")
@@ -353,5 +364,5 @@ class ConductorBlock(Block):
         interval = min(2 * row["interval"], MAX_INTERVAL)
         now = self.core.clock()
         next_at = min(max(now + interval, retry_at), row["deadline"])
-        self.core.store.x("UPDATE conductor_dispatches SET next_at = ?, interval = ?, working = ? WHERE conversation = ?",
-                          (next_at, interval, int(working), conversation))
+        self.core.store.x("UPDATE conductor_dispatches SET next_at = ?, interval = ?, settled = ? WHERE conversation = ?",
+                          (next_at, interval, settled, conversation))

@@ -15,6 +15,12 @@ Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/set
 
 <Tabs items={['Hilo local', 'MCP']}>
 <Tab value="Hilo local">
+Instala el complemento de SwB en el dispositivo donde se ejecuta Amp.
+
+```sh
+swb hook amp --install-plugin
+```
+
 Sigue la guía de [sesiones locales de Amp](/es/docs/blocks/local-sessions#amp). Introduce el código de un solo uso para emparejar el dispositivo donde se ejecuta Amp.
 
 Pide al agente con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a un hilo de Amp que figure en el resultado. Lee la respuesta con `result`.

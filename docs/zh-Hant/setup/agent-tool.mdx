@@ -52,6 +52,13 @@ SwB 會驗證回呼網址，並在信箱收到新訊息時向該網址傳送通�
 
 將驅動程式設定儲存為 JSON 檔案。儲存目錄為 `$XDG_CONFIG_HOME/swb/ade/`。預設目錄為 `~/.config/swb/ade/`。
 
+在 Linux 或 macOS 上使用自訂驅動程式。目錄和檔案須由執行 Companion 的帳號擁有。把 `example-agent` 換成你的代理名稱。將目錄權限設為 `0700`。將檔案權限設為 `0600`。既有設定也適用這些權限。
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
 | 欄位 | 用途 |
 | - | - |
 | `name` | SwB 使用的代理名稱 |

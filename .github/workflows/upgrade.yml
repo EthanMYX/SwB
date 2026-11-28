@@ -1,0 +1,62 @@
+name: Upgrade compatibility
+
+on:
+  pull_request:
+    branches:
+      - 'release/**'
+      - main
+  push:
+    tags:
+      - 'v*-rc*'
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      from_version:
+        description: Published version to upgrade from
+        type: string
+        default: '1.0.0'
+
+permissions:
+  contents: read
+
+jobs:
+  upgrade:
+    name: Upgrade (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [uvx, pipx, docker, paas, tunnel]
+    env:
+      SWB_UPGRADE_FROM: ${{ inputs.from_version || '1.0.0' }}
+      UPGRADE_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        if: matrix.mode == 'uvx' || matrix.mode == 'pipx'
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install pipx
+        if: matrix.mode == 'pipx'
+        run: command -v pipx || uv tool install pipx
+      - name: Test compatibility rules
+        if: matrix.mode == 'tunnel'
+        run: uv run --no-project --with 'httpx>=0.28,<1' python -m unittest discover -s scripts/upgrade
+      - name: Test upgrade and rollback
+        env:
+          SWB_UPGRADE_ARTIFACTS: ${{ runner.temp }}/swb-upgrade
+        run: scripts/upgrade/run.sh "$UPGRADE_MODE"
+      - name: Upload upgrade results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: upgrade-${{ matrix.mode }}
+          path: ${{ runner.temp }}/swb-upgrade/${{ matrix.mode }}

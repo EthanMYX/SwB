@@ -18,6 +18,7 @@ from ._harness import HARNESS_ACTIONS, prompt_args
 from .base import ActionSpec, Capability, CapabilityError, CompanionContext, JobContext
 
 _PENDING_LIMIT = 64
+_SUBSCRIPTION_LIMIT = 32
 
 
 @contextmanager
@@ -113,7 +114,7 @@ class HooksCapability(Capability):
                     value = json.loads(line.decode("utf-8"))
                     if isinstance(value, dict) and value.keys() == {"harness", "wakes"}:
                         target = wake_subscription(value["harness"], value["wakes"])
-                        if target is not None and target not in self._streams:
+                        if target is not None and target not in self._streams and len(self._streams) < _SUBSCRIPTION_LIMIT:
                             subscription = target
                             self._streams[target] = writer
                             await reader.read(1)
@@ -130,7 +131,7 @@ class HooksCapability(Capability):
                 writer.close()
 
         def accept(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
-            if len(readers) >= _PENDING_LIMIT:
+            if len(readers) - len(self._streams) >= _PENDING_LIMIT:
                 writer.close()
                 return
             task = asyncio.create_task(receive(reader, writer))

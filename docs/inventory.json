@@ -316,6 +316,21 @@
       "use": "webhook"
     },
     {
+      "arguments": [],
+      "command": "swb backup",
+      "flags": [
+        "--dir",
+        "--help",
+        "--include-env",
+        "--out",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:backup",
+      "kind": "command",
+      "label": "swb backup"
+    },
+    {
       "arguments": [
         {
           "choices": [
@@ -491,6 +506,7 @@
       "command": "swb hook",
       "flags": [
         "--help",
+        "--install-plugin",
         "--wakes",
         "-h"
       ],
@@ -541,6 +557,25 @@
       "id": "command:login-link",
       "kind": "command",
       "label": "swb login-link"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "file"
+        }
+      ],
+      "command": "swb restore",
+      "flags": [
+        "--dir",
+        "--force",
+        "--help",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:restore",
+      "kind": "command",
+      "label": "swb restore"
     },
     {
       "arguments": [],

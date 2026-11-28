@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { createInterface } from 'node:readline'
 import { setTimeout as delay } from 'node:timers/promises'
 import { test } from 'node:test'
-import install from './swb.ts'
+import install from '../../src/switchboard/companion/amp/swb.ts'
 
 const thread = { id: 'T-example' }
 
@@ -31,7 +31,7 @@ function fakeAPI(t) {
   }
   install(api)
   t.after(() => dispose?.())
-  return { fake, handlers, messages, query }
+  return { fake, handlers, messages, query, dispose: () => dispose() }
 }
 
 async function fakeSwb(t) {
@@ -51,6 +51,7 @@ async function fakeSwb(t) {
       if (args[2] === '--wakes') {
         assert.ok(!streams.has(args[3]))
         streams.set(args[3], socket)
+        socket.on('close', () => streams.delete(args[3]))
       } else {
         lines.once('line', (event) => events.push(JSON.parse(event)))
       }
@@ -142,4 +143,35 @@ test('appends idle wakes as user messages but does not append while awaiting app
   await handlers.get('agent.start')({ thread: other, id: 2, message: 'More manual work' })
   assert.deepEqual(await handlers.get('agent.end')({ thread: other, id: 2, status: 'done', messages: [] }),
     { action: 'continue', userMessage: 'Queued' })
+})
+
+test('releases only idle wake streams, opens them on new activity, and closes all on disposal', async (t) => {
+  const { events, streams } = await fakeSwb(t)
+  const { handlers, dispose } = fakeAPI(t)
+  const other = { id: 'T-other' }
+  const ttl = 1800 * 1000
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+
+  await handlers.get('session.start')({ thread })
+  await handlers.get('session.start')({ thread: other })
+  await eventually(() => streams.size === 2)
+  await handlers.get('agent.start')({ thread: other, id: 1, message: 'Manual turn' })
+  t.mock.timers.tick(ttl - 1)
+  assert.equal(streams.size, 2)
+  t.mock.timers.tick(1)
+  await eventually(() => !streams.has(thread.id) && events.some(({ session, event }) => session === thread.id && event === 'ended'))
+  assert.ok(streams.has(other.id))
+
+  await handlers.get('agent.end')({ thread: other, id: 1, status: 'done', messages: [] })
+  await handlers.get('agent.start')({ thread, id: 2, message: 'Returning turn' })
+  await eventually(() => streams.size === 2)
+  t.mock.timers.tick(ttl)
+  await eventually(() => !streams.has(other.id))
+  assert.ok(streams.has(thread.id))
+
+  await dispose()
+  await eventually(() => streams.size === 0)
+  assert.deepEqual(events.filter(({ event }) => event === 'ended').map(({ session }) => session), [
+    thread.id, other.id, thread.id,
+  ])
 })

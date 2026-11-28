@@ -147,11 +147,10 @@ SwB 把訊息交給閒置的工作階段。如果在 Paseo 代理內啟動 Compa
 
 ### Amp [#amp]
 
-安裝 SwB 的 Amp 外掛程式。把 `/path/to/SwB` 換成 SwB 原始碼的本機路徑。
+在執行 Amp 的裝置上安裝 SwB 外掛程式。
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 ```
 
 確認 Amp 可以執行 `swb` 指令。在執行 Amp 的裝置上啟動 Companion。

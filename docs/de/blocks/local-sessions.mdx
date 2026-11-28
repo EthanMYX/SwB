@@ -145,11 +145,10 @@ SwB sendet Aufgaben an eine Sitzung, die bereit ist. SwB liest die Antwort aus P
 
 ### Amp [#amp]
 
-Installieren Sie Amp. Legen Sie `swb` in den Suchpfad für Befehle von Amp. Kopieren Sie das Plugin aus Ihrer lokalen Kopie der SwB-Version.
+Installieren Sie Amp. Legen Sie `swb` in den Suchpfad für Befehle von Amp. Installieren Sie das SwB-Plugin auf dem Gerät, auf dem Amp läuft.
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 swb companion connect https://swb.example.com --cap hooks
 ```
 

@@ -3,6 +3,8 @@ from __future__ import annotations
 import json
 import os
 import re
+import stat
+from contextlib import ExitStack
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path, PureWindowsPath
@@ -151,7 +153,7 @@ class Command:
 
 def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> tuple[Command, dict]:
     default, maximum = {"available": (2, 3), "list": (3, 3), "check": (2, 2), "send": (3, 3),
-                        "wait": (60, 600), "read": (3, 5)}[operation]
+                        "wait": (3, 5), "read": (3, 5)}[operation]
     options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt",
                "wait": "expect", "read": "expect reply"}[operation]
     data = _object(value, "argv" + (" reply" if operation == "read" else ""), "timeout " + options + " " + extra)
@@ -199,14 +201,13 @@ class Driver:
     send: Command
     wait: Command | None
     read: Command | None
-    read_for: int
     without_caller: tuple[Command, Reply] | None
 
 
 def manifest(raw: bytes) -> Driver:
     _require(len(raw) <= _MAX_FILE, "Manifest is too large.")
     data = _object(json.loads(raw, object_pairs_hook=_unique, parse_constant=invalid_constant), "name available list send",
-                   "caller_env caller_error environment linux_executable check wait read read_for without_caller")
+                   "caller_env caller_error environment linux_executable check wait read without_caller")
     name = data["name"]
     _require(driver_name(name), "Invalid or reserved driver name.")
     caller = data.get("caller_env", "")
@@ -237,8 +238,7 @@ def manifest(raw: bytes) -> Driver:
     check = _command(data["check"], "check", session_fields)[0] if "check" in data else None
     wait = _command(data["wait"], "wait", post_fields)[0] if "wait" in data else None
     read = _command(data["read"], "read", post_fields)[0] if "read" in data else None
-    read_for = data.get("read_for", 0)
-    _require(type(read_for) is int and 0 <= read_for <= 120 and (read or read_for == 0), "Invalid reply read timeout.")
+    _require(wait is None or read is not None, "A wait needs a separate read.")
     fallback = None
     if "without_caller" in data:
         alt = _object(data["without_caller"], "send reply")
@@ -254,38 +254,64 @@ def manifest(raw: bytes) -> Driver:
                  "Use one bare or absolute Linux executable for all operations.")
     return Driver(name, available, listing, *(_path(fields[key]) for key in ("sessions", "id", "name", "dir", "state")),
                   states, _conditions(fields.get("where", {}), common), tuple(map(_path, present)),
-                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, read_for, fallback)
+                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, fallback)
 
 
 def drivers() -> tuple[dict[str, Driver], dict[str, str]]:
     bundled = files(__package__).joinpath("ade_presets")
     result, errors = {}, {}
-    directories = [bundled]
+    directories = [(bundled, False)]
     try:
         configured = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
-        directories.append(configured / "swb" / "ade")
+        directories.append((configured / "swb" / "ade", True))
     except (RuntimeError, OSError):
         errors["config"] = "ADE driver directory is unavailable."
-    for directory in directories:
-        try:
-            paths = sorted((file for file in directory.iterdir() if file.name.endswith(".json")), key=lambda file: file.name)
-        except FileNotFoundError:
-            continue
-        except OSError:
-            errors["config"] = "ADE driver directory is unreadable."
-            continue
-        for file in paths:
-            label = file.name if _BARE.fullmatch(file.name) else "manifest.json"
+    for directory, private in directories:
+        with ExitStack() as stack:
             try:
-                if isinstance(file, Path) and not file.is_file():
-                    raise ValueError("Use a regular JSON file.")
-                with file.open("rb") as stream:
-                    driver = manifest(stream.read(_MAX_FILE + 1))
-                if driver.name in result:
-                    raise ValueError("Driver name is already loaded.")
-                result[driver.name] = driver
-            except (OSError, UnicodeError, RecursionError, json.JSONDecodeError):
-                errors[label] = f"{label}: unreadable JSON manifest."
-            except ValueError as exc:
-                errors[label] = f"{label}: {exc}"
+                fd = None
+                if private:
+                    if os.name != "posix":
+                        if directory.exists():
+                            errors["config"] = "Private ADE driver manifests require Linux or macOS."
+                        continue
+                    fd = os.open(directory, os.O_RDONLY | os.O_NOFOLLOW | os.O_DIRECTORY)
+                    stack.callback(os.close, fd)
+                    metadata = os.fstat(fd)
+                    if metadata.st_uid != os.getuid() or stat.S_IMODE(metadata.st_mode) != 0o700:
+                        errors["config"] = "Use an ADE driver directory you own with permissions 0700."
+                        continue
+                    names = os.listdir(fd)
+                else:
+                    names = [file.name for file in directory.iterdir()]
+            except FileNotFoundError:
+                continue
+            except OSError:
+                errors["config"] = "ADE driver directory is unreadable."
+                continue
+            for name in sorted(name for name in names if name.endswith(".json")):
+                label = name if _BARE.fullmatch(name) else "manifest.json"
+                try:
+                    if fd is None:
+                        with directory.joinpath(name).open("rb") as stream:
+                            raw = stream.read(_MAX_FILE + 1)
+                    else:
+                        file_fd = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=fd)
+                        try:
+                            metadata = os.fstat(file_fd)
+                            _require(stat.S_ISREG(metadata.st_mode), "Use a regular JSON file.")
+                            _require(metadata.st_uid == os.getuid() and stat.S_IMODE(metadata.st_mode) == 0o600,
+                                     "Use a JSON file you own with permissions 0600.")
+                            with os.fdopen(file_fd, "rb", closefd=False) as stream:
+                                raw = stream.read(_MAX_FILE + 1)
+                        finally:
+                            os.close(file_fd)
+                    driver = manifest(raw)
+                    if driver.name in result:
+                        raise ValueError("Driver name is already loaded.")
+                    result[driver.name] = driver
+                except (OSError, UnicodeError, RecursionError, json.JSONDecodeError):
+                    errors[label] = f"{label}: unreadable JSON manifest."
+                except ValueError as exc:
+                    errors[label] = f"{label}: {exc}"
     return result, errors

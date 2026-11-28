@@ -15,6 +15,12 @@ Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key).
 
 <Tabs items={['Local thread', 'MCP']}>
 <Tab value="Local thread">
+Install the SwB plugin on the device that runs Amp.
+
+```sh
+swb hook amp --install-plugin
+```
+
 Follow [Amp local sessions](/docs/blocks/local-sessions#amp). Enter the one-time code to pair the device that runs Amp.
 
 Ask your owner agent to call `targets(block="local")`. Send a test message to an Amp thread from the result. Read the answer with `result`.

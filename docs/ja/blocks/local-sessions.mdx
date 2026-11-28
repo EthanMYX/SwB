@@ -147,11 +147,10 @@ SwB は待機中のセッションにメッセージを届けます。Paseo の�
 
 ### Amp [#amp]
 
-SwB の Amp プラグインを追加してください。`/path/to/SwB` は SwB のソースを保存した場所に置き換えてください。
+Amp を実行するデバイスに SwB のプラグインを入れてください。
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 ```
 
 Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスでコンパニオンを起動してください。

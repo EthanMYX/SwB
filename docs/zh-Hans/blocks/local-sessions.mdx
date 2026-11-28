@@ -147,11 +147,10 @@ SwB 把消息发送到空闲会话。如果在 Paseo 智能体内启动 Companio
 
 ### Amp [#amp]
 
-安装 SwB 的 Amp 插件。把 `/path/to/SwB` 换成 SwB 源代码的本地路径。
+在运行 Amp 的设备上安装 SwB 插件。
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 ```
 
 确认 Amp 能运行 `swb` 命令。在运行 Amp 的设备上启动 Companion。

@@ -62,7 +62,7 @@ dev = ["ruff>=0.11,<1"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-switchboard = ["brand.json", "companion/macos-helper.json", "companion/caps/ade_presets/*.json", "static/**/*", "prompts/setup/*.md", "slack/avatars/*", "marks/*.svg", "marks/*.css", "vendor/musegadget/README.md"]
+switchboard = ["brand.json", "companion/macos-helper.json", "companion/amp/swb.ts", "companion/caps/ade_presets/*.json", "static/**/*", "prompts/setup/*.md", "slack/avatars/*", "marks/*.svg", "marks/*.css", "vendor/musegadget/README.md"]
 
 [tool.ruff.lint]
 select = ["F", "E9", "E401", "E711", "E722"]

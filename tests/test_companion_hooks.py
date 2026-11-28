@@ -6,6 +6,7 @@ import stat
 import sys
 import tempfile
 from contextlib import asynccontextmanager, suppress
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
@@ -13,8 +14,8 @@ import pytest
 from switchboard.companion.caps import registry
 from switchboard.companion.caps.base import CapabilityError, CompanionContext, JobContext
 from switchboard.companion.caps.hooks import HooksCapability
-from switchboard.companion.harness import REPLY_MAX, Harness
-from switchboard.companion.hook import LINE_LIMIT, STDIN_LIMIT, event_payload, event_state, supported
+from switchboard.companion.harness import REPLY_MAX, WAKE_TTL_S, Harness
+from switchboard.companion.hook import LINE_LIMIT, STDIN_IDLE_TIMEOUT, STDIN_LIMIT, event_payload, event_state, supported
 from switchboard.companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_SYNC_SOURCE, sync_item
 from switchboard.companion.state import CompanionState
 
@@ -210,10 +211,48 @@ async def test_hook_cli_exits_silently_even_with_partial_stdin(hook_home):
             sys.executable, "-m", "switchboard", "hook", "sample-ade",
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
         )
-        proc.stdin.write(b'{"event":')
-        await asyncio.wait_for(proc.wait(), 1)
-        assert await proc.communicate() == (b"", b"")
-        assert proc.returncode == 0
+        try:
+            proc.stdin.write(b'{"event":')
+            await proc.stdin.drain()
+            await asyncio.wait_for(proc.wait(), STDIN_IDLE_TIMEOUT + 2)
+            assert await proc.communicate() == (b"", b"")
+            assert proc.returncode == 0
+        finally:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
+
+
+async def test_hook_cli_forwards_complete_stdin_before_eof(hook_home, monkeypatch):
+    emitted = asyncio.Queue()
+    shared = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.hooks.harness", lambda: shared)
+
+    async def emit(kind, payload):
+        emitted.put_nowait((kind, payload))
+        return {}
+
+    async with receiver(hook_home, CompanionContext("companion", emit)):
+        proc = await asyncio.create_subprocess_exec(
+            sys.executable, "-m", "switchboard", "hook", "amp",
+            stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+        )
+        try:
+            proc.stdin.write(b'{"event":"start","unused":{"nested":true}')
+            await proc.stdin.drain()
+            await asyncio.sleep(0.6)
+            assert proc.returncode is None and emitted.empty()
+            proc.stdin.write(b',\n"session":"T-example"}')
+            await proc.stdin.drain()
+            kind, payload = await asyncio.wait_for(emitted.get(), 1)
+            assert (kind, payload["session"], payload["state"]) == ("hooks.session", "T-example", "idle")
+            await asyncio.wait_for(proc.wait(), 1)
+            assert await proc.communicate() == (b"", b"")
+            assert proc.returncode == 0
+        finally:
+            if proc.returncode is None:
+                proc.kill()
+                await proc.wait()
 
 
 async def test_hook_wakes_stream_is_scoped_and_relays_a_single_answer(hook_home, monkeypatch):
@@ -285,6 +324,31 @@ async def test_hook_help_prints_usage(flag):
     out, err = await asyncio.wait_for(proc.communicate(), 5)
     assert proc.returncode == 0 and not err
     assert b"Usage" in out and b"swb hook {claude-code,gemini,codex}" in out
+    assert b"swb hook amp --install-plugin" in out
+
+
+@pytest.mark.parametrize("xdg", [False, True])
+async def test_hook_installs_packaged_amp_plugin(tmp_path, monkeypatch, xdg):
+    home = tmp_path / "home"
+    config = tmp_path / "custom" if xdg else home / ".config"
+    monkeypatch.setenv("HOME", str(home))
+    monkeypatch.setenv("USERPROFILE", str(home))
+    monkeypatch.delenv("XDG_CONFIG_HOME", raising=False)
+    if xdg:
+        monkeypatch.setenv("XDG_CONFIG_HOME", str(config))
+    plugin = config / "amp" / "plugins" / "swb.ts"
+    plugin.parent.mkdir(parents=True)
+    plugin.write_text("previous version")
+    proc = await asyncio.create_subprocess_exec(
+        sys.executable, "-m", "switchboard", "hook", "amp", "--install-plugin",
+        stdin=asyncio.subprocess.DEVNULL, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
+    )
+    out, err = await asyncio.wait_for(proc.communicate(), 5)
+    assert proc.returncode == 0 and not err
+    assert str(plugin).encode() in out
+    assert plugin.read_bytes() == files("switchboard").joinpath("companion", "amp", "swb.ts").read_bytes()
+    assert f"const WAKE_TTL_S = {WAKE_TTL_S}\n" in plugin.read_text(encoding="utf-8")
+    assert list(plugin.parent.iterdir()) == [plugin]
 
 
 async def test_hook_cli_is_silent_and_receiver_enforces_permissions(hook_home, monkeypatch):
@@ -401,6 +465,71 @@ async def test_hook_receiver_limits_frames_and_relays_only_one_answer(hook_home,
         await send(path, line + b"\n")
         assert not shared.wakes
         assert emitted.empty()
+
+
+async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, monkeypatch):
+    shared = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.hooks.harness", lambda: shared)
+    monkeypatch.setattr("switchboard.companion.caps.hooks.SOCKET_TIMEOUT", 2)
+    emitted = asyncio.Queue()
+    release = asyncio.Event()
+    capability = HooksCapability()
+    writers = []
+
+    async def emit(kind, payload):
+        emitted.put_nowait(payload["session"])
+        await release.wait()
+        return {}
+
+    async def connect(path):
+        reader, writer = await asyncio.open_unix_connection(path)
+        writers.append(writer)
+        return reader, writer
+
+    async def subscribe(path, index):
+        reader, writer = await connect(path)
+        writer.write(json.dumps({"harness": "amp", "wakes": f"T-{index}"}).encode() + b"\n")
+        await writer.drain()
+        return reader, writer
+
+    def event(index):
+        return json.dumps({
+            "harness": "amp", "session_id": f"event-{index}", "hook_event_name": "start",
+        }).encode() + b"\n"
+
+    async with receiver(hook_home, CompanionContext("companion", emit), capability=capability) as path:
+        try:
+            for index in range(32):
+                await subscribe(path, index)
+            overflow, _ = await subscribe(path, 32)
+            assert await asyncio.wait_for(overflow.read(), 2) == b""
+            assert set(capability._streams) == {("amp", f"T-{i}") for i in range(32)}
+
+            await send(path, event(0))
+            assert await asyncio.wait_for(emitted.get(), 2) == "event-0"
+            clients = [await connect(path) for _ in range(64)]
+            for index, (_, writer) in enumerate(clients, 1):
+                writer.write(event(index))
+            await asyncio.wait_for(asyncio.gather(*(reader.read() for reader, _ in clients)), 2)
+            await send(path, event(65))
+            release.set()
+            assert {await asyncio.wait_for(emitted.get(), 2) for _ in range(64)} == {
+                f"event-{index}" for index in range(1, 65)
+            }
+            await send(path, event(66))
+            assert await asyncio.wait_for(emitted.get(), 2) == "event-66"
+
+            writers[0].close()
+            async with asyncio.timeout(2):
+                while ("amp", "T-0") in capability._streams:
+                    await asyncio.sleep(0.01)
+                await subscribe(path, 32)
+                while ("amp", "T-32") not in capability._streams:
+                    await asyncio.sleep(0.01)
+        finally:
+            for writer in writers:
+                writer.close()
+            await asyncio.gather(*(writer.wait_closed() for writer in writers), return_exceptions=True)
 
 
 async def test_hook_completion_must_follow_a_wake_for_the_matching_agent(hook_home, monkeypatch):

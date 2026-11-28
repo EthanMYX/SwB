@@ -14,6 +14,7 @@ from .. import BlockError
 
 API_URL = "https://api.conductor.build/v0"
 REQUEST_TIMEOUT = 10
+MAX_RETRY_DELAY = 3600
 PAGE_SIZE = 100
 MAX_PAGES = 100
 MAX_RESPONSE = 8 * 1024 * 1024
@@ -42,14 +43,12 @@ def field(row: dict[str, Any], name: str) -> str:
 def _retry_delay(value: str, now: float) -> float:
     try:
         delay = float(value)
-        if math.isfinite(delay) and delay >= 0:
-            return delay
     except ValueError:
         try:
-            return max(0, parsedate_to_datetime(value).timestamp() - now)
+            delay = max(0, parsedate_to_datetime(value).timestamp() - now)
         except (ValueError, OverflowError, TypeError):
-            pass
-    return 60
+            return 60
+    return min(delay, MAX_RETRY_DELAY) if math.isfinite(delay) and delay >= 0 else 60
 
 
 class ConductorAPI:

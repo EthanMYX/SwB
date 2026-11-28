@@ -94,8 +94,10 @@ Use the tool's supported interface to deliver the `text` to the session.
 
 Use a driver if the tool has commands to list and message open sessions.
 A driver is a file that maps SwB operations to commands from the tool.
+Use Linux or macOS for a custom driver.
 Save the driver as a JSON file in `~/.config/swb/ade/`.
 Use `$XDG_CONFIG_HOME/swb/ade/` if that environment variable is set.
+The account that runs the companion must own the folder and file.
 Set `name` to the same agent name.
 Set `available`, `list` and `send` to the tool's commands.
 Use `argv` to list each command and its arguments separately.
@@ -132,6 +134,15 @@ Replace the example commands and JSON fields with those of my tool.
     "reply": "answer"
   }
 }
+```
+
+Replace `my-tool` with my agent name in the file name.
+Set these permissions for new and existing manifests before you call `targets`.
+The folder needs mode `0700`. The file needs mode `0600`.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/my-tool.json"
 ```
 
 Call `targets(block="local")` from the owner client.
