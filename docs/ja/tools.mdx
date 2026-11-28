@@ -135,6 +135,14 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `visibility_list` | 既定のアクセスルールと、個別のリソースのルールを表示します。オーナーのサインインを使います |
 | `visibility_set` | オーナーとして、リソースを非公開か共有に設定します。ツールは常に非公開です |
 
+### swb_guide
+
+呼び出したエージェント向けに、SwB の最新の指示を返します。SwB はサインイン情報から役割を決めます。Capy Captain とコーディネーターには `captain` を割り当てます。コーディングエージェントには `coding-agent` を割り当てます。その他のエージェントには `routine` を割り当てます。
+
+任意の `trigger` には `wake`、`message`、`handoff`、`setup` を指定できます。初期値は `wake` です。任意の `include_docs` の初期値は `false` です。`true` にすると、この SwB の版に対応するリンク先のページが `docs` に入ります。
+
+結果には `role`、`trigger`、`version`、`project`、`text`、`docs_version` が含まれます。`version` は指示の版です。`docs_version` はドキュメントの版です。サインイン情報でプロジェクトが一つに決まると、`project` にその短い名前が入ります。それ以外の値は `null` です。
+
 ### Muse のフックのツール
 
 これらのツールは、呼び出したエージェントのメールボックスに対して動きます。詳しくは [Muse](/ja/docs/setup/muse) をご覧ください。

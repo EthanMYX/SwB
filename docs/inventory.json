@@ -4080,6 +4080,18 @@
       "name": "status"
     },
     {
+      "description": "Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.",
+      "icon": null,
+      "id": "tool:swb_guide",
+      "input_properties": [
+        "include_docs",
+        "trigger"
+      ],
+      "kind": "tool",
+      "label": "Read the SwB guide",
+      "name": "swb_guide"
+    },
+    {
       "description": "Who you are signed in as (your agent name for routes), your wait limits, the blocks and their levels, and what is configured or degraded.",
       "icon": null,
       "id": "tool:switchboard_status",

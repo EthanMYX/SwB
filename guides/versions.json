@@ -1,0 +1,18 @@
+{
+  "baseline": {
+    "1": "f04f48400175b641466f6cd7be77fb3df1c9ea63224b3d04d86bd78c76a49a14",
+    "2": "1af7a6515cc61df0ec839b7e3a98e4e3f18a0814b1a9f102a7106fe523bc2af8"
+  },
+  "routine": {
+    "1": "9cdc4610c21a6dc235bd0042b810a3f5ad112c61bba711709fb19e2ab102139c",
+    "2": "9cdc4610c21a6dc235bd0042b810a3f5ad112c61bba711709fb19e2ab102139c"
+  },
+  "coding-agent": {
+    "1": "77acea7a08043894dd95c848592acfdceb49dbf9a02595db53a90ddb62e9e42c",
+    "2": "77acea7a08043894dd95c848592acfdceb49dbf9a02595db53a90ddb62e9e42c"
+  },
+  "captain": {
+    "1": "b299a4060ef786065e582490b30ffaf344bf54014b9062bbc96aad729ac8d18b",
+    "2": "b299a4060ef786065e582490b30ffaf344bf54014b9062bbc96aad729ac8d18b"
+  }
+}

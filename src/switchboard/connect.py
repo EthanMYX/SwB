@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .doc_links import doc_link
 from .store import Store
 
 AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
@@ -23,14 +24,12 @@ RESERVED = frozenset({"slack", "local", "mailbox", "agent", "auto", "admin", "co
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_TTL_S = 600
 KEY_PREFIX = "swb_"
-PUBLIC_HTTPS_PREREQUISITE = (
-    "Run swb up --tunnel cloudflare to get a public HTTPS address. "
-    "See https://swb.one/docs/first-run#get-a-public-address for setup."
-)
 
 
 def public_https_prerequisite(owner_sign_in: bool) -> str:
-    return PUBLIC_HTTPS_PREREQUISITE if owner_sign_in else f"{PUBLIC_HTTPS_PREREQUISITE} Set up owner sign-in for OAuth."
+    instructions = ("Run swb up --tunnel cloudflare to get a public HTTPS address. "
+                    f"See {doc_link('first-run#get-a-public-address')} for setup.")
+    return instructions if owner_sign_in else f"{instructions} Set up owner sign-in for OAuth."
 
 
 SCHEMA = """

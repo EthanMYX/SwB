@@ -2,7 +2,6 @@ import type { Locale } from './i18n';
 
 type GetStartedCopy = {
   runTitle: string;
-  runHelp: string;
   runLocal: string;
   runServer: string;
   runCloud: string;
@@ -13,20 +12,21 @@ type GetStartedCopy = {
   copyCommand: string;
   copied: string;
   copy: string;
+  copyWake: string;
+  downloadSkill: string;
   open: string;
   guide: string;
   installGuide: string;
   deployGuide: string;
   reachAnywhere: string;
   companionGuide: string;
-  companionHelp: string;
+  guideSetup: Record<'routine' | 'claude' | 'codingAgent' | 'captain', string>;
   procedure: Record<string, string>;
 };
 
 const copy = {
   en: {
     runTitle: 'Where SwB runs',
-    runHelp: 'Choose where SwB runs to see the install instructions for that location.',
     runLocal: 'On your computer',
     runServer: 'On your server',
     runCloud: 'In the cloud',
@@ -37,13 +37,20 @@ const copy = {
     copyCommand: 'Copy command',
     copied: 'Copied',
     copy: 'Copy prompt',
+    copyWake: 'Copy wake prompt',
+    downloadSkill: 'Download skill ZIP',
     open: 'Open in {app}',
     guide: 'Full guide',
     installGuide: 'Install guide',
     deployGuide: 'Deploy guide',
     reachAnywhere: 'Reach it from anywhere',
     companionGuide: 'Companion guide',
-    companionHelp: 'For local Claude Code, Codex, OpenCode or dsh sessions, your agent guides companion installation and pairing on your device.',
+    guideSetup: {
+      routine: 'Fill in the agent name and SwB project. Save this prompt in your routine. Enable the SwB connector for the routine.',
+      claude: 'Upload the skill under Customize → Skills. Enable the SwB connector in your chat.',
+      codingAgent: 'Fill in the agent name and SwB project. Add this prompt to your agent’s instructions.',
+      captain: 'Add SwB to your Captain. Fill in the agent name and SwB project. Add this prompt to your Captain’s instructions.',
+    },
     procedure: {
       'claude-project': 'Paste the setup prompt into your project coordinator chat. Add an API trigger to the routine. Give its Fire URL to your agent. Save the routine token through the SwB claim link.',
       claude: 'Add SwB as a custom connector in Claude. Use your public SwB address ending in /mcp. Sign in to SwB. Approve access.',
@@ -59,14 +66,13 @@ const copy = {
       slack: 'Create a Slack app with the settings from the guide. Install it in your workspace. Save your Slack tokens through the SwB claim link. For a bot setup, invite the bot to the channels you want to connect.',
       discord: 'Create an app in the Discord Developer Portal. Get its bot token. Save the token through the SwB claim link. Add the bot to your server with the invite link from your agent.',
       telegram: 'Create a bot with BotFather. Save its token through the SwB claim link. Send a private message to your bot. To connect a group, use the group link from your agent.',
-      wechat: 'Open the QR panel from your agent’s link. Scan the code with WeChat. Confirm the connection in WeChat. If WeChat asks for a PIN, enter it in the SwB console.',
+      wechat: 'Give the prompt to an agent with SwB owner access. The agent sets up ClawBot on the SwB server you host. Open the QR panel from your agent’s link. Scan the code with WeChat. Confirm the connection in WeChat. If WeChat asks for a PIN, enter it in the SwB console.',
       github: 'Create a GitHub App with the webhook address from your agent. Set the permissions in the guide. Save the webhook secret and app credentials through the SwB claim links. Install the app on the repositories you want to connect.',
       webhook: 'Choose the sending service and the event target. Save the signing secret through the SwB claim link. Test the connection.',
     },
   },
   'zh-Hans': {
     runTitle: 'SwB 的运行位置',
-    runHelp: '选择 SwB 的运行位置，下方会显示对应的安装步骤。',
     runLocal: '在本机运行',
     runServer: '在自己的服务器上运行',
     runCloud: '在云端运行',
@@ -77,13 +83,20 @@ const copy = {
     copyCommand: '复制命令',
     copied: '已复制',
     copy: '复制提示词',
+    copyWake: '复制唤醒提示词',
+    downloadSkill: '下载技能 ZIP',
     open: '在 {app} 中打开',
     guide: '完整指南',
     installGuide: '安装指南',
     deployGuide: '部署指南',
     reachAnywhere: '从任何地方访问',
     companionGuide: 'Companion 指南',
-    companionHelp: '要接入本地的 Claude Code、Codex、OpenCode 或 dsh 会话，智能体会引导你在自己的设备上安装并配对 Companion。',
+    guideSetup: {
+      routine: '填入智能体名称和 SwB 项目。把提示词保存到例程中。为例程启用 SwB 连接器。',
+      claude: '在自定义菜单的技能页面上传技能。在聊天中启用 SwB 连接器。',
+      codingAgent: '填入智能体名称和 SwB 项目。把提示词加入智能体的指令。',
+      captain: '为 Captain 添加 SwB。填入智能体名称和 SwB 项目。把提示词加入 Captain 的指令。',
+    },
     procedure: {
       'claude-project': '把设置提示词粘贴到项目的协调者聊天中。为 routine 添加 API 触发器。把它的 Fire URL 交给智能体。用 SwB 认领链接保存 routine 令牌。',
       claude: '在 Claude 中把 SwB 添加为自定义连接器。地址填写以 /mcp 结尾的 SwB 公网地址。登录 SwB 并批准访问。',
@@ -99,14 +112,13 @@ const copy = {
       slack: '按指南中的设置创建 Slack 应用。把应用安装到你的工作区。用 SwB 认领链接保存 Slack 令牌。如果使用机器人，把机器人邀请到要连接的频道。',
       discord: '在 Discord Developer Portal 中创建应用。获取它的 Bot 令牌。用 SwB 认领链接保存令牌。用智能体给出的邀请链接把机器人添加到你的服务器。',
       telegram: '用 BotFather 创建机器人。用 SwB 认领链接保存它的令牌。给机器人发一条私聊消息。要连接群组，使用智能体给出的群组链接。',
-      wechat: '打开智能体给出的链接。用微信扫描二维码。在微信中确认连接。如果微信要求输入 PIN 码，请在 SwB 控制台输入。',
+      wechat: '将提示词发给有 SwB 所有者权限的智能体。智能体会在你自己托管的 SwB 服务器上设置 ClawBot。打开智能体给出的链接。用微信扫描二维码。在微信中确认连接。如果微信要求输入 PIN 码，请在 SwB 控制台输入。',
       github: '用智能体给出的 Webhook 地址创建 GitHub App。按指南设置权限。用 SwB 认领链接保存 Webhook 密钥和 App 凭据。把 App 安装到要连接的仓库。',
       webhook: '选择发送服务和事件目标。用 SwB 认领链接保存签名密钥。测试连接。',
     },
   },
   'zh-Hant': {
     runTitle: 'SwB 的執行位置',
-    runHelp: '選擇 SwB 的執行位置，下方會顯示對應的安裝步驟。',
     runLocal: '在本機執行',
     runServer: '在自己的伺服器上執行',
     runCloud: '在雲端執行',
@@ -117,13 +129,20 @@ const copy = {
     copyCommand: '複製指令',
     copied: '已複製',
     copy: '複製提示詞',
+    copyWake: '複製喚醒提示詞',
+    downloadSkill: '下載技能 ZIP',
     open: '在 {app} 中開啟',
     guide: '完整指南',
     installGuide: '安裝指南',
     deployGuide: '部署指南',
     reachAnywhere: '從任何地方存取',
     companionGuide: 'Companion 指南',
-    companionHelp: '要連接本機的 Claude Code、Codex、OpenCode 或 dsh 工作階段，代理會引導你在自己的裝置上安裝並配對 Companion。',
+    guideSetup: {
+      routine: '填入代理名稱和 SwB 專案。將提示詞儲存到例行工作。為例行工作啟用 SwB 連接器。',
+      claude: '在自訂選單的技能頁面上傳技能。在聊天中啟用 SwB 連接器。',
+      codingAgent: '填入代理名稱和 SwB 專案。將提示詞加到代理的指示中。',
+      captain: '為 Captain 加入 SwB。填入代理名稱和 SwB 專案。將提示詞加到 Captain 的指示中。',
+    },
     procedure: {
       'claude-project': '把設定提示詞貼到專案的協調者聊天中。為 routine 新增 API 觸發條件。把它的 Fire URL 交給代理。用 SwB 認領連結儲存 routine 權杖。',
       claude: '在 Claude 中將 SwB 新增為自訂連接器。網址填入以 /mcp 結尾的 SwB 公開網址。登入 SwB 並核准存取。',
@@ -139,14 +158,13 @@ const copy = {
       slack: '依照指南中的設定建立 Slack 應用程式。把應用程式安裝到你的工作空間。用 SwB 認領連結儲存 Slack 權杖。如果使用機器人，把它邀請到要連接的頻道。',
       discord: '在 Discord Developer Portal 建立應用程式。取得它的 Bot 權杖。用 SwB 認領連結儲存權杖。用代理提供的邀請連結把機器人加入你的伺服器。',
       telegram: '用 BotFather 建立機器人。用 SwB 認領連結儲存它的權杖。傳一則私人訊息給機器人。要連接群組，使用代理提供的群組連結。',
-      wechat: '開啟代理提供的連結。用 WeChat 掃描行動條碼。在 WeChat 上確認連線。如果 WeChat 要求 PIN 碼，請在 SwB 主控台輸入。',
+      wechat: '將提示詞交給具備 SwB 擁有者權限的代理。代理會在你自行託管的 SwB 伺服器上設定 ClawBot。開啟代理提供的連結。用 WeChat 掃描行動條碼。在 WeChat 上確認連線。如果 WeChat 要求 PIN 碼，請在 SwB 主控台輸入。',
       github: '用代理提供的 Webhook 網址建立 GitHub App。依照指南設定權限。用 SwB 認領連結儲存 Webhook 密鑰和應用程式憑證。把應用程式安裝到要連接的存放庫。',
       webhook: '選擇傳送服務和事件目標。用 SwB 認領連結儲存簽署密鑰。測試連線。',
     },
   },
   es: {
     "runTitle": "Dónde se ejecuta SwB",
-    "runHelp": "Elige dónde se ejecuta SwB para ver cómo instalarlo allí.",
     "runLocal": "En tu ordenador",
     "runServer": "En tu servidor",
     "runCloud": "En la nube",
@@ -157,13 +175,20 @@ const copy = {
     "copyCommand": "Copiar comando",
     "copied": "Copiado",
     "copy": "Copiar prompt",
+    "copyWake": "Copiar prompt de inicio",
+    "downloadSkill": "Descargar habilidad en ZIP",
     "open": "Abrir en {app}",
     "guide": "Guía completa",
     "installGuide": "Guía de instalación",
     "deployGuide": "Guía de despliegue",
     "reachAnywhere": "Accede desde cualquier lugar",
     "companionGuide": "Guía de Companion",
-    "companionHelp": "Para las sesiones locales de Claude Code, Codex, OpenCode o dsh, tu agente te guía para instalar y emparejar un companion en tu dispositivo.",
+    "guideSetup": {
+      "routine": "Escribe el nombre del agente y el proyecto de SwB. Guarda este prompt en tu rutina. Activa el conector de SwB para la rutina.",
+      "claude": "Sube la habilidad en Personalizar → Habilidades. Activa el conector de SwB en el chat.",
+      "codingAgent": "Escribe el nombre del agente y el proyecto de SwB. Añade este prompt a las instrucciones de tu agente.",
+      "captain": "Añade SwB a tu Captain. Escribe el nombre del agente y el proyecto de SwB. Añade este prompt a las instrucciones de tu Captain."
+    },
     "procedure": {
       "claude-project": "Pega el prompt de configuración en el chat coordinador de tu proyecto. Añade un disparador de API a la rutina. Dale su Fire URL a tu agente. Guarda el token de la rutina con el enlace de entrega de SwB.",
       "claude": "Añade SwB como conector personalizado en Claude. Usa tu dirección pública de SwB terminada en /mcp. Inicia sesión en SwB. Aprueba el acceso.",
@@ -179,13 +204,13 @@ const copy = {
       "slack": "Crea una app de Slack con los ajustes de la guía. Instálala en tu espacio de trabajo. Guarda tus tokens de Slack con el enlace de entrega de SwB. Si usas un bot, invítalo a los canales que quieras conectar.",
       "discord": "Crea una app en el Discord Developer Portal. Obtén el token del bot. Guarda el token con el enlace de entrega de SwB. Añade el bot a tu servidor con el enlace de invitación que te da tu agente.",
       "telegram": "Crea un bot con BotFather. Guarda su token con el enlace de entrega de SwB. Envía un mensaje privado a tu bot. Para conectar un grupo, usa el enlace de grupo que te da tu agente.",
-      "wechat": "Abre el enlace de tu agente. Escanea el código QR con WeChat. Confirma la conexión en WeChat. Si WeChat te pide un PIN, introdúcelo en la consola de SwB.",
-      "github": "Crea una GitHub App con la dirección de webhook que te da tu agente. Configura los permisos que indica la guía. Guarda el secreto del webhook y las credenciales de la app con los enlaces de entrega de SwB. Instala la app en los repositorios que quieras conectar."
+      "wechat": "Dale el prompt a un agente con acceso de propietario de SwB. El agente configura ClawBot en el servidor SwB que alojas. Abre el enlace de tu agente. Escanea el código QR con WeChat. Confirma la conexión en WeChat. Si WeChat te pide un PIN, introdúcelo en la consola de SwB.",
+      "github": "Crea una GitHub App con la dirección de webhook que te da tu agente. Configura los permisos que indica la guía. Guarda el secreto del webhook y las credenciales de la app con los enlaces de entrega de SwB. Instala la app en los repositorios que quieras conectar.",
+      "webhook": "Elige el servicio de envío y el destino. Guarda la clave de firma con el enlace de entrega de SwB. Prueba la conexión."
     }
   },
   fr: {
     "runTitle": "Où s'exécute SwB",
-    "runHelp": "Choisissez où s'exécute SwB pour afficher les instructions d'installation correspondantes.",
     "runLocal": "Sur votre ordinateur",
     "runServer": "Sur votre serveur",
     "runCloud": "Dans le cloud",
@@ -196,13 +221,20 @@ const copy = {
     "copyCommand": "Copier la commande",
     "copied": "Copié",
     "copy": "Copier le prompt",
+    "copyWake": "Copier le prompt de démarrage",
+    "downloadSkill": "Télécharger la compétence en ZIP",
     "open": "Ouvrir dans {app}",
     "guide": "Guide complet",
     "installGuide": "Guide d'installation",
     "deployGuide": "Guide de déploiement",
     "reachAnywhere": "Accessible de partout",
     "companionGuide": "Guide du compagnon",
-    "companionHelp": "Pour les sessions locales de Claude Code, Codex, OpenCode ou dsh, votre agent vous guide pour installer et appairer un compagnon sur votre appareil.",
+    "guideSetup": {
+      "routine": "Indiquez le nom de l’agent et le projet SwB. Enregistrez ce prompt dans votre routine. Activez le connecteur SwB pour la routine.",
+      "claude": "Importez la compétence dans Personnaliser → Compétences. Activez le connecteur SwB dans la discussion.",
+      "codingAgent": "Indiquez le nom de l’agent et le projet SwB. Ajoutez ce prompt aux instructions de votre agent.",
+      "captain": "Ajoutez SwB à votre Captain. Indiquez le nom de l’agent et le projet SwB. Ajoutez ce prompt aux instructions de votre Captain."
+    },
     "procedure": {
       "claude-project": "Collez le prompt de configuration dans la discussion du coordinateur de votre projet. Ajoutez un déclencheur API à la routine. Donnez sa Fire URL à votre agent. Enregistrez le jeton de la routine par le lien de saisie SwB.",
       "claude": "Ajoutez SwB comme connecteur personnalisé dans Claude. Utilisez votre adresse SwB publique qui se termine par /mcp. Connectez-vous à SwB. Approuvez l'accès.",
@@ -218,13 +250,13 @@ const copy = {
       "slack": "Créez une application Slack avec les paramètres du guide. Installez-la dans votre espace de travail. Enregistrez vos jetons Slack par le lien de saisie SwB. Pour une configuration avec bot, invitez le bot dans les canaux à connecter.",
       "discord": "Créez une application dans le Discord Developer Portal. Récupérez son jeton de bot. Enregistrez le jeton par le lien de saisie SwB. Ajoutez le bot à votre serveur avec le lien d'invitation fourni par votre agent.",
       "telegram": "Créez un bot avec BotFather. Enregistrez son jeton par le lien de saisie SwB. Envoyez un message privé à votre bot. Pour connecter un groupe, utilisez le lien de groupe fourni par votre agent.",
-      "wechat": "Ouvrez le lien de votre agent. Scannez le code QR avec WeChat. Confirmez la connexion dans WeChat. Si WeChat demande un code PIN, saisissez-le dans la console SwB.",
-      "github": "Créez une GitHub App avec l'adresse de webhook fournie par votre agent. Définissez les permissions indiquées dans le guide. Enregistrez le secret du webhook et les identifiants de l'application par les liens de saisie SwB. Installez l'application sur les dépôts à connecter."
+      "wechat": "Donnez le prompt à un agent qui a les droits du propriétaire dans SwB. L’agent configure ClawBot sur le serveur SwB que vous hébergez. Ouvrez le lien de votre agent. Scannez le code QR avec WeChat. Confirmez la connexion dans WeChat. Si WeChat demande un code PIN, saisissez-le dans la console SwB.",
+      "github": "Créez une GitHub App avec l'adresse de webhook fournie par votre agent. Définissez les permissions indiquées dans le guide. Enregistrez le secret du webhook et les identifiants de l'application par les liens de saisie SwB. Installez l'application sur les dépôts à connecter.",
+      "webhook": "Choisissez le service d’envoi et la destination. Enregistrez la clé de signature par le lien de saisie SwB. Testez la connexion."
     }
   },
   de: {
     "runTitle": "Wo SwB läuft",
-    "runHelp": "Wählen Sie aus, wo SwB läuft, um die passende Installationsanleitung zu sehen.",
     "runLocal": "Auf Ihrem Computer",
     "runServer": "Auf Ihrem Server",
     "runCloud": "In der Cloud",
@@ -235,13 +267,20 @@ const copy = {
     "copyCommand": "Befehl kopieren",
     "copied": "Kopiert",
     "copy": "Prompt kopieren",
+    "copyWake": "Startprompt kopieren",
+    "downloadSkill": "Skill als ZIP herunterladen",
     "open": "In {app} öffnen",
     "guide": "Vollständige Anleitung",
     "installGuide": "Installationsanleitung",
     "deployGuide": "Anleitung zur Bereitstellung",
     "reachAnywhere": "Von überall erreichbar",
     "companionGuide": "Companion-Anleitung",
-    "companionHelp": "Für lokale Sitzungen mit Claude Code, Codex, OpenCode oder dsh führt Ihr Agent Sie durch Installation und Kopplung des Companions auf Ihrem Gerät.",
+    "guideSetup": {
+      "routine": "Tragen Sie den Namen des Agenten und das SwB-Projekt ein. Speichern Sie den Prompt in Ihrer Routine. Aktivieren Sie den SwB-Connector für die Routine.",
+      "claude": "Laden Sie den Skill unter Anpassen → Skills hoch. Aktivieren Sie den SwB-Connector im Chat.",
+      "codingAgent": "Tragen Sie den Namen des Agenten und das SwB-Projekt ein. Fügen Sie den Prompt zu den Anweisungen für Ihren Agenten hinzu.",
+      "captain": "Fügen Sie SwB zu Ihrem Captain hinzu. Tragen Sie den Namen des Agenten und das SwB-Projekt ein. Fügen Sie den Prompt zu den Anweisungen für Ihren Captain hinzu."
+    },
     "procedure": {
       "claude-project": "Fügen Sie den Einrichtungsprompt in den Koordinator-Chat Ihres Projekts ein. Fügen Sie der Routine einen API-Trigger hinzu. Geben Sie die Fire URL an Ihren Agenten weiter. Speichern Sie das Token der Routine über den Claim-Link von SwB.",
       "claude": "Fügen Sie SwB in Claude als Custom Connector hinzu. Verwenden Sie Ihre öffentliche SwB-Adresse mit der Endung /mcp. Melden Sie sich bei SwB an. Geben Sie den Zugriff frei.",
@@ -257,13 +296,13 @@ const copy = {
       "slack": "Erstellen Sie eine Slack-App mit den Einstellungen aus der Anleitung. Installieren Sie sie in Ihrem Workspace. Speichern Sie Ihre Slack-Tokens über den Claim-Link von SwB. Bei einer Einrichtung mit Bot laden Sie den Bot in die Kanäle ein, die Sie verbinden möchten.",
       "discord": "Erstellen Sie im Discord Developer Portal eine App. Kopieren Sie ihr Bot-Token. Speichern Sie das Token über den Claim-Link von SwB. Fügen Sie den Bot mit dem Einladungslink Ihres Agenten zu Ihrem Server hinzu.",
       "telegram": "Erstellen Sie mit BotFather einen Bot. Speichern Sie sein Token über den Claim-Link von SwB. Senden Sie Ihrem Bot eine private Nachricht. Um eine Gruppe zu verbinden, verwenden Sie den Gruppenlink Ihres Agenten.",
-      "wechat": "Öffnen Sie die Seite über den Link Ihres Agenten. Scannen Sie den QR-Code mit WeChat. Bestätigen Sie die Verbindung in WeChat. Wenn WeChat eine PIN verlangt, geben Sie den Code in der SwB-Konsole ein.",
-      "github": "Erstellen Sie eine GitHub App mit der Webhook-Adresse Ihres Agenten. Legen Sie die Berechtigungen aus der Anleitung fest. Speichern Sie das Webhook-Secret und die Zugangsdaten der App über die Claim-Links von SwB. Installieren Sie die App in den Repositories, die Sie verbinden möchten."
+      "wechat": "Geben Sie den Prompt einem Agenten mit SwB-Inhaberzugriff. Der Agent richtet ClawBot auf Ihrem eigenen SwB-Server ein. Öffnen Sie die Seite über den Link Ihres Agenten. Scannen Sie den QR-Code mit WeChat. Bestätigen Sie die Verbindung in WeChat. Wenn WeChat eine PIN verlangt, geben Sie den Code in der SwB-Konsole ein.",
+      "github": "Erstellen Sie eine GitHub App mit der Webhook-Adresse Ihres Agenten. Legen Sie die Berechtigungen aus der Anleitung fest. Speichern Sie das Webhook-Secret und die Zugangsdaten der App über die Claim-Links von SwB. Installieren Sie die App in den Repositories, die Sie verbinden möchten.",
+      "webhook": "Wählen Sie den sendenden Dienst und das Ziel aus. Speichern Sie den Signaturschlüssel über den Claim-Link von SwB. Prüfen Sie die Verbindung."
     }
   },
   ko: {
     "runTitle": "SwB을 실행할 곳",
-    "runHelp": "SwB을 실행할 곳을 고르면 그곳에 맞는 설치 안내가 나옵니다.",
     "runLocal": "내 컴퓨터",
     "runServer": "내 서버",
     "runCloud": "클라우드",
@@ -274,13 +313,20 @@ const copy = {
     "copyCommand": "명령 복사",
     "copied": "복사됨",
     "copy": "프롬프트 복사",
+    "copyWake": "시작 프롬프트 복사",
+    "downloadSkill": "스킬 ZIP 다운로드",
     "open": "{app}에서 열기",
     "guide": "전체 가이드",
     "installGuide": "설치 가이드",
     "deployGuide": "배포 가이드",
     "reachAnywhere": "어디서나 접속하기",
     "companionGuide": "컴패니언 가이드",
-    "companionHelp": "로컬 Claude Code, Codex, OpenCode, dsh 세션을 쓸 때는 에이전트가 내 기기에 컴패니언을 설치하고 페어링하는 과정을 안내합니다.",
+    "guideSetup": {
+      "routine": "에이전트 이름과 SwB 프로젝트를 입력하세요. 이 프롬프트를 루틴에 저장하세요. 루틴에서 SwB 커넥터를 켜세요.",
+      "claude": "사용자 지정 메뉴의 스킬 화면에서 스킬을 업로드하세요. 채팅에서 SwB 커넥터를 켜세요.",
+      "codingAgent": "에이전트 이름과 SwB 프로젝트를 입력하세요. 이 프롬프트를 에이전트 지침에 추가하세요.",
+      "captain": "Captain에 SwB을 추가하세요. 에이전트 이름과 SwB 프로젝트를 입력하세요. 이 프롬프트를 Captain 지침에 추가하세요."
+    },
     "procedure": {
       "claude-project": "프로젝트 코디네이터 채팅에 설정 프롬프트를 붙여 넣으세요. 루틴에 API 트리거를 추가하세요. Fire URL을 에이전트에게 알려 주세요. SwB 등록 링크로 루틴 토큰을 저장하세요.",
       "claude": "Claude에서 SwB을 사용자 지정 커넥터로 추가하세요. /mcp로 끝나는 공개 SwB 주소를 사용하세요. SwB에 로그인하세요. 접근을 승인하세요.",
@@ -296,13 +342,13 @@ const copy = {
       "slack": "가이드에 나온 설정으로 Slack 앱을 만드세요. 워크스페이스에 앱을 설치하세요. SwB 등록 링크로 Slack 토큰을 저장하세요. 봇을 쓴다면 연결할 채널에 봇을 초대하세요.",
       "discord": "Discord Developer Portal에서 앱을 만드세요. 앱의 봇 토큰을 받으세요. SwB 등록 링크로 토큰을 저장하세요. 에이전트가 준 초대 링크로 서버에 봇을 추가하세요.",
       "telegram": "BotFather로 봇을 만드세요. SwB 등록 링크로 봇 토큰을 저장하세요. 봇에게 개인 메시지를 보내세요. 그룹을 연결하려면 에이전트가 준 그룹 링크를 사용하세요.",
-      "wechat": "에이전트가 보낸 링크를 여세요. WeChat으로 QR 코드를 스캔하세요. WeChat에서 연결을 확인하세요. WeChat에서 PIN을 요청하면 SwB 콘솔에 입력하세요.",
-      "github": "에이전트가 알려 준 웹훅 주소로 GitHub App을 만드세요. 가이드에 나온 권한을 설정하세요. SwB 등록 링크로 웹훅 시크릿과 앱 자격 증명을 저장하세요. 연결할 저장소에 앱을 설치하세요."
+      "wechat": "SwB 소유자 권한이 있는 에이전트에게 프롬프트를 전달하세요. 에이전트가 사용자가 운영하는 SwB 서버에 ClawBot을 설정합니다. 에이전트가 보낸 링크를 여세요. WeChat으로 QR 코드를 스캔하세요. WeChat에서 연결을 확인하세요. WeChat에서 PIN을 요청하면 SwB 콘솔에 입력하세요.",
+      "github": "에이전트가 알려 준 웹훅 주소로 GitHub App을 만드세요. 가이드에 나온 권한을 설정하세요. SwB 등록 링크로 웹훅 시크릿과 앱 자격 증명을 저장하세요. 연결할 저장소에 앱을 설치하세요.",
+      "webhook": "이벤트를 보낼 서비스와 받을 곳을 고르세요. SwB 등록 링크로 서명 키를 저장하세요. 연결을 테스트하세요."
     }
   },
   ja: {
     "runTitle": "SwB を実行する場所",
-    "runHelp": "SwB を実行する場所を選ぶと、その場所に合ったインストール手順が表示されます。",
     "runLocal": "自分のパソコン",
     "runServer": "自分のサーバー",
     "runCloud": "クラウド",
@@ -313,13 +359,20 @@ const copy = {
     "copyCommand": "コマンドをコピー",
     "copied": "コピーしました",
     "copy": "プロンプトをコピー",
+    "copyWake": "起動時のプロンプトをコピー",
+    "downloadSkill": "スキルの ZIP をダウンロード",
     "open": "{app} で開く",
     "guide": "詳しいガイド",
     "installGuide": "インストールガイド",
     "deployGuide": "デプロイガイド",
     "reachAnywhere": "どこからでもアクセスする",
     "companionGuide": "コンパニオンのガイド",
-    "companionHelp": "Claude Code、Codex、OpenCode、dsh のローカルセッションを使う場合は、コンパニオンをデバイスにインストールしてペアリングする手順をエージェントが案内します。",
+    "guideSetup": {
+      "routine": "エージェント名と SwB のプロジェクトを入力します。このプロンプトをルーティンに保存します。ルーティンで SwB コネクターを有効にします。",
+      "claude": "カスタマイズのスキル画面でスキルをアップロードします。チャットで SwB コネクターを有効にします。",
+      "codingAgent": "エージェント名と SwB のプロジェクトを入力します。このプロンプトをエージェントの指示に追加します。",
+      "captain": "Captain に SwB を追加します。エージェント名と SwB のプロジェクトを入力します。このプロンプトを Captain の指示に追加します。"
+    },
     "procedure": {
       "claude-project": "プロジェクトのコーディネーターのチャットに、セットアップ用プロンプトを貼り付けてください。ルーティンに API トリガーを追加してください。その Fire URL をエージェントに渡してください。SwB の受け取りリンクで、ルーティンのトークンを保存してください。",
       "claude": "Claude で、SwB をカスタムコネクターとして追加してください。/mcp で終わる SwB の公開アドレスを使ってください。SwB にサインインしてください。アクセスを承認してください。",
@@ -335,8 +388,9 @@ const copy = {
       "slack": "ガイドの設定で Slack アプリを作成してください。ワークスペースにインストールしてください。SwB の受け取りリンクで Slack のトークンを保存してください。ボットを使う場合は、接続したいチャンネルにボットを招待してください。",
       "discord": "Discord Developer Portal でアプリを作成してください。そのボットトークンを取得してください。SwB の受け取りリンクでトークンを保存してください。エージェントから届いた招待リンクで、ボットをサーバーに追加してください。",
       "telegram": "BotFather でボットを作成してください。SwB の受け取りリンクでそのトークンを保存してください。ボットに個人メッセージを送ってください。グループを接続するときは、エージェントから届いたグループ用のリンクを使ってください。",
-      "wechat": "エージェントから届いたリンクを開いてください。WeChat で QR コードを読み取ってください。WeChat で接続を確認してください。WeChat が PIN を求めた場合は、SwB コンソールに入力してください。",
-      "github": "エージェントから届いた Webhook のアドレスで GitHub App を作成してください。ガイドにある権限を設定してください。SwB の受け取りリンクで、Webhook シークレットとアプリの認証情報を保存してください。接続したいリポジトリにアプリをインストールしてください。"
+      "wechat": "SwB のオーナー権限を持つエージェントにプロンプトを渡してください。エージェントが、自分で運用する SwB サーバーに ClawBot をセットアップします。エージェントから届いたリンクを開いてください。WeChat で QR コードを読み取ってください。WeChat で接続を確認してください。WeChat が PIN を求めた場合は、SwB コンソールに入力してください。",
+      "github": "エージェントから届いた Webhook のアドレスで GitHub App を作成してください。ガイドにある権限を設定してください。SwB の受け取りリンクで、Webhook シークレットとアプリの認証情報を保存してください。接続したいリポジトリにアプリをインストールしてください。",
+      "webhook": "イベントを送るサービスと送り先を選んでください。SwB の受け取りリンクで署名キーを保存してください。接続を確認してください。"
     }
   },
 };

@@ -18,7 +18,7 @@ import importlib
 from contextlib import AbstractAsyncContextManager
 from dataclasses import asdict, dataclass, field
 from importlib.metadata import entry_points
-from typing import TYPE_CHECKING, Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Literal
 
 from starlette.routing import BaseRoute
 
@@ -107,6 +107,7 @@ class AgentSpec:
     cimd_hosts: tuple[str, ...] = ()
     link_key: str | None = None
     cimd_patterns: tuple[str, ...] = ()
+    guide_role: Literal["coding-agent", "captain"] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {k: list(v) if isinstance(v, tuple) else v for k, v in asdict(self).items() if v}

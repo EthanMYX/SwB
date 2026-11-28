@@ -119,6 +119,14 @@ Un projet privé nécessite une autorisation qui le nomme, ou l'accès propriét
 | `visibility_list` | Affiche les règles d'accès par défaut et les règles de chaque ressource. Utilisez la connexion du propriétaire |
 | `visibility_set` | Rend une ressource privée ou partagée, en tant que propriétaire. Les outils restent privés |
 
+### swb_guide
+
+L’outil renvoie les instructions SwB à jour pour l’agent qui l’appelle. SwB détermine le rôle selon la connexion. Il attribue `captain` aux Captains Capy et aux coordinateurs. Il attribue `coding-agent` aux agents de code et `routine` aux autres agents.
+
+Le paramètre facultatif `trigger` accepte `wake`, `message`, `handoff` ou `setup`. Sa valeur par défaut est `wake`. Le paramètre facultatif `include_docs` vaut `false` par défaut. Avec `true`, `docs` contient les pages liées de cette version de SwB.
+
+Le résultat contient `role`, `trigger`, `version`, `project`, `text` et `docs_version`. `version` correspond à la version des instructions. `docs_version` correspond à la version de la documentation. `project` contient le nom court du projet si la connexion identifie un projet unique. Sinon, la valeur est `null`.
+
 ### Outils du hook Muse
 
 Ces outils agissent sur la boîte aux lettres de l'agent qui les appelle. Consultez [Muse](/fr/docs/setup/muse).

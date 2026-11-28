@@ -20,11 +20,12 @@ async def test_generated_inventory(monkeypatch):
     assert {
         "block:discord", "provider:grok", "tool:send", "tool:slack_post", "mode:triage", "mode:triage:reply",
         "page:/settings", "page:/tokens", "page:/inbox", "command:up", "config_key:blocks.slack.workspaces.*.identities.bot.token_env",
-        "avatar:claude.png", "avatar:muse.png", "provider:muse", "prompt:setup-muse", "page:/projects/:slug", "page:/pairing/code",
+        "avatar:claude.png", "avatar:muse.png", "provider:muse", "prompt:setup-muse", "page:/projects/:slug", "page:/pairing/code", "tool:swb_guide",
     } <= items.keys()
     assert {"page:/classic", "page:/canvas/*", "page:/provision/*", "page:/projects", "config_key:blocks.capy.burst"}.isdisjoint(items)
     assert {"task", "to"} <= set(items["tool:send"]["input_properties"])
     assert "ctx" not in items["tool:send"]["input_properties"]
+    assert items["tool:swb_guide"]["input_properties"] == ["include_docs", "trigger"]
     assert "--tunnel" in items["command:up"]["flags"]
     slack = items["block:slack"]["credentials"]
     assert {"env": "SLACK_<WORKSPACE>_APP_TOKEN", "claim_label": "App-level token"} in slack

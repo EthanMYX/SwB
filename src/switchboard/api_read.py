@@ -7,6 +7,7 @@ import json
 import math
 import re
 from importlib.resources import files
+from importlib.resources.abc import Traversable
 from ipaddress import ip_address
 from typing import Any
 
@@ -22,6 +23,7 @@ from .api_display import (
 from .slack.avatar_files import agent_avatar_url
 from .audit import CONVERSATION_RE, iso
 from .blocks import BLOCKS, ON_DEMAND_BLOCKS, load
+from .doc_links import rewrite_doc_links
 from .env import env_value
 from .inbox_filters import InboxFilters, unread_handles
 from .memory import GENERAL, NAMESPACE_RE, MemoryError_, summary as memory_summary
@@ -868,12 +870,16 @@ async def memory(request: Request) -> JSONResponse:
                          "next_offset": result.get("next_offset"), "mirror": bool(core.memory.mirror_dir)})
 
 
+def setup_prompt_files() -> dict[str, Traversable]:
+    return {
+        name: path for path in files(_PROMPT_PACKAGE).iterdir()
+        if path.name.endswith(".md") and _PROMPT_NAME.fullmatch(name := path.name.removesuffix(".md")) and path.is_file()
+    }
+
+
 async def prompts(request: Request) -> JSONResponse:
     try:
-        names = sorted(
-            path.name.removesuffix(".md") for path in files(_PROMPT_PACKAGE).iterdir()
-            if path.name.endswith(".md") and _PROMPT_NAME.fullmatch(path.name.removesuffix(".md")) and path.is_file()
-        )
+        names = sorted(setup_prompt_files())
     except OSError:
         return _error("prompts unavailable", 503)
     return JSONResponse({"prompts": names})
@@ -884,12 +890,12 @@ async def prompt(request: Request) -> Response:
     if not _PROMPT_NAME.fullmatch(name):
         return _error("prompt not found", 404)
     try:
-        content = files(_PROMPT_PACKAGE).joinpath(f"{name}.md").read_bytes()
+        content = files(_PROMPT_PACKAGE).joinpath(f"{name}.md").read_bytes().decode("utf-8")
     except (FileNotFoundError, IsADirectoryError):
         return _error("prompt not found", 404)
     except OSError:
         return _error("prompt unavailable", 503)
-    return Response(content, media_type="text/markdown")
+    return Response(rewrite_doc_links(content, request.app.state.core.cfg.public_url), media_type="text/markdown")
 
 
 async def platforms(request: Request) -> JSONResponse:

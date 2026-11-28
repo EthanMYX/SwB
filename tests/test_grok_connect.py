@@ -51,8 +51,10 @@ def test_grok_discovery_returns_connector_prompt_and_registration(grok):
     assert all(text in connector["do"] for text in (f"{PUBLIC}/mcp", "Remote HTTPS", "sign in with OAuth",
                                                       "ask your SwB agent for a pairing code"))
     assert routine["by"] == "person"
-    assert all(text in routine["do"] for text in ("custom webhook trigger", "SwB project triage agent", "trust field from the webhook payload",
-                                                    "Act only when trust is owner", "reply(conversation=", "final=true"))
+    assert all(text in routine["do"] for text in ("custom webhook trigger", "Add the SwB connector."))
+    assert routine["do"].split("```text\n", 1)[1] == (
+        "You are grok.\nYour SwB project is demo.\nOn every wake, call swb_guide and follow its guidance.\n```"
+    )
     assert "Switchboard" not in routine["do"] and "doorman" not in routine["do"]
     assert register["by"] == "you" and register["call"] == {
         "tool": "connect", "arguments": {"what": "grok-bot", "choose": {

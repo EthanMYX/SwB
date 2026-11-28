@@ -30,8 +30,6 @@ const claimLine = /^Ask me to enter (?:a token only through the SwB claim link t
 const agentStep = /Do each step marked "you" yourself\. ?/;
 const personStep = /Give me each step marked "person" (?:one at a time with the exact click path(?: and links)?|one at a time\. Include the exact click path, config and links|separately\. Include its exact click path and links)\. Wait for me to say done after each step\. ?/;
 const genericEvents = 'Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.';
-const mailboxEvents = /Subscribe to switchboard\.message\.created for the (\w+) mailbox if this app supports MCP events\. Otherwise, call wait or inbox at the start of each chat to collect new messages\./g;
-const dotEvents = 'If your app supports MCP events, subscribe to switchboard.message.created for your SwB mailbox. Otherwise, call wait or inbox at the start of each task.';
 
 export function selectCodingAgents(text: string, selection: Iterable<SetupChoice>) {
   const selected = new Set(selection);
@@ -72,12 +70,9 @@ export function combineSetupPrompts(sources: SetupSources, selection: Iterable<S
         return '';
       });
     }
-    if (section.includes('switchboard.message.created')) {
+    if (section.includes(genericEvents)) {
       events = true;
-      section = section
-        .replace(genericEvents, '')
-        .replace(mailboxEvents, 'Use the $1 mailbox for MCP events. When you use wait or inbox, check at the start of each chat.')
-        .replace(dotEvents, 'Use your SwB mailbox for MCP events. When you use wait or inbox, check at the start of each task.');
+      section = section.replace(genericEvents, '');
     }
 
     const names = prompt === 'coding-agent' ? coding.map(({ name }) => name).join(', ') : choice.name;

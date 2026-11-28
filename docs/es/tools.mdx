@@ -119,6 +119,14 @@ Un proyecto privado exige una concesión que nombre ese proyecto o acceso de pro
 | `visibility_list` | Muestra las reglas de acceso predeterminadas y las reglas de cada recurso. Usa el inicio de sesión del propietario |
 | `visibility_set` | Define como propietario si un recurso es privado o compartido. Las herramientas siguen siendo privadas |
 
+### swb_guide
+
+Devuelve las instrucciones vigentes de SwB para el agente que llama a la herramienta. SwB usa la sesión para determinar la función. Asigna `captain` a los Captains de Capy y a los coordinadores. Asigna `coding-agent` a los agentes de programación. Asigna `routine` a los demás agentes.
+
+El parámetro opcional `trigger` acepta `wake`, `message`, `handoff` o `setup`. El valor predeterminado es `wake`. El parámetro opcional `include_docs` tiene el valor predeterminado `false`. Con `true`, `docs` contiene las páginas enlazadas de esta versión de SwB.
+
+El resultado contiene `role`, `trigger`, `version`, `project`, `text` y `docs_version`. `version` indica la versión de las instrucciones. `docs_version` indica la versión de la documentación. Si la sesión identifica un único proyecto, `project` contiene su nombre corto. En los demás casos, el valor es `null`.
+
 ### Herramientas del hook de Muse
 
 Estas herramientas actúan sobre el buzón del agente que las llama. Consulta [Muse](/es/docs/setup/muse).

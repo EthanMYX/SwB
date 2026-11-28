@@ -1,6 +1,7 @@
 import promptBundle from '../.generated/prompts.json';
 
-const prompts: Record<string, string> = promptBundle;
+const prompts: Record<string, string> = promptBundle.prompts;
+export const wakePrompt: string = promptBundle.wakePrompt;
 
 export function promptFiles() {
   return Object.keys(prompts).sort();

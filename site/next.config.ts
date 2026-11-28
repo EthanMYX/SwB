@@ -69,7 +69,10 @@ export default function nextConfig(phase: string) {
   if (phase === PHASE_DEVELOPMENT_SERVER || phase === PHASE_PRODUCTION_BUILD) {
     const directory = new URL('./.generated/', import.meta.url);
     const target = new URL('prompts.json', directory);
-    const bundle = JSON.stringify(Object.fromEntries(promptSourceFiles().map((file) => [file, readPromptFile(file)])));
+    const bundle = JSON.stringify({
+      prompts: Object.fromEntries(promptSourceFiles().map((file) => [file, readPromptFile(file)])),
+      wakePrompt: readFileSync(new URL('../guides/routine-stub.txt', import.meta.url), 'utf8').trimEnd(),
+    });
     if (!existsSync(target) || readFileSync(target, 'utf8') !== bundle) {
       mkdirSync(directory, { recursive: true });
       writeFileSync(target, bundle);

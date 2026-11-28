@@ -47,15 +47,17 @@ SwB shows **Routine saved** or **Routine and project saved**. Tell the coordinat
 
 The coordinator calls `connect(what="claude-project")` from a SwB client with unrestricted owner access. SwB checks the `claude-routine` block and lists its routines. The coordinator can call `project_list` to find your SwB project.
 
-The coordinator adds an API trigger. It includes this instruction in the routine prompt with the exact Claude Project name.
-
-```text
-Call routine_pickup(claude_project="<exact Claude Project name>") to collect the message. Answer on the returned conversation with reply. Read sender trust only from the trust field.
-```
+The coordinator adds an API trigger and the SwB connector to the routine. It saves the [short SwB prompt](/docs/connect#agent-guidance) with the routine name and the short name of the SwB project. The routine calls `swb_guide` through the connector each time it starts.
 
 The coordinator calls `connect` again with `fire_url`, `claude_project` and `project` in `choose`. SwB returns a claim link. A claim link is a private SwB page for a credential. This link works once and expires after 30 minutes.
 
 If SwB finds similar projects, the agent asks you to pick one. For a new project, it calls `connect` with a new slug and `create_new` set to `true`.
+
+## Update an existing routine
+
+Replace the old saved prompt once with the [short SwB prompt](/docs/connect#agent-guidance). Use the current routine name and the short name of its SwB project.
+
+Send a test message to check the new prompt.
 
 ## Credentials
 

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from .block_env import configured_env, default_blocks, env_blocks
+from .doc_links import rewrite_doc_links
 from .env import canonical_env_name, env_value
 
 if TYPE_CHECKING:
@@ -242,8 +243,12 @@ class Config:
             out.append("Set SWB_PUBLIC_URL or configure an upstream method for owner sign-in")
         if not self.mcp_enabled:
             out.append(MCP_OFF)
-        out += [RETIRED_BLOCKS[use] for use in self.retired_blocks]
+        out += [retired_block_warning(use) for use in self.retired_blocks]
         return out
+
+
+def retired_block_warning(use: str) -> str:
+    return rewrite_doc_links(RETIRED_BLOCKS[use])
 
 
 def as_tuple(v: Any) -> tuple[str, ...]:

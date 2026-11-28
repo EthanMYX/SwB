@@ -35,6 +35,26 @@ L'accès propriétaire nécessite une connexion OAuth approuvée par le proprié
 
 L'agent appelle l'outil `connect`. SwB répond avec l'étape suivante pour cette plateforme. Quand une étape nécessite un jeton, SwB fournit un lien de saisie à usage unique. Ouvrez le lien et collez-y le jeton. La page [Identifiants](/fr/docs/credentials) explique les liens de saisie.
 
+## Instructions pour les agents
+
+Demandez à votre agent de lire ses instructions à jour avec [`swb_guide`](/fr/docs/tools#swb_guide). Enregistrez ces trois lignes comme prompt SwB de l’agent. Indiquez son nom et le nom court de son projet SwB.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Une compétence est un fichier d’instructions qu’une application peut charger. Choisissez le ZIP qui correspond au rôle de l’agent.
+
+| Agent | Compétence |
+| - | - |
+| Captain Capy ou coordinateur | [`swb-captain`](/downloads/swb-captain.zip) |
+| Agent de code | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
+| Routine ou autre agent | [`swb-routine`](/downloads/swb-routine.zip) |
+
+Le plugin SwB pour Claude Code contient les compétences. Pour les chats sur Claude.ai, consultez [Ajouter la compétence SwB](/fr/docs/setup/claude#ajouter-la-compétence-swb).
+
 ## Connecter une plateforme depuis le terminal
 
 Lancez `swb connect PLATFORM` dans le dossier de l'instance SwB. Remplacez `PLATFORM` par le nom de la plateforme, comme `slack`. La commande utilise la clé propriétaire de `.env`. Elle utilise l'adresse SwB locale par défaut. Choisissez un dossier d'instance avec `--dir`. Indiquez l'adresse SwB avec `--url`. Lancez `swb login-link` pour obtenir un lien de connexion propriétaire à usage unique.
