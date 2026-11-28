@@ -76,8 +76,10 @@ def test_agent_detail_links_registered_entities_with_safe_activity(make):
     assert all(r["created_at"] and r["last_seen_at"] for r in inventory["routines"])
     assert inventory["routines"][0]["created_by"] == "admin:owner"
     assert inventory["keys"][0]["created_by"] == "admin:owner"
+    assert inventory["routines"][0]["registrant"] == inventory["keys"][0]["registrant"] == {"kind": "owner"}
     assert inventory["pending_claims"][0]["claim_url"].startswith("/routines/claim/owner/")
     assert inventory["dots"][0]["source"] == "config"
+    assert inventory["dots"][0]["registrant"] is None
     assert next(r for r in inventory["captains"] if r["id"] == CAPTAIN)["projects"] == ["context"]
     detail = read(client, "/agents/detail", kind="routine", block="claude-routine", id="claude-context")
     assert detail["kind"] == "routine" and detail["agent"] == inventory["routines"][0]

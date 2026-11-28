@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 import { requestJson, requestMarkdown } from "@/lib/api"
+import { isIdentityInput, type IdentityInput } from "@/lib/console-identity"
 
 export type LampState = "on" | "off" | "fault"
 
@@ -10,6 +11,7 @@ export type Endpoint = {
   short_label: string | null
   detail: string | null
   avatar_url?: string | null
+  identity?: IdentityInput | null
 }
 
 type Placement = Endpoint & {
@@ -95,6 +97,7 @@ function state(value: unknown): value is LampState {
 function endpoint(value: unknown): value is Endpoint {
   return object(value) && text(value.id) && text(value.label) && text(value.kind)
     && nullable(value.short_label, text) && nullable(value.detail, text) && (value.avatar_url == null || text(value.avatar_url))
+    && isIdentityInput(value.identity)
 }
 
 function placement(value: unknown): value is Placement {

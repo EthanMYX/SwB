@@ -7,6 +7,7 @@ import claude from "../../../src/switchboard/slack/avatars/claude.png?no-inline"
 import codex from "../../../src/switchboard/slack/avatars/codex.png?no-inline"
 import defaultAvatar from "../../../src/switchboard/slack/avatars/default.png?no-inline"
 import dots from "../../../src/switchboard/slack/avatars/dots.png?no-inline"
+import dsh from "../../../src/switchboard/slack/avatars/dsh.png?no-inline"
 import gemini from "../../../src/switchboard/slack/avatars/gemini.png?no-inline"
 import grok from "../../../src/switchboard/slack/avatars/grok.png?no-inline"
 import grokBot from "../../../src/switchboard/slack/avatars/grok-bot.png?no-inline"
@@ -23,14 +24,14 @@ import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
 const images: Record<string, string> = { discord, github, goose, telegram, wechat }
-const avatars: Record<string, string> = { capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, gemini, grok, "grok-bot": grokBot, muse, swb }
+const avatars: Record<string, string> = { capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot, muse, swb }
 const aliases = [
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
   ["openai", "chatgpt"], ["chatgpt", "chatgpt"], ["dots", "dots"], ["dot", "dots"], ["capy", "capy"], ["captain", "captain"],
   ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"], ["wechat", "wechat"],
   ["gemini", "gemini"], ["codex", "codex"], ["muse", "muse"], ["swb", "swb"], ["switchboard", "swb"], ["mcp", "mcp"],
-  ["goose", "goose"], ["opencode", "opencode"],
+  ["goose", "goose"], ["opencode", "opencode"], ["dsh", "dsh"],
 ] as const
 
 const avatarPath = /^\/avatars\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpe?g|gif)(?:\?v=[0-9]{1,20})?$/

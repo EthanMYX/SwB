@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
 import { connectorKind } from "../src/lib/connector-kind.js"
+import { consoleIdentity, hasIndependentRegistrant } from "../src/lib/console-identity.js"
 import { getAgentDetail, listAgents } from "../src/pages/agents/data.js"
-import { auditActorKind, auditText, isAuditPage, type AuditEvent } from "../src/pages/audit/events.js"
-import { participants, senderLogoKind, type Conversation } from "../src/pages/inbox/data.js"
+import { auditActor, auditText, isAuditPage, type AuditEvent } from "../src/pages/audit/events.js"
+import { participants, senderIdentity, type Conversation } from "../src/pages/inbox/data.js"
 
 const jam = "jam_CAPTAIN123"
 const captain = `capy:captain:${jam}`
@@ -55,13 +56,29 @@ test("audit accepts refusal detail and describes the refusal", () => {
 
 test("Audit Who uses explicit connector origins without overwriting MCP personas", () => {
   for (const origin of ["slack", "discord", "telegram", "github", "chatgpt", "muse"]) {
-    assert.equal(auditActorKind(event("post", { source: "Alex", origin })), origin)
+    assert.deepEqual(auditActor(event("post", { source: "Alex", origin })), { kind: "person", label: "Alex", mark: origin })
   }
-  assert.equal(auditActorKind(event("post", { source: "codex", origin: "mcp" })), "codex")
-  assert.equal(auditActorKind(event("post", { source: "unrelated", origin: "discord-tools" })), "unrelated")
+  assert.equal(auditActor(event("post", { source: "codex", origin: "mcp" }))?.mark, "codex")
+  assert.deepEqual(auditActor(event("post", { source: "unrelated", origin: "discord-tools" })), { kind: "person", label: "unrelated" })
   assert.equal(connectorKind("OpenAI"), "chatgpt")
   assert.equal(connectorKind("dots"), "dots")
   assert.equal(connectorKind("muse_code"), "muse")
+})
+
+test("console identities distinguish the owner, a delegated agent and an unknown client", () => {
+  const owner = { kind: "owner", label: "You" }
+  for (const source of ["admin:Alex Rivera", "owner:Alex Rivera", "key:owner", "you"]) {
+    assert.deepEqual(consoleIdentity({ source, mark: "capy" }), owner)
+  }
+  assert.deepEqual(consoleIdentity({ kind: "owner", name: "Alex Rivera", mark: "capy" }), owner)
+  const delegate = consoleIdentity({ kind: "delegate", name: "Claude Code", mark: "claude-code" })
+  assert.deepEqual(delegate, { kind: "delegate", label: "Claude Code for you", mark: "claude-code" })
+  assert.deepEqual(consoleIdentity({ source: "connect:dsh" }), { kind: "agent", label: "DeepSeek Harness", mark: "dsh" })
+  const client = consoleIdentity({ source: "oauth:local-client", name: "Local Client" })
+  assert.deepEqual(client, { kind: "person", label: "Local Client" })
+  assert.deepEqual(consoleIdentity({ kind: "person", name: "Claude Code" }), { kind: "person", label: "Claude Code" })
+  assert.equal(hasIndependentRegistrant([consoleIdentity({ source: "owner" }), delegate, null]), false)
+  assert.equal(hasIndependentRegistrant([consoleIdentity({ source: "owner" }), delegate, client]), true)
 })
 
 test("inbox participants prefer the Captain label and keep a human fallback", () => {
@@ -69,9 +86,9 @@ test("inbox participants prefer the Captain label and keep a human fallback", ()
     owner: "codex", handle: "h_test", destination: "capy", ref: jam, target: captain, project: null,
     title: null, status: null, open: true, created_at: null, updated_at: null,
   }
-  assert.equal(participants({ ...row, first_target: "Conductor" }).to, "Conductor")
-  assert.equal(participants(row).to, "Capy Captain")
-  assert.equal(participants({ ...row, target: null }).to, "Capy thread")
+  assert.equal(participants({ ...row, first_target: "Conductor" }).to.label, "Conductor")
+  assert.equal(participants(row).to.label, "Capy Captain")
+  assert.equal(participants({ ...row, target: null }).to.label, "Capy thread")
 })
 
 test("inbox preserves participant labels and uses provider and agent identities for logos", () => {
@@ -79,13 +96,15 @@ test("inbox preserves participant labels and uses provider and agent identities 
     owner: "chatgpt", handle: "h_chat", destination: "release-bot", destination_kind: "discord",
     ref: "ops", target: null, project: null, title: null, status: null, open: true, created_at: null, updated_at: null,
   }
-  assert.deepEqual(participants(row), { from: "chatgpt", to: "ops", fromKind: "chatgpt", toKind: "discord" })
+  assert.deepEqual(participants(row), {
+    from: { label: "ChatGPT", kind: "agent", mark: "chatgpt" }, to: { label: "ops", kind: "person", mark: "discord" },
+  })
   const sender = { kind: "agent", label: "Ops helper", agent: "chatgpt" }
   assert.deepEqual(participants({ ...row, destination: "mailbox", destination_kind: null, target: "agent:codex",
     first_target: "Code reviewer", first_sender: sender }),
-  { from: "Ops helper", to: "Code reviewer", fromKind: "chatgpt", toKind: "codex" })
-  assert.equal(senderLogoKind({ kind: "telegram", user_name: "Ops helper" }), "telegram")
-  assert.equal(senderLogoKind({ kind: "capy_thread", title: "ChatGPT" }), "capy_thread")
+  { from: { label: "Ops helper", kind: "agent", mark: "chatgpt" }, to: { label: "Code reviewer", kind: "agent", mark: "codex" } })
+  assert.equal(senderIdentity({ kind: "telegram", user_name: "Ops helper" })?.mark, "telegram")
+  assert.equal(senderIdentity({ kind: "capy_thread", title: "ChatGPT" })?.mark, "capy")
 })
 
 test("agent deep links resolve server names and keep registered links disambiguated", async (t) => {
