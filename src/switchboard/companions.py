@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from .audit import Audit, iso
 from .auth import COMPANION_KEY_PREFIX, Principal, sha
 from .blocks import BlockError
-from .companion import COMPANION_ID, REPAIR_CAPABILITIES
+from .companion import COMPANION_ID, REPAIR_CAPABILITIES, WEBHOOK_ROUTE_LIMIT, WEBHOOK_ROUTES_EVENT, webhook_agent
 from .companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, memory_source_key
 from .connect import CODE_TTL_S, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
@@ -167,8 +167,12 @@ def _declaration(body: dict[str, Any]) -> tuple[str, str, str, str]:
 @dataclass(eq=False)
 class Stream:
     events: asyncio.Queue[tuple[str, str, str | None]] = field(default_factory=lambda: asyncio.Queue(maxsize=32))
+    webhook_agents: frozenset[str] = frozenset()
+    webhook_tasks: set[asyncio.Task[Any]] = field(default_factory=set)
 
     def close(self, event: str) -> None:
+        for task in self.webhook_tasks:
+            task.cancel()
         while not self.events.empty():
             self.events.get_nowait()
         self.events.put_nowait((event, "{}", None))
@@ -187,11 +191,14 @@ class Job:
 class Companions:
     def __init__(self, store: Store, audit: Audit, core: Switchboard):
         self.store, self.audit = store, audit
+        self.core = core
         self._streams: dict[str, Stream] = {}
         self._jobs: dict[str, Job] = {}
         self._claims: dict[str, tuple[Claim, str | None, str | None]] = {}
         self._events: dict[str, tuple[str, Event]] = {}
         self.register_event(MEMORY_SYNC_EVENT, partial(_sync_memory, core), capability="hooks")
+        self.register_event(WEBHOOK_ROUTES_EVENT, self._webhook_routes, capability="webhook")
+        core.inbox.listeners.append(self._webhook_wake)
         self.on_disconnect: list[Callable[[str], None]] = []
         with store._lock:
             store.db.executescript(SCHEMA)
@@ -296,6 +303,42 @@ class Companions:
 
     def connected(self, companion_id: str) -> bool:
         return companion_id in self._streams
+
+    async def _webhook_routes(self, principal: Principal, payload: dict[str, Any]) -> None:
+        companion = principal.client_id.removeprefix("companion:")
+        if (stream := self._streams.get(companion)) is None:
+            raise CompanionError("Open the companion event stream first.", 409)
+        agents = payload.get("agents")
+        if (payload.keys() != {"agents"} or not isinstance(agents, list) or len(agents) > WEBHOOK_ROUTE_LIMIT
+                or not all(webhook_agent(agent) for agent in agents) or len(set(agents)) != len(agents)):
+            raise CompanionError("Choose valid webhook agent names.")
+        stream.webhook_agents = frozenset(agents)
+
+    def _webhook_wake(self, agent: str, cursor: int, handle: str, kind: str, _data: dict[str, Any], _at: float) -> None:
+        if kind != "message":
+            return
+        for companion, stream in self._streams.items():
+            if agent not in stream.webhook_agents:
+                continue
+            if len(stream.webhook_tasks) >= stream.events.maxsize:
+                continue
+
+            async def wake() -> None:
+                item = self.core.inbox.item(cursor)
+                if item is None or item["owner"] != agent or item["handle"] != handle or item["kind"] != "message":
+                    return
+                if not isinstance(item.get("from"), dict) or not isinstance(item.get("text"), str):
+                    return
+                args = {"agent": agent, "conversation": handle, "handle": handle,
+                        "message_id": item["message_id"], "from": item["from"],
+                        "subject": item.get("subject") or "", "text": item["text"]}
+                with contextlib.suppress(CompanionError):
+                    await self.invoke(companion, "webhook", "wake", args, timeout_s=15)
+
+            task = self.core.spawn(wake())
+            stream.webhook_tasks.add(task)
+            task.add_done_callback(stream.webhook_tasks.discard)
+            return
 
     def has_session_claims(self) -> bool:
         return self.store.one("SELECT 1 FROM companion_session_owners WHERE expires_at > ? LIMIT 1", (self.store.clock(),)) is not None
