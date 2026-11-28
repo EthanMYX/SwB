@@ -66,8 +66,10 @@ def guide_for(p: Principal, agents: Agents, projects: Projects, public_url: str 
     role = guide_role(p, agents)
     guide = bundle["guides"][role]
     version = docs_version()
+    baseline = bundle["guides"]["baseline"]["text"].rstrip()
+    role_text = guide["sections"].get(trigger, guide["text"])
     out = {"role": role, "trigger": trigger, "version": guide["version"], "project": guide_project(p, projects),
-           "docs_version": version, "text": rewrite_doc_links(guide["text"], public_url)}
+           "docs_version": version, "text": rewrite_doc_links(f"{baseline}\n\n{role_text}", public_url)}
     if include_docs:
         pages = bundle["docs"] if bundle["docs_version"] == version else {}
         out["docs"] = {slug: rewrite_doc_links(text, public_url) for slug, text in pages.items()}

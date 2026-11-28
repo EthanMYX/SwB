@@ -303,10 +303,9 @@ class MCPBlock(Block):
     async def aclose(self) -> None:
         await self.events.close()
 
-    def instructions(self, *, include_blocks: bool = False) -> str:
+    def instructions(self) -> str:
         parts = [guide_bundle()["guides"]["baseline"]["text"].strip()]
-        if include_blocks:
-            parts.extend(b.manifest.instructions.strip() for b in self.core.blocks.values() if b.manifest.instructions)
+        parts.extend(b.manifest.instructions.strip() for b in self.core.blocks.values() if b.manifest.instructions)
         return rewrite_doc_links("\n\n".join(parts), self.core.cfg.public_url)
 
     def build(self) -> MCPServer:
@@ -321,14 +320,13 @@ class MCPBlock(Block):
                               for action in BLOCK_ROLES["github"]}
         mcp.middleware.append(advertise_events)
 
-        async def caller_instructions(ctx: Any, call_next: Any) -> Any:
+        async def memory_instructions(ctx: Any, call_next: Any) -> Any:
             result = await call_next(ctx)
             if ctx.method == "initialize" and result.get("instructions"):
-                principal = principal_of(ctx.request)
-                result["instructions"] = self.instructions(include_blocks=bool(principal and principal.is_unrestricted_owner)) + "\n" + core.memory_sync_status()
+                result["instructions"] += "\n" + core.memory_sync_status()
             return result
 
-        mcp.middleware.append(caller_instructions)
+        mcp.middleware.append(memory_instructions)
         global Links
         link_keys = tuple(dict.fromkeys(core.projects.link_keys))
         Links = create_model("Links", __base__=ProjectLinks,
@@ -342,7 +340,7 @@ class MCPBlock(Block):
                 raise ToolError("unauthenticated")
             return p
 
-        @mcp.tool(title="Read the SwB guide", description="Get current SwB guidance for your signed-in role and project. Set include_docs to read the relevant docs in the same call.", annotations=READ)
+        @mcp.tool(title="Read the SwB guide", description="Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.", annotations=READ)
         async def swb_guide(ctx: Context, trigger: GuideTrigger = "wake", include_docs: bool = False) -> dict[str, Any]:
             return guide_for(who(ctx), core.agents, core.projects, core.cfg.public_url, trigger, include_docs)
 

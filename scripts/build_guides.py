@@ -17,6 +17,7 @@ DESCRIPTIONS = {
     "captain": "Coordinate work and handoffs within a SwB project.",
 }
 DOCS_URL = re.compile(r"https://swb\.one/docs/([a-z0-9/-]+)")
+TRIGGERS = {"wake", "message", "handoff", "setup"}
 
 
 def read_guide(path: Path) -> tuple[int, str]:
@@ -24,6 +25,20 @@ def read_guide(path: Path) -> tuple[int, str]:
     if not match:
         raise ValueError(f"{path.name} must start with a positive integer version and contain guide text")
     return int(match[1]), match[2].strip() + "\n"
+
+
+def trigger_sections(text: str) -> dict[str, str]:
+    headings = list(re.finditer(r"^## (.+)$", text, re.MULTILINE))
+    sections = {}
+    for i, heading in enumerate(headings):
+        trigger = heading[1].strip().lower()
+        if trigger not in TRIGGERS:
+            continue
+        if trigger in sections:
+            raise ValueError(f"Duplicate guide section: {heading[1]}")
+        end = headings[i + 1].start() if i + 1 < len(headings) else len(text)
+        sections[trigger] = text[:headings[0].start()] + text[heading.start():end].rstrip() + "\n"
+    return sections
 
 
 def docs_page(version: str, slug: str) -> str:
@@ -45,11 +60,14 @@ def outputs() -> dict[Path, bytes]:
     guides = {"baseline": {"version": baseline_version, "text": baseline}}
     for role in DESCRIPTIONS:
         version, role_text = read_guide(source / f"{role}.md")
-        guides[role] = {"version": version, "text": baseline.rstrip() + "\n\n" + role_text}
+        guides[role] = {"version": version, "text": role_text, "sections": trigger_sections(role_text)}
+
+    full_texts = {role: baseline.rstrip() + "\n\n" + guides[role]["text"] for role in DESCRIPTIONS}
+    full_texts["baseline"] = baseline
     hashes = json.loads((source / "versions.json").read_text(encoding="utf-8"))
     for name, guide in guides.items():
         version = guide["version"]
-        digest = hashlib.sha256(guide["text"].encode()).hexdigest()
+        digest = hashlib.sha256(full_texts[name].encode()).hexdigest()
         history = hashes.get(name, {})
         if version != max(map(int, history), default=0) or history.get(str(version)) != digest:
             raise ValueError(f"{name} version {version} does not match guides/versions.json. "
@@ -70,7 +88,7 @@ def outputs() -> dict[Path, bytes]:
             f"This skill is for SwB {swb_version} and guide version {version}.\n"
             "Call `swb_guide` when you connect and on every wake.\n"
             "Prefer its guidance when its guide or docs version differs from this skill.\n\n"
-            + rewrite_doc_links(guides[role]["text"], version=swb_version)
+            + rewrite_doc_links(full_texts[role], version=swb_version)
         ).encode()
         member = f"{name}/SKILL.md"
         files[ROOT / "channel/skills" / member] = text

@@ -3883,7 +3883,7 @@
       "name": "status"
     },
     {
-      "description": "Get current SwB guidance for your signed-in role and project. Set include_docs to read the relevant docs in the same call.",
+      "description": "Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.",
       "icon": null,
       "id": "tool:swb_guide",
       "input_properties": [

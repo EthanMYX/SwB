@@ -4,6 +4,8 @@ Edit the guide for the role you want to change. Increase its version. Record the
 
 Run `python scripts/build_guides.py` to update the server bundle, plugin skills and downloads. Run `python scripts/build_guides.py --check` to verify them.
 
+Use the `## Wake`, `## Message`, `## Handoff` and `## Setup` headings for trigger sections. SwB returns the baseline and the selected section. If the section is absent, SwB returns the full role guide.
+
 ## Role mapping
 
 SwB uses the signed-in agent name to look up its role. Registered Capy agents and agents named `capy`, `capy-captain` or `coordinator` get the captain guide. Registered coding agents and known coding agent names get the coding agent guide. Routines and other agents get the routine guide.
