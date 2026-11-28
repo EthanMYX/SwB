@@ -259,7 +259,7 @@ class SlackEngine:
         channel, user = payload.get("channel_id"), payload.get("user_id")
         trigger, text = payload.get("trigger_id"), payload.get("text", "")
         if (self.command_intake is None or "bot" not in rt.clients or payload.get("team_id") != rt.team_id
-                or (rt.bot_app_id and payload.get("api_app_id") not in (None, rt.bot_app_id))
+                or (rt.bot_app_id and payload.get("api_app_id") != rt.bot_app_id)
                 or not isinstance(channel, str) or not CHANNEL_ID_RE.fullmatch(channel)
                 or not isinstance(user, str) or not re.fullmatch(r"[UW][A-Z0-9]{2,}", user)
                 or not isinstance(trigger, str) or not trigger or not isinstance(text, str)):

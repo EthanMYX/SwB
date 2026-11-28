@@ -12,6 +12,8 @@ from typing import Any
 from .store import Store
 from .targets import NOT_TARGETS, parse as parse_address
 
+COMMAND_REFUSED_ANSWER = "Commands here belong to the owner."
+
 
 @dataclass(frozen=True)
 class ChannelCaps:
