@@ -1,9 +1,9 @@
 import { copyFileSync, mkdirSync, readFileSync } from 'node:fs';
-import { docsAssetPath, prerenderedDocsRoutes } from '../lib/docs-asset-path.ts';
+import { docsAssetPath, prerenderedRoutes } from '../lib/docs-asset-path.ts';
 
 const { routes, dynamicRoutes } = JSON.parse(readFileSync('.next/prerender-manifest.json', 'utf8'));
 
-for (const [name, path] of Object.entries(prerenderedDocsRoutes)) {
+for (const [name, path] of Object.entries(prerenderedRoutes)) {
   const entries = Object.values(routes).filter(({ srcRoute }) => srcRoute === path);
   if (entries.length === 0 || entries.some(({ compute, response, initialRevalidateSeconds }) =>
     compute !== 'static' || response !== 'complete' || initialRevalidateSeconds !== false)

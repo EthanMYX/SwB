@@ -14,7 +14,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
   const navigation = items.filter({ visible: true });
   await expect(navigation).toHaveText([
     'Get started',
-    'Run SwB', 'Install', 'Deploy', 'Cloudflare', 'First run', 'Owner sign-in', 'Operate SwB',
+    'Run SwB', 'Install', 'Deploy', 'Updating', 'Cloudflare', 'First run', 'Owner sign-in', 'Operate SwB',
     'Connect agents', 'Connect your agents', 'Set up your apps', 'Companion',
     'Blocks', 'Overview', 'Claude', 'ChatGPT', 'Capy', 'Grok', 'Coding agents', 'Local sessions',
     'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub App', 'Webhooks',
@@ -23,6 +23,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
     '', 'FAQ', 'About',
   ]);
   await expect(sidebar.getByRole('link', { name: 'Deploy', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(sidebar.getByRole('link', { name: 'Updating', exact: true })).toHaveAttribute('href', '/docs/updating');
   await expect(sidebar.getByRole('link', { name: 'Cloudflare', exact: true })).toHaveAttribute('href', '/docs/cloudflare');
   await expect(sidebar.getByRole('link', { name: 'Operate SwB', exact: true })).toHaveAttribute('href', '/docs/operate');
   await expect(sidebar.getByRole('button', { name: 'Blocks', exact: true })).toHaveCount(0);

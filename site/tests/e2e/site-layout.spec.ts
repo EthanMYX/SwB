@@ -28,7 +28,7 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
     const rest = width === 390 ? ['menu'] : [];
     const search = width < 1024 ? 'search-icon' : 'search';
     expect(Object.keys(home)).toEqual([
-      'header', 'brand', ...tabs, search, 'address', 'language', 'github', ...rest,
+      'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
     ]);
 
     for (const path of ['/docs', '/docs/install']) {
@@ -38,7 +38,7 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
       const docs = await headerGeometry(page);
       const { version } = docs;
       expect(version.height).toBe(home.language.height);
-      expect(version.width).toBe(64);
+      expect(version.width).toBe(width < 640 ? 58 : 64);
       expect(Object.keys(docs)).toEqual([
         'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
       ]);
@@ -54,21 +54,20 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
 test('landing, About and docs render matching header control gaps before hydration', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
   const width = page.viewportSize()!.width;
-  const gap = width < 640 ? 4 : 8;
+  const gap = width < 640 ? 0 : 8;
   let right: number | undefined;
   for (const path of ['/', '/about', '/docs/install']) {
     await page.goto(path);
     const cluster = page.locator('[data-header-controls]');
     await expect(cluster.locator('[data-header-item="address"]')).toBeVisible();
     const docs = path.startsWith('/docs/');
-    await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(docs ? 1 : 0);
-    await expect(cluster.locator('[data-header-slot="version"]')).toHaveCount(docs ? 0 : 1);
+    await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(1);
     const layout = await cluster.evaluate((element) => {
-      const items = [...element.querySelectorAll<HTMLElement>('[data-header-item], [data-header-slot]')]
+      const items = [...element.querySelectorAll<HTMLElement>('[data-header-item]')]
         .filter((control) => control.getClientRects().length);
       const controls = items.map((control) => control.getBoundingClientRect());
       return {
-        order: items.map((control) => control.dataset.headerItem ?? control.dataset.headerSlot),
+        order: items.map((control) => control.dataset.headerItem),
         columns: getComputedStyle(element).gridTemplateColumns.split(' ').length,
         gaps: controls.slice(1).map((control, index) => control.left - controls[index].right),
         right: element.getBoundingClientRect().right,
@@ -78,7 +77,7 @@ test('landing, About and docs render matching header control gaps before hydrati
     expect(layout.order, path).toEqual([
       width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github', ...(width < 640 ? ['menu'] : []),
     ]);
-    expect(layout.gaps).toHaveLength((gap === 4 ? 4 : 3) + 1);
+    expect(layout.gaps).toHaveLength(width < 640 ? 5 : 4);
     expect(layout.columns).toBe(layout.gaps.length + 1);
     for (const measured of layout.gaps) expect(Math.abs(measured - gap), path).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.last - layout.right), path).toBeLessThanOrEqual(1);
@@ -418,8 +417,9 @@ test('commands, keycaps and docs previews share one preloaded mono stack', async
   expect(stacks[0]).toMatch(/jetbrainsMono.+ui-monospace.+monospace/i);
 });
 
-test('every shared action has a leading 16px icon', async ({ page }) => {
+test('shared actions use the correct leading icon size', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const mobile = page.viewportSize()!.width < 640;
   for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/setup', '/docs/setup/claude']) {
     await page.goto(path);
     const actions = page.locator('.swb-button:visible');
@@ -427,8 +427,9 @@ test('every shared action has a leading 16px icon', async ({ page }) => {
       expect(await actions.count()).toBeGreaterThan(0);
       for (const action of await actions.all()) {
         const icon = action.locator(':scope > svg').first();
-        await expect(icon, await action.innerText()).toHaveCSS('width', '16px');
-        await expect(icon).toHaveCSS('height', '16px');
+        const size = mobile && await action.getAttribute('data-header-item') === 'github' ? '20px' : '16px';
+        await expect(icon, await action.innerText()).toHaveCSS('width', size);
+        await expect(icon).toHaveCSS('height', size);
         if (await action.evaluate((node) => getComputedStyle(node).fontSize === '0px')) {
           const buttonBox = (await action.boundingBox())!;
           const iconBox = (await icon.boundingBox())!;
