@@ -82,6 +82,7 @@ jobs:
 
   openclaw-channel:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -90,8 +91,9 @@ jobs:
           cache: npm
           cache-dependency-path: integrations/openclaw/package-lock.json
       - run: npm ci --prefix integrations/openclaw
-      - run: npm run build --prefix integrations/openclaw
       - run: npm test --prefix integrations/openclaw
+      - name: Build and validate the OpenClaw archive
+        run: npm run test:pack --prefix integrations/openclaw
 
   macos-helper:
     runs-on: macos-15

@@ -44,7 +44,7 @@ const plugin: ChannelPlugin<Account> = {
   },
   gateway: {
     async startAccount(ctx) {
-      const { url, key } = ctx.account
+      const { url, key, dmPolicy, allowFrom } = ctx.account
       const { cfg, accountId, abortSignal } = ctx
       const core = ctx.channelRuntime as PluginRuntime["channel"] | undefined
       if (!url || !key) throw new Error("Set a SwB URL and key.")
@@ -56,6 +56,10 @@ const plugin: ChannelPlugin<Account> = {
         onConnection(connected) {
           ctx.setStatus({ ...ctx.getStatus(), accountId, connected })
           if (connected) ctx.log?.info("SwB inbox connected.")
+        },
+        onFailure(stage, kind) { ctx.log?.debug?.(`SwB inbox ${stage} failed (${kind}).`) },
+        onDrop(cursor, messageId) {
+          ctx.log?.warn(`SwB stopped retrying inbox item ${messageId} at cursor ${cursor}.`)
         },
         async dispatch(message, reply) {
           const peer = { kind: "direct" as const, id: message.conversation }
@@ -74,8 +78,8 @@ const plugin: ChannelPlugin<Account> = {
             contextBinding: {
               agentId: route.agentId, sessionKey, messageId: message.id, inboundEventKind: "user_request",
             },
-            dmPolicy: "allowlist",
-            allowFrom: [message.sender],
+            dmPolicy,
+            allowFrom,
             policy: { activation: { requireMention: false, allowTextCommands: false } },
           })
           if (ingress.senderAccess.decision !== "allow") return
@@ -125,7 +129,6 @@ const plugin: ChannelPlugin<Account> = {
                   },
                   onError() {
                     deliveryFailed = true
-                    ctx.log?.warn("SwB will retry reply delivery.")
                   },
                 },
               }),

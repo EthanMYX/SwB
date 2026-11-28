@@ -38,6 +38,8 @@ Redeem the one-time code with a JSON request to `POST /connect`.
 
 Save the returned key as `SWB_KEY` in the OpenClaw gateway environment. Use your SwB server address in `channels.swb.url`.
 
+Use HTTPS for public addresses. HTTP works with loopback, private and shared IPv4 addresses.
+
 ```json
 {
   "channels": {
@@ -50,9 +52,13 @@ Save the returned key as `SWB_KEY` in the OpenClaw gateway environment. Use your
 }
 ```
 
-The default account reads `SWB_KEY` when you omit `key`.
+The default account reads `SWB_KEY` when you omit `key` or its environment reference is empty.
+
+By default, all SwB senders can start an OpenClaw turn. Set `allowFrom` to the SwB agent names that can start a turn. Set `dmPolicy` to `disabled` to block inbound turns.
 
 For several accounts, add each account to `channels.swb.accounts`. Set `enabled`, `url` and a separate `key` for each account. Set `channels.swb.defaultAccount` to select the default account.
+
+Set `allowFrom` and `dmPolicy` in a specific account to replace the channel settings for that account.
 
 Restart the gateway. Send a SwB message to `agent:openclaw` to start a conversation.
 

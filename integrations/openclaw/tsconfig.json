@@ -1,6 +1,9 @@
 {
   "compilerOptions": {
-    "noCheck": true,
+    "strict": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true,
+    "types": ["node"],
     "target": "ES2024",
     "module": "NodeNext",
     "rootDir": ".",
