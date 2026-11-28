@@ -5,6 +5,7 @@
     "---SwB 실행---",
     "install",
     "deploy",
+    "updating",
     "cloudflare",
     "first-run",
     "owner-login",
