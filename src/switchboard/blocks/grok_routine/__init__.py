@@ -276,7 +276,7 @@ class GrokRoutineBlock(Block):
                    title: str | None = None, **_: Any) -> dict[str, Any]:
         project = (project or "").strip().lower().removeprefix("project:") or None
         if target is None:
-            route, _ = self.core.routes.resolve(destination=self.name, agent=call.principal.source, project=project)
+            route, _ = self.core.routes.resolve(destination=self.name, agent=call.principal.routing_identity, project=project)
             if route:
                 target = f"routine:{route.target.get('routine', '')}"
         routines = self.routines()

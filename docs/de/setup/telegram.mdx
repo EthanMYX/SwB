@@ -66,10 +66,10 @@ Der Agent konfiguriert einen Raum unter `blocks.telegram.spaces` in `config/swit
 
 Bitten Sie den Agenten, `connect` erneut aufzurufen. Nach abgeschlossener Einrichtung meldet er `connected`.
 
-Verwenden Sie das Telegram-Konto aus `owner_ids`. Senden Sie dem Bot in einem privaten Chat `/swb <target> hello`. Ersetzen Sie `<target>` durch einen Zielnamen aus `targets`. Prüfen Sie, ob eine Antwort kommt.
+Verwenden Sie das Telegram-Konto aus `owner_ids`. Senden Sie dem Bot in einem privaten Chat `hello`. Prüfen Sie, ob der Bot antwortet.
 
 ## Probleme beheben
 
 Wenn der Bot in einer Gruppe nur Befehle liest, schalten Sie in BotFather den Privatsphäremodus ab. Entfernen Sie danach den Bot und fügen Sie ihn erneut hinzu.
 
-Ein Webhook ist eine Webadresse, an die Telegram Nachrichten sendet. Bitten Sie den Inhaber des Bots, alte Webhooks mit der Telegram-Methode `deleteWebhook` zu entfernen.
+Wenn eine andere App den Bot verwendet, behalten Sie diese Verbindung. Verbinden Sie einen eigenen Telegram-Bot mit SwB.
