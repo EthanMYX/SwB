@@ -8,7 +8,8 @@ const textFilters = [["sender", "Sender"], ["recipient", "Recipient"], ["block",
 const valueFilters = [
   ["kind", "Kind", {
     message: "Message", reply: "Reply", final: "Result", watch_digest: "Watch digest", triage_note: "Triage note",
-    slack_event: "Slack event", telegram_event: "Telegram event", discord_event: "Discord event", context: "Context", conversation: "Conversation",
+    slack_event: "Slack event", telegram_event: "Telegram event", discord_event: "Discord event", wechat_event: "WeChat event",
+    context: "Context", conversation: "Conversation",
   }],
   ["status", "Status", {
     sent: "Sent", delivered: "Delivered", answered: "Answered", completed: "Completed", cancelled: "Cancelled",

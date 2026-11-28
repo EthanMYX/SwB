@@ -1,11 +1,13 @@
 """Claude routines: a send to a routine starts a Claude Code session, and its reply comes back tied to the conversation."""
 
 import json
+from urllib.parse import urlsplit
 
 import httpx
+import pytest
 from starlette.testclient import TestClient
 
-from conftest import PUBLIC, STATIC_KEY, CIMDHost, Clock, access_verifier, call, default_env, payload, sign_in
+from conftest import OWNER, PUBLIC, STATIC_KEY, CIMDHost, Clock, access_verifier, call, default_env, payload, sign_in
 from switchboard.app import create_app
 from switchboard.config import translate_v1
 from switchboard.core import Switchboard
@@ -15,14 +17,15 @@ ROUTINE = "trig_01ROUTINE"
 
 
 class Anthropic:
-    def __init__(self, status=200):
+    def __init__(self, status=200, error="nope"):
         self.status = status
+        self.error = error
         self.requests = []
 
     def handler(self, request):
         self.requests.append(request)
         if self.status != 200:
-            return httpx.Response(self.status, json={"error": "nope"})
+            return httpx.Response(self.status, json={"error": self.error})
         return httpx.Response(200, json={"type": "routine_fire", "claude_code_session_id": "session_01X",
                                          "claude_code_session_url": "https://claude.ai/code/session_01X"})
 
@@ -94,6 +97,7 @@ def test_without_a_token_or_on_failure_the_message_stays_in_the_mailbox(tmp_path
             assert out["delivered"] and not out["fired"] and "mailbox" in out["note"]
             tok = sign_in(c)["access_token"]
             assert [i["text"] for i in payload(call(c, tok, "wait", {"timeout_s": 0}))["items"]] == ["hello"]
+            assert not core.store.q("SELECT 1 FROM credential_rejections")
             if env == {}:
                 assert any("ROUTINE_TOKEN" in p for p in core.blocks["claude-routine"].problems()) and not anthropic.requests
         finally:
@@ -110,3 +114,104 @@ def test_the_owners_connected_agents_can_wake_a_routine(tmp_path, capy):
         assert len(anthropic.requests) == 1
     finally:
         c.__exit__(None, None, None)
+
+
+def replacement_notice(core):
+    notice, = [item for item in core.inbox.read(owner="capy", since=0, advance=False)["items"] if item.get("for_owner")]
+    return notice["text"], notice["text"].splitlines()[-1]
+
+
+def test_stored_claude_rejection_notifies_once_and_rotates_through_the_owner_claim(tmp_path, capy):
+    anthropic = Anthropic(401)
+    core, client = build(tmp_path, capy, anthropic)
+    token = "sk-ant-test-stored-credential"
+    replacement = "sk-ant-test-rotated-credential"
+    try:
+        block = core.blocks["claude-routine"]
+        block.add(fire="trig_STORED", token=token, project=None, name="stored", agent="claude", actor="test",
+                  title="Stored routine", primary=True)
+        args = {"to": "claude-routine:routine:stored", "task": "Check the routine."}
+        for _ in range(2):
+            out = payload(call(client, STATIC_KEY, "send", args))
+            assert out["delivered"] and not out["fired"] and "/routines/claim/" not in out["note"]
+        notice, link = replacement_notice(core)
+        assert link.startswith(f"{PUBLIC}/routines/claim/")
+        assert token not in notice
+        assert len(core.store.q("SELECT 1 FROM routine_claims")) == 1
+        assert len(core.store.q("SELECT 1 FROM audit WHERE action = 'credential_rejected'")) == 1
+        status = core.status()
+        assert any("stored" in step and "credential" in step for step in status["next_steps"])
+        assert token not in json.dumps(status) and link not in json.dumps(status)
+
+        anthropic.status = 200
+        assert payload(call(client, STATIC_KEY, "send", args))["fired"]
+        assert not any("credential" in step or "enter a Claude routine token" in step for step in core.status()["next_steps"])
+        anthropic.status = 401
+        assert not payload(call(client, STATIC_KEY, "send", args))["fired"]
+        assert replacement_notice(core)[1] == link
+
+        path = urlsplit(link).path
+        assert client.get(path).status_code == 303
+        page = client.get(path, headers=OWNER)
+        assert page.status_code == 200 and token not in page.text
+        csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
+        assert client.post(path, headers=OWNER, data={"csrf": csrf, "token": "invalid"}).status_code == 400
+        assert block.token(block.routines()["stored"]) == token
+        assert client.post(path, headers=OWNER, data={"csrf": csrf, "token": replacement}).status_code == 200
+        assert client.get(path, headers=OWNER).status_code == 410
+        routine = block.routines()["stored"]
+        assert (routine["title"], routine["project"], routine["primary"]) == ("Stored routine", None, True)
+        assert block.token(routine) == replacement
+        assert not any("stored" in step and "credential" in step for step in core.status()["next_steps"])
+        anthropic.status = 200
+        assert payload(call(client, STATIC_KEY, "send", args))["fired"]
+        assert anthropic.requests[-1].headers["authorization"] == f"Bearer {replacement}"
+    finally:
+        client.__exit__(None, None, None)
+
+
+def test_claude_replacement_claim_cannot_overwrite_a_new_version(tmp_path, capy):
+    core, client = build(tmp_path, capy, Anthropic(401))
+    try:
+        block = core.blocks["claude-routine"]
+        details = {"fire": "trig_STORED", "project": None, "name": "stored", "agent": "claude", "actor": "test"}
+        token = "sk-ant-test-stored-credential"
+        block.add(token=token, **details)
+        assert not payload(call(client, STATIC_KEY, "send", {"to": "stored", "task": "Check the routine."}))["fired"]
+        _, link = replacement_notice(core)
+        path = urlsplit(link).path
+        page = client.get(path, headers=OWNER)
+        csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
+        replacement = "sk-ant-test-newer-credential"
+        block.add(token=replacement, replace=True, **{**details, "fire": "trig_NEWER"})
+        assert client.post(path, headers=OWNER, data={"csrf": csrf, "token": token}).status_code == 410
+        routine = block.routines()["stored"]
+        assert routine["routine_id"] == "trig_NEWER" and block.token(routine) == replacement
+        assert not any("stored" in step and "credential" in step for step in core.status()["next_steps"])
+    finally:
+        client.__exit__(None, None, None)
+
+
+@pytest.mark.parametrize(("status", "error", "rejected", "attempts"), [
+    (401, "invalid token", True, 1),
+    (403, "permission denied", False, 1),
+    (403, "this project is paused", False, 2),
+    (404, "missing routine", False, 1),
+    (429, "rate limited", False, 1),
+    (500, "upstream error", False, 1),
+])
+def test_claude_configured_claim_only_reports_definitive_auth_rejection(tmp_path, capy, status, error, rejected, attempts):
+    anthropic = Anthropic(status, error)
+    core, client = build(tmp_path, capy, anthropic, env_extra={})
+    try:
+        core.claims.save_secret("ROUTINE_TOKEN", "sk-ant-test-claim-backed")
+        out = payload(call(client, STATIC_KEY, "send", {"to": "claude", "task": "Check the routine."}))
+        assert out["delivered"] and not out["fired"]
+        assert len(anthropic.requests) == attempts
+        assert bool(core.store.q("SELECT 1 FROM credential_rejections")) is rejected
+        if rejected:
+            _, link = replacement_notice(core)
+            assert link.startswith(f"{PUBLIC}/claim/")
+            assert core.claims.inspect(link.rsplit("/", 1)[-1]) == "ROUTINE_TOKEN"
+    finally:
+        client.__exit__(None, None, None)

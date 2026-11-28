@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from collections import OrderedDict
 from collections.abc import Mapping, Sequence
 from datetime import datetime, timezone
@@ -12,6 +13,7 @@ from .store import Store
 
 log = logging.getLogger("switchboard.audit")
 REFUSAL_AUDIT_INTERVAL_S = 600
+CONVERSATION_RE = re.compile(r"h_[A-Za-z0-9_-]{1,80}")
 
 
 def iso(ts: float | None) -> str | None:
@@ -45,10 +47,11 @@ class Audit:
         return row["n"]
 
     def record(self, *, origin: str, source: str, client: str, destination: str, action: str, outcome: str,
-               target: str | None = None, ref: str | None = None, title: str | None = None, excerpt: str = "", detail: str | None = None) -> None:
+               target: str | None = None, ref: str | None = None, title: str | None = None, excerpt: str = "", detail: str | None = None,
+               conversation: str | None = None) -> None:
         self.store.x(
-            "INSERT INTO audit(at, day, origin, source, client, destination, action, target, ref, title, excerpt, outcome, detail) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (self.store.clock(), self.today(), origin, source, client[:200], destination, action, target, ref, title, excerpt[:300], outcome, detail),
+            "INSERT INTO audit(at, day, origin, source, client, destination, action, target, ref, title, excerpt, outcome, detail, conversation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (self.store.clock(), self.today(), origin, source, client[:200], destination, action, target, ref, title, excerpt[:300], outcome, detail, conversation),
         )
         context = f"{ref} {detail}" if outcome == "refused" and ref and detail else ref or detail or ""
         log.info("%s.%s %s by %s via %s (%s) -> %s %s", destination, action, outcome, source, origin, client[:60], target or "", context)
@@ -67,7 +70,8 @@ class Audit:
 
     def _recent_rows(self, *, destination: str | None = None, actions: Sequence[str] = (), origin: str | None = None,
                      outcome: str | None = None, limit: int = 20, cursor: int | None = None,
-                     targets: Mapping[str, Sequence[str]] | None = None, keys: Sequence[str] = ()) -> list[Row]:
+                     targets: Mapping[str, Sequence[str]] | None = None, keys: Sequence[str] = (),
+                     conversation: str | None = None) -> list[Row]:
         where, args = [], []
         for col, val in (("destination", destination), ("origin", origin), ("outcome", outcome)):
             if val:
@@ -78,6 +82,9 @@ class Audit:
                 actions = (*actions, "agent_send")
             where.append(f"action IN ({','.join('?' for _ in actions)})")
             args.extend(actions)
+        if conversation is not None:
+            where.append("(ref = ? OR target = ? OR conversation = ?)")
+            args.extend((conversation,) * 3)
         if cursor is not None:
             boundary = self.store.one("SELECT at FROM audit WHERE id = ?", (cursor,))
             if boundary is None:
@@ -109,8 +116,9 @@ class Audit:
         ]
 
     def page(self, *, actions: Sequence[str], origin: str | None, outcome: str | None,
-             limit: int, cursor: int | None) -> tuple[list[Row], int | None]:
-        rows = self._recent_rows(actions=actions, origin=origin, outcome=outcome, limit=limit + 1, cursor=cursor)
+             limit: int, cursor: int | None, conversation: str | None = None) -> tuple[list[Row], int | None]:
+        rows = self._recent_rows(actions=actions, origin=origin, outcome=outcome, limit=limit + 1, cursor=cursor,
+                                 conversation=conversation)
         return rows[:limit], rows[limit - 1]["id"] if len(rows) > limit else None
 
     def related(self, *, targets: Mapping[str, Sequence[str]], keys: Sequence[str], limit: int = 20) -> list[Row]:

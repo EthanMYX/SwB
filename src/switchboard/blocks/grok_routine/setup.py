@@ -81,7 +81,7 @@ async def connect_steps(block: GrokRoutineBlock, kind: str, principal: Principal
         if oauth and not signed_in:
             signed_in = core.store.one(
                 "SELECT 1 FROM oauth_tokens WHERE kind = 'access' AND source = 'grok' AND resource IN (SELECT value FROM json_each(?)) "
-                "AND expires_at > ? AND revoked_at IS NULL LIMIT 1", (json.dumps(core.cfg.resources), core.clock()),
+                "AND expires_at > ? AND revoked_at IS NULL LIMIT 1", (json.dumps(core.auth.token_resources), core.clock()),
             ) is not None
         connector = resource if https else "<public_https_url>/mcp"
         done = [f"MCP URL: {core.base_url}/mcp.", f"OAuth sign-in: {'available' if oauth else 'unavailable'}."]

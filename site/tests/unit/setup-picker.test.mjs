@@ -72,6 +72,16 @@ test('uses the Muse OAuth connector, sets up the Muse hook and checks its guide 
   assert.ok(!prompt.includes('switchboard.message.created'));
 });
 
+test('adds one WeChat ClawBot section with the owner setup and reply check', () => {
+  const prompt = combineSetupPrompts(sources, ['wechat', 'telegram', 'wechat']);
+  assert.equal(count(prompt, '### WeChat ClawBot'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/wechat'), 1);
+  const wechat = prompt.split('### WeChat ClawBot')[1].split('## Events')[0];
+  for (const text of ['connect(what="wechat")', '/connections/wechat', 'enter the code in the SwB console', 'one-to-one chat', '**Reconnect**']) {
+    assert.ok(wechat.includes(text), text);
+  }
+});
+
 test('omits Companion from the choices and preserves its standalone prompt', () => {
   assert.ok(setupChoices.every(({ id }) => id !== 'companion'));
   assert.ok(!setupSourceIds.includes('companion'));

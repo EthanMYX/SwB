@@ -66,6 +66,7 @@ const copy = {
       slack: 'Create a Slack app with the settings from the guide. Install it in your workspace. Save your Slack tokens through the SwB claim link. For a bot setup, invite the bot to the channels you want to connect.',
       discord: 'Create an app in the Discord Developer Portal. Get its bot token. Save the token through the SwB claim link. Add the bot to your server with the invite link from your agent.',
       telegram: 'Create a bot with BotFather. Save its token through the SwB claim link. Send a private message to your bot. To connect a group, use the group link from your agent.',
+      wechat: 'Give the prompt to an agent with SwB owner access. The agent sets up ClawBot on the SwB server you host. Open the QR panel from your agent’s link. Scan the code with WeChat. Confirm the connection in WeChat. If WeChat asks for a PIN, enter it in the SwB console.',
       github: 'Create a GitHub App with the webhook address from your agent. Set the permissions in the guide. Save the webhook secret and app credentials through the SwB claim links. Install the app on the repositories you want to connect.',
       webhook: 'Choose the sending service and the event target. Save the signing secret through the SwB claim link. Test the connection.',
     },
@@ -111,6 +112,7 @@ const copy = {
       slack: '按指南中的设置创建 Slack 应用。把应用安装到你的工作区。用 SwB 认领链接保存 Slack 令牌。如果使用机器人，把机器人邀请到要连接的频道。',
       discord: '在 Discord Developer Portal 中创建应用。获取它的 Bot 令牌。用 SwB 认领链接保存令牌。用智能体给出的邀请链接把机器人添加到你的服务器。',
       telegram: '用 BotFather 创建机器人。用 SwB 认领链接保存它的令牌。给机器人发一条私聊消息。要连接群组，使用智能体给出的群组链接。',
+      wechat: '将提示词发给有 SwB 所有者权限的智能体。智能体会在你自己托管的 SwB 服务器上设置 ClawBot。打开智能体给出的链接。用微信扫描二维码。在微信中确认连接。如果微信要求输入 PIN 码，请在 SwB 控制台输入。',
       github: '用智能体给出的 Webhook 地址创建 GitHub App。按指南设置权限。用 SwB 认领链接保存 Webhook 密钥和 App 凭据。把 App 安装到要连接的仓库。',
       webhook: '选择发送服务和事件目标。用 SwB 认领链接保存签名密钥。测试连接。',
     },
@@ -156,6 +158,7 @@ const copy = {
       slack: '依照指南中的設定建立 Slack 應用程式。把應用程式安裝到你的工作空間。用 SwB 認領連結儲存 Slack 權杖。如果使用機器人，把它邀請到要連接的頻道。',
       discord: '在 Discord Developer Portal 建立應用程式。取得它的 Bot 權杖。用 SwB 認領連結儲存權杖。用代理提供的邀請連結把機器人加入你的伺服器。',
       telegram: '用 BotFather 建立機器人。用 SwB 認領連結儲存它的權杖。傳一則私人訊息給機器人。要連接群組，使用代理提供的群組連結。',
+      wechat: '將提示詞交給具備 SwB 擁有者權限的代理。代理會在你自行託管的 SwB 伺服器上設定 ClawBot。開啟代理提供的連結。用 WeChat 掃描行動條碼。在 WeChat 上確認連線。如果 WeChat 要求 PIN 碼，請在 SwB 主控台輸入。',
       github: '用代理提供的 Webhook 網址建立 GitHub App。依照指南設定權限。用 SwB 認領連結儲存 Webhook 密鑰和應用程式憑證。把應用程式安裝到要連接的存放庫。',
       webhook: '選擇傳送服務和事件目標。用 SwB 認領連結儲存簽署密鑰。測試連線。',
     },
@@ -201,6 +204,7 @@ const copy = {
       "slack": "Crea una app de Slack con los ajustes de la guía. Instálala en tu espacio de trabajo. Guarda tus tokens de Slack con el enlace de entrega de SwB. Si usas un bot, invítalo a los canales que quieras conectar.",
       "discord": "Crea una app en el Discord Developer Portal. Obtén el token del bot. Guarda el token con el enlace de entrega de SwB. Añade el bot a tu servidor con el enlace de invitación que te da tu agente.",
       "telegram": "Crea un bot con BotFather. Guarda su token con el enlace de entrega de SwB. Envía un mensaje privado a tu bot. Para conectar un grupo, usa el enlace de grupo que te da tu agente.",
+      "wechat": "Dale el prompt a un agente con acceso de propietario de SwB. El agente configura ClawBot en el servidor SwB que alojas. Abre el enlace de tu agente. Escanea el código QR con WeChat. Confirma la conexión en WeChat. Si WeChat te pide un PIN, introdúcelo en la consola de SwB.",
       "github": "Crea una GitHub App con la dirección de webhook que te da tu agente. Configura los permisos que indica la guía. Guarda el secreto del webhook y las credenciales de la app con los enlaces de entrega de SwB. Instala la app en los repositorios que quieras conectar.",
       "webhook": "Elige el servicio de envío y el destino. Guarda la clave de firma con el enlace de entrega de SwB. Prueba la conexión."
     }
@@ -246,6 +250,7 @@ const copy = {
       "slack": "Créez une application Slack avec les paramètres du guide. Installez-la dans votre espace de travail. Enregistrez vos jetons Slack par le lien de saisie SwB. Pour une configuration avec bot, invitez le bot dans les canaux à connecter.",
       "discord": "Créez une application dans le Discord Developer Portal. Récupérez son jeton de bot. Enregistrez le jeton par le lien de saisie SwB. Ajoutez le bot à votre serveur avec le lien d'invitation fourni par votre agent.",
       "telegram": "Créez un bot avec BotFather. Enregistrez son jeton par le lien de saisie SwB. Envoyez un message privé à votre bot. Pour connecter un groupe, utilisez le lien de groupe fourni par votre agent.",
+      "wechat": "Donnez le prompt à un agent qui a les droits du propriétaire dans SwB. L’agent configure ClawBot sur le serveur SwB que vous hébergez. Ouvrez le lien de votre agent. Scannez le code QR avec WeChat. Confirmez la connexion dans WeChat. Si WeChat demande un code PIN, saisissez-le dans la console SwB.",
       "github": "Créez une GitHub App avec l'adresse de webhook fournie par votre agent. Définissez les permissions indiquées dans le guide. Enregistrez le secret du webhook et les identifiants de l'application par les liens de saisie SwB. Installez l'application sur les dépôts à connecter.",
       "webhook": "Choisissez le service d’envoi et la destination. Enregistrez la clé de signature par le lien de saisie SwB. Testez la connexion."
     }
@@ -291,6 +296,7 @@ const copy = {
       "slack": "Erstellen Sie eine Slack-App mit den Einstellungen aus der Anleitung. Installieren Sie sie in Ihrem Workspace. Speichern Sie Ihre Slack-Tokens über den Claim-Link von SwB. Bei einer Einrichtung mit Bot laden Sie den Bot in die Kanäle ein, die Sie verbinden möchten.",
       "discord": "Erstellen Sie im Discord Developer Portal eine App. Kopieren Sie ihr Bot-Token. Speichern Sie das Token über den Claim-Link von SwB. Fügen Sie den Bot mit dem Einladungslink Ihres Agenten zu Ihrem Server hinzu.",
       "telegram": "Erstellen Sie mit BotFather einen Bot. Speichern Sie sein Token über den Claim-Link von SwB. Senden Sie Ihrem Bot eine private Nachricht. Um eine Gruppe zu verbinden, verwenden Sie den Gruppenlink Ihres Agenten.",
+      "wechat": "Geben Sie den Prompt einem Agenten mit SwB-Inhaberzugriff. Der Agent richtet ClawBot auf Ihrem eigenen SwB-Server ein. Öffnen Sie die Seite über den Link Ihres Agenten. Scannen Sie den QR-Code mit WeChat. Bestätigen Sie die Verbindung in WeChat. Wenn WeChat eine PIN verlangt, geben Sie den Code in der SwB-Konsole ein.",
       "github": "Erstellen Sie eine GitHub App mit der Webhook-Adresse Ihres Agenten. Legen Sie die Berechtigungen aus der Anleitung fest. Speichern Sie das Webhook-Secret und die Zugangsdaten der App über die Claim-Links von SwB. Installieren Sie die App in den Repositories, die Sie verbinden möchten.",
       "webhook": "Wählen Sie den sendenden Dienst und das Ziel aus. Speichern Sie den Signaturschlüssel über den Claim-Link von SwB. Prüfen Sie die Verbindung."
     }
@@ -336,6 +342,7 @@ const copy = {
       "slack": "가이드에 나온 설정으로 Slack 앱을 만드세요. 워크스페이스에 앱을 설치하세요. SwB 등록 링크로 Slack 토큰을 저장하세요. 봇을 쓴다면 연결할 채널에 봇을 초대하세요.",
       "discord": "Discord Developer Portal에서 앱을 만드세요. 앱의 봇 토큰을 받으세요. SwB 등록 링크로 토큰을 저장하세요. 에이전트가 준 초대 링크로 서버에 봇을 추가하세요.",
       "telegram": "BotFather로 봇을 만드세요. SwB 등록 링크로 봇 토큰을 저장하세요. 봇에게 개인 메시지를 보내세요. 그룹을 연결하려면 에이전트가 준 그룹 링크를 사용하세요.",
+      "wechat": "SwB 소유자 권한이 있는 에이전트에게 프롬프트를 전달하세요. 에이전트가 사용자가 운영하는 SwB 서버에 ClawBot을 설정합니다. 에이전트가 보낸 링크를 여세요. WeChat으로 QR 코드를 스캔하세요. WeChat에서 연결을 확인하세요. WeChat에서 PIN을 요청하면 SwB 콘솔에 입력하세요.",
       "github": "에이전트가 알려 준 웹훅 주소로 GitHub App을 만드세요. 가이드에 나온 권한을 설정하세요. SwB 등록 링크로 웹훅 시크릿과 앱 자격 증명을 저장하세요. 연결할 저장소에 앱을 설치하세요.",
       "webhook": "이벤트를 보낼 서비스와 받을 곳을 고르세요. SwB 등록 링크로 서명 키를 저장하세요. 연결을 테스트하세요."
     }
@@ -381,6 +388,7 @@ const copy = {
       "slack": "ガイドの設定で Slack アプリを作成してください。ワークスペースにインストールしてください。SwB の受け取りリンクで Slack のトークンを保存してください。ボットを使う場合は、接続したいチャンネルにボットを招待してください。",
       "discord": "Discord Developer Portal でアプリを作成してください。そのボットトークンを取得してください。SwB の受け取りリンクでトークンを保存してください。エージェントから届いた招待リンクで、ボットをサーバーに追加してください。",
       "telegram": "BotFather でボットを作成してください。SwB の受け取りリンクでそのトークンを保存してください。ボットに個人メッセージを送ってください。グループを接続するときは、エージェントから届いたグループ用のリンクを使ってください。",
+      "wechat": "SwB のオーナー権限を持つエージェントにプロンプトを渡してください。エージェントが、自分で運用する SwB サーバーに ClawBot をセットアップします。エージェントから届いたリンクを開いてください。WeChat で QR コードを読み取ってください。WeChat で接続を確認してください。WeChat が PIN を求めた場合は、SwB コンソールに入力してください。",
       "github": "エージェントから届いた Webhook のアドレスで GitHub App を作成してください。ガイドにある権限を設定してください。SwB の受け取りリンクで、Webhook シークレットとアプリの認証情報を保存してください。接続したいリポジトリにアプリをインストールしてください。",
       "webhook": "イベントを送るサービスと送り先を選んでください。SwB の受け取りリンクで署名キーを保存してください。接続を確認してください。"
     }

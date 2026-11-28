@@ -37,6 +37,7 @@ The owner can limit tools with `auth.key_tools` and send targets with `auth.key_
 | `cancel` | Stop following a conversation |
 | `targets` | List available target addresses. Your key and the target's rules control where you can send |
 | `get_message` | Read a stored message with the `message_id` from your inbox or an MCP event |
+| `message_trace` | Show the route, delivery results and refusal reasons. Pass the conversation handle. Use the owner's sign-in |
 
 Use `to="agent:owner"` in `send` to address a message to the owner. SwB selects the receiving agent with the [owner message rules](/docs/config#owner-messages).
 
@@ -113,6 +114,7 @@ A private project requires a grant that names that project or owner access. For 
 | `connect_code` | Make a pairing code for a new agent |
 | `connect_list` | List agent keys |
 | `connect_revoke` | Remove an agent key |
+| `agent_rename` | Rename a paired agent and keep its keys, routes, memory and mailbox. Use the owner's sign-in |
 | `login_link` | Make a one-time sign-in link for the owner |
 | `modes_status` | Show the modes, targets and setup problems for channels and repositories you can access |
 | `space_mode` | Set the mode, project and allowed actions as the owner. Use `inherit` to clear the setting |
@@ -145,7 +147,8 @@ Use these tools as the owner.
 | Tool | Title | Use |
 | - | - | - |
 | `companion_code` | Pair a companion | Create a pairing code for a device |
-| `companion_list` | List companions | View paired devices, their status and their actions |
+| `companion_list` | List companions | View paired devices, their status, their actions and their pending capabilities |
+| `companion_grant` | Grant companion capabilities | Grant selected pending capabilities. Get the device ID and capability IDs from `companion_list` |
 | `companion_invoke` | Run a companion action | Run an action on a connected device. Get the device ID and action details from `companion_list` |
 | `companion_revoke` | Disconnect a companion | Revoke the device key and close its connection |
 
@@ -226,6 +229,8 @@ These tools appear when the `claude-routine` block is on. A routine is a Claude 
 | `telegram_status` | Show the Telegram connection, spaces and remaining setup |
 | `telegram_provision` | Get the setup links and a one-time bot token entry link as the owner |
 | `telegram_post` | Post as the bot to a chat or thread with a grant from the owner |
+| `wechat_reply` | Reply to a recent direct message from the WeChat owner |
+| `wechat_status` | Check the WeChat ClawBot connection |
 
 ### GitHub
 

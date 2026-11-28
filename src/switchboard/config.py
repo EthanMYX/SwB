@@ -187,14 +187,14 @@ class Config:
     def public_urls(self) -> tuple[str, ...]:
         return (self.public_url, *self.public_url_aliases) if self.public_url else ()
 
-    def base_for_host(self, host: str | None) -> str | None:
+    def base_for_host(self, host: str | None, *, fallback: bool = True) -> str | None:
         """The public URL a request reached, by its Host header; the primary public_url for any other host."""
         if host:
             want = _host_port(f"//{host}", "https")
             for url in self.public_urls:
                 if _host_port(url) == want or _host_port(url) == _host_port(f"//{host}", "http"):
                     return url
-        return self.public_url
+        return self.public_url if fallback else None
 
     @property
     def issuer(self) -> str | None:

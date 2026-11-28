@@ -176,6 +176,91 @@ def test_grok_replace_url_and_recover_from_not_found(grok, monkeypatch):
     assert connect(client, choose=CHOICE)["state"] == "connected"
 
 
+@pytest.mark.parametrize(("status", "auth", "field", "kind", "invalid", "replacement"), [
+    (401, "key", "secret", "webhook_key", "short", "mock-rotated-grok-key"),
+    (403, "signature", "secret", "webhook_secret", "contains a space", "mock-rotated-signing-secret"),
+    (404, "key", "url", "url", "http://grok.example.test/replacement", "https://grok.example.test/replacement"),
+])
+def test_grok_rejected_credential_sends_one_private_replacement(grok, monkeypatch, status, auth, field, kind, invalid, replacement):
+    core, client = grok
+    block = core.blocks["grok-routine"]
+    routine = block.save_routine("grok-demo", "demo", auth, None)
+    core.claims.save_secret(routine["url_env"], WEBHOOK_URL)
+    core.claims.save_secret(routine["secret_env"], WEBHOOK_KEY)
+    replies = iter((status, status, 204))
+
+    async def post(url, body, headers):
+        return next(replies)
+
+    monkeypatch.setattr(block, "_post", post)
+    args = {"to": "grok-routine:routine:grok-demo", "task": "Check the routine."}
+    for _ in range(2):
+        out = payload(call(client, STATIC_KEY, "send", args))
+        assert out["delivered"] and not out["fired"] and "/claim/" not in out["note"]
+    name = routine[f"{field}_env"]
+    notice, = [item for item in core.inbox.read(owner="capy", since=0, advance=False)["items"] if item.get("for_owner")]
+    link = notice["text"].splitlines()[-1]
+    claim = core.claims.inspect_details(link.rsplit("/", 1)[-1])
+    assert (claim["name"], claim["kind"]) == (name, kind)
+    audit, = core.store.q("SELECT target FROM audit WHERE action = 'credential_rejected'")
+    assert audit["target"] == name
+    assert not core.store.q("SELECT 1 FROM claim_links WHERE name != ?", (name,))
+    status_view = core.status()
+    assert any(name in step for step in status_view["next_steps"])
+    assert all(value not in json.dumps(status_view) for value in (WEBHOOK_URL, WEBHOOK_KEY, link))
+    assert all(value not in notice["text"] for value in (WEBHOOK_URL, WEBHOOK_KEY))
+    step = {"by": "person", "do": "Replace the credential.", "link": link}
+    assert enter_claim(client, step, invalid).status_code == 400
+    assert enter_claim(client, step, replacement).status_code == 200
+    assert core.secret(name) == replacement
+    assert not any(name in step for step in core.status()["next_steps"])
+    assert payload(call(client, STATIC_KEY, "send", args))["fired"]
+
+
+def test_grok_unrelated_failure_after_rejection_keeps_status_until_success(grok, monkeypatch):
+    core, client = grok
+    block = core.blocks["grok-routine"]
+    routine = block.save_routine("grok-demo", "demo", "key", None)
+    core.claims.save_secret(routine["url_env"], WEBHOOK_URL)
+    core.claims.save_secret(routine["secret_env"], WEBHOOK_KEY)
+    replies = iter((429, 401, 429, 204))
+
+    async def post(url, body, headers):
+        return next(replies)
+
+    monkeypatch.setattr(block, "_post", post)
+    args = {"to": "grok-routine:routine:grok-demo", "task": "Check the routine."}
+    name = routine["secret_env"]
+    assert not payload(call(client, STATIC_KEY, "send", args))["fired"]
+    assert not core.store.q("SELECT 1 FROM credential_rejections")
+    for _ in range(2):
+        assert not payload(call(client, STATIC_KEY, "send", args))["fired"]
+        assert any(name in step for step in core.status()["next_steps"])
+    assert payload(call(client, STATIC_KEY, "send", args))["fired"]
+    assert not any(name in step for step in core.status()["next_steps"])
+
+
+def test_grok_late_rejection_does_not_flag_a_credential_resaved_in_flight(grok, monkeypatch):
+    core, client = grok
+    block = core.blocks["grok-routine"]
+    routine = block.save_routine("grok-demo", "demo", "key", None)
+    name = routine["secret_env"]
+    core.claims.save_secret(routine["url_env"], WEBHOOK_URL)
+    core.claims.save_secret(name, WEBHOOK_KEY)
+    tag = core.credential_tag(name)
+
+    async def post(url, body, headers):
+        core.claims.save_secret(name, WEBHOOK_KEY)
+        return 401
+
+    monkeypatch.setattr(block, "_post", post)
+    args = {"to": "grok-routine:routine:grok-demo", "task": "Check the routine."}
+    assert not payload(call(client, STATIC_KEY, "send", args))["fired"]
+    assert core.credential_tag(name) != tag
+    assert not core.store.q("SELECT 1 FROM credential_rejections")
+    assert not core.store.q("SELECT 1 FROM claim_links")
+
+
 @pytest.mark.parametrize("status", [401, 403])
 def test_grok_environment_secret_requires_restart_instead_of_claim(make, monkeypatch, status):
     cfg = base_config(version=2, blocks={"mcp": {}, "grok-routine": {"routines": {
@@ -195,6 +280,7 @@ def test_grok_environment_secret_requires_restart_instead_of_claim(make, monkeyp
         [step] = connect(client, choose=choose)["next"]
         assert step == {"by": "person", "do": "Change GROK_TEST_KEY in .env and restart SwB."}
     assert not core.store.q("SELECT 1 FROM secrets")
+    assert not core.store.q("SELECT 1 FROM credential_rejections")
 
 
 def test_grok_limited_caller_cannot_replace_existing_credential(grok, monkeypatch):

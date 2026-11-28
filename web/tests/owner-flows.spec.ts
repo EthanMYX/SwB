@@ -74,6 +74,7 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   const response = await request.get("/api/agents/setup")
   expect(response.ok()).toBe(true)
   const setup = await response.json()
+  expect(setup.docs_version).toMatch(/^\d+\.\d+$/)
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: async (value: string) => { document.documentElement.dataset.testClipboard = value } },
@@ -82,13 +83,16 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   await page.goto("/agents")
   await expect(page.getByRole("heading", { name: "Slack avatars" })).toHaveCount(0)
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
-  const guide = page.getByRole("link", { name: "Slack setup guide" })
-  await expect(guide).toHaveAttribute("href", `https://swb.one/docs/v${setup.docs_version}/setup/slack#swb=${encodeURIComponent(setup.public_origin)}`)
-  await page.getByRole("button", { name: "Copy Slack setup prompt" }).click()
-  const prompt = setup.prompts.slack.trim().replaceAll("https://swb.example.com", setup.public_origin)
-  expect(prompt).toMatch(/https:\/\/swb\.one\/docs\/v\d+\.\d+\/setup\/slack/)
-  await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", prompt)
-  await expect(page.getByText("Prompt copied", { exact: true })).toBeVisible()
+  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"]]) {
+    const docs = `https://swb.one/docs/v${setup.docs_version}/setup/${id}`
+    const guide = page.getByRole("link", { name: `${app} setup guide` })
+    await expect(guide).toHaveAttribute("href", `${docs}#swb=${encodeURIComponent(setup.public_origin)}`)
+    await page.getByRole("button", { name: `Copy ${app} setup prompt` }).click()
+    const prompt = setup.prompts[id].trim().replaceAll("https://swb.example.com", setup.public_origin)
+    expect(prompt).toContain(docs)
+    await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", prompt)
+    await expect(page.getByText("Prompt copied", { exact: true }).last()).toBeVisible()
+  }
   await page.getByRole("region", { name: "Connect an agent" }).screenshot({ path: testInfo.outputPath("agent-setup.png") })
 })
 

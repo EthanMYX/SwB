@@ -265,7 +265,8 @@ class GitHubBlock(Block):
             raise ConfigError(f"{self.name}.app_id_env, private_key_env, and token_env must name environment variables")
         if len({app_id_env, private_key_env, secret_env, token_env, INSTALLATION_ID_ENV}) < 5:
             raise ConfigError(f"{self.name} needs distinct environment variables for its GitHub credentials")
-        self.api = GitHubAPI(core, provider_id(config.get("app_id")), provider_id(config.get("installation_id")), app_id_env, private_key_env, token_env)
+        self.api = GitHubAPI(core, provider_id(config.get("app_id")), provider_id(config.get("installation_id")),
+                             app_id_env, private_key_env, token_env, block=self)
         self.installation: dict[str, str] = {}
         self.installations: dict[str, dict[str, Any]] = {}
         self.missing_installations: dict[str, str] = {}
@@ -393,12 +394,13 @@ class GitHubBlock(Block):
                 except BlockError as exc:
                     problem = str(exc)
                 else:
+                    key_tag = self.core.credential_tag(self.api.private_key_env, credentials[2])
                     limit = asyncio.Semaphore(8)
 
                     async def lookup(repo: str | None, installation_id: str | None = None) -> tuple[str, dict[str, str], str | None] | str:
                         async with limit:
                             try:
-                                return await self.api.installation(repo, token, installation_id=installation_id)
+                                return await self.api.installation(repo, token, installation_id=installation_id, key_tag=key_tag)
                             except BlockError as exc:
                                 return str(exc)
 

@@ -4,14 +4,14 @@ import { toast } from "sonner"
 import captain from "../../../../site/public/marks/captain.webp?no-inline"
 import { selectCodingAgents, setupChoices, type SetupChoice } from "../../../../site/lib/setup-picker"
 import { personalizeSwb, siteUrl } from "../../../../site/lib/urls"
-import { connectionNames, type ConnectionPlatform } from "@/app/navigation"
+import { isConnectionPlatform } from "@/app/navigation"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
 import { isObject, requestJson } from "@/lib/api"
 import { connectionQuery } from "@/lib/connections"
 import type { Agent } from "./data"
 
-const connectionPlatforms = Object.keys(connectionNames) as ConnectionPlatform[]
+const connectionPlatforms = setupChoices.flatMap(({ id }) => isConnectionPlatform(id) ? [id] : [])
 
 function setupDocs(prompt: string, origin: string, version: string) {
   const locale = document.documentElement.lang

@@ -32,7 +32,7 @@ from switchboard.sessions import SESSION_COOKIE
 CFG = base_config(version=2, blocks={"mcp": {}})
 CAPS = [{"id": "demo", "version": "1", "title": "Demo", "actions": ["work", "other"]}]
 HELLO = {"name": "Device", "platform": "linux", "capabilities": CAPS}
-TOOLS = ("companion_code", "companion_list", "companion_invoke", "companion_revoke")
+TOOLS = ("companion_code", "companion_list", "companion_grant", "companion_invoke", "companion_revoke")
 
 
 def bearer(key):
@@ -135,7 +135,8 @@ def test_companion_endpoints_refuse_strangers_owner_and_revoked_keys(make):
     client.portal.call(assert_refused, {}, "192.0.2.1")
     client.portal.call(assert_refused, bearer("wrong"), "192.0.2.2")
     client.portal.call(assert_refused, {**owner, **bearer(STATIC_KEY)}, "192.0.2.3")
-    assert client.post("/companion/hello", headers=bearer(key), json={**HELLO, "name": "Renamed", "version": "1.0.0"}).json() == {"ok": True}
+    response = client.post("/companion/hello", headers=bearer(key), json={**HELLO, "name": "Renamed", "version": "1.0.0"})
+    assert response.json() == {"ok": True, "protocol": 1, "min_protocol": 1}
     assert core.companions.authenticate(key).source == "Renamed"
     assert client.post("/companion/results", headers=bearer(key), json={"job_id": "missing", "ok": True, "result": {}}).status_code == 404
     assert client.post("/companion/claims", headers=bearer(key), json={"kind": "missing"}).status_code == 404
@@ -215,14 +216,108 @@ def test_hello_audits_capability_changes_and_preserves_pairing_grant(make):
     assert json.loads(removed["ref"]) == {"old": ["demo"], "new": []}
     assert client.post("/companion/hello", headers=auth, json=HELLO).status_code == 200
     assert [cap["id"] for cap in listed()["capabilities"]] == ["demo"]
-    for ident in ("new", "other"):
-        extra = {**CAPS[0], "id": ident}
-        response = client.post("/companion/hello", headers=auth, json={**HELLO, "capabilities": [*CAPS, extra]})
-        assert response.status_code == 403 and response.json()["error"] == "Disconnect and pair again to add capabilities."
-    [refusal] = core.audit.recent(action="companion_hello", outcome="refused")
-    assert refusal["target"] == device["companion_id"]
-    assert json.loads(refusal["ref"]) == {"old": ["demo"], "new": ["demo", "new"]}
+    changed = {**CAPS[0], "actions": [{"name": "work", "schema": {"type": "object"}}]}
+    assert client.post("/companion/hello", headers=auth, json={**HELLO, "capabilities": [changed]}).status_code == 200
     assert [cap["id"] for cap in listed()["capabilities"]] == ["demo"]
+    assert listed()["capabilities"][0]["actions"] == changed["actions"]
+    latest = core.audit.recent(action="companion_capabilities")[0]
+    assert json.loads(latest["ref"]) == {"old": ["demo"], "new": ["demo"]}
+
+
+def test_hello_negotiates_protocol_and_accepts_v1_0_0_client(make):
+    core, client = make(config=CFG)
+    legacy = {"name": "Device", "platform": "linux", "version": "1.0.0", "capabilities": [{
+        "id": "demo", "version": "1", "title": "Demo",
+        "actions": [{"name": "work", "description": "Run", "schema": {"type": "object"}}],
+    }]}
+    code = payload(call(client, STATIC_KEY, "companion_code"))["code"]
+    paired = client.post("/companion/pair", json={"code": code, **legacy})
+    auth = bearer(paired.json()["device_key"])
+    for body in (legacy, {**legacy, "protocol": 1}, {**legacy, "protocol": 2}):
+        response = client.post("/companion/hello", headers=auth, json=body)
+        assert response.status_code == 200 and response.json() == {"ok": True, "protocol": 1, "min_protocol": 1}
+        assert response.headers["Cache-Control"] == "no-store"
+    for invalid in (None, True, "1", 1.0):
+        assert client.post("/companion/hello", headers=auth, json={**legacy, "protocol": invalid}).status_code == 400
+    response = client.post("/companion/hello", headers=auth, json={**legacy, "protocol": 0})
+    assert response.status_code == 426
+    assert response.json() == {"error": "Update the SwB companion and start it again.", "protocol": 1, "min_protocol": 1}
+    assert core.audit.recent(action="companion_hello", outcome="refused")[0]["detail"] == response.json()["error"]
+
+
+async def test_pending_capabilities_require_owner_grant_for_actions_and_events(amake):
+    core, client = await amake(config=CFG)
+    code = payload(await acall(client, STATIC_KEY, "companion_code"))["code"]
+    device = (await client.post("/companion/pair", json={"code": code, **HELLO})).json()
+    device_id, auth = device["companion_id"], bearer(device["device_key"])
+    extra = {**CAPS[0], "id": "new"}
+    other = {**CAPS[0], "id": "other"}
+    declaration = {**HELLO, "capabilities": [*CAPS, extra, other]}
+    assert (await client.post("/companion/hello", headers=auth, json=declaration)).status_code == 200
+    assert (await client.post("/companion/hello", headers=auth, json=declaration)).status_code == 200
+    [audit] = core.audit.recent(action="companion_capabilities")
+    assert audit["outcome"] == "ok" and audit["target"] == device_id
+    assert json.loads(audit["ref"]) == {"old": ["demo"], "new": ["demo", "new", "other"]}
+
+    listing = payload(await acall(client, STATIC_KEY, "companion_list"))
+    [listed] = listing["companions"]
+    assert listed["online"] and listed["capabilities_changed"]
+    assert [cap["id"] for cap in listed["capabilities"]] == ["demo"]
+    assert listed["pending_capabilities"] == ["new", "other"]
+    status = payload(await acall(client, STATIC_KEY, "switchboard_status"))
+    [summary] = status["companions"]
+    assert summary["capabilities"] == ["demo"] and summary["pending_capabilities"] == ["new", "other"]
+    assert "companion_grant" in listing["next_step"] and listing["next_step"] in status["next_steps"]
+    row = core.store.one("SELECT capabilities FROM companions WHERE id = ?", (device_id,))
+    assert [cap["id"] for cap in json.loads(row["capabilities"])] == ["demo"]
+
+    agent_code = payload(await acall(client, STATIC_KEY, "connect_code", {"agent": "test-agent"}))["code"]
+    agent_key = (await client.post("/connect", json={"code": agent_code})).json()["key"]
+    grant = {"companion": device_id, "capabilities": ["new"]}
+    assert OWNER_REQUIRED in error_text(await acall(client, agent_key, "companion_grant", grant))
+    agent_status = payload(await acall(client, agent_key, "switchboard_status"))
+    assert "companions" not in agent_status and listing["next_step"] not in agent_status["next_steps"]
+    bad_grant = {**grant, "capabilities": ["new", "missing"]}
+    assert "Select pending capability IDs" in error_text(await acall(client, STATIC_KEY, "companion_grant", bad_grant))
+
+    async def receive(_principal, data):
+        return data
+
+    core.companions.register_event("fixture", receive, capability="new")
+    event = {"capability": "new", "kind": "fixture", "payload": {"received": True}}
+    async with aclosing(core.companions.events(device_id, 60)) as stream:
+        assert await anext(stream) == ("ping", "{}")
+
+        async def run_action(capability):
+            async with asyncio.timeout(2):
+                async with asyncio.TaskGroup() as tasks:
+                    invoke = tasks.create_task(acall(client, STATIC_KEY, "companion_invoke", {
+                        "companion": device_id, "capability": capability, "action": "work",
+                    }))
+                    kind, data = await anext(stream)
+                    job = json.loads(data)
+                    assert kind == "job" and job["capability"] == capability
+                    result = {"job_id": job["job_id"], "ok": True, "result": {"done": True}}
+                    assert (await client.post("/companion/results", headers=auth, json=result)).status_code == 200
+                assert payload(invoke.result())["result"] == {"done": True}
+
+        await run_action("demo")
+        with pytest.raises(BlockError, match="Companion action unavailable"):
+            await core.companions.invoke(device_id, "new", "work", {})
+        assert (await client.post("/companion/emit", headers=auth, json=event)).status_code == 403
+        assert payload(await acall(client, STATIC_KEY, "companion_grant", grant)) == {"granted": ["new"]}
+        assert (await client.post("/companion/emit", headers=auth, json=event)).json() == {"received": True}
+        await run_action("new")
+        [record] = core.audit.recent(action="companion_grant")
+        assert (record["outcome"], record["target"], json.loads(record["ref"])) == ("ok", device_id, ["new"])
+        [listed] = payload(await acall(client, STATIC_KEY, "companion_list"))["companions"]
+        assert listed["pending_capabilities"] == ["other"]
+        assert (await client.post("/companion/hello", headers=auth, json={**HELLO, "capabilities": [*CAPS, extra]})).status_code == 200
+        listing = payload(await acall(client, STATIC_KEY, "companion_list"))
+        assert "next_step" not in listing
+        [listed] = listing["companions"]
+        assert "pending_capabilities" not in listed
+        assert [cap["id"] for cap in listed["capabilities"]] == ["demo", "new"]
 
 
 async def test_companion_routes_refuse_and_audit_conflicting_sessions_and_unbound_replies(amake, monkeypatch):

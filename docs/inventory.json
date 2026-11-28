@@ -273,6 +273,31 @@
       "use": "webhook"
     },
     {
+      "block_kind": "both",
+      "connect_target": "wechat",
+      "credentials": [],
+      "icon": "web/src/assets/wechat.svg",
+      "id": "block:wechat",
+      "kind": "block",
+      "label": "WeChat ClawBot",
+      "use": "wechat"
+    },
+    {
+      "arguments": [],
+      "command": "swb backup",
+      "flags": [
+        "--dir",
+        "--help",
+        "--include-env",
+        "--out",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:backup",
+      "kind": "command",
+      "label": "swb backup"
+    },
+    {
       "arguments": [
         {
           "choices": [
@@ -489,6 +514,48 @@
       "label": "swb login-link"
     },
     {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "old"
+        },
+        {
+          "choices": [],
+          "name": "new"
+        }
+      ],
+      "command": "swb rename-agent",
+      "flags": [
+        "--dir",
+        "--help",
+        "--url",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:rename-agent",
+      "kind": "command",
+      "label": "swb rename-agent"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "file"
+        }
+      ],
+      "command": "swb restore",
+      "flags": [
+        "--dir",
+        "--force",
+        "--help",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:restore",
+      "kind": "command",
+      "label": "swb restore"
+    },
+    {
       "arguments": [],
       "command": "swb serve",
       "flags": [
@@ -501,6 +568,32 @@
       "id": "command:serve",
       "kind": "command",
       "label": "swb serve"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [
+            "install",
+            "start",
+            "stop",
+            "status",
+            "logs",
+            "uninstall"
+          ],
+          "name": "service_action"
+        }
+      ],
+      "command": "swb service",
+      "flags": [
+        "--dir",
+        "--help",
+        "--tunnel",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:service",
+      "kind": "command",
+      "label": "swb service"
     },
     {
       "arguments": [],
@@ -541,6 +634,25 @@
       "id": "command:targets",
       "kind": "command",
       "label": "swb targets"
+    },
+    {
+      "arguments": [
+        {
+          "choices": [],
+          "name": "conversation"
+        }
+      ],
+      "command": "swb trace",
+      "flags": [
+        "--dir",
+        "--help",
+        "--url",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:trace",
+      "kind": "command",
+      "label": "swb trace"
     },
     {
       "arguments": [],
@@ -1946,6 +2058,48 @@
     },
     {
       "icon": null,
+      "id": "config_key:blocks.wechat",
+      "key": "blocks.wechat",
+      "kind": "config_key",
+      "label": "blocks.wechat"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.wechat.agents",
+      "key": "blocks.wechat.agents",
+      "kind": "config_key",
+      "label": "blocks.wechat.agents"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.wechat.default_target",
+      "key": "blocks.wechat.default_target",
+      "kind": "config_key",
+      "label": "blocks.wechat.default_target"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.wechat.enabled",
+      "key": "blocks.wechat.enabled",
+      "kind": "config_key",
+      "label": "blocks.wechat.enabled"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.wechat.project",
+      "key": "blocks.wechat.project",
+      "kind": "config_key",
+      "label": "blocks.wechat.project"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.wechat.use",
+      "key": "blocks.wechat.use",
+      "kind": "config_key",
+      "label": "blocks.wechat.use"
+    },
+    {
+      "icon": null,
       "id": "config_key:branding",
       "key": "branding",
       "kind": "config_key",
@@ -2358,7 +2512,8 @@
         "github": "GitHub",
         "slack": "Slack",
         "telegram": "Telegram",
-        "webhook": "Webhooks"
+        "webhook": "Webhooks",
+        "wechat": "WeChat ClawBot"
       },
       "surfaces": [
         "console"
@@ -2593,6 +2748,13 @@
       "name": "setup-webhook"
     },
     {
+      "icon": null,
+      "id": "prompt:setup-wechat",
+      "kind": "prompt",
+      "label": "Set up WeChat ClawBot",
+      "name": "setup-wechat"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/capy.png",
       "id": "provider:capy",
       "kind": "provider",
@@ -2657,6 +2819,18 @@
       "id": "provider:opencode",
       "kind": "provider",
       "label": "OpenCode"
+    },
+    {
+      "description": "Rename a paired agent. Keep its keys, routes, memory and mailbox.",
+      "icon": null,
+      "id": "tool:agent_rename",
+      "input_properties": [
+        "new",
+        "old"
+      ],
+      "kind": "tool",
+      "label": "Rename an agent",
+      "name": "agent_rename"
     },
     {
       "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox (to='claude', 'chatgpt', 'gemini', 'claude-code'). It waits until that agent next calls wait or inbox. You are named as the sender from your sign-in.",
@@ -2824,6 +2998,18 @@
       "name": "companion_code"
     },
     {
+      "description": "Grant selected pending capabilities on a paired device. Get the device ID and pending capability IDs from companion_list.",
+      "icon": null,
+      "id": "tool:companion_grant",
+      "input_properties": [
+        "capabilities",
+        "companion"
+      ],
+      "kind": "tool",
+      "label": "Grant companion capabilities",
+      "name": "companion_grant"
+    },
+    {
       "description": "Run an advertised capability action on a connected device. Use the device ID and action schema from companion_list.",
       "icon": null,
       "id": "tool:companion_invoke",
@@ -2839,7 +3025,7 @@
       "name": "companion_invoke"
     },
     {
-      "description": "List paired devices, their connection status, and their available actions.",
+      "description": "List paired devices, their connection status, their available actions and their pending capabilities.",
       "icon": null,
       "id": "tool:companion_list",
       "input_properties": [],
@@ -2859,7 +3045,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, discord, dots, github, grok, grok-bot, mcp-client, muse, slack, telegram, webhook. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, discord, dots, github, grok, grok-bot, mcp-client, muse, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
@@ -3395,6 +3581,17 @@
       "kind": "tool",
       "label": "Save to shared memory",
       "name": "memory_write"
+    },
+    {
+      "description": "Show the route, delivery results and refusal reasons for a conversation handle.",
+      "icon": null,
+      "id": "tool:message_trace",
+      "input_properties": [
+        "conversation"
+      ],
+      "kind": "tool",
+      "label": "Trace a message",
+      "name": "message_trace"
     },
     {
       "description": "Read the modes and targets for channels and repositories you can see. See which agent handles triage.",
@@ -4056,6 +4253,27 @@
       "kind": "tool",
       "label": "Test a webhook",
       "name": "webhook_test"
+    },
+    {
+      "description": "Reply to a WeChat inbox conversation.",
+      "icon": null,
+      "id": "tool:wechat_reply",
+      "input_properties": [
+        "ref",
+        "text"
+      ],
+      "kind": "tool",
+      "label": "Reply in WeChat",
+      "name": "wechat_reply"
+    },
+    {
+      "description": "Check the WeChat ClawBot connection.",
+      "icon": null,
+      "id": "tool:wechat_status",
+      "input_properties": [],
+      "kind": "tool",
+      "label": "WeChat ClawBot status",
+      "name": "wechat_status"
     }
   ],
   "schema_version": 1

@@ -58,6 +58,7 @@ You can also run `swb connect <kind>` in your SwB folder. OAuth lets you grant a
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
+| WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
 | GitHub | Webhook secret | Signed webhooks |
 | Muse | Custom MCP connector with OAuth | `inbox` |
 

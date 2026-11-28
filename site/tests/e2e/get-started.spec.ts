@@ -9,7 +9,7 @@ const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/Zheha
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'GitHub', 'Webhooks',
+  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');
@@ -145,6 +145,31 @@ test('shows the Muse connector and copies its setup prompt', async ({ page, cont
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sourcePrompt('muse'));
   await expect(section.getByRole('link', { name: 'Full guide' })).toHaveAttribute('href', '/docs/setup/muse');
 });
+
+for (const [prefix, before, after] of [
+  ['', 'SwB owner access', 'one-to-one ClawBot chat'],
+  ['/de', 'SwB-Inhaberzugriff', 'Einzelchat'],
+  ['/es', 'acceso de propietario de SwB', 'chat privado'],
+  ['/fr', 'droits du propriétaire', 'conversation privée'],
+  ['/ja', 'オーナー権限', '個別チャット'],
+  ['/ko', '소유자 권한', '일대일 채팅'],
+  ['/zh-Hans', '所有者权限', '单聊'],
+  ['/zh-Hant', '擁有者權限', '一對一聊天'],
+]) {
+  test(`${prefix.slice(1) || 'en'} WeChat preselection links to the local guide and uses localized copy`, async ({ page }) => {
+    await page.goto(`${prefix}${start}?agents=wechat`);
+    await expect(tile(page, 'WeChat ClawBot')).toHaveAttribute('aria-pressed', 'true');
+    const section = agent(page, 'WeChat ClawBot');
+    await expect(section.locator('h3 img')).toBeVisible();
+    const procedure = section.locator('p').first();
+    await expect(procedure).toContainText(before);
+    await expect(procedure).toContainText('PIN');
+    await expect(section.locator('[data-agent-after]')).toContainText(after);
+    await expect(section.locator('a').first()).toHaveAttribute('href', `${prefix}/docs/setup/wechat`);
+    expect(await connectPrompt(section).locator('pre').textContent()).toBe(sourcePrompt('wechat'));
+    await expect(wakePrompt(section)).toHaveCount(0);
+  });
+}
 
 test('links companion setup without offering it as an agent', async ({ page }) => {
   await page.goto(`${start}?agents=claude-code,codex,muse`);
