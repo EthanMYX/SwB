@@ -5,6 +5,7 @@
     "---SwB を実行する---",
     "install",
     "deploy",
+    "updating",
     "cloudflare",
     "first-run",
     "owner-login",

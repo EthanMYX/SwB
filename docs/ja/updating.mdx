@@ -1,0 +1,182 @@
+---
+title: 更新
+description: SwB 1.0 を更新するか、特定のリリースに戻します。
+---
+
+## データを引き継ぐ [#keep-your-data]
+
+更新の前に[バックアップ](/ja/docs/operate#backups-and-upgrades)を作成してください。データフォルダーと設定はそのまま使ってください。既存の `.env` ファイルを使ってください。SwB はこれらを使ってデータと接続情報を引き継ぎます。
+
+ローカルの SwB は通常、起動したフォルダー内の `./data` にデータを保存します。`--dir` を指定した場合は、同じ値を使ってください。インスタンスが `~/.local/share/switchboard` を使う場合は、そのフォルダーを維持してください。`data_dir` または `SWB_DATA_DIR` を設定した場合は、その値を維持してください。
+
+コンテナーとクラウドサービスは `/data` を使います。Compose はホストの `./data` フォルダーをその場所にマウントします。`/data` に接続するディスクまたはフォルダーは、同じものを使ってください。
+
+## バージョンを確認する [#check-the-version]
+
+稼働中のサーバーのバージョンは、`/healthz` の応答にある `version` で確認してください。コマンドにはお使いのサーバーのアドレスを指定してください。
+
+```sh
+curl -fsS http://127.0.0.1:8870/healthz
+curl -fsS https://swb.example.com/healthz
+```
+
+インストール済みのコマンドのバージョンを確認するには、`swb --version` を実行してください。
+
+## uvx [#uvx]
+
+キャッシュは uvx が再利用できるように、ローカルに保存したコピーです。`uvx swb.one up` はキャッシュにある以前のリリースを使うことがあります。
+
+SwB を停止してください。同じインスタンスフォルダーで、次のどちらかのコマンドを実行してください。どちらのコマンドも最新のリリースを確認して SwB を起動します。
+
+```sh
+uvx swb.one@latest up
+uvx --refresh swb.one up
+```
+
+1.0.0 に戻すには、SwB を停止してください。次のコマンドで 1.0.0 を起動してください。
+
+```sh
+uvx swb.one==1.0.0 up
+```
+
+## pipx [#pipx]
+
+SwB を停止してください。`swb.one` パッケージをアップグレードしてください。同じインスタンスフォルダーから SwB を起動してください。
+
+```sh
+pipx upgrade swb.one
+swb up
+```
+
+1.0.0 に戻すには、SwB を停止してください。そのバージョンをインストールしてください。SwB を起動してください。
+
+```sh
+pipx install --force swb.one==1.0.0
+swb up
+```
+
+## Docker Compose と GHCR [#docker-compose]
+
+[Compose の設定](/ja/docs/deploy#docker-compose)は、リポジトリのソースから `switchboard:local` をビルドします。リポジトリを取得したフォルダーでソースを更新してください。同じフォルダーで SwB サービスを再ビルドしてください。
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+docker compose up -d --build --no-deps switchboard
+```
+
+Git タグはリリースのソースを指します。1.0.0 に戻すには、そのタグを取得してください。そのタグに切り替えてください。SwB を再ビルドしてください。
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+docker compose up -d --build --no-deps switchboard
+```
+
+GitHub Container Registry（GHCR）は、すぐに実行できるイメージを保存します。イメージには SwB と実行に必要なファイルが含まれます。タグはイメージのバージョンを指定します。
+
+リポジトリの Compose ファイルで公開済みのイメージを使うには、次の設定を `compose.override.yaml` に追加してください。マウントしたデータと設定に、ユーザー ID `10001` がアクセスできるようにしてください。
+
+```yaml
+services:
+  switchboard:
+    build: !reset null
+    image: ghcr.io/zhehanzhang/swb:1.0
+```
+
+イメージを取得してください。そのイメージで SwB を起動してください。
+
+```sh
+docker compose pull switchboard
+docker compose up -d --no-deps switchboard
+```
+
+1.0.0 に戻すには、`image` を `ghcr.io/zhehanzhang/swb:1.0.0` に設定してください。同じコマンドを実行してください。
+
+[Docker のインストールコマンド](/ja/docs/install)を使った場合は、既存のコンテナーを置き換えてください。`.env` ファイルがあるフォルダーで、次のコマンドを実行してください。SwB 用のデータを保存する Docker の `swb-data` ボリュームは、そのまま使ってください。
+
+```sh
+docker pull ghcr.io/zhehanzhang/swb:1.0
+docker stop swb
+docker rm swb
+docker run -d --name swb --env-file .env \
+  -p 127.0.0.1:8870:8000 -v swb-data:/data \
+  ghcr.io/zhehanzhang/swb:1.0
+```
+
+1.0.0 に戻すには、イメージを指定する両方のコマンドで `ghcr.io/zhehanzhang/swb:1.0.0` を使ってください。
+
+## Fly.io [#fly]
+
+手元のソースを更新してください。`my-swb` を既存のアプリ名に置き換えてください。次のコマンドでアプリにデプロイしてください。
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+sh deploy/fly.sh my-swb --existing
+```
+
+1.0.0 に戻すには、リリースタグに切り替えてください。同じデプロイスクリプトを実行してください。
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+sh deploy/fly.sh my-swb --existing
+```
+
+## Render [#render]
+
+SwB の Blueprint では、Render のデプロイを手動で行います。SwB サービスの **Deploys** を開いてください。**Manual Deploy** を開いてください。**Deploy latest commit** を選択してください。
+
+1.0.0 に戻すには、リリースタグが指す Git コミットを使ってください。Git コミットはソースのある時点の状態を示します。
+
+```sh
+git fetch origin tag v1.0.0
+git rev-parse v1.0.0^{commit}
+```
+
+**Manual Deploy** で **Deploy a specific commit** を選択してください。コミット ID を貼り付けてください。**Deploy Commit** を選択してください。
+
+## Railway [#railway]
+
+SwB のテンプレートは、接続先の `release/1.0` ブランチから SwB をビルドします。自動デプロイを有効にすると、このブランチの更新時に Railway が SwB をビルドして起動します。
+
+手動で更新するには、`Cmd+K` または `Ctrl+K` でコマンドパレットを開いてください。SwB サービスの **Deploy Latest Commit** を選択してください。
+
+特定のリリースに戻すには、SwB サービスの **Deployments** を開いてください。目的のコミットのデプロイを探してください。そのデプロイのメニューで **Rollback** を選択してください。確認画面でロールバックを確定してください。
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+トンネルは Cloudflare を通じて SwB サーバーを公開アドレスにつなぎます。今のトンネルと公開アドレスを使ってください。SwB のポートはそのまま使ってください。更新する場合や特定のリリースに戻す場合は、SwB のインストール方法に合った上の手順に従ってください。
+
+Compose のトンネルを使う場合は、上の Compose コマンドを使ってください。これらのコマンドは `switchboard` サービスだけを置き換えます。公開アドレスの `/healthz` を確認してください。
+
+## macOS のコンパニオン [#macos-companion]
+
+ターミナルでコンパニオンを実行中の場合は、停止してください。uvx を使っている場合は、次のコマンドで最新のリリースを起動してください。
+
+```sh
+uvx swb.one@latest companion run
+```
+
+1.0.0 に戻すには、コンパニオンを停止してください。次のコマンドを実行してください。
+
+```sh
+uvx swb.one==1.0.0 companion run
+```
+
+`uv tool install` で導入したバックグラウンドサービスを更新するには、パッケージをアップグレードしてください。macOS のデスクトップセッションでサービスのインストールコマンドを実行してください。
+
+```sh
+uv tool upgrade swb.one
+swb companion service install
+```
+
+バージョンが変わると、インストールコマンドはアプリを検証してから `~/Applications` のアプリを置き換えます。コマンドはサービスを再起動します。ペアリング情報は `~/.config/swb/companion.json` に残ります。
+
+1.0.0 に戻すには、そのバージョンのパッケージをインストールしてください。サービスのインストールコマンドをもう一度実行してください。
+
+```sh
+uv tool install --force swb.one==1.0.0
+swb companion service install
+```
