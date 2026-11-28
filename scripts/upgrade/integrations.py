@@ -118,7 +118,10 @@ def _claim(api, url, value):
 
 
 def _fixture(work):
-    return json.loads((work / "integration-fixture.json").read_text(encoding="utf-8"))
+    try:
+        return json.loads((work / "integration-fixture.json").read_text(encoding="utf-8"))
+    except FileNotFoundError:
+        raise Failure("The server did not install the offline integration fixtures at startup.") from None
 
 
 def _record(work, **entry):

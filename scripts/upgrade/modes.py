@@ -270,12 +270,23 @@ class Install:
                 "import json, sys; from importlib.metadata import distribution; "
                 'assert json.loads(distribution("swb-one").read_text("direct_url.json"))["url"] == sys.argv[1]'
             )
-            self._tools([self.work / "pipx" / "venvs" / PACKAGE / "bin" / "python",
-                         "-I", "-c", script, self._wheel.as_uri()], "Verify candidate wheel in pipx")
+            self._tools([self._pipx_python(), "-I", "-c", script, self._wheel.as_uri()],
+                        "Verify candidate wheel in pipx")
         wheel = str(self._wheel) if phase == "upgrade" else self._baseline_spec
         self._tools(["pipx", "install", "--force", "--python", sys.executable,
                      f"--pip-args=--only-binary={PACKAGE}", wheel],
                     "Reinstall in the existing pipx environment")
+
+    def _pipx_python(self) -> Path:
+        return self.work / "pipx" / "venvs" / PACKAGE / "bin" / "python"
+
+    def _pipx_fixture_loader(self) -> None:
+        site = Path(self._tools([self._pipx_python(), "-I", "-c",
+                                "import sysconfig; print(sysconfig.get_path('purelib'))"],
+                               "Find the isolated pipx site-packages", capture=True).strip()).resolve()
+        if not site.is_dir() or not site.is_relative_to(self.work):
+            raise ModeError("Expected site-packages inside the isolated pipx installation")
+        (site / "swb_upgrade_fixture.pth").write_text(f"{self.work / 'startup'}\n{MODULE.parent}\n", encoding="utf-8")
 
     def _build_image(self, target: str) -> str:
         tag = f"{self._tag}:{target}"
@@ -453,6 +464,7 @@ class Install:
         if self.mode == "pipx":
             if phase != "baseline":
                 self._step(f"pipx {phase} in place", lambda: self._pipx_change(phase))
+            self._pipx_fixture_loader()
             command = [str(self.work / "bin" / "swb")]
         else:
             command = self._uvx(phase, offline=True)
