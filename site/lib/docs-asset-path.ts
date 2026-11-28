@@ -1,6 +1,7 @@
 export const docsAssetPath = '/cdn-cgi/swb-docs';
 
-export const prerenderedDocsRoutes = {
+export const prerenderedRoutes = {
+  'app/[lang]/(home)/page': '/[lang]',
   'app/[lang]/(docs)/about/page': '/[lang]/about',
   'app/[lang]/(docs)/docs/[[...slug]]/page': '/[lang]/docs/[[...slug]]',
   'app/[lang]/llms-full.txt/route': '/[lang]/llms-full.txt',
