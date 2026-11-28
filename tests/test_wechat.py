@@ -110,6 +110,23 @@ def state(client, block, expected):
     return client.get(STATUS, headers=OWNER).json()["details"]
 
 
+def test_wechat_polling_waits_for_update_promotion(run):
+    with run() as (core, client, block, claw):
+        async def check():
+            core.updates.candidate = core.updates.installed
+            bound = wechat.Session(TOKEN, BOT, ACCOUNT, ORIGIN)
+            block._bound, block._state = bound, "confirmed"
+            block._spawn_poll(bound)
+            await asyncio.sleep(0)
+            assert not claw.calls
+            core.updates.path.mkdir(mode=0o700)
+            core.updates.result.write_text(json.dumps({"version": core.updates.installed, "outcome": "applied"}))
+            await until(lambda: claw.calls["getupdates"])
+            assert len(claw.calls["msg/notifystart"]) == 1
+
+        client.portal.call(check)
+
+
 def test_qr_status_refresh_pin_confirmation_and_owner_auth(run, caplog):
     with run() as (core, client, block, claw):
         assert state(client, block, "idle")["login"]["can_start"]

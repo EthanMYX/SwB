@@ -202,6 +202,7 @@ class TelegramBlock(ChatBlock):
                 self._connection = asyncio.create_task(self._connect(token), name=f"{self.name}-poll")
 
     async def _connect(self, token: str) -> None:
+        await self.core.updates.wait_until_live()
         if not self.token_re.fullmatch(token):
             self._rejected = True
             return

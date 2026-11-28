@@ -17,6 +17,7 @@ from .. import USER_AGENT, __version__
 from . import PROTOCOL, REPAIR_CAPABILITIES, UPDATE_REQUIRED
 from .caps.base import Capability, CapabilityError, CompanionContext, JobContext
 from .harness import harness
+from .macos_app import UpdateStatus
 from .memory import MEMORY_SYNC_EVENT
 from .runtime import Runtime, running
 from .state import CompanionError, CompanionState, valid_pair
@@ -117,6 +118,24 @@ async def clear_if_revoked(state: CompanionState, path: Path) -> bool:
         return False
     print(DISCONNECTED, flush=True)
     return True
+
+
+async def report_update(state: CompanionState, status: UpdateStatus) -> None:
+    async with _client(state.url, state.device_key) as client:
+        for delay in (0, 30, 120):
+            if delay:
+                await asyncio.sleep(delay)
+            try:
+                await _post(client, "update-status", status)
+                return
+            except Disconnected:
+                return
+            except httpx.HTTPStatusError as error:
+                if error.response.status_code < 500 and error.response.status_code not in (408, 429):
+                    break
+            except httpx.HTTPError:
+                pass
+    print("SwB could not send the Companion app update result.", flush=True)
 
 
 async def _events(response: httpx.Response) -> AsyncIterator[tuple[str, str]]:

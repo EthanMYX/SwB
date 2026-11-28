@@ -153,7 +153,16 @@ class CapyBlock(Block):
         self.backoff_base = float(config.get("reconnect_base_s", 1.0))
         self.followers: dict[str, ThreadStream] = {}
         self._follow_tasks: dict[str, asyncio.Task[Any]] = {}
-        self._seed_route(config.get("default_route"))
+        self._resume_task: asyncio.Task[Any] | None = None
+        raw = config.get("default_route")
+        self._configured_route: tuple[dict[str, Any], dict[str, Any]] | None = None
+        if raw and core.routes.resolve(destination=self.name, agent="", project=None)[0] is None:
+            values = {} if isinstance(raw, str) else dict(raw)
+            target = parse_target(raw) if isinstance(raw, str) else {k: v for k, v in values.items() if k in TARGET_KINDS}
+            defaults = {k: v for k, v in values.items() if k in DEFAULT_KEYS}
+            self._configured_route = target, defaults
+        if not core.updates.blocking_traffic():
+            self._seed_route()
 
     def bind(self) -> None:
         self.core.claims.register_name(CAPY_KEY, validate_api_key)
@@ -161,15 +170,15 @@ class CapyBlock(Block):
 
     # Lifecycle and health ----------------------------------------------------------------
 
-    def _seed_route(self, raw: Any) -> None:
+    def _seed_route(self) -> None:
         """destinations.capy.default_route seeds the global route once, so a fresh deploy can delegate before anyone calls routes_set."""
-        if not raw:
+        if self._configured_route is None:
             return
+        target, defaults = self._configured_route
+        self._configured_route = None
         routes = self.core.routes
         if routes.resolve(destination=self.name, agent="", project=None)[0] is not None:
             return
-        target = parse_target(raw) if isinstance(raw, str) else {k: v for k, v in dict(raw).items() if k in TARGET_KINDS}
-        defaults = {} if isinstance(raw, str) else {k: v for k, v in dict(raw).items() if k in DEFAULT_KEYS}
         routes.set(destination=self.name, agent=None, project=None, target=target, defaults=defaults, allow_override=True,
                    note="seeded from destinations.capy.default_route", by="config")
 
@@ -390,6 +399,16 @@ class CapyBlock(Block):
         return {"done": done, "next": []}
 
     async def start(self) -> None:
+        if self.api is None and self._configured_route is None:
+            return
+        if self.core.updates.blocking_traffic():
+            self._resume_task = self.core.spawn(self._resume(), name="capy-resume")
+        else:
+            await self._resume()
+
+    async def _resume(self) -> None:
+        await self.core.updates.wait_until_live()
+        self._seed_route()
         if self.api is None:
             return
         self._follow_tasks["_keys"] = self.core.spawn(self._check_loop(), name="capy-key-check")
@@ -400,6 +419,9 @@ class CapyBlock(Block):
             self.follow(h["ref"])
 
     async def aclose(self) -> None:
+        if self._resume_task is not None:
+            self._resume_task.cancel()
+            await asyncio.gather(self._resume_task, return_exceptions=True)
         for t in list(self._follow_tasks.values()):
             t.cancel()
         if self._follow_tasks:

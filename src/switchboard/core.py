@@ -50,6 +50,7 @@ from .slack.avatar_files import AvatarFiles, agent_avatar
 from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
 from .trust import FramedText, frame_sender, memory_label, unframe_memory
+from .updates import Updates
 from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError
 
 DestinationError = BlockError
@@ -139,6 +140,7 @@ class Switchboard:
         self._on_demand: dict[str, Block] = {}
         self.modes = ChannelModes(self)
         self.owner_delivery = self.inbox.owner_delivery = OwnerDelivery(self)
+        self.updates = Updates(self)
         for name, sec in self.cfg.blocks.items():
             self.blocks[name] = types[name](self, {**sec, "_name": name, **opts.get(name, {})})
         for use, block_type in on_demand_blocks().items():
@@ -317,6 +319,16 @@ class Switchboard:
                                   outcome="ok", target=url, ref=previous)
                 log.warning("SwB changed its address from %s to %s. Run swb status to check connected apps.", previous, url)
             record_configured_routines(self, url)
+        if self.updates.blocking_traffic():
+            self.spawn(self._background_when_live())
+        else:
+            self._start_background()
+
+    async def _background_when_live(self) -> None:
+        await self.updates.wait_until_live()
+        self._start_background()
+
+    def _start_background(self) -> None:
         self.spawn(self.modes.run(), name="watch-digests")
         self.memory_git.start()
 
@@ -330,7 +342,7 @@ class Switchboard:
         for b in reversed(list(self.blocks.values())):
             await b.aclose()
         await self.auth.http.aclose()
-        if self.memory.mirror_pending:
+        if self.memory.mirror_pending and not self.updates.blocking_traffic():
             self.memory.flush_mirror()
         await asyncio.to_thread(self.memory_git.close)
         self.store.close()

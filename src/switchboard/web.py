@@ -83,8 +83,13 @@ def web_routes() -> list[Route | Mount]:
             return login_redirect(request)
         return spa_index() or pages.page("Build the console", '<p><code>npm run build --prefix web</code></p>', 503)
 
+    async def update(request: Request) -> Response:
+        updates = request.app.state.core.updates
+        return JSONResponse(await updates.manual_check() if request.method == "POST" else updates.status())
+
     api = Router(routes=[*READ_ROUTES, *WRITE_ROUTES, *BOARD_ROUTES, *SETTINGS_ROUTES, *TOKEN_ROUTES, *MEMORY_BACKUP_ROUTES,
-                         *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES],
+                         *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES,
+                         Route("/update", update, methods=["GET", "POST"])],
                  redirect_slashes=False)
 
     async def owner_api(scope: Scope, receive: Receive, send: Send) -> None:
