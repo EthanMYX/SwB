@@ -19,7 +19,7 @@
 各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/connected-dark.png"><img src="./docs/assets/readme/ja/connected-light.png" alt="SwB でセットアップするアプリを選ぶ画面" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
 </p>
 
 ## 利用例
@@ -32,12 +32,7 @@ Slack から ChatGPT にメッセージを送るルートを設定してくだ�
 
 ## クイックスタート
 
-<p align="center">
-  <a href="https://swb.one/ja/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="Claude を設定" height="28"></a>
-  <a href="https://swb.one/ja/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="ChatGPT を設定" height="28"></a>
-  <a href="https://swb.one/ja/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="Capy Captain を設定" height="28"></a>
-  <a href="https://swb.one/ja/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="Claude Code を設定" height="28"></a>
-</p>
+[はじめる](https://swb.one/ja/docs/get-started) を開き、エージェントと SwB を設定してください。
 
 [uv をインストール](https://docs.astral.sh/uv/getting-started/installation/)してください。空のフォルダーで次のコマンドを実行してください。
 
@@ -57,9 +52,9 @@ swb up
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render にデプロイ" height="40"></a>
   <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Railway にデプロイ" height="40"></a>
-  <a href="https://swb.one/ja/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="Fly.io にデプロイ" height="40"></a>
-  <a href="https://swb.one/ja/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Cloudflare Tunnel のガイド" height="40"></a>
 </p>
+
+[Fly.io](https://swb.one/ja/docs/deploy#fly) と [Cloudflare Tunnel](https://swb.one/ja/docs/cloudflare) のガイドを参照してください。
 
 ## 接続方法
 
@@ -86,7 +81,7 @@ swb up
 ## しくみ
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/flow-architecture-dark.png"><img src="./docs/assets/readme/ja/flow-architecture-light.png" alt="SwB のデプロイ方法" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
 </p>
 
 ブロックがアプリを SwB につなぎます。設定、ルート、メモリ、ツールについては[ドキュメント](https://swb.one/ja/docs)を参照してください。

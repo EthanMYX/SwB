@@ -19,7 +19,7 @@
 各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/connected-dark.png"><img src="./docs/assets/readme/zh-Hant/connected-light.png" alt="SwB 的應用程式設定選擇畫面" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
 </p>
 
 ## 實際使用
@@ -32,12 +32,7 @@
 
 ## 快速開始
 
-<p align="center">
-  <a href="https://swb.one/zh-Hant/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="設定 Claude" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="設定 ChatGPT" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="設定 Capy Captain" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="設定 Claude Code" height="28"></a>
-</p>
+開啟[開始使用](https://swb.one/zh-Hant/docs/get-started)，讓代理協助你設定 SwB。
 
 [安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空資料夾中執行下列指令。
 
@@ -57,9 +52,9 @@ swb up
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="部署到 Render" height="40"></a>
   <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="部署到 Railway" height="40"></a>
-  <a href="https://swb.one/zh-Hant/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="部署到 Fly.io" height="40"></a>
-  <a href="https://swb.one/zh-Hant/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Cloudflare Tunnel 指南" height="40"></a>
 </p>
+
+參閱 [Fly.io](https://swb.one/zh-Hant/docs/deploy#fly) 和 [Cloudflare Tunnel](https://swb.one/zh-Hant/docs/cloudflare) 指南。
 
 ## 連線方式
 
@@ -86,7 +81,7 @@ swb up
 ## 運作方式
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/flow-architecture-dark.png"><img src="./docs/assets/readme/zh-Hant/flow-architecture-light.png" alt="SwB 的部署方式" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
 </p>
 
 模組把應用程式連接到 SwB。請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。

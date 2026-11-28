@@ -19,7 +19,7 @@ Every agent works in its own app. SwB passes messages between Claude Projects, C
 Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/connected-dark.png"><img src="./docs/assets/readme/en/connected-light.png" alt="The SwB setup picker" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
 </p>
 
 ## See it work
@@ -32,12 +32,7 @@ Set a Slack route to send messages to ChatGPT. A new message starts work when Ch
 
 ## Quick start
 
-<p align="center">
-  <a href="https://swb.one/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="Set up Claude" height="28"></a>
-  <a href="https://swb.one/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="Set up ChatGPT" height="28"></a>
-  <a href="https://swb.one/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="Set up a Capy Captain" height="28"></a>
-  <a href="https://swb.one/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="Set up Claude Code" height="28"></a>
-</p>
+Open [Get started](https://swb.one/docs/get-started) to set up SwB with an agent.
 
 [Install uv](https://docs.astral.sh/uv/getting-started/installation/). Run this command in an empty folder.
 
@@ -57,9 +52,9 @@ The local MCP address is `http://localhost:8870/mcp`. Read [Install](https://swb
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="40"></a>
   <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Deploy on Railway" height="40"></a>
-  <a href="https://swb.one/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="Deploy on Fly.io" height="40"></a>
-  <a href="https://swb.one/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Cloudflare Tunnel guide" height="40"></a>
 </p>
+
+Read the [Fly.io](https://swb.one/docs/deploy#fly) and [Cloudflare Tunnel](https://swb.one/docs/cloudflare) guides.
 
 ## Connections
 
@@ -86,7 +81,7 @@ Ask an agent with owner access to call `connect` for each app. You can also run 
 ## How it works
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/flow-architecture-dark.png"><img src="./docs/assets/readme/en/flow-architecture-light.png" alt="SwB deployment options" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
 </p>
 
 Blocks connect apps to SwB. Read the [docs](https://swb.one/docs) for configuration, routing, memory and tools.
