@@ -299,6 +299,35 @@ class Switchboard:
                 if delivered:
                     self.inbox.signal_waiters()
 
+    def owner_notice(self, key: str, subject: str, text: str, *, project: str | None = None) -> bool:
+        """Tell the owner once about a delivery problem, through the owner route. A key stays quiet until owner_notice_clear.
+        Notices carry metadata only, never message text from a sender."""
+        sender = {"kind": "system", "label": "SwB", "origin": "system"}
+
+        def write(db: sqlite3.Connection) -> bool:
+            row = db.execute("SELECT active FROM owner_notices WHERE key = ?", (key,)).fetchone()
+            if row is not None and row["active"]:
+                return False
+            handle, _ = self.inbox.store_owner_item(source="switchboard", project=project, title=subject, meta={"from": sender, "notice": key},
+                                                    kind="message", data={"subject": subject, "text": text, "from": sender},
+                                                    connection=db)
+            db.execute("INSERT INTO owner_notices(key, subject, handle, at, active) VALUES (?,?,?,?,1) ON CONFLICT(key) DO UPDATE SET "
+                       "subject = excluded.subject, handle = excluded.handle, at = excluded.at, active = 1", (key, subject, handle, self.clock()))
+            return True
+
+        created = self.store.tx(write)
+        if created:
+            self.audit.record(origin="system", source="switchboard", client="", destination="mailbox", action="owner_notice",
+                              outcome="ok", target="owner", detail=key)
+            self.inbox.signal_waiters()
+        return created
+
+    def owner_notice_clear(self, key: str) -> None:
+        self.store.n("UPDATE owner_notices SET active = 0 WHERE key = ? AND active = 1", (key,))
+
+    def owner_notices(self) -> list[dict[str, Any]]:
+        return [dict(r) for r in self.store.q("SELECT key, subject, handle, at FROM owner_notices WHERE active = 1 ORDER BY at")]
+
     @property
     def base_url(self) -> str:
         return self.cfg.public_url or f"http://localhost:{self.cfg.env.get('PORT', '8000')}"
@@ -369,6 +398,7 @@ class Switchboard:
                 if row["block"] in blocks:
                     credential_steps.append(self._credential_step(row["block"], row["name"]))
                     problems.append(f"{row['block']} rejected {row['name']}.")
+            problems += [n["subject"] for n in self.owner_notices()]
         for name, block in blocks.items():
             issues = block.problems()
             problems += issues
