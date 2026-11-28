@@ -15,6 +15,7 @@ from .. import WEBHOOK_ROUTE_LIMIT, webhook_agent
 
 _FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}")
 _SECRET_ENV = re.compile(r"SWB_WEBHOOK_[A-Z0-9_]{1,52}")
+_KEY_ENV = re.compile(r"SWB_KEY_[A-Z0-9_]{1,52}")
 _MAX_FILE = 32_768
 _LOCAL_NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "100.64.0.0/10", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")))
 _METADATA_NETWORKS = tuple(map(ipaddress.ip_network, ("100.100.100.200/32", "fd00:ec2::/32")))
@@ -27,6 +28,7 @@ class Webhook:
     url: URL
     auth: str
     secret_env: str
+    key_env: str
 
 
 def _check_address(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, auth: str, url: URL) -> None:
@@ -45,7 +47,7 @@ def resolve(webhook: Webhook) -> list[dict[str, Any]]:
     try:
         addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP)
     except OSError:
-        raise ValueError("Check the webhook hostname.") from None
+        raise OSError("Check the webhook hostname.") from None
     resolved = []
     for family, _, proto, _, address in addresses:
         ip = ipaddress.ip_address(address[0])
@@ -68,15 +70,17 @@ def manifest(raw: bytes) -> Webhook:
     if len(raw) > _MAX_FILE:
         raise ValueError("Use a webhook manifest up to 32 KiB.")
     data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique)
-    if not isinstance(data, dict) or data.keys() != {"name", "url", "auth", "secret_env"}:
-        raise ValueError("Use the four webhook manifest fields.")
-    name, text, auth, env = (data[key] for key in ("name", "url", "auth", "secret_env"))
+    if not isinstance(data, dict) or data.keys() != {"name", "url", "auth", "secret_env", "key_env"}:
+        raise ValueError("Use the five webhook manifest fields.")
+    name, text, auth, env, key_env = (data[key] for key in ("name", "url", "auth", "secret_env", "key_env"))
     if not webhook_agent(name):
         raise ValueError("Use a valid SwB agent name.")
     if auth not in ("standard-webhooks", "bearer"):
         raise ValueError("Choose Standard Webhooks or bearer authentication.")
     if not isinstance(env, str) or not _SECRET_ENV.fullmatch(env):
         raise ValueError("Use a webhook secret variable with the SWB_WEBHOOK_ prefix.")
+    if not isinstance(key_env, str) or not _KEY_ENV.fullmatch(key_env):
+        raise ValueError("Use an agent key variable with the SWB_KEY_ prefix.")
     try:
         if not isinstance(text, str) or not 0 < len(text) <= 4096 or not text.isprintable() or any(
             c.isspace() or c in "\\#" for c in text
@@ -92,7 +96,7 @@ def manifest(raw: bytes) -> Webhook:
         raise ValueError("Use an HTTP or HTTPS webhook URL.") from None
     if ip is not None:
         _check_address(ip, auth, url)
-    return Webhook(name, url, auth, env)
+    return Webhook(name, url, auth, env, key_env)
 
 
 def webhooks() -> tuple[dict[str, Webhook], dict[str, str]]:

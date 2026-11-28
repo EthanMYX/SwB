@@ -69,18 +69,22 @@ class WebhookCapability(Capability):
             self._webhooks, errors = webhooks()
             for file, reason in errors.items():
                 log.warning("Webhook manifest %s. %s", file, reason)
-        return None if self._webhooks else "Add a valid webhook manifest."
+        return None
 
     async def run(self, ctx: CompanionContext) -> None:
-        if not self._webhooks:
-            return
-        for delay in (*RETRY_BACKOFF_S, None):
+        for attempt, delay in enumerate((*RETRY_BACKOFF_S, None)):
+            routes = []
+            for route in (self._webhooks or {}).values():
+                if key := os.environ.get(route.key_env, "").strip():
+                    routes.append({"agent": route.name, "key": key})
+                elif attempt == 0:
+                    log.warning("Set %s to the paired agent key.", route.key_env)
             try:
-                await ctx.emit(WEBHOOK_ROUTES_EVENT, {"agents": list(self._webhooks)})
+                await ctx.emit(WEBHOOK_ROUTES_EVENT, {"routes": routes})
                 return
             except CapabilityError:
                 if delay is None:
-                    log.warning("Check the local webhook routes. Pair each agent with one companion.")
+                    log.warning("Check the paired agent keys for the local webhook routes.")
                     return
                 await asyncio.sleep(delay)
 
@@ -108,11 +112,11 @@ class WebhookCapability(Capability):
                                     return {}
                                 if response.status != 429 and not 500 <= response.status < 600:
                                     break
-                except TimeoutError:
+                except (ClientError, OSError):
                     pass
                 if delay is None:
                     break
                 await asyncio.sleep(delay)
-        except (ClientError, OSError, ValueError, RecursionError):
+        except (ValueError, RecursionError):
             raise CapabilityError(_FAILED) from None
         raise CapabilityError(_FAILED)

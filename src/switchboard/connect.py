@@ -171,9 +171,6 @@ class Connections:
     def agents(self) -> list[str]:
         return [r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM agent_keys WHERE revoked_at IS NULL")]
 
-    def has_active_key(self, agent: str) -> bool:
-        return self.store.one("SELECT 1 FROM agent_keys WHERE agent = ? AND revoked_at IS NULL LIMIT 1", (agent,)) is not None
-
     def has_local_key(self, agent: str) -> bool:
         return self.store.one("SELECT 1 FROM agent_keys WHERE agent = ? AND local_tool = 1 AND revoked_at IS NULL LIMIT 1",
                               (agent,)) is not None

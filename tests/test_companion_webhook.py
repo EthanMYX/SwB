@@ -12,7 +12,7 @@ from contextlib import aclosing, asynccontextmanager, suppress
 import httpx
 import pytest
 import uvicorn
-from aiohttp import web
+from aiohttp import ClientConnectorError, TCPConnector, web
 
 from conftest import STATIC_KEY, acall, base_config, eventually, new_core, payload
 from switchboard.app import create_app
@@ -24,10 +24,11 @@ from switchboard.companion.caps.base import CapabilityError, CompanionContext, J
 from switchboard.companion.caps.webhook import WebhookCapability
 
 ENV = "SWB_WEBHOOK_ASSISTANT"
+KEY_ENV = "SWB_KEY_ASSISTANT"
 KEY = b"fixture-only signing key"
 STANDARD_SECRET = "whsec_" + base64.b64encode(KEY).decode()
 WEBHOOK = {"name": "assistant", "url": "http://127.0.0.1:8644/webhooks/swb",
-           "auth": "standard-webhooks", "secret_env": ENV}
+           "auth": "standard-webhooks", "secret_env": ENV, "key_env": KEY_ENV}
 MESSAGE = {"agent": "assistant", "conversation": "h_1234", "handle": "h_1234", "message_id": "msg_1",
            "from": {"agent": "sender"}, "subject": "Review", "text": "SwB framed content 火\n"}
 
@@ -79,13 +80,17 @@ def job():
 
 
 @pytest.mark.parametrize(("fields", "reason"), [
-    ({"extra": "x"}, "four webhook manifest fields"),
+    ({"extra": "x"}, "five webhook manifest fields"),
     ({"name": "Assistant"}, "valid SwB agent"),
     ({"name": "owner"}, "valid SwB agent"),
     ({"name": "local"}, "valid SwB agent"),
     ({"auth": None}, "bearer authentication"),
     ({"secret_env": "HOME"}, "SWB_WEBHOOK_ prefix"),
     ({"secret_env": "SWB_WEBHOOK_"}, "SWB_WEBHOOK_ prefix"),
+    ({"key_env": "HOME"}, "SWB_KEY_ prefix"),
+    ({"key_env": "SWB_KEY_"}, "SWB_KEY_ prefix"),
+    ({"key_env": "SWB_KEY_assistant"}, "SWB_KEY_ prefix"),
+    ({"key_env": "SWB_KEY_ASSISTANT-1"}, "SWB_KEY_ prefix"),
     ({"url": "https://user:pass@127.0.0.1/"}, "HTTP or HTTPS"),
     ({"url": "http://127.0.0.1/#fragment"}, "HTTP or HTTPS"),
     ({"url": "http://127.0.0.1:0/"}, "HTTP or HTTPS"),
@@ -98,6 +103,12 @@ def test_manifest_rejects_invalid_fields(fields, reason):
         manifest(encode(**fields))
 
 
+def test_manifest_requires_an_agent_key_variable():
+    data = {field: value for field, value in WEBHOOK.items() if field != "key_env"}
+    with pytest.raises(ValueError, match="five webhook manifest fields"):
+        manifest(json.dumps(data).encode())
+
+
 def test_manifest_loading_reports_bad_files_and_keeps_valid_ones(tmp_path, monkeypatch, caplog):
     file = write_manifest(tmp_path, monkeypatch)
     file.with_name("bad.json").write_bytes(b"{broken")
@@ -107,6 +118,7 @@ def test_manifest_loading_reports_bad_files_and_keeps_valid_ones(tmp_path, monke
     got, errors = webhooks()
     assert list(got) == ["assistant"]
     assert got["assistant"].secret_env == ENV
+    assert got["assistant"].key_env == KEY_ENV
     assert errors == {
         "bad.json": "Check the JSON in this webhook manifest.",
         "duplicate.json": "Use each webhook agent name once.",
@@ -258,8 +270,27 @@ async def test_route_registration_retries_startup_failure(tmp_path, monkeypatch)
     monkeypatch.setattr(webhook, "RETRY_BACKOFF_S", (0, 0))
     cap = WebhookCapability()
     assert cap.available() is None
+    monkeypatch.setenv(KEY_ENV, "fixture-paired-key")
     await cap.run(CompanionContext("companion", emit))
-    assert calls == [(WEBHOOK_ROUTES_EVENT, {"agents": ["assistant"]})] * 3
+    assert calls == [(WEBHOOK_ROUTES_EVENT, {"routes": [{"agent": "assistant", "key": "fixture-paired-key"}]})] * 3
+
+
+@pytest.mark.parametrize("configured", [False, True])
+async def test_companion_registers_empty_routes_when_it_has_no_usable_manifest(tmp_path, monkeypatch, configured):
+    calls = []
+
+    async def emit(kind, payload):
+        calls.append((kind, payload))
+        return {"ok": True}
+
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv(KEY_ENV, raising=False)
+    if configured:
+        write_manifest(tmp_path, monkeypatch)
+    caps, unavailable = registry(("webhook",), tmp_path)
+    assert unavailable == {}
+    await caps["webhook"].run(CompanionContext("companion", emit))
+    assert calls == [(WEBHOOK_ROUTES_EVENT, {"routes": []})]
 
 
 @pytest.mark.parametrize("first", [429, 503, "timeout"])
@@ -292,6 +323,32 @@ async def test_transient_webhook_wakes_retry_with_the_same_id(first, tmp_path, m
     assert len(received) == 2 and received[0] == received[1]
 
 
+async def test_connection_refused_is_retried(tmp_path, monkeypatch, job):
+    original = TCPConnector._create_connection
+    attempts, received = [], []
+
+    async def connect(connector, request, *args, **kwargs):
+        attempts.append(None)
+        if len(attempts) < 3:
+            raise ClientConnectorError(request.connection_key, ConnectionRefusedError())
+        return await original(connector, request, *args, **kwargs)
+
+    async def handle(request):
+        received.append(verify(request.headers, await request.read(), KEY))
+        return web.Response(status=204)
+
+    monkeypatch.setenv(ENV, STANDARD_SECRET)
+    monkeypatch.setattr(webhook, "RETRY_BACKOFF_S", (0, 0))
+    monkeypatch.setattr(TCPConnector, "_create_connection", connect)
+    async with receiver(handle) as local:
+        write_manifest(tmp_path, monkeypatch, url=local)
+        cap = WebhookCapability()
+        assert cap.available() is None
+        assert await cap.invoke("wake", MESSAGE, job) == {}
+    assert len(attempts) == 3
+    assert received == [MESSAGE["message_id"]]
+
+
 async def test_bearer_and_redirect_refusal(tmp_path, monkeypatch, caplog, job):
     secret = "fixture-only-bearer"
     seen = []
@@ -317,49 +374,73 @@ async def test_bearer_and_redirect_refusal(tmp_path, monkeypatch, caplog, job):
     assert secret not in str(failure.value) + caplog.text
 
 
-async def test_webhook_routes_require_active_pairing_and_keep_their_owner(tmp_path, capy):
+async def test_webhook_routes_require_the_exact_active_key_and_allow_device_moves(tmp_path, capy, caplog):
     core = new_core(tmp_path, capy)
+    caplog.set_level(logging.INFO)
 
-    def pair_device():
+    def pair_device(name):
         code = core.companions.mint(core.cfg.public_url, origin="test", source="owner", client="test")["code"]
-        return core.companions.pair({"code": code, "name": "Device", "platform": "test",
+        return core.companions.pair({"code": code, "name": name, "platform": "test",
                                      "capabilities": [WebhookCapability().manifest()]}, client="test")
 
     def activate(agent):
         code = core.connections.mint(agent=agent, project=None, client=None, by="owner")["code"]
-        return core.connections.redeem(code)["key_id"]
+        return core.connections.redeem(code)
 
-    async def claim(http, device, *agents):
+    async def claim(http, device, *routes):
         return await http.post("/companion/emit", headers={"Authorization": f"Bearer {device['device_key']}"}, json={
-            "capability": "webhook", "kind": WEBHOOK_ROUTES_EVENT, "payload": {"agents": list(agents)},
+            "capability": "webhook", "kind": WEBHOOK_ROUTES_EVENT, "payload": {
+                "routes": [{"agent": agent, "key": key} for agent, key in routes],
+            },
         })
 
     def api():
         return httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(core)), base_url=core.cfg.public_url)
 
     try:
-        first, second = pair_device(), pair_device()
+        first, second = pair_device("First device"), pair_device("Second device")
+        first_id, second_id = first["companion_id"], second["companion_id"]
+        proof, spare, alternate = activate("assistant"), activate("spare"), activate("assistant")
         async with (api() as http,
-                    aclosing(core.companions.events(first["companion_id"], 30)) as stream,
-                    aclosing(core.companions.events(second["companion_id"], 30)) as other):
+                    aclosing(core.companions.events(first_id, 30)) as stream,
+                    aclosing(core.companions.events(second_id, 30)) as other):
             await anext(stream)
             await anext(other)
-            assert (await claim(http, first, "assistant")).status_code == 403
-            key = activate("assistant")
-            assert (await claim(http, first, "assistant")).status_code == 200
-            assert core.connections.revoke(key_id=key) == 1
-            assert (await claim(http, first, "assistant")).status_code == 403
-            activate("assistant")
-            activate("spare")
-            conflict = await claim(http, second, "spare", "assistant")
+            assert (await claim(http, first, ("assistant", ""))).status_code == 403
+            assert (await claim(http, first, ("assistant", STATIC_KEY))).status_code == 403
+            assert (await claim(http, first, ("assistant", spare["key"]))).status_code == 403
+            assert (await claim(http, first, ("assistant", proof["key"]))).status_code == 200
+            conflict = await claim(http, second, ("spare", spare["key"]), ("assistant", spare["key"]))
             assert conflict.status_code == 409
-            assert conflict.json()["error"] == "The webhook route for assistant belongs to another companion."
-            assert core.companions._streams[second["companion_id"]].webhook_agents == set()
-            [ok] = core.audit.recent(action="companion_webhook_route", outcome="ok")
+            assert conflict.json()["error"] == f"The webhook route for assistant belongs to First device ({first_id})."
+            listing = core.companions.list(details=True)
+            assert {row["id"]: row["webhook_routes"] for row in listing} == {first_id: ["assistant"], second_id: []}
+            old_queue = core.companions._streams[first_id].events
+            sender = Principal("capy", "test:capy", "key", trust="owner")
+            await core.send(sender, to="agent:assistant", task="Stay in the mailbox until the new device reads it.")
+            await eventually(lambda: not old_queue.empty())
+
+            assert (await claim(http, second, ("assistant", proof["key"]))).status_code == 200
+            old_queue.put_nowait(("ping", "{}", None))
+            assert (await asyncio.wait_for(anext(stream), 1))[0] == "ping"
+            assert core.companions._webhook_route("assistant") == (second_id, proof["key_id"])
+            [moved] = core.audit.recent(action="companion_webhook_route", outcome="replaced")
             conflict_row, *missing = core.audit.recent(action="companion_webhook_route", outcome="refused")
-            assert (ok["target"], json.loads(ok["ref"])) == (first["companion_id"], ["assistant"])
-            assert (conflict_row["target"], json.loads(conflict_row["ref"])) == (second["companion_id"], ["spare", "assistant"])
-            assert [json.loads(row["ref"]) for row in missing] == [["assistant"], ["assistant"]]
+            assert (moved["target"], json.loads(moved["ref"])) == (second_id, ["assistant"])
+            assert first_id in moved["detail"]
+            assert (conflict_row["target"], json.loads(conflict_row["ref"])) == (second_id, ["spare", "assistant"])
+            assert [json.loads(row["ref"]) for row in missing] == [["assistant"]] * 3
+
+            assert (await claim(http, first)).status_code == 200
+            assert core.companions._webhook_route("assistant") == (second_id, proof["key_id"])
+            assert core.connections.revoke(key_id=proof["key_id"]) == 1
+            assert core.companions._webhook_route("assistant") is None
+            assert (await claim(http, first, ("assistant", proof["key"]))).status_code == 403
+            assert (await claim(http, first, ("assistant", alternate["key"]))).status_code == 200
+            assert (await claim(http, first)).status_code == 200
+            assert core.companions._webhook_route("assistant") is None
+            assert (await claim(http, first, ("assistant", alternate["key"]))).status_code == 200
+            assert all(key["key"] not in caplog.text + json.dumps(core.audit.recent()) for key in (proof, spare, alternate))
     finally:
         await core.aclose()
 
@@ -367,20 +448,20 @@ async def test_webhook_routes_require_active_pairing_and_keep_their_owner(tmp_pa
     try:
         async with api() as http, aclosing(core.companions.events(second["companion_id"], 30)) as stream:
             await anext(stream)
-            assert (await claim(http, second, "assistant")).status_code == 409
+            assert core.companions._webhook_route("assistant") == (first_id, alternate["key_id"])
             sender = Principal("capy", "test:capy", "key", trust="owner")
             out = await core.send(sender, to="agent:assistant", task="Keep this wake for startup.")
-            [drop] = core.audit.recent(action="companion_webhook_wake", outcome="dropped")
+            [drop] = core.audit.recent(action="companion_webhook_wake", outcome="dropped", limit=1)
             assert (drop["source"], drop["target"], drop["detail"]) == ("assistant", first["companion_id"], "Companion offline.")
-            assert core.inbox.read(owner="assistant", advance=False)["items"][0]["handle"] == out["handle"]
+            assert out["handle"] in {item["handle"] for item in core.inbox.read(owner="assistant", advance=False)["items"]}
 
-            assert core.companions.revoke(first["companion_id"], origin="test", source="owner", client="test")
-            assert (await claim(http, second, "assistant")).status_code == 200
+            assert core.companions.revoke(first_id, origin="test", source="owner", client="test")
+            assert (await claim(http, second, ("assistant", alternate["key"]))).status_code == 200
             pending = core.companions._streams[second["companion_id"]].events
             for _ in range(pending.maxsize):
                 pending.put_nowait(("ping", "{}", None))
             await core.send(sender, to="agent:assistant", task="Leave this wake in the mailbox.")
-            [busy, _] = core.audit.recent(action="companion_webhook_wake", outcome="dropped")
+            [busy] = core.audit.recent(action="companion_webhook_wake", outcome="dropped", limit=1)
             assert (busy["source"], busy["target"], busy["detail"]) == ("assistant", second["companion_id"], "Companion busy.")
     finally:
         await core.aclose()
@@ -419,6 +500,7 @@ async def test_webhook_reply_and_failed_delivery_through_companion(tmp_path, cap
             for agent in ("assistant", "spare"):
                 code = core.connections.mint(agent=agent, project=None, client=None, by="owner")["code"]
                 keys[agent] = core.connections.redeem(code)["key"]
+            monkeypatch.setenv(KEY_ENV, keys["assistant"])
             server = uvicorn.Server(uvicorn.Config(create_app(core), log_config=None, access_log=False, ws="none"))
             serving = asyncio.create_task(server.serve(sockets=[listener]))
             try:
@@ -435,6 +517,8 @@ async def test_webhook_reply_and_failed_delivery_through_companion(tmp_path, cap
                             return stream is not None and stream.webhook_agents == {"assistant"}
 
                         await eventually(registered)
+                        [device] = payload(await acall(http, STATIC_KEY, "companion_list"))["companions"]
+                        assert device["webhook_routes"] == ["assistant"]
                         other = payload(await acall(http, STATIC_KEY, "send", {"to": "agent:spare", "task": "Other route."}))
                         cursor = core.inbox.head()
                         hidden = payload(await acall(http, STATIC_KEY, "send", {
@@ -480,6 +564,8 @@ async def test_webhook_reply_and_failed_delivery_through_companion(tmp_path, cap
                         assert failed["handle"] in {item["handle"] for item in inbox["items"]}
                         assert core.inbox.handle(failed["handle"])["status"] == "delivered"
                         assert STANDARD_SECRET not in json.dumps(core.audit.recent()) + caplog.text + state_path.read_text()
+                        assert all(key not in json.dumps(received) + json.dumps(core.audit.recent()) + caplog.text + state_path.read_text()
+                                   for key in keys.values())
                     finally:
                         companion.cancel()
                         with suppress(asyncio.CancelledError):
