@@ -205,7 +205,7 @@
   hyphens: manual;
   overflow-wrap: normal;
 }
-.swb-docs #nd-page :is(h1, h2, h3) { overflow-wrap: normal; }
+.swb-docs #nd-page :is(h1, h2, h3) { overflow-wrap: anywhere; }
 .swb-mdx :is(code, pre) { overflow-wrap: anywhere; }
 .swb-mdx pre { white-space: pre-wrap; }
 .swb-docs #nd-sidebar [data-radix-scroll-area-viewport] {
