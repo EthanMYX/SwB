@@ -655,7 +655,13 @@ while True:
 
     assert stopped.exists()
     assert os.environ["SWITCHBOARD_PUBLIC_URL"] == "https://previous.example.test"
-    assert capsys.readouterr() == ("", "")
+    out, err = capsys.readouterr()
+    assert not err
+    if provider == "cloudflare":
+        assert out == ("The Cloudflare quick tunnel address changes at each start. "
+                       "Use a named tunnel or swb up --tunnel tailscale for a fixed address.\n")
+    else:
+        assert not out
 
 
 def test_missing_cloudflared_prints_install_command(clean_env, tmp_path, monkeypatch, capsys, unused_tcp_port):

@@ -96,6 +96,8 @@ class GrokRoutineBlock(Block):
         core.store.x(FIRES)
         if "credential_tag" not in {r["name"] for r in core.store.q("PRAGMA table_info(grok_routine_fires)")}:
             core.store.x("ALTER TABLE grok_routine_fires ADD COLUMN credential_tag BLOB")
+        if "public_url" not in {r["name"] for r in core.store.q("PRAGMA table_info(grok_routines)")}:
+            core.store.x("ALTER TABLE grok_routines ADD COLUMN public_url TEXT")
 
     def _metadata(self, name: str, project: str | None, auth: str, header: str | None,
                   primary: bool, source: str) -> dict[str, Any]:
@@ -138,10 +140,10 @@ class GrokRoutineBlock(Block):
         def save(db: Any) -> None:
             if primary:
                 db.execute("UPDATE grok_routines SET is_primary = 0 WHERE block = ? AND project IS ?", (self.name, project))
-            db.execute("INSERT INTO grok_routines(block, name, project, auth, header, is_primary, created_at) VALUES (?,?,?,?,?,?,?) "
+            db.execute("INSERT INTO grok_routines(block, name, project, auth, header, is_primary, created_at, public_url) VALUES (?,?,?,?,?,?,?,?) "
                        "ON CONFLICT(block, name) DO UPDATE SET project = excluded.project, auth = excluded.auth, "
                        "header = excluded.header, is_primary = excluded.is_primary",
-                       (self.name, name, project, auth, header, int(primary), self.core.clock()))
+                       (self.name, name, project, auth, header, int(primary), self.core.clock(), self.core.cfg.issuer))
 
         self.core.store.tx(save)
         self.core.changed()
