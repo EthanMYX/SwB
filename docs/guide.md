@@ -910,7 +910,7 @@ Your SwB project is <project>.
 On every wake, call swb_guide and follow its guidance.
 ```
 
-Replace an existing routine's prompt once. Send a test message to check the new prompt. For skill downloads and role selection, see [Connect your agents](https://swb.one/docs/connect).
+Replace an existing routine's prompt once. Send a test message to check the new prompt. Read [Connect your agents](https://swb.one/docs/connect) for skill installation.
 
 ## Layout
 
