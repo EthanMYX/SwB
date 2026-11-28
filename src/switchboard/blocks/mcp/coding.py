@@ -40,6 +40,8 @@ GUIDES = {
                   "Sign in when Kiro opens the browser on first connect.", JSON_BEARER),
     "qwen-code": Guide("~/.qwen/settings.json", MCP_JSON % '"httpUrl": @url',
                        "Sign in when Qwen Code prompts, or use /mcp to authenticate.", JSON_BEARER),
+    "amp": Guide("~/.config/amp/settings.json", '{"amp.mcpServers": {"swb": {"url": @url@auth}}}',
+                 "Sign in to SwB when Amp opens the browser.", JSON_BEARER, "amp mcp add swb @url"),
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
 

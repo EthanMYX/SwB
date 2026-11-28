@@ -10,7 +10,7 @@ from contextlib import suppress
 from dataclasses import replace
 from typing import Any
 
-from ..harness import REPLY_MAX, SESSION_ID, Session, Wake, harness
+from ..harness import REPLY_MAX, LOCAL_SESSION_ID, Session, Wake, harness
 from ._ade_manifest import MISSING, Command, Driver, at, drivers, expand, invalid_constant, matches
 from ._harness import HARNESS_ACTIONS, check_list_args, folder_name, prompt_args
 from .base import ActionSpec, Capability, CapabilityError, CompanionContext, JobContext
@@ -32,7 +32,7 @@ def _env(driver: Driver) -> dict[str, str]:
 
 def _caller(driver: Driver) -> str:
     value = os.environ.get(driver.caller_env, "") if driver.caller_env else ""
-    return value if SESSION_ID.fullmatch(value) and not value.startswith("-") else ""
+    return value if LOCAL_SESSION_ID.fullmatch(value) and not value.startswith("-") else ""
 
 
 def _executable(driver: Driver, command: Command) -> str | None:
@@ -165,7 +165,7 @@ class AdeCapability(Capability):
         sessions = {}
         for row in data:
             ident, state = at(row, driver.id), at(row, driver.state)
-            if (not isinstance(ident, str) or not SESSION_ID.fullmatch(ident) or ident.startswith("-")
+            if (not isinstance(ident, str) or not LOCAL_SESSION_ID.fullmatch(ident) or ident.startswith("-")
                     or ident == bindings["caller"] or not matches(row, driver.where, bindings)
                     or any(at(row, path) in (MISSING, None, "") for path in driver.present)):
                 continue
@@ -214,7 +214,7 @@ class AdeCapability(Capability):
         if not isinstance(name, str) or not (driver := self._drivers.get(name)):
             raise CapabilityError("Choose an available ADE driver.")
         ident, text, conversation, agent = prompt_args({key: value for key, value in args.items() if key != "harness"})
-        if not SESSION_ID.fullmatch(ident) or ident.startswith("-") or agent != name:
+        if not LOCAL_SESSION_ID.fullmatch(ident) or ident.startswith("-") or agent != name:
             raise CapabilityError("Choose an ADE session.")
         caller = _caller(driver)
         if driver.caller_env and not caller:
@@ -265,7 +265,7 @@ class AdeCapability(Capability):
                 sent = await _run(driver, driver.send, bindings)
             if driver.send.receipt is not None:
                 receipt = at(sent, driver.send.receipt)
-                if not isinstance(receipt, str) or not SESSION_ID.fullmatch(receipt) or receipt.startswith("-"):
+                if not isinstance(receipt, str) or not LOCAL_SESSION_ID.fullmatch(receipt) or receipt.startswith("-"):
                     raise CapabilityError(_FAILED)
                 bindings["receipt"] = receipt
             if driver.wait:

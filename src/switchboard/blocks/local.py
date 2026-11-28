@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING, Any
 from ..audit import iso
 from ..auth import Principal
 from ..companion.caps.base import CapabilityError
-from ..companion.harness import SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
+from ..companion.harness import LOCAL_SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
 from ..companions import COMPANION_ID, OFFLINE, CompanionError, DeviceActionError
+from ..connect import AGENT_RE
 from ..refusals import TARGET_REQUIRED
 from ..targets import NOT_TARGETS, SLUG_RE
 from ..trust import FramedText, frame_sender, neutralize
@@ -70,7 +71,7 @@ def _session_key(ident: str) -> SessionKey | None:
         harness, _, session = tail.partition(":")
     else:
         companion, harness, session = "", head, tail
-    if (harness in (*AGENTS, "herdr") or driver_name(harness)) and SESSION_ID.fullmatch(session):
+    if AGENT_RE.fullmatch(harness) and LOCAL_SESSION_ID.fullmatch(session):
         return companion, harness, session
     return None
 
@@ -122,10 +123,9 @@ class LocalBlock(Block):
     async def _session(self, cap: str, principal: Principal, payload: dict[str, Any]) -> None:
         companion = principal.client_id.removeprefix("companion:")
         harness, session, state = (payload.get(k) for k in ("harness", "session", "state"))
-        allowed = AGENTS if cap == "hooks" else (cap,)
-        if (not isinstance(harness, str) or not (driver_name(harness) if cap == "ade" else harness in allowed)
-                or not isinstance(session, str)
-                or not SESSION_ID.fullmatch(session) or state not in STATES):
+        if (not isinstance(harness, str)
+                or not (AGENT_RE.fullmatch(harness) if cap == "hooks" else driver_name(harness) if cap == "ade" else harness == cap)
+                or not isinstance(session, str) or not LOCAL_SESSION_ID.fullmatch(session) or state not in STATES):
             raise CompanionError("Invalid local session report.")
         if not self.core.companions.connected(companion):
             raise CompanionError("Open the companion event stream first.", 409)
@@ -250,7 +250,7 @@ class LocalBlock(Block):
         reason = None
         if row is None:
             reason = OFFLINE
-        elif row.cap == "hooks":
+        elif row.cap == "hooks" and "prompt" not in (self.core.companions.actions(companion, "hooks") or ()):
             reason = "Hook sessions receive messages through the mailbox."
         elif not agent:
             reason = "No agent mailbox matches this session."
@@ -276,7 +276,7 @@ class LocalBlock(Block):
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
         try:
             args = {"session": session, "text": text, "conversation": conversation, "agent": agent}
-            if row.cap == "ade":
+            if row.cap in ("ade", "hooks"):
                 args["harness"] = harness
             await self.core.companions.invoke(companion, row.cap, "prompt", args,
                                               timeout_s=WAKE_TIMEOUT_S, principal=principal)

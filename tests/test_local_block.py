@@ -25,11 +25,11 @@ REPORT = {"harness": "herdr", "session": "pane_1", "agent": "claude", "name": "C
 
 
 @asynccontextmanager
-async def device(core, *capabilities):
+async def device(core, *capabilities, hooks_prompt=False):
     companions = core.companions
     code = companions.mint(PUBLIC, origin="test", source="owner", client="local")["code"]
     paired = companions.pair({"code": code, "name": "Device", "platform": "linux", "capabilities": [
-        {"id": cap, "version": "1", "title": cap, "actions": {"hooks": [], "ade": ["list", "prompt"]}.get(cap, ["prompt"])}
+        {"id": cap, "version": "1", "title": cap, "actions": {"hooks": ["prompt"] if hooks_prompt else [], "ade": ["list", "prompt"]}.get(cap, ["prompt"])}
         for cap in capabilities
     ]}, client="local")
     async with aclosing(companions.events(paired["companion_id"], 3600)) as stream:
@@ -172,6 +172,42 @@ async def test_send_mailbox_first_and_fallbacks(amake, monkeypatch):
         await core.send(sender, task="Please review.", to=TARGET)
     audited = core.audit.recent(destination="local", action="wake")
     assert len(audited) == 8 and audited[0]["outcome"] == "refused" and audited[-1]["outcome"] == "ok"
+
+
+async def test_neutral_hook_target_routes_wake_and_reply_without_changing_id(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    code = core.connections.mint(agent="sample-ade", project=None, client=None, by="owner")["code"]
+    core.connections.redeem(code)
+    calls = []
+    available = False
+
+    async def invoke(companion, cap, action, args, *, timeout_s, principal):
+        calls.append((companion, cap, action, args))
+        if not available:
+            raise CapabilityError("No wake stream is open for this hook session.")
+        await emit(core, linked, "hooks.reply", {"session": args["session"], "agent": args["agent"],
+                                                "conversation": args["conversation"], "text": "Here is the answer."})
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "hooks", hooks_prompt=True) as linked:
+        await emit(core, linked, "hooks.session", {**REPORT, "harness": "sample-ade", "agent": "sample-ade",
+                                                  "session": "thread.1", "detail": "ade: conductor"})
+        [entry] = await core.targets(block="local")
+        companion = linked.client_id.split(":")[1]
+        target = "local:session:sample-ade:thread.1"
+        assert entry["address"] == f"local:session:{companion}:sample-ade:thread.1"
+        assert "ade: conductor" in entry["detail"]
+        out = await core.send(principal("gemini"), task="Please review.", to=target)
+        assert out["mailbox"] and not out["woke"] and "No wake stream" in out["note"]
+        assert out["conversation"] not in core.blocks["local"].wakes
+        available = True
+        out = await core.send(principal("gemini"), task="Please review.", to=target)
+        assert out["mailbox"] and out["woke"]
+        linked_id, capability, action, args = calls[-1]
+        assert (linked_id, capability, action) == (companion, "hooks", "prompt")
+        assert args["harness"] == args["agent"] == "sample-ade"
+        assert args["session"] == "thread.1" and args["conversation"] == out["conversation"]
+        assert core.inbox.handle(out["conversation"])["state"]["local_reply_relayed"]
 
 
 async def test_unreported_and_offline_session_sends_leave_mailboxes_unchanged(amake, monkeypatch):

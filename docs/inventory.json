@@ -427,17 +427,14 @@
     {
       "arguments": [
         {
-          "choices": [
-            "claude-code",
-            "gemini",
-            "codex"
-          ],
+          "choices": [],
           "name": "harness"
         }
       ],
       "command": "swb hook",
       "flags": [
         "--help",
+        "--wakes",
         "-h"
       ],
       "icon": null,
