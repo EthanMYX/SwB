@@ -10,7 +10,7 @@ Keep the existing WeChat ClawBot settings and binding.
 Use one active receiver per Telegram bot token.
 Run one WeChat ClawBot instance per binding.
 Pair my agent with SwB over MCP as a separate connection.
-For alerts on new messages, choose MCP Events or the companion webhook.
+Use MCP Events or a local webhook for notices about new messages.
 If I want a direct Telegram connection to SwB, use a separate bot with a new token.
 Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
 

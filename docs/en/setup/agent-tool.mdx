@@ -36,7 +36,7 @@ Use webhook delivery with a public HTTPS callback address. Use a secret with the
 
 Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
 
-Use the [companion webhook feature](/docs/companion#local-webhook) for a receiver on your device or private network.
+Use a [local webhook](/docs/companion#local-webhook) for a receiver on your device or private network.
 
 ```sh
 swb companion connect https://swb.example.com --cap webhook
@@ -52,7 +52,7 @@ Tell the setup agent which chat apps already reach your agent.
 
 Keep the existing Telegram bot settings. Keep the existing WeChat ClawBot settings and binding. Use one active receiver per Telegram bot token. Run one WeChat ClawBot instance per binding.
 
-Pair your agent with SwB over MCP as a separate connection. Use MCP Events or the companion webhook for new message notices. To connect Telegram directly to SwB, [set up a separate bot](/docs/setup/telegram) with a new token.
+Pair your agent with SwB over MCP as a separate connection. Use MCP Events or a local webhook for notices about new messages. To connect Telegram directly to SwB, [set up a separate bot](/docs/setup/telegram) with a new token.
 
 ## Driver manifest [#driver-manifest]
 
