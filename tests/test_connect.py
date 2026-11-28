@@ -8,7 +8,7 @@ import httpx
 import pytest
 import yaml
 
-from conftest import CAPY_KEY, OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, payload, rpc, sign_in
+from conftest import CAPY_KEY, OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, error_text, payload, rpc, sign_in
 from switchboard.auth import Principal
 from switchboard.blocks.capy.api import CapyAPI
 from switchboard.core import Switchboard
@@ -33,7 +33,7 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent", "discord",
-                             "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
+                             "dots", "github", "grok", "grok-bot", "matrix", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
 
 
 @pytest.mark.parametrize(("kind", "block", "env_names"), [
@@ -97,6 +97,51 @@ def test_connect_uses_chosen_dot_in_the_config_snippet(make):
     assert yaml.safe_load(configure["snippet"])["dots"]["dots"] == {
         "research-dot": {"name": "Research Dot", "mailbox": "chatgpt"},
     }
+
+
+@pytest.mark.parametrize("explicit_blocks", [False, True])
+def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, explicit_blocks):
+    cfg = {"version": 2, "public_url": PUBLIC}
+    if explicit_blocks:
+        cfg["blocks"] = {"mcp": {}, "matrix": {"enabled": False}}
+    env = {"SWITCHBOARD_KEY_OWNER": STATIC_KEY}
+    core, client = make(config=cfg, env=env)
+    core.projects.create(slug="matrix-testing", name="Matrix testing")
+    out = connect(client, "matrix", project="matrix-testing")
+    assert out["complete"] is False
+    [ask] = out["next"]
+    assert ask["by"] == "you"
+    assert ask["call"] == {"tool": "connect", "arguments": {
+        "what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}, "project": "matrix-testing",
+    }}
+
+    configure, restart = connect(client, "matrix", project="matrix-testing",
+                                 choose={"homeserver": "https://matrix.example.test/"})["next"]
+    assert configure["by"] == "you"
+    assert "config/switchboard.yaml" in configure["do"]
+    assert "get the access token claim link" in configure["do"]
+    assert restart == {"by": "you", "do": "Restart SwB."}
+    parsed = yaml.safe_load(configure["snippet"])
+    blocks = parsed if explicit_blocks else parsed["blocks"]
+    assert blocks["matrix"] == {
+        "use": "matrix", "enabled": True, "homeserver": "https://matrix.example.test", "project": "matrix-testing",
+        "default_target": "agent:claude", "agents": {"claude": ["home"]},
+        "spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}},
+    }
+    assert not core.store.q("SELECT * FROM secrets")
+    _, enabled = make(config={**cfg, "blocks": {**cfg.get("blocks", {}), **blocks}}, env=env)
+    active = connect(enabled, "matrix")
+    [claim] = active["next"]
+    assert active["complete"] is False and claim["by"] == "person"
+    assert claim["link"].startswith(f"{PUBLIC}/claim/")
+
+
+@pytest.mark.parametrize("homeserver", [42, "http://matrix.example.test", "https://user:pass@matrix.example.test",
+                                        "https://matrix.example.test?extra=value"])
+def test_connect_matrix_rejects_bad_homeserver(make, homeserver):
+    _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    result = call(client, STATIC_KEY, "connect", {"what": "matrix", "choose": {"homeserver": homeserver}})
+    assert "Matrix homeserver must be an HTTPS URL" in error_text(result)
 
 
 def test_connect_checks_the_chosen_dot_in_an_enabled_mailbox_block(make):

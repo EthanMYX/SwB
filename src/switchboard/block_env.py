@@ -115,6 +115,8 @@ def configured_env(name: str, config: dict[str, Any]) -> tuple[str, ...]:
                 for key in ("url_env", "secret_env") if sink.get(key) and (key == "url_env" or sink.get("signature") == "stripe")))
     if kind in CHAT_BOT_TOKENS:
         return (config.get("token_env", CHAT_BOT_TOKENS[kind]),)
+    if kind == "matrix":
+        return (config.get("token_env", f"{name.upper().replace('-', '_')}_BOT_TOKEN"),)
     if kind == "slack" and config.get("engine", True):
         return tuple(token for _, ws in items(config.get("workspaces"))
                      for token in [*(i.get("token_env") for _, i in items(ws.get("identities"))),

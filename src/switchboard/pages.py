@@ -18,6 +18,7 @@ from . import USER_AGENT
 from .slack.avatar_files import agent_avatar_url
 
 _STATIC = resources.files("switchboard") / "static"
+_MATRIX_MARK = (resources.files("switchboard") / "marks" / "matrix.svg").read_text(encoding="utf-8").strip()
 _ASSETS = {
     "claim.css": ("text/css; charset=utf-8", (_STATIC / "claim.css").read_bytes()),
     "console-tokens.css": ("text/css; charset=utf-8", (_STATIC / "console-tokens.css").read_bytes()),
@@ -42,6 +43,7 @@ CLAIM_CONNECTORS = {
     "slack": ("Slack", "Slack token"),
     "discord": ("Discord", "Discord bot token"),
     "telegram": ("Telegram", "Telegram bot token"),
+    "matrix": ("Matrix", "Matrix access token"),
     "github": ("GitHub", "GitHub credential"),
     "chatgpt": ("ChatGPT", ""),
     "gemini": ("Gemini", ""),
@@ -97,6 +99,7 @@ def requester_mark(kind: str) -> str:
     avatar = agent_avatar_url(kind) or ("/avatars/capy.png" if kind == "capy" else None)
     connector = kind.lower().replace("_", "-").partition(":")[0].partition("-")[0]
     mark = (f'<img class="persona-mark" src="{avatar}" alt="" width="56" height="56">' if avatar else
+            _MATRIX_MARK if connector == "matrix" else
             f'<svg viewBox="0 0 24 24"><use href="/assets/claim-connectors.svg#{connector if connector in CLAIM_CONNECTORS else "agent"}"/></svg>')
     return f'<span class="requester-tile" data-connector="{connector if connector in CLAIM_CONNECTORS else ""}" aria-hidden="true">{mark}</span>'
 
@@ -273,6 +276,8 @@ def claim_page(title: str, scope: str, csrf: str, *, owner_key: bool = False, re
                now: float | None = None, kind: str = "token", typed: bool = False, error: str = "") -> HTMLResponse:
     from .claims import FILE_KINDS, Field
 
+    if requester == "Matrix" and credential == "Token":
+        credential = "Access token"
     field_assets = kind == "id" or kind in FILE_KINDS
     if field_assets:
         from .credentials import claim_field
@@ -308,9 +313,9 @@ def claim_page(title: str, scope: str, csrf: str, *, owner_key: bool = False, re
 
 def token_claim_page(name: str, csrf: str, *, kind: str = "token", label: str = "", require_https: bool = False,
                      owner_key: bool = False, host: str = "", expires_at: float | None = None,
-                     now: float | None = None, error: str = "") -> HTMLResponse:
+                     now: float | None = None, error: str = "", provider: str = "") -> HTMLResponse:
     credential = label or ("Webhook URL" if require_https or kind == "url" else "Token")
-    connector = name.partition("_")[0].lower()
+    connector = provider or name.partition("_")[0].lower()
     requester, legacy_title = CLAIM_CONNECTORS.get("chatgpt" if connector == "openai" else connector, ("", ""))
     title = label or legacy_title or ("Save a webhook URL" if credential == "Webhook URL" else TOKEN_CLAIM_TITLE)
     return claim_page(title, f"For {name}.", csrf, requester=requester, credential=credential, owner_key=owner_key,

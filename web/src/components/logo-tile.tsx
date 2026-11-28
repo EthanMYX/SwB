@@ -1,5 +1,6 @@
 import { Bot, Terminal, UserRound, Webhook } from "lucide-react"
 import { useState } from "react"
+import matrix from "../../../src/switchboard/marks/matrix.svg?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
 import chatgpt from "../../../src/switchboard/slack/avatars/chatgpt.png?no-inline"
 import claudeCode from "../../../src/switchboard/slack/avatars/claude-code.png?no-inline"
@@ -22,7 +23,7 @@ import wechat from "@/assets/wechat.svg?no-inline"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
-const images: Record<string, string> = { discord, github, goose, telegram, wechat }
+const images: Record<string, string> = { discord, github, goose, matrix, telegram, wechat }
 const avatars: Record<string, string> = { capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, gemini, grok, "grok-bot": grokBot, muse, swb }
 const aliases = [
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
@@ -56,7 +57,7 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
       captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy", className)}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
           fallback={bundled ?? defaultAvatar} />
-        : image && (mark === "github" || mark === "goose") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
+        : image && (mark === "github" || mark === "goose" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
         : mark === "opencode" ? (
           <>
             <img alt="" src={opencode} className="size-3/4 object-contain dark:hidden" />

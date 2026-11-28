@@ -413,10 +413,12 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                 pass
 
         def show_claim(csrf: str, error: str = "") -> Response:
+            matrix = any(isinstance(block, ChatBlock) and block.manifest.id == "matrix" and block.token_env == claim["name"]
+                         for block in core.blocks.values())
             return pages.token_claim_page(claim["name"], csrf, require_https=claim["require_https"], kind=claim["kind"],
                                           label=claim["label"], owner_key=owner_key,
                                           host=request.url.hostname or "", expires_at=claim["expires_at"],
-                                          now=core.clock(), error=error)
+                                          now=core.clock(), error=error, provider="matrix" if matrix else "")
 
         if request.method != "POST":
             if group is None and claim is None and not owner_key:

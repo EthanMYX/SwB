@@ -201,7 +201,8 @@ export function participants(row: Conversation): { from: string; to: string; fro
 }
 
 export function senderLogoKind(sender?: Sender) {
-  if (sender?.kind === "watch") return sender.block === "slack" || sender.block === "discord" || sender.block === "telegram" ? sender.block : "github"
+  if (sender?.kind === "watch") return sender.block === "slack" || sender.block === "discord" || sender.block === "telegram"
+    || sender.block === "matrix" ? sender.block : "github"
   return (sender?.kind === "agent" ? sender.agent : sender?.kind) || undefined
 }
 

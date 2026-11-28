@@ -17,16 +17,19 @@ from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
 from ...targets import slugify
+from .. import BlockError
 from .coding import coding_steps
 from .kit import Kit
 
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", "coding-agent")
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
-          "wechat": "wechat"}
+          "matrix": "matrix", "wechat": "wechat"}
 BLOCK_EXAMPLES = {
     "discord": {"spaces": {"home": {"guild_id": "100000000000000001", "owner_ids": ["100000000000000002"], "mode": "watch"}}},
     "telegram": {"spaces": {"home": {"chats": [-1001111111111], "owner_ids": [222222], "mode": "watch"}}},
+    "matrix": {"default_target": "agent:claude", "agents": {"claude": ["home"]},
+               "spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}}},
     "wechat": {"agents": {"claude": ["owner"]}},
     "slack": {"agents": {"owner": {"workspaces": {"a2a": ["bot"]}}}, "workspaces": {"a2a": {
         "team_id": "T0DEMO0001", "intake": "socket", "app_token_env": "SLACK_A2A_APP_TOKEN",
@@ -51,13 +54,29 @@ HOSTED_CLIENT_INSTRUCTIONS = {
 GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP", "wechat": "WeChat ClawBot"}
 
 
-def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[str, str]]:
+def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, Any]]:
     restart = {"by": "you", "do": "Restart SwB."}
     routine_env = ROUTINE_ENV_ONLY.get(name)
     if routine_env and not cfg.blocks_from_file:
         return [{"by": "person", "do": f"Set {' and '.join(routine_env)} in .env."}, restart]
 
     config = {"use": name, "enabled": True, **BLOCK_EXAMPLES.get(name, {})}
+    if name == "matrix":
+        homeserver = choose.get("homeserver")
+        if homeserver is None:
+            args: dict[str, Any] = {"what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}}
+            if project:
+                args["project"] = project
+            return [{"by": "you", "do": "Ask for the Matrix homeserver HTTPS address and call connect again.",
+                     "call": {"tool": "connect", "arguments": args}}]
+        from ..matrix import homeserver_url
+
+        try:
+            config["homeserver"] = homeserver_url(homeserver)
+        except BlockError as exc:
+            raise ToolError(str(exc)) from exc
+        if project:
+            config["project"] = project
     if name == "dots" and (dot := choose.get("dot")) is not None:
         if not isinstance(dot, str) or not (slug := slugify(dot)):
             raise ToolError("Choose a dot name with letters or digits.")
@@ -76,10 +95,18 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[st
         instruction += " Replace guild_id and owner_ids with your Discord server and user IDs."
     elif name == "telegram":
         instruction += " Replace chats and owner_ids with your Telegram group and user IDs."
+    elif name == "matrix":
+        instruction += (
+            " Replace the example room ID and owner user ID with your Matrix IDs."
+            " Set default_target to the agent that should answer."
+            " Replace the example agent grant with a grant for that agent."
+        )
     elif name == "wechat":
         instruction += " Replace claude with the connected agent that should receive your WeChat messages."
     names = configured_env(name, config)
-    if names:
+    if name == "matrix":
+        instruction += " Call connect again after restart to get the access token claim link."
+    elif names:
         instruction += f" Use {', '.join(names)} in .env or get private claim links after restart."
     elif routine_env:
         instruction += (
@@ -200,7 +227,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what == "coding-agent" else {}
         if what in BLOCKS and block is None:
-            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose)}
+            matrix_project = core.project(project).slug if what == "matrix" and project else None
+            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose, matrix_project)}
         outcome = "ok"
         try:
             if what == "coding-agent":

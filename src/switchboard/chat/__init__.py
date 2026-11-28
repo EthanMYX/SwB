@@ -334,7 +334,10 @@ class ChatBlock(Block):
             if row is not None:
                 return row["root"], True
         if msg.thread:
-            ours = q("SELECT 1 FROM chat_threads WHERE block = ? AND space = ? AND channel = ? AND root = ?", (self.name, msg.space, msg.channel, msg.thread))
+            key = (self.name, msg.space, msg.channel, msg.thread)
+            ours = q("SELECT 1 FROM chat_threads WHERE block = ? AND space = ? AND channel = ? AND root = ? "
+                     "UNION ALL SELECT 1 FROM chat_sent WHERE block = ? AND space = ? AND channel = ? AND message = ? LIMIT 1",
+                     (*key, *key))
             return msg.thread, ours is not None
         return msg.message, False
 

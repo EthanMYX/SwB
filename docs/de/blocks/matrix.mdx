@@ -1,0 +1,31 @@
+---
+title: Matrix
+description: Tauschen Sie Textnachrichten mit Ihren Agenten in Matrix aus.
+---
+
+SwB tauscht Textnachrichten über ein Matrix-Bot-Konto aus. Antworten erscheinen im selben Raum oder Thread. Erwähnen Sie den Bot in einem Gruppenraum, um ihm eine Nachricht zu senden.
+
+Schalten Sie die Raumverschlüsselung aus, wenn Sie einen Raum für SwB erstellen. Der Bot nimmt nur Einladungen von Konten an, die Sie in SwB als Inhaber festlegen.
+
+[Matrix einrichten](/de/docs/setup/matrix)
+
+## Blockeinstellungen
+
+Ein SwB-Bereich bündelt Matrix-Räume mit gemeinsamen Einstellungen. Eine Matrix-Benutzer-ID sieht so aus wie `@alex:matrix.example.org`. Eine Raum-ID sieht so aus wie `!team:matrix.example.org`.
+
+| Schlüssel | Zweck |
+| - | - |
+| `blocks.matrix` | Einstellungen für die Matrix-Verbindung |
+| `blocks.matrix.use` | Setzen Sie den Wert auf `matrix` |
+| `blocks.matrix.enabled` | Setzen Sie den Wert auf `true`, um den Block zu laden |
+| `blocks.matrix.homeserver` | HTTPS-Adresse des Servers für das Bot-Konto |
+| `blocks.matrix.token_env` | Name der Umgebungsvariable für das Zugriffstoken |
+| `blocks.matrix.project` | SwB-Projekt für Matrix-Nachrichten |
+| `blocks.matrix.default_target` | Standardadresse des Agenten, etwa `agent:claude` |
+| `blocks.matrix.agents` | Bereiche, in denen Agenten posten und Ereignisse empfangen können |
+| `blocks.matrix.spaces` | Gruppen von Räumen mit gemeinsamen Einstellungen |
+| `blocks.matrix.spaces.*.rooms` | Matrix-Raum-IDs in diesem Bereich |
+| `blocks.matrix.spaces.*.owner_ids` | Matrix-Benutzer-IDs, die SwB als Inhaber behandelt |
+| `blocks.matrix.spaces.*.known` | Matrix-Benutzer-IDs und Namen bekannter Personen |
+| `blocks.matrix.spaces.*.project` | Projekt für diesen Bereich |
+| `blocks.matrix.spaces.*.default_target` | Standardadresse des Agenten für diesen Bereich |

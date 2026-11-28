@@ -11,6 +11,7 @@ from starlette.routing import Route
 from .blocks import Block
 from .blocks.discord import DiscordBlock
 from .blocks.github import GitHubBlock
+from .blocks.matrix import MatrixBlock
 from .blocks.slack import SlackBlock
 from .blocks.telegram import TelegramBlock
 from .blocks.webhook import WebhookBlock
@@ -18,7 +19,7 @@ from .blocks.wechat import WeChatBlock
 from .guard import audit_client_ip
 
 BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "slack": SlackBlock, "telegram": TelegramBlock,
-               "webhook": WebhookBlock, "wechat": WeChatBlock}
+               "webhook": WebhookBlock, "wechat": WeChatBlock, "matrix": MatrixBlock}
 AVATAR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
 
 
@@ -102,6 +103,9 @@ async def connection(request: Request) -> JSONResponse:
     elif isinstance(block, WeChatBlock):
         connected = block.connected()
         details = block.setup()
+    elif isinstance(block, MatrixBlock):
+        connected = block.connected()
+        details = {"homeserver": block.homeserver, "bot_user_id": block.bot_user_id}
     elif block is not None:
         status = block.status()
         if isinstance(block, DiscordBlock):

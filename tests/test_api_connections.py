@@ -99,7 +99,7 @@ def test_telegram_connection_uses_seen_chats_and_actual_spaces(providers):
     assert client.get("/api/connections/telegram", headers=OWNER).json()["state"] == "connected"
 
 
-@pytest.mark.parametrize("platform", ["discord", "telegram", "slack", "github"])
+@pytest.mark.parametrize("platform", ["discord", "telegram", "slack", "github", "matrix"])
 def test_connection_routes_require_owner_and_list_unconfigured(make, platform):
     _, client = make(base_config(version=2, blocks={}))
     route = f"/api/connections/{platform}"
@@ -112,6 +112,27 @@ def test_connection_routes_require_owner_and_list_unconfigured(make, platform):
     assert client.get(f"{route}/avatar", headers=OWNER).status_code == 404
     csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
     assert client.post(route, headers={**OWNER, "origin": PUBLIC, "x-csrf-token": csrf}).status_code == 405
+
+
+def test_matrix_connection_projects_identity_and_live_status(make, monkeypatch):
+    core, client = make(base_config(version=2, blocks={
+        "ops-bot": {"use": "matrix", "homeserver": "https://matrix.example.test/", "connect": False},
+    }))
+    bot = core.blocks["ops-bot"]
+    path = "/api/connections/matrix"
+    response = client.get(path, headers=OWNER)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {
+        "platform": "matrix", "block": "ops-bot", "state": "disconnected",
+        "details": {"homeserver": "https://matrix.example.test", "bot_user_id": None},
+    }
+
+    monkeypatch.setattr(bot, "connected", lambda: True)
+    monkeypatch.setattr(bot, "bot_user_id", "@bot:matrix.example.test")
+    assert client.get(path, headers=OWNER).json() == {
+        "platform": "matrix", "block": "ops-bot", "state": "connected",
+        "details": {"homeserver": "https://matrix.example.test", "bot_user_id": "@bot:matrix.example.test"},
+    }
 
 
 @pytest.mark.parametrize("configured", [False, True])

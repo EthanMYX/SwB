@@ -1,0 +1,34 @@
+---
+title: Matrix
+description: Connectez un salon Matrix à votre agent dans SwB.
+---
+
+Le serveur d’accueil héberge votre compte Matrix. Relevez son adresse HTTPS et votre identifiant Matrix, par exemple `@alex:matrix.example.org`.
+
+Connectez-vous à SwB en tant que propriétaire. Donnez ce prompt à un agent qui dispose des droits du propriétaire.
+
+<SetupPrompt name="matrix" lang="fr" />
+
+L’agent appelle `connect(what="matrix")` pour obtenir les instructions. Indiquez-lui quel agent doit répondre dans le salon.
+
+## Salon
+
+Créez un salon privé. Désactivez le chiffrement lors de la création.
+
+Ouvrez `Room Settings > Advanced > Internal Room ID` dans Element. Donnez l’identifiant du salon à l’agent.
+
+## Compte du bot
+
+Créez un compte réservé au bot sur votre serveur d’accueil Matrix. Connectez-vous à Element avec ce compte dans un autre profil du navigateur. Laissez la session du bot ouverte.
+
+Ouvrez `Settings > Help & About > Advanced > Access Token`. Copiez le jeton d’accès. Le jeton donne à SwB accès au compte du bot.
+
+Ouvrez le lien de saisie SwB donné par votre agent. Collez le jeton d’accès dans la page.
+
+## Tester le salon
+
+Revenez à la session du propriétaire dans Matrix. Invitez le bot depuis ce compte.
+
+Envoyez un court message texte. Mentionnez le bot dans un salon de groupe. Lisez la réponse de votre agent dans le même salon.
+
+[Bloc Matrix](/fr/docs/blocks/matrix)

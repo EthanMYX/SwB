@@ -156,6 +156,46 @@ def test_chat_credential_kinds_come_from_configured_blocks(make):
     }
 
 
+def test_matrix_claim_uses_password_input_and_only_projects_metadata(make, monkeypatch):
+    core, client = make(base_config(version=2, blocks={
+        "ops": {"use": "matrix", "homeserver": "https://matrix.example.test", "connect": False},
+    }))
+    bot = core.blocks["ops"]
+    value = "syt_fixture-not-a-real-token"
+    path = urlsplit(bot.claim_link("connect:ops-agent")["link"]).path
+    page = client.get(path, headers=OWNER)
+    assert page.status_code == 200
+    assert 'data-connector="matrix"' in page.text
+    assert '<label for="token">Access token</label>' in page.text
+    assert 'name="token" type="password" required' in page.text
+    assert page.headers["cache-control"] == "no-store"
+
+    [pending] = client.get("/api/tokens", headers=OWNER).json()["waiting"]
+    assert (pending["kind"], pending["name"], pending["label"], pending["used_by"], pending["asked_by"]) == (
+        "matrix", "Matrix access token", "OPS_BOT_TOKEN", ["ops"], "ops-agent",
+    )
+    saved = client.post(path, headers={**OWNER, "origin": PUBLIC}, data={"token": value, "csrf": _csrf(page)})
+    assert saved.status_code == 200
+    assert value not in saved.text
+
+    def no_decrypt(_name):
+        raise AssertionError("the inventory must not decrypt credentials")
+
+    monkeypatch.setattr(bot.claims, "get", no_decrypt)
+    response = client.get("/api/tokens", headers=OWNER)
+    [row] = [row for row in response.json()["stored"] if row["kind"] == "matrix"]
+    assert response.json()["waiting"] == []
+    assert (row["label"], row["used_by"], row["added_by"]) == (pending["label"], ["ops"], "you")
+    assert value not in response.text and path not in response.text
+    assert value not in client.get("/api/connections/matrix", headers=OWNER).text
+
+    global_claim = urlsplit(core.claims.mint(bot.token_env, PUBLIC)).path
+    global_page = client.get(global_claim, headers=OWNER)
+    assert global_page.status_code == 200
+    assert 'data-connector="matrix"' in global_page.text
+    assert '<label for="token">Access token</label>' in global_page.text
+
+
 def test_standalone_handoff_uses_only_local_accent_assets_and_a_password_field(make):
     core, client = make(env=default_env())
     path = urlsplit(core.claims.mint("EXAMPLE_TOKEN", PUBLIC)).path

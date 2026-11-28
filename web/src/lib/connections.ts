@@ -3,7 +3,7 @@ import type { ConnectionPlatform } from "@/app/navigation"
 import { isObject, requestJson } from "@/lib/api"
 
 export type ConnectionState = "connected" | "disconnected" | "not_configured"
-export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "wechat">
+export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "matrix" | "wechat">
 
 export type BotAvatar = {
   file: string | null
@@ -53,6 +53,7 @@ export type Webhook = {
 type Connection = { state: ConnectionState; block: string | null } & (
   | { platform: "discord"; details: DiscordDetails | null }
   | { platform: "telegram"; details: TelegramDetails | null }
+  | { platform: "matrix"; details: { homeserver: string; bot_user_id: string | null } | null }
   | { platform: "slack"; details: SlackDetails | null }
   | { platform: "wechat"; details: { owner_id: string | null; login: WeChatLogin } | null }
   | { platform: "github"; details: GitHubDetails | null }
@@ -93,7 +94,7 @@ function isConnection(value: unknown): value is Connection {
       && typeof generation === "number" && Number.isSafeInteger(generation) && generation >= 0
       && typeof has_qr === "boolean" && typeof can_start === "boolean"
   }
-  if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook") return false
+  if (platform !== "discord" && platform !== "telegram" && platform !== "matrix" && platform !== "slack" && platform !== "github" && platform !== "webhook") return false
   if (state === "not_configured") return details === null && block === null
   if (typeof block !== "string" || !isObject(details) || (state !== "connected" && state !== "disconnected")) return false
   if (platform === "webhook") {
@@ -103,6 +104,9 @@ function isConnection(value: unknown): value is Connection {
     return Array.isArray(details.repositories) && details.repositories.every((repo: unknown) => typeof repo === "string")
       && (details.credential === null || details.credential === "app" || details.credential === "pat")
       && typeof details.dropped === "number" && typeof details.refused === "number"
+  }
+  if (platform === "matrix") {
+    return typeof details.homeserver === "string" && nullableString(details.bot_user_id)
   }
   if (platform === "slack") {
     return Array.isArray(details.workspaces) && details.workspaces.every((workspace: unknown) => isObject(workspace)

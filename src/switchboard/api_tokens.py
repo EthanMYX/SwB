@@ -54,6 +54,8 @@ def _credential_refs(core: Switchboard) -> dict[str, tuple[str, str, list[str]]]
                     add(ref, "slack", "Slack token", _label(workspace))
         elif kind in ("discord", "telegram"):
             add(block.token_env, kind, f"{block.manifest.title} bot token", uses)
+        elif kind == "matrix":
+            add(block.token_env, kind, "Matrix access token", uses)
         elif kind == "github":
             add(block.secret_env, "github", "GitHub webhook secret", uses)
             add(block.api.app_id_env, "github", "GitHub App ID", uses)
@@ -102,17 +104,35 @@ async def tokens(request: Request) -> JSONResponse:
            WHERE id IN (SELECT MAX(id) FROM audit WHERE action = 'token_claim' AND outcome = 'ok' GROUP BY target)"""
     )}
 
+    matrix_claims = {}
+    for block in core.blocks.values():
+        if block.manifest.id != "matrix":
+            continue
+        pending = core.store.one(
+            """SELECT created_at, expires_at, created_by FROM block_claims
+               WHERE block = ? AND name = 'bot_token' AND used_at IS NULL AND expires_at > ?
+               ORDER BY created_at DESC LIMIT 1""",
+            (block.name, now),
+        )
+        scoped = block.claims.stored("bot_token")
+        matrix_claims[block.token_env] = (pending, {"source": scoped["set_by"], "at": scoped["set_at"]} if scoped else None)
+
     waiting: list[dict[str, Any]] = []
     stored: list[dict[str, Any]] = []
     for ref in sorted(refs.keys() | claims.keys()):
         claim = claims.get(ref)
         kind, name, used_by = refs.get(ref, ("generic", "Webhook URL" if claim and claim["require_https"] else "Token", []))
         item = {"id": f"credential:{ref}", "name": name, "label": ref, "kind": kind, "used_by": used_by}
+        pending, scoped = matrix_claims.get(ref, (None, None))
         if claim and (expires := claim["pending_until"]) is not None:
             waiting.append({**item, "asked_by": None, "requested_at": iso(expires - CLAIM_TTL_S), "expires_at": iso(expires)})
+        elif pending:
+            waiting.append({**item, "asked_by": _actor(pending["created_by"]), "requested_at": iso(pending["created_at"]),
+                            "expires_at": iso(pending["expires_at"])})
         from_env = bool(env_value(core.cfg.env, ref))
-        if from_env or (claim and claim["stored"]):
-            last = saved.get(ref) if not from_env else None
+        global_stored = claim and claim["stored"] and (kind != "matrix" or not core.cfg.access_team_domain)
+        if from_env or global_stored or scoped:
+            last = None if from_env else saved.get(ref) if global_stored else scoped
             stored.append({**item, "added_by": _actor(last["source"]) if last else None,
                            "added_at": iso(last["at"]) if last else None, "revoke_id": None})
 

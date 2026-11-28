@@ -1,0 +1,34 @@
+---
+title: Matrix
+description: Conecta una sala de Matrix con tu agente en SwB.
+---
+
+El servidor de origen aloja tu cuenta de Matrix. Busca su dirección HTTPS y tu ID de usuario de Matrix, como `@alex:matrix.example.org`.
+
+Inicia sesión en SwB como propietario. Da este prompt a un agente con acceso de propietario.
+
+<SetupPrompt name="matrix" lang="es" />
+
+El agente llama a `connect(what="matrix")` para obtener las instrucciones. Indícale qué agente debe responder en la sala.
+
+## Sala
+
+Crea una sala privada. Desactiva el cifrado al crear la sala.
+
+Abre `Room Settings > Advanced > Internal Room ID` en Element. Da el ID de la sala al agente.
+
+## Cuenta del bot
+
+Crea una cuenta para el bot en tu servidor de origen de Matrix. Inicia sesión en Element con esa cuenta en otro perfil del navegador. Mantén abierta la sesión del bot.
+
+Abre `Settings > Help & About > Advanced > Access Token`. Copia el token de acceso. El token da a SwB acceso a la cuenta del bot.
+
+Abre el enlace de entrega de SwB que te da el agente. Pega allí el token de acceso.
+
+## Prueba la sala
+
+Vuelve a la sesión del propietario en Matrix. Invita al bot desde esa cuenta.
+
+Envía un mensaje de texto breve. Menciona al bot en una sala de grupo. Busca la respuesta del agente en la misma sala.
+
+[Bloque de Matrix](/es/docs/blocks/matrix)

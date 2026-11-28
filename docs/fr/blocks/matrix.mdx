@@ -1,0 +1,31 @@
+---
+title: Matrix
+description: Échangez des messages texte avec vos agents dans Matrix.
+---
+
+SwB échange des messages texte via un compte de bot Matrix. Il répond dans le même salon ou fil. Mentionnez le bot dans un salon de groupe pour lui envoyer un message.
+
+Désactivez le chiffrement lors de la création d’un salon pour SwB. Le bot accepte uniquement les invitations des comptes que vous désignez comme propriétaires dans SwB.
+
+[Configurer Matrix](/fr/docs/setup/matrix)
+
+## Paramètres du bloc
+
+Un espace SwB regroupe des salons Matrix qui partagent leurs paramètres. Un identifiant Matrix a la forme `@alex:matrix.example.org`. Un identifiant de salon a la forme `!team:matrix.example.org`.
+
+| Clé | Usage |
+| - | - |
+| `blocks.matrix` | Paramètres de la connexion Matrix |
+| `blocks.matrix.use` | Réglez sur `matrix` |
+| `blocks.matrix.enabled` | Réglez sur `true` pour charger le bloc |
+| `blocks.matrix.homeserver` | Adresse HTTPS du serveur qui héberge le compte du bot |
+| `blocks.matrix.token_env` | Nom de la variable d’environnement du jeton d’accès |
+| `blocks.matrix.project` | Projet SwB pour les messages Matrix |
+| `blocks.matrix.default_target` | Adresse de l’agent par défaut, par exemple `agent:claude` |
+| `blocks.matrix.agents` | Espaces où chaque agent peut publier et recevoir des événements |
+| `blocks.matrix.spaces` | Groupes de salons aux paramètres communs |
+| `blocks.matrix.spaces.*.rooms` | Identifiants des salons Matrix de cet espace |
+| `blocks.matrix.spaces.*.owner_ids` | Identifiants Matrix reconnus comme propriétaires par SwB |
+| `blocks.matrix.spaces.*.known` | Identifiants Matrix et noms des personnes connues |
+| `blocks.matrix.spaces.*.project` | Projet pour cet espace |
+| `blocks.matrix.spaces.*.default_target` | Adresse de l’agent par défaut de cet espace |
