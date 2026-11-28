@@ -46,6 +46,14 @@ Use the paired SwB key to authorize the route. Set `key_env` to its `SWB_KEY_<NA
 
 Use one delivery method per mailbox.
 
+### Keep your chat connections [#existing-channels]
+
+Tell the setup agent which chat apps already reach your agent.
+
+Keep the existing Telegram bot settings. Keep the existing WeChat ClawBot settings and binding. Use one active receiver per Telegram bot token. Run one WeChat ClawBot instance per binding.
+
+Pair your agent with SwB over MCP as a separate connection. Use MCP Events or the companion webhook for new message notices. To connect Telegram directly to SwB, [set up a separate bot](/docs/setup/telegram) with a new token.
+
 ## Driver manifest [#driver-manifest]
 
 A driver manifest is a JSON file that tells the companion which commands to run. Save it as `~/.config/swb/ade/<name>.json`. If you set `XDG_CONFIG_HOME`, use its `swb/ade` folder.

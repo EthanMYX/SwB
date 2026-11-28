@@ -3,6 +3,17 @@ Read the setup guide at https://swb.one/docs/setup/agent-tool.
 Help me connect my agent tool to SwB.
 SwB carries messages and stores shared memory.
 
+Ask me which chat apps already reach my agent.
+Tell me that my existing chat connections stay the same.
+Keep the existing Telegram bot settings.
+Keep the existing WeChat ClawBot settings and binding.
+Use one active receiver per Telegram bot token.
+Run one WeChat ClawBot instance per binding.
+Pair my agent with SwB over MCP as a separate connection.
+For alerts on new messages, choose MCP Events or the companion webhook.
+If I want a direct Telegram connection to SwB, use a separate bot with a new token.
+Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
+
 Ask me to choose a name for the agent.
 Use up to 40 lowercase letters, digits and dashes.
 Start with a letter or digit.

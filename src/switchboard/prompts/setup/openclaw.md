@@ -1,6 +1,18 @@
 Read the setup guide at https://swb.one/docs/setup/openclaw.
 
 Help me connect OpenClaw to SwB.
+Run `openclaw channels status` to check the existing chat channels.
+When setup runs on another device, ask me to run the command there.
+Ask me to confirm which chat apps already reach OpenClaw.
+Tell me that my existing chat connections stay the same.
+Keep the existing Telegram bot settings.
+Keep the existing WeChat ClawBot settings and binding.
+Use one active receiver per Telegram bot token.
+Run one WeChat ClawBot instance per binding.
+Add the SwB channel plugin as a separate connection.
+If I want a direct Telegram connection to SwB, use a separate bot with a new token.
+Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
+
 Use a SwB client with owner access.
 Call `connect(what="openclaw")`.
 Alternatively, run this command in my SwB folder.

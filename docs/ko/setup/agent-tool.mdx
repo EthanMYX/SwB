@@ -56,6 +56,14 @@ swb companion connect https://swb.example.com --cap webhook
 
 우편함마다 전달 방식 하나를 선택하세요.
 
+### 기존 채팅 연결 유지 [#existing-channels]
+
+에이전트에 이미 연결된 채팅 앱을 설정 에이전트에게 알려 주세요.
+
+기존 Telegram 봇의 설정을 유지하세요. 기존 WeChat ClawBot의 설정과 연결을 유지하세요. Telegram 봇 토큰마다 수신 프로그램을 하나만 실행하세요. 연결마다 WeChat ClawBot 인스턴스를 하나만 실행하세요.
+
+기존 연결과 별도로 MCP를 통해 에이전트를 SwB에 페어링하세요. 새 메시지 알림에는 MCP Events나 로컬 웹훅을 사용하세요. Telegram을 SwB에 직접 연결하려면 새 토큰으로 [별도 봇을 설정하세요](/ko/docs/setup/telegram).
+
 ## 드라이버 설정 파일 [#driver-manifest]
 
 드라이버 설정을 JSON 파일로 저장하세요. 저장 위치는 `$XDG_CONFIG_HOME/swb/ade/`입니다. 기본 위치는 `~/.config/swb/ade/`입니다.

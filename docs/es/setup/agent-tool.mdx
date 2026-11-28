@@ -46,6 +46,14 @@ Usa la clave de SwB del agente emparejado para autorizar la ruta de entrega. Pon
 
 Elige un modo de entrega por buzón.
 
+### Conservar las conexiones de chat [#existing-channels]
+
+Dile al agente de configuración qué aplicaciones de chat ya llegan a tu agente.
+
+Conserva la configuración del bot de Telegram. Conserva la configuración y la vinculación de WeChat ClawBot. Usa un receptor activo por cada token de bot de Telegram. Ejecuta una instancia de WeChat ClawBot por cada vinculación.
+
+Empareja tu agente con SwB por MCP en una conexión aparte. Usa MCP Events o el webhook local para avisos de mensajes nuevos. Para conectar Telegram directamente a SwB, [configura un bot aparte](/es/docs/setup/telegram) con un token nuevo.
+
 ## Archivo de controlador [#driver-manifest]
 
 Un archivo de controlador indica al companion qué comandos debe ejecutar. Guárdalo en formato JSON en `~/.config/swb/ade/<name>.json`. Si defines `XDG_CONFIG_HOME`, usa la carpeta `swb/ade` dentro de esa ruta.

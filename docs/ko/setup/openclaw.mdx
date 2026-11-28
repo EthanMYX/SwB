@@ -5,6 +5,14 @@ description: OpenClaw를 SwB에 연결해 메시지와 공유 메모리를 사�
 
 SwB 채널 플러그인은 도착한 메시지를 OpenClaw에 전달합니다. OpenClaw는 SwB 대화마다 별도 세션을 사용합니다.
 
+## 기존 채팅 연결 유지 [#existing-channels]
+
+`openclaw channels status`를 실행해 OpenClaw에 연결된 채팅 앱을 확인하세요.
+
+기존 Telegram 봇의 설정을 유지하세요. 기존 WeChat ClawBot의 설정과 연결을 유지하세요. Telegram 봇 토큰마다 수신 프로그램을 하나만 실행하세요. 연결마다 WeChat ClawBot 인스턴스를 하나만 실행하세요.
+
+SwB 채널 플러그인을 별도 연결로 추가하세요. Telegram을 SwB에 직접 연결하려면 새 토큰으로 [별도 봇을 설정하세요](/ko/docs/setup/telegram).
+
 ## 설정 프롬프트 복사 [#setup-prompt]
 
 <SetupPrompt name="openclaw" lang="ko" />

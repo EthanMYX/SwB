@@ -5,6 +5,14 @@ description: Conecta OpenClaw a SwB.
 
 SwB entrega mensajes a OpenClaw en cuanto llegan. OpenClaw mantiene cada conversación de SwB en su propia sesión.
 
+## Conservar las conexiones de chat [#existing-channels]
+
+Ejecuta `openclaw channels status` para ver qué aplicaciones de chat ya se conectan con OpenClaw.
+
+Conserva la configuración del bot de Telegram. Conserva la configuración y la vinculación de WeChat ClawBot. Usa un receptor activo por cada token de bot de Telegram. Ejecuta una instancia de WeChat ClawBot por cada vinculación.
+
+Añade el complemento de canal de SwB como una conexión aparte. Para conectar Telegram directamente a SwB, [configura un bot aparte](/es/docs/setup/telegram) con un token nuevo.
+
 ## Copiar el prompt de configuración [#setup-prompt]
 
 <SetupPrompt name="openclaw" lang="es" />

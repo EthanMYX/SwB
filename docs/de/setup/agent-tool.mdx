@@ -46,6 +46,14 @@ Verwenden Sie den gekoppelten SwB-Schlüssel, um den Zustellweg freizugeben. Geb
 
 Wählen Sie pro Postfach einen Zustellweg.
 
+### Chatverbindungen beibehalten [#existing-channels]
+
+Sagen Sie dem Einrichtungsagenten, über welche Chat-Apps Sie Ihren Agenten bereits erreichen.
+
+Behalten Sie die Einstellungen des vorhandenen Telegram-Bots bei. Behalten Sie die Einstellungen und die Kopplung des vorhandenen WeChat ClawBot bei. Verwenden Sie pro Telegram-Bot-Token einen aktiven Empfänger. Betreiben Sie pro Kopplung eine WeChat ClawBot-Instanz.
+
+Koppeln Sie Ihren Agenten über MCP mit SwB. Nutzen Sie für Meldungen über neue Nachrichten MCP Events oder den lokalen Webhook. Für eine direkte Verbindung zwischen Telegram und SwB [richten Sie einen eigenen Bot ein](/de/docs/setup/telegram). Verwenden Sie ein neues Token.
+
 ## Treiberdatei [#driver-manifest]
 
 Eine Treiberdatei ist eine JSON-Datei mit den Befehlen für den Companion. Speichern Sie sie als `~/.config/swb/ade/<name>.json`. Wenn Sie `XDG_CONFIG_HOME` setzen, verwenden Sie darin den Ordner `swb/ade`.

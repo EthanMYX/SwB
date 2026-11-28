@@ -5,6 +5,14 @@ description: Connect OpenClaw to SwB for messages and shared memory.
 
 The SwB channel plugin opens an OpenClaw session when a message arrives. OpenClaw keeps one session for each SwB conversation.
 
+## Keep your chat connections [#existing-channels]
+
+Run `openclaw channels status` to see which chat apps already reach OpenClaw.
+
+Keep the existing Telegram bot settings. Keep the existing WeChat ClawBot settings and binding. Use one active receiver per Telegram bot token. Run one WeChat ClawBot instance per binding.
+
+Add the SwB channel plugin as a separate connection. To connect Telegram directly to SwB, [set up a separate bot](/docs/setup/telegram) with a new token.
+
 ## Copy the setup prompt [#setup-prompt]
 
 <SetupPrompt name="openclaw" lang="en" />

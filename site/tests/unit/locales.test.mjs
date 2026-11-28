@@ -122,9 +122,11 @@ test('personal agent setup keeps the same delivery settings in every locale', ()
   const openclaw = 'setup/openclaw.mdx';
   const expected = [...anchors(read('en', openclaw))];
   const settings = [
+    [openclaw, 'existing-channels', ['openclaw channels status', 'Telegram', 'ClawBot', '/docs/setup/telegram']],
     [openclaw, 'setup-prompt', ['connect(what="openclaw")']],
     [openclaw, 'channel-plugin', ['dmPolicy', 'allowFrom', 'https://swb.example.com', 'http://127.0.0.1:8870']],
     [openclaw, 'mcp-events', ['callbackOrigin', '/plugins/mcp-events/callback/', 'channels.swb.enabled', 'false']],
+    ['setup/agent-tool.mdx', 'existing-channels', ['Telegram', 'ClawBot', 'MCP Events', '/docs/setup/telegram']],
     ['setup/agent-tool.mdx', 'personal-agents', ['HTTPS', 'whsec_', '#local-webhook']],
     ['companion.mdx', 'local-webhook', ['--cap webhook', '100.64.0.0/10', 'secret_env', 'whsec_', 'bearer', 'inbox']],
   ];
@@ -138,10 +140,21 @@ test('personal agent setup keeps the same delivery settings in every locale', ()
       if (heading === 'personal-agents') {
         assert.doesNotMatch(section, /\bdelivery\.(mode|url|secret)\b/, location);
         assert.match(section, /#local-webhook\)[^\n]*\n\n```sh\nswb companion connect https:\/\/swb\.example\.com --cap webhook\n```/, location);
+        assert.match(section, /^### .+ \[#existing-channels\]$/m, location);
       }
     }
   }
   assert.doesNotMatch(read('prompts', 'agent-tool.md'), /\bdelivery\.(mode|url|secret)\b/);
+  const openclawPrompt = read('prompts', 'openclaw.md').split('## Channel plugin')[0];
+  const agentPrompt = read('prompts', 'agent-tool.md').split('## Messages')[0];
+  assert.match(openclawPrompt, /`openclaw channels status`[\s\S]*?`connect\(what="openclaw"\)`/);
+  assert.match(agentPrompt, /Ask me which chat apps already reach my agent\.[\s\S]*?`connect\(what="agent-tool",/);
+  for (const prompt of [openclawPrompt, agentPrompt]) {
+    assert.match(prompt, /Tell me that my existing chat connections stay the same\./);
+    assert.match(prompt, /Keep the existing WeChat ClawBot settings and binding\./);
+    assert.match(prompt, /Use one active receiver per Telegram bot token\.\nRun one WeChat ClawBot instance per binding\./);
+    assert.match(prompt, /use a separate bot with a new token\.[\s\S]*?https:\/\/swb\.one\/docs\/setup\/telegram/);
+  }
 });
 
 test('Amp local setup and its prompt use the packaged plugin installer', () => {

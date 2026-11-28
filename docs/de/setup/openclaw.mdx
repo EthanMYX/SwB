@@ -5,6 +5,14 @@ description: Verbinden Sie OpenClaw mit SwB.
 
 SwB stellt OpenClaw Nachrichten direkt zu. OpenClaw führt für jede SwB-Unterhaltung eine eigene Sitzung.
 
+## Chatverbindungen beibehalten [#existing-channels]
+
+Führen Sie `openclaw channels status` aus. Der Befehl zeigt die vorhandenen Chatverbindungen zu OpenClaw.
+
+Behalten Sie die Einstellungen des vorhandenen Telegram-Bots bei. Behalten Sie die Einstellungen und die Kopplung des vorhandenen WeChat ClawBot bei. Verwenden Sie pro Telegram-Bot-Token einen aktiven Empfänger. Betreiben Sie pro Kopplung eine WeChat ClawBot-Instanz.
+
+Fügen Sie das SwB-Kanal-Plugin als eigene Verbindung hinzu. Für eine direkte Verbindung zwischen Telegram und SwB [richten Sie einen eigenen Bot ein](/de/docs/setup/telegram). Verwenden Sie ein neues Token.
+
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
 <SetupPrompt name="openclaw" lang="de" />

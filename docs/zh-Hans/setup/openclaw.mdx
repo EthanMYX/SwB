@@ -5,6 +5,14 @@ description: 把 OpenClaw 连接到 SwB，接收消息并使用 SwB 工具。
 
 SwB 通过频道插件把新消息交给 OpenClaw。OpenClaw 为每个 SwB 对话保留独立的会话。添加 MCP 后，OpenClaw 还能使用共享记忆等 SwB 工具。
 
+## 保留现有聊天连接 [#existing-channels]
+
+运行 `openclaw channels status`，查看已连接到 OpenClaw 的聊天应用。
+
+保留现有 Telegram 机器人的设置。保留现有微信 ClawBot 的设置和绑定。 每个 Telegram 机器人令牌只由一个程序接收消息。每个绑定只运行一个微信 ClawBot 实例。
+
+单独添加 SwB 频道插件作为新连接。 若要将 Telegram 直接接入 SwB，请用新令牌[设置一个独立的机器人](/zh-Hans/docs/setup/telegram)。
+
 ## 复制设置提示词 [#setup-prompt]
 
 <SetupPrompt name="openclaw" lang="zh-Hans" />
