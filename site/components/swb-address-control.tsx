@@ -38,7 +38,8 @@ export function SwbAddressControl({ lang }: { lang: Locale }) {
 
   return (
     <Popover>
-      <HeaderControl data-header-item="address" aria-label={host ? `${copy.address} ${host}` : copy.address} title={host || copy.address}>
+      <HeaderControl data-header-item="address" className="lg:ps-2.75 lg:pe-0.5"
+        aria-label={host ? `${copy.address} ${host}` : copy.address} title={host || copy.address}>
         <LinkIcon aria-hidden="true" className="size-4.5" />
       </HeaderControl>
       <HeaderPopover ref={panel} aria-label={copy.address}

@@ -42,7 +42,7 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
           <FullSearchTrigger data-header-item="search" className="col-start-1 row-start-1 hidden h-9 w-48 pe-1 lg:inline-flex [&_kbd]:text-center" />
           {versionControl}
           <SwbAddressControl lang={lang} />
-          <LanguageSelect data-header-item="language" className={headerIconButton}><Languages aria-hidden="true" className="size-4.5" /></LanguageSelect>
+          <LanguageSelect data-header-item="language" className={`${headerIconButton} lg:ps-2.25 lg:pe-1`}><Languages aria-hidden="true" className="size-4.5" /></LanguageSelect>
           <a data-header-item="github" className={`swb-button swb-button-icon ${headerIconButton}`} aria-label="GitHub" href={repository} target="_blank" rel="noreferrer">
             <GitHubMark />
           </a>
