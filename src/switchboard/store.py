@@ -13,7 +13,13 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from . import __version__
+from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database, database_stamp, release_version,
+                     utc_stamp)
+from .config import ConfigError
+
 log = logging.getLogger(__name__)
+SCHEMA_GENERATION = 1
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
@@ -425,8 +431,41 @@ class Store:
         self.clock = clock
         self._lock = threading.RLock()
         self.db = open_database(path)
-        self.db.executescript(SCHEMA)
-        self.owner_archived_count = self.tx(_migrate)
+        try:
+            old, generation = database_stamp(self.db)
+            self._backup_before_migration(old)
+            self.db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+            self.owner_archived_count = _migrate(self.db)
+            if old != __version__ or generation < SCHEMA_GENERATION:
+                self.db.executemany(
+                    "INSERT INTO settings(key, value, updated_at, updated_by) VALUES (?, ?, ?, 'swb') "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+                    ((SCHEMA_VERSION_KEY, __version__, self.clock()),
+                     (SCHEMA_GENERATION_KEY, str(max(generation, SCHEMA_GENERATION)), self.clock())),
+                )
+            self.db.commit()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _backup_before_migration(self, old: str | None) -> None:
+        if self.path == ":memory:" or old == __version__:
+            return
+        running, previous = release_version(__version__), release_version(old or "")
+        if running and previous[:1] > running[:1]:
+            raise ConfigError(f"The database uses SwB {old}. Install SwB {previous[0]} or later to open it.")
+        if running and previous > running:
+            log.warning("The database uses SwB %s. This server uses SwB %s.", old, __version__)
+        if not self.db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+            return
+        path = Path(self.path)
+        directory = path.parent / "backups" / "auto"
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        version = old if previous else "unversioned"
+        backup_database(path, directory / f"{path.name}.pre-{version}-{utc_stamp()}")
+        copies = sorted(directory.glob(f"{path.name}.pre-*"), key=lambda copy: copy.name.rsplit("-", 1)[-1], reverse=True)
+        for copy in copies[3:]:
+            copy.unlink()
 
     def close(self) -> None:
         self.db.close()

@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 import httpx
+from cryptography.fernet import InvalidToken
 
 from .address_status import address_change, record_configured_routines
 from .audit import Audit, iso
@@ -44,6 +45,7 @@ from .projects import Project, ProjectError, Projects
 from .refusals import (CONVERSATION_REQUIRED, MEMORY_WRITER_REQUIRED, MODE_REQUIRED, OWNER_NOTE_REQUIRED, OWNER_REQUIRED,
                        SCOPE_REQUIRED, TARGET_REQUIRED, PolicyRefusal)
 from .routes import Route, RouteError, Routes
+from .sealed import check_sealed_keys, sealed_problems
 from .slack.avatar_files import AvatarFiles, agent_avatar
 from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
@@ -96,6 +98,11 @@ class Switchboard:
                 if Path(str(legacy) + suffix).exists():
                     Path(str(legacy) + suffix).rename(str(db) + suffix)
         self.store = Store(db, clock=clock)
+        try:
+            check_sealed_keys(self.store.db, self.data_dir)
+        except BaseException:
+            self.store.close()
+            raise
         self.bot_identities = BotIdentities(self.store, self.data_dir)
         self.audit = Audit(self.store, self.cfg.timezone)
         self.projects = Projects(self.store)
@@ -210,7 +217,10 @@ class Switchboard:
         return path.read_bytes()
 
     def secret(self, name: str) -> str | None:
-        return env_value(self.cfg.env, name) or self.claims.secret(name)
+        try:
+            return env_value(self.cfg.env, name) or self.claims.secret(name)
+        except InvalidToken:
+            return None
 
     @property
     def base_url(self) -> str:
@@ -255,7 +265,7 @@ class Switchboard:
 
     def status(self, principal: Principal | None = None, *, public: bool = False,
                mode_slugs: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
-        problems = list(self.cfg.problems())
+        problems = [*self.cfg.problems(), *sealed_problems(self.store, self.data_dir)]
         pending = self.inbox.pending_owner_count() if not public and (
             principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"
         ) else None

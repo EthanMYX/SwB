@@ -160,11 +160,9 @@ class ClaudeRoutineBlock(Block):
     # Registry --------------------------------------------------------------------------------
 
     def _key(self) -> bytes:
-        path = self.core.data_dir / "routine-key"
-        if not path.exists():
-            path.write_bytes(secrets.token_bytes(32))
-            path.chmod(0o600)
-        return path.read_bytes()
+        from ...sealed import key_material
+
+        return key_material(self.core.store, self.core.data_dir / "routine-key", lambda: secrets.token_bytes(32))
 
     def _seal(self, token: str) -> str:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
