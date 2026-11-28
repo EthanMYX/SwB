@@ -177,7 +177,8 @@ CREATE TABLE IF NOT EXISTS audit (
   title TEXT,
   excerpt TEXT NOT NULL DEFAULT '',
   outcome TEXT NOT NULL,
-  detail TEXT
+  detail TEXT,
+  conversation TEXT
 );
 CREATE INDEX IF NOT EXISTS audit_day ON audit(day, destination, action, outcome);
 
@@ -270,6 +271,10 @@ CREATE TABLE IF NOT EXISTS inbox_cursors (
 
 def _migrate(db: sqlite3.Connection) -> int:
     """Bring databases written by capy-bridge 0.1 up to the scoped schema."""
+    if "conversation" not in {r[1] for r in db.execute("PRAGMA table_info(audit)")}:
+        db.execute("ALTER TABLE audit ADD COLUMN conversation TEXT")
+    for column in ("conversation", "ref", "target"):
+        db.execute(f"CREATE INDEX IF NOT EXISTS audit_{column} ON audit({column}, at, id)")
     if "private" not in {r[1] for r in db.execute("PRAGMA table_info(projects)")}:
         db.execute("ALTER TABLE projects ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
     cols = {r[1] for r in db.execute("PRAGMA table_info(memories)")}

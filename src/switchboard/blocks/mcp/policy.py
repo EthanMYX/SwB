@@ -29,6 +29,7 @@ COMPANION_ROUTES: dict[str, Role] = {
 
 READ_ROLES: dict[str, ReadPolicy] = {
     "get_message": ("message", "message_id"),
+    "message_trace": ("owner", "conversation"),
     "result": ("provider_ref", "conversation"),
     "status": ("provider_ref", "conversation"),
     "wait": ("conversation", "conversation"),
@@ -80,6 +81,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "visibility_set": "owner",
     "connect_code": "owner",
     "connect_revoke": "owner",
+    "agent_rename": "owner",
     "companion_code": "owner",
     "companion_invoke": "owner",
     "companion_revoke": "owner",
