@@ -5,13 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI" alt="PyPI 版本"></a>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python" alt="支援的 Python 版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-2563eb?style=flat&amp;labelColor=3f3f46" alt="GHCR 映像檔版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release" alt="最新版本"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="PyPI 版本"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="支援的 Python 版本"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR 映像檔版本"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="主分支的持續整合狀態"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License" alt="Apache 2.0 授權條款"></a>
-  <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-2563eb?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Apache 2.0 授權條款"></a>
+  <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-52525b?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
 每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。
@@ -33,10 +33,10 @@
 ## 快速開始
 
 <p align="center">
-  <a href="https://swb.one/zh-Hant/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=for-the-badge" alt="設定 Claude" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=for-the-badge" alt="設定 ChatGPT" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=for-the-badge" alt="設定 Capy Captain" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=for-the-badge" alt="設定 Claude Code" height="28"></a>
+  <a href="https://swb.one/zh-Hant/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="設定 Claude" height="28"></a>
+  <a href="https://swb.one/zh-Hant/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="設定 ChatGPT" height="28"></a>
+  <a href="https://swb.one/zh-Hant/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="設定 Capy Captain" height="28"></a>
+  <a href="https://swb.one/zh-Hant/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="設定 Claude Code" height="28"></a>
 </p>
 
 [安裝 uv](https://docs.astral.sh/uv/getting-started/installation/)。在空資料夾中執行下列指令。
@@ -55,10 +55,10 @@ swb up
 本機 MCP 位址是 `http://localhost:8870/mcp`。要在伺服器或雲端執行 SwB 並使用公開的 HTTPS 網址，請參閱[安裝](https://swb.one/zh-Hant/docs/install)、[部署](https://swb.one/zh-Hant/docs/deploy)和 [Cloudflare](https://swb.one/zh-Hant/docs/cloudflare)。從 [v1.0.0 發布頁面](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)下載 macOS 版 Companion。
 
 <p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="部署到 Render" height="28"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="部署到 Railway" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/deploy#fly"><img src="https://img.shields.io/badge/Deploy%20on%20Fly.io-6d28d9?style=for-the-badge&amp;labelColor=3f3f46&amp;logoColor=white&amp;logo=flydotio" alt="部署到 Fly.io" height="28"></a>
-  <a href="https://swb.one/zh-Hant/docs/cloudflare"><img src="https://img.shields.io/badge/Cloudflare%20Tunnel-9a3412?style=for-the-badge&amp;labelColor=3f3f46&amp;logoColor=white&amp;logo=cloudflare" alt="Cloudflare Tunnel 指南" height="28"></a>
+  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="部署到 Render" height="40"></a>
+  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="部署到 Railway" height="40"></a>
+  <a href="https://swb.one/zh-Hant/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="部署到 Fly.io" height="40"></a>
+  <a href="https://swb.one/zh-Hant/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Cloudflare Tunnel 指南" height="40"></a>
 </p>
 
 ## 連線方式
