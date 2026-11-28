@@ -48,9 +48,9 @@ _PROMPT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _PROJECT = r"[a-z0-9][a-z0-9-]{0,47}"
 _SCOPE = rf"(?:general|project:{_PROJECT})"
 _CAPY_SENDERS = ("capy_thread", "capy", "captain")
-_CHAT_SENDERS = ("slack", "discord", "telegram", "wechat")
+_CHAT_SENDERS = ("slack", "discord", "telegram", "wechat", "imessage")
 _SOURCE_NAMES = {"github": "GitHub", "slack": "Slack", "discord": "Discord", "telegram": "Telegram",
-                 "webhook": "Webhook", "wechat": "WeChat ClawBot"}
+                 "webhook": "Webhook", "wechat": "WeChat ClawBot", "imessage": "iMessage"}
 _AGENT_NAMES = {"grok-bot": "Grok Bot", "grok-routine": "Grok Bot", "dots": "ChatGPT dots", "dot": "ChatGPT dots"}
 _WEBHOOK_DETAILS = frozenset({
     "webhook secret unavailable", "missing signature", "invalid signature", "invalid JSON", "expected a JSON object", "invalid delivery id",
@@ -530,8 +530,8 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
     if block == "slack" or row["owner"] == "slack" or row["ref"] == "slack":
         relay = _object(meta.get("slack_thread")) or (slack.store.relay(row["handle"]) if slack else None) or {}
         block = "slack"
-    elif _provider(core, block) in ("discord", "telegram", "wechat") or row["owner"] in ("discord", "telegram", "wechat"):
-        if any(b.manifest.id in ("discord", "telegram", "wechat") for b in core.blocks.values()):
+    elif _provider(core, block) in ("discord", "telegram", "wechat", "imessage") or row["owner"] in ("discord", "telegram", "wechat", "imessage"):
+        if any(b.manifest.id in ("discord", "telegram", "wechat", "imessage") for b in core.blocks.values()):
             stored = core.store.one("SELECT block, space, channel, reply_to, root FROM chat_relays WHERE handle = ?", (row["handle"],))
             if stored is not None:
                 relay = dict(stored)
@@ -658,7 +658,7 @@ def _conversation(core: Any, row: dict[str, Any], endpoints: tuple[Any, str | No
         avatar_url = None
     mode = _object(meta.get("channel_mode")) or _object(payload.get("channel_mode"))
     project = mode["project"] if "project" in mode and (mode["project"] is None or isinstance(mode["project"], str)) else row["project"]
-    if project is None and "project" not in mode and _provider(core, destination) in ("telegram", "discord", "wechat"):
+    if project is None and "project" not in mode and _provider(core, destination) in ("telegram", "discord", "wechat", "imessage"):
         block = core.blocks.get(destination)
         if block and (space := block.spaces.get(row["ref"].partition(":")[0])):
             project = space.project

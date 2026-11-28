@@ -1,0 +1,18 @@
+---
+title: iMessage
+description: 将 Mac 上的「信息」连接到 SwB。
+---
+
+在 Mac 上用单独的 Apple ID 登录「信息」。用 iPhone 向该账号发一条消息。也可以在 Mac 上登录自己的 Apple ID，再用 iPhone 给自己的号码发消息。
+
+将下方的设置提示词发给有 SwB 所有者权限的智能体。提示词会让智能体连接 Mac，并设置消息的去向。
+
+<SetupPrompt name="imessage" lang="zh-Hans" />
+
+也可以在 SwB 中使用 `setup-imessage` 提示词。在 Mac 上运行 `swb companion connect` 时加入 `--cap imessage --no-run`。运行 `swb companion service install`。关于配对码和服务命令，请参阅 [Companion 指南](/zh-Hans/docs/companion)。
+
+在 Mac 上打开「系统设置」。在「隐私与安全性」中打开「完全磁盘访问权限」。添加或启用 `~/Applications/SwB Companion.app`，让它读取收到的消息。运行 `swb companion service stop`，再运行 `swb companion service start`。
+
+用 iPhone 发送一条文字消息。第一次回复时，在 macOS 的自动化提示中允许 SwB Companion 控制「信息」。在同一个聊天中查看回复。让 Mac 保持唤醒和登录状态，以便收发消息。
+
+[iMessage 模块](/zh-Hans/docs/blocks/imessage)

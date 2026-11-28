@@ -1,0 +1,32 @@
+---
+title: iMessage
+description: Intercambia mensajes de texto con tu agente en un chat privado de iMessage.
+---
+
+SwB Companion usa Mensajes en el Mac para recibir tus mensajes y enviar las respuestas del agente. Solo los números de teléfono y los correos de Apple ID del propietario que figuran en los ajustes pueden enviar mensajes a SwB.
+
+[Configurar iMessage](/es/docs/setup/imessage)
+
+## Comandos del chat
+
+Envía estos comandos como texto en tu chat de iMessage.
+
+| Texto | Uso |
+| - | - |
+| `@name text` | Envía un mensaje al agente indicado |
+| `/use name` | Define el agente principal del chat |
+| `/use default` | Vuelve al agente predeterminado |
+| `/who` | Muestra qué agente recibe tus mensajes |
+| `/agents` | Muestra los agentes disponibles |
+
+## Ajustes del bloque
+
+| Clave | Uso |
+| - | - |
+| `blocks.imessage` | Ajustes de iMessage |
+| `blocks.imessage.use` | Usa `imessage` |
+| `blocks.imessage.enabled` | Usa `true` para cargar el bloque |
+| `blocks.imessage.handles` | Introduce de uno a ocho números con prefijo internacional o correos de Apple ID del propietario |
+| `blocks.imessage.companion` | Nombre opcional de Companion o ID del dispositivo |
+| `blocks.imessage.project` | Proyecto opcional de SwB para el chat |
+| `blocks.imessage.default_target` | Dirección opcional del agente predeterminado |

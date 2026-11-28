@@ -1,0 +1,32 @@
+---
+title: iMessage
+description: 在 iMessage 的一對一聊天中與代理收發文字訊息。
+---
+
+SwB Companion 透過 Mac 上的「訊息」接收你的訊息，再傳送代理的回覆。只有設定中列出的擁有者電話號碼和 Apple ID 電子郵件地址可以傳送訊息給 SwB。
+
+[設定 iMessage](/zh-Hant/docs/setup/imessage)
+
+## 聊天指令
+
+在 iMessage 聊天中以文字訊息傳送以下指令。
+
+| 文字 | 用途 |
+| - | - |
+| `@name text` | 將一則訊息傳給指定的代理 |
+| `/use name` | 設定這個聊天的主要代理 |
+| `/use default` | 恢復使用預設代理 |
+| `/who` | 查看接收訊息的代理 |
+| `/agents` | 查看可選的代理 |
+
+## 模組設定
+
+| 鍵 | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage 設定 |
+| `blocks.imessage.use` | 設為 `imessage` |
+| `blocks.imessage.enabled` | 設為 `true` 以載入模組 |
+| `blocks.imessage.handles` | 輸入一到八個擁有者的識別資料。電話號碼須含國碼，也可輸入 Apple ID 電子郵件地址。 |
+| `blocks.imessage.companion` | 選填的 Companion 名稱或裝置 ID |
+| `blocks.imessage.project` | 聊天使用的 SwB 專案，可選填 |
+| `blocks.imessage.default_target` | 預設代理的位址，可選填 |

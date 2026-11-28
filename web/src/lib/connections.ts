@@ -3,7 +3,7 @@ import type { ConnectionPlatform } from "@/app/navigation"
 import { isObject, requestJson } from "@/lib/api"
 
 export type ConnectionState = "connected" | "disconnected" | "not_configured"
-export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "wechat">
+export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "imessage" | "wechat">
 
 export type BotAvatar = {
   file: string | null
@@ -38,6 +38,12 @@ export type WeChatLogin = {
   has_qr: boolean
   can_start: boolean
 }
+type IMessageDetails = {
+  companion_name: string | null
+  handles: string[]
+  last_message_at: number | null
+  default_target: string | null
+}
 export type Webhook = {
   id: string
   name: string
@@ -55,11 +61,13 @@ type Connection = { state: ConnectionState; block: string | null } & (
   | { platform: "telegram"; details: TelegramDetails | null }
   | { platform: "slack"; details: SlackDetails | null }
   | { platform: "wechat"; details: { owner_id: string | null; login: WeChatLogin } | null }
+  | { platform: "imessage"; details: IMessageDetails | null }
   | { platform: "github"; details: GitHubDetails | null }
   | { platform: "webhook"; details: { webhooks: Webhook[] } | null }
 )
 
 const nullableString = (value: unknown) => value === null || typeof value === "string"
+const isHandleList = (value: unknown): value is string[] => Array.isArray(value) && value.every(handle => typeof handle === "string")
 
 function isBot(value: Record<string, unknown>, platform: "discord" | "telegram") {
   const avatar = value.avatar
@@ -93,9 +101,14 @@ function isConnection(value: unknown): value is Connection {
       && typeof generation === "number" && Number.isSafeInteger(generation) && generation >= 0
       && typeof has_qr === "boolean" && typeof can_start === "boolean"
   }
-  if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook") return false
+  if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook" && platform !== "imessage") return false
   if (state === "not_configured") return details === null && block === null
   if (typeof block !== "string" || !isObject(details) || (state !== "connected" && state !== "disconnected")) return false
+  if (platform === "imessage") {
+    const { companion_name, handles, last_message_at, default_target } = details
+    return nullableString(companion_name) && isHandleList(handles) && nullableString(default_target)
+      && (last_message_at === null || (typeof last_message_at === "number" && Number.isFinite(new Date(last_message_at * 1_000).getTime())))
+  }
   if (platform === "webhook") {
     return Array.isArray(details.webhooks) && details.webhooks.every(isWebhook)
   }
@@ -137,6 +150,16 @@ export function writeWeChatLogin(csrf: string | null, challenge?: { pin: string;
       csrf,
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(challenge ?? {}),
+    })
+}
+
+export function writeIMessageHandles(handles: string[], csrf: string | null) {
+  return requestJson("/api/connections/imessage/handles",
+    (value): value is { handles: string[] } => isObject(value) && isHandleList(value.handles), {
+      method: "PATCH",
+      csrf,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ handles }),
     })
 }
 

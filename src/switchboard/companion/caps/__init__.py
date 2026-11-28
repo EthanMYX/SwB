@@ -9,7 +9,7 @@ from .base import Capability
 from .drop import DropCapability
 from .notify import NotifyCapability
 
-CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "codex", "opencode", "dsh")
+CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "codex", "opencode", "dsh", "imessage")
 HARNESSES = {
     "hooks": "HooksCapability", "herdr": "HerdrCapability", "codex": "CodexCapability", "opencode": "OpenCodeCapability",
     "dsh": "DshCapability",
@@ -25,6 +25,10 @@ def registry(enabled: tuple[str, ...], drop_dir: Path, servers: dict[str, LocalS
             cap = DropCapability(drop_dir)
         elif cap_id == "notify":
             cap = NotifyCapability()
+        elif cap_id == "imessage":
+            from .imessage import IMessageCapability
+
+            cap = IMessageCapability()
         elif cap_id == "mcp":
             from .mcp import MCPCapability
 

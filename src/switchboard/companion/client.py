@@ -174,7 +174,8 @@ async def _execute(
         try:
             await _post(client, "results", {"job_id": job_id, "progress": data})
         except httpx.HTTPError:
-            pass
+            if (capability, action) == ("imessage", "watch"):
+                raise CapabilityError("SwB could not accept iMessage progress.") from None
 
     async def claim(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await _post_json(client, "claims", {"job_id": job_id, "kind": kind, "payload": payload},

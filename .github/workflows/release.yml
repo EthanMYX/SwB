@@ -106,6 +106,7 @@ jobs:
           if (info.get("CFBundleShortVersionString") != sys.argv[4]
                   or info.get("CFBundleVersion") != sys.argv[4]
                   or info.get("SwBCompanionServiceVersion") != "1"
+                  or not info.get("NSAppleEventsUsageDescription")
                   or any(key.startswith("NSBluetooth") for key in info)):
               raise SystemExit("The helper metadata does not match the release launcher")
           PY
@@ -113,6 +114,8 @@ jobs:
           app="$work/$APP_NAME"
           slices=$(xcrun lipo -archs "$app/Contents/MacOS/SwBCompanion")
           [[ " $slices " == *" arm64 "* && " $slices " == *" x86_64 "* ]]
+          codesign --display --entitlements - "$app" > "$work/entitlements.plist"
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.automation.apple-events' "$work/entitlements.plist")" == true ]]
           xcrun stapler validate "$app"
           printf 'sha256=%s\nteam_id=%s\n' "$sha256" "$APPLE_TEAM_ID" >> "$GITHUB_OUTPUT"
 

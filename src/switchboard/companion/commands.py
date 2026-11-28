@@ -11,8 +11,10 @@ from contextlib import suppress
 from dataclasses import replace
 from pathlib import Path
 
+from ..imessage import FULL_DISK_ACCESS
 from . import client, macos_app, runtime, service
 from .caps import CAPABILITIES, Capability, registry
+from .caps.imessage import IMessageCapability
 from .mcp_config import local_servers
 from .state import CompanionError, CompanionState, base_url, device_name, state_path
 
@@ -83,6 +85,8 @@ def run(args: argparse.Namespace, hidden_input: Callable[[str], str]) -> None:
                 raise CompanionError(str(error)) from None
             drop_dir = Path(os.path.abspath((args.drop_dir or (Path.home() / "SwB Drop")).expanduser()))
             caps, unavailable = registry(enabled, drop_dir, servers, memory_sync=not args.no_memory_sync)
+            if args.no_run and unavailable.get("imessage") == FULL_DISK_ACCESS:
+                caps["imessage"] = IMessageCapability()
             if enabled and not caps:
                 raise CompanionError(next(iter(unavailable.values())))
             for reason in unavailable.values():
@@ -120,6 +124,8 @@ def run(args: argparse.Namespace, hidden_input: Callable[[str], str]) -> None:
                 return
             for reason in unavailable.values():
                 print(reason, flush=True)
+            if unavailable.get("imessage") == FULL_DISK_ACCESS:
+                caps["imessage"] = IMessageCapability()
         if background:
             asyncio.run(_background(state, path, caps))
         else:

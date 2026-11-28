@@ -33,7 +33,7 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent", "discord",
-                             "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
+                             "dots", "github", "grok", "grok-bot", "imessage", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
 
 
 @pytest.mark.parametrize(("kind", "block", "env_names"), [
@@ -42,6 +42,7 @@ def test_connect_schema_and_unknown_kinds(make):
     ("discord", "discord", ("DISCORD_BOT_TOKEN",)),
     ("dots", "dots", ()),
     ("github", "github", ("GITHUB_WEBHOOK_SECRET",)),
+    ("imessage", "imessage", ()),
     ("grok-bot", "grok-routine", ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET")),
     ("slack", "slack", ("SLACK_A2A_APP_TOKEN", "SLACK_A2A_BOT_TOKEN")),
     ("telegram", "telegram", ("TELEGRAM_BOT_TOKEN",)),

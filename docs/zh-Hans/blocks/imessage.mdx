@@ -1,0 +1,32 @@
+---
+title: iMessage
+description: 在 iMessage 单聊中与智能体收发文字消息。
+---
+
+SwB Companion 通过 Mac 上的「信息」接收你的消息，并发送智能体的回复。只有设置中列出的所有者电话号码和 Apple ID 邮箱地址可以向 SwB 发送消息。
+
+[设置 iMessage](/zh-Hans/docs/setup/imessage)
+
+## 聊天命令
+
+在 iMessage 单聊中以文字消息发送以下命令。
+
+| 文字 | 用途 |
+| - | - |
+| `@name text` | 将一条消息发给指定的智能体 |
+| `/use name` | 设置此聊天的主要智能体 |
+| `/use default` | 恢复使用默认智能体 |
+| `/who` | 查看接收消息的智能体 |
+| `/agents` | 查看可选的智能体 |
+
+## 模块设置
+
+| 键 | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage 设置 |
+| `blocks.imessage.use` | 设为 `imessage` |
+| `blocks.imessage.enabled` | 设为 `true` 以加载模块 |
+| `blocks.imessage.handles` | 填写一至八个所有者的标识。电话号码须带国家或地区代码，也可填写 Apple ID 邮箱地址。 |
+| `blocks.imessage.companion` | 可选的 Companion 名称或设备 ID |
+| `blocks.imessage.project` | 可选的 SwB 聊天项目 |
+| `blocks.imessage.default_target` | 可选的默认智能体地址 |

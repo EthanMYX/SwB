@@ -110,6 +110,23 @@ def test_connect_pairs_with_hidden_code_and_persists_options(settings, tmp_path,
     assert not err and KEY not in out and CODE not in out
 
 
+def test_imessage_background_pairing_can_precede_full_disk_access(settings, monkeypatch):
+    from switchboard.companion.caps.imessage import IMessageCapability
+    from switchboard.imessage import FULL_DISK_ACCESS
+
+    monkeypatch.setattr(IMessageCapability, "available", lambda self: FULL_DISK_ACCESS)
+    declarations = []
+
+    async def handler(request):
+        declarations.extend(json.loads(request.content)["capabilities"])
+        return httpx.Response(200, json={"companion_id": COMPANION_ID, "device_key": KEY})
+
+    mock_client(monkeypatch, handler)
+    cli.main(["companion", "connect", URL, "--no-run", "--code", CODE, "--cap", "imessage"])
+    assert [cap["id"] for cap in declarations] == ["imessage"]
+    assert CompanionState.load(settings).enabled_caps == ("imessage",)
+
+
 def test_connect_runs_and_restart_reuses_enabled_caps(settings, tmp_path, monkeypatch):
     run = AsyncMock()
     monkeypatch.setattr(client, "run", run)
