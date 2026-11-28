@@ -22,6 +22,58 @@ curl -fsS https://swb.example.com/healthz
 
 Run `swb --version` to check the version of the installed command.
 
+## Automatic updates [#automatic-updates]
+
+Follow the manual instructions on this page for the first upgrade from SwB 1.0.0.
+
+SwB checks for new releases every six hours. By default it installs stable releases with the same first version number. It asks the owner to approve a change to that number.
+
+SwB waits for 60 seconds of idle time before it applies an update. If the new version fails the local health check, SwB restores the previous version.
+
+Sign in as the owner to check now. Open **Settings**, then **About**. Find the **Update** row under **Version**. In that row, select **Check and update** or **Update**.
+
+### Local packages
+
+On Linux or macOS, run SwB from `uvx`, `uv tool install` or `pipx` with `swb up` or `swb serve`. For automatic updates, have SwB listen on localhost or all addresses. A tunnel started by `swb up` stays open during the update. Update other package installs, Windows installs and servers on a specific network interface through their original install method.
+
+A normal restart uses the last verified package. To use an older package, restore its matching backup. Set `SWB_UPDATE_SUPERVISOR=0` when you start the older package.
+
+### Docker Compose
+
+Install [uv](https://docs.astral.sh/uv/) on the Docker host. Set `SWB_UPDATE_IMAGE_SUPERVISED=1` in the Compose `.env` file. Recreate the SwB service with this setting.
+
+Run the updater on the host from the repository root. Keep it running with your service manager.
+
+```sh
+uv sync --locked --no-dev --no-install-project
+uv run --no-sync python deploy/compose/update.py --layout root --watch
+```
+
+Use `--layout caddy` for the official Caddy setup instead of the source setup. Keep the Docker socket on the host. Use this updater in place of Watchtower. See [Compose maintenance](https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#update-docker-compose) for manual updates and later service changes.
+
+### Owner notices
+
+Use your deployment tools for standalone Docker, Fly.io, Render, Railway, Koyeb and custom Cloudflare deployments. When an update needs action, SwB sends the owner an instruction through the active agent or the project's main route.
+
+Cloudflare Tunnel updates happen on the machine that runs SwB. Keep the tunnel as it is.
+
+### Update settings
+
+Use the `updates` section of your [config file](/docs/config).
+
+```yaml
+updates:
+  automatic: false
+  channel: '1.0'
+  owner_project: my-project
+```
+
+Set `updates.automatic` to `false` to turn off automatic installation and keep release checks. Set `updates.channel` to `'1.0'` to limit automatic updates to 1.0 releases. The default channel is `stable`. Use the optional `updates.owner_project` to select a project by its short name, or slug, for owner notices.
+
+### SwB Companion on macOS
+
+The native Companion app updates separately from the server. SwB checks the download's signature and notarization. Notarization is Apple's security check for the app. If an app update fails, SwB reports it to the owner.
+
 ## uvx [#uvx]
 
 A cache is a local copy that uvx can use again. A plain `uvx swb.one up` can reuse the old release from the cache.

@@ -24,6 +24,7 @@ COMPANION_ROUTES: dict[str, Role] = {
     "/companion/results": "companion",
     "/companion/claims": "companion",
     "/companion/emit": "companion",
+    "/companion/update-status": "companion",
     "/companion/revoke": "companion",
 }
 

@@ -99,6 +99,7 @@ class SlackIntake(Block):
     # Targets ---------------------------------------------------------------------------------
 
     async def _refresh_loop(self) -> None:
+        await self.core.updates.wait_until_live()
         while True:
             try:
                 await self.refresh()
@@ -110,7 +111,7 @@ class SlackIntake(Block):
             await asyncio.sleep(self.refresh_s)
 
     async def changed(self) -> None:
-        if self.engine is not None:
+        if self.engine is not None and not self.core.updates.blocking_traffic():
             await self.refresh()
 
     def target_agents(self, target: Target) -> set[str]:
@@ -494,6 +495,7 @@ class SlackIntake(Block):
         engine.store.audit(f"agent:{AGENT}", "routed", push["workspace"], message=push["id"], target=slug, handle=out["handle"])
 
     async def _relay_loop(self) -> None:
+        await self.core.updates.wait_until_live()
         while True:
             try:
                 got = await self.core.inbox.wait(owner=AGENT, timeout=60, reader=RELAY_READER)

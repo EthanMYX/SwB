@@ -165,7 +165,7 @@ class WorkspaceRuntime:
             skip_user_ids=self.cfg.skip_user_ids,
         )
 
-    async def start(self, connect: bool = True) -> None:
+    async def validate(self) -> None:
         for name, client in list(self.clients.items()):
             try:
                 info = await client.auth_test()
@@ -202,11 +202,14 @@ class WorkspaceRuntime:
                 self.user_id = info.get("user_id")
         if self.clients:
             await self.resolve_watched()
-        if connect and self.clients:
-            if self.cfg.intake == "socket" and self.app_token:
-                self.tasks.append(asyncio.create_task(self._run_socket(), name=f"socket:{self.label}"))
-            elif self.cfg.intake == "poll":
-                self.tasks.append(asyncio.create_task(self._poll_loop(), name=f"poll:{self.label}"))
+
+    def start_intake(self) -> None:
+        if not self.clients:
+            return
+        if self.cfg.intake == "socket" and self.app_token:
+            self.tasks.append(asyncio.create_task(self._run_socket(), name=f"socket:{self.label}"))
+        elif self.cfg.intake == "poll":
+            self.tasks.append(asyncio.create_task(self._poll_loop(), name=f"poll:{self.label}"))
 
     async def stop(self) -> None:
         for task in self.tasks:

@@ -2310,6 +2310,34 @@
     },
     {
       "icon": null,
+      "id": "config_key:updates",
+      "key": "updates",
+      "kind": "config_key",
+      "label": "updates"
+    },
+    {
+      "icon": null,
+      "id": "config_key:updates.automatic",
+      "key": "updates.automatic",
+      "kind": "config_key",
+      "label": "updates.automatic"
+    },
+    {
+      "icon": null,
+      "id": "config_key:updates.channel",
+      "key": "updates.channel",
+      "kind": "config_key",
+      "label": "updates.channel"
+    },
+    {
+      "icon": null,
+      "id": "config_key:updates.owner_project",
+      "key": "updates.owner_project",
+      "kind": "config_key",
+      "label": "updates.owner_project"
+    },
+    {
+      "icon": null,
       "id": "config_key:version",
       "key": "version",
       "kind": "config_key",

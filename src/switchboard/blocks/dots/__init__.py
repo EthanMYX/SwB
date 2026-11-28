@@ -146,7 +146,7 @@ class DotsBlock(Block):
         if self.delivery == "slack" and (engine is None or self.workspace not in engine.config.workspaces):
             log.warning("%s", SLACK_STEP)
             return
-        if engine is not None and engine.connect:
+        if engine is not None and self.core.slack_connect:
             if self.delivery == "slack":
                 self._task = asyncio.create_task(self._loop(), name="dots")
             self._poll = asyncio.create_task(self._poll_loop(), name="dots-poll")
@@ -158,6 +158,7 @@ class DotsBlock(Block):
         await asyncio.gather(*tasks, return_exceptions=True)
 
     async def _loop(self) -> None:
+        await self.core.updates.wait_until_live()
         await asyncio.sleep(5)
         while True:
             try:
@@ -657,6 +658,7 @@ class DotsBlock(Block):
         return got
 
     async def _poll_loop(self) -> None:
+        await self.core.updates.wait_until_live()
         while True:
             await asyncio.sleep(self.poll_s)
             try:

@@ -398,6 +398,10 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
             companion_commands.run(args, _hidden_input)
             return
         base = (args.dir or Path.cwd()).resolve()
+        if args.command == "up":
+            from .cli_supervisor import recover_before_config
+
+            recover_before_config(Instance(base, explicit=args.dir is not None))
         if args.command == "service":
             from .instance_service import command
 

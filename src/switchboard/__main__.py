@@ -83,6 +83,14 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
     serving = args.cmd in (None, "serve")
     env = dict(os.environ)
     directory = getattr(args, "dir", None)
+    if serving and listener is None and instance is None:
+        from .cli import CliError
+        from .cli_supervisor import recover_before_config
+
+        try:
+            recover_before_config(Instance(directory.resolve(), explicit=True) if directory is not None else None)
+        except CliError as error:
+            parser.exit(2, f"swb: {error}\n")
     if directory is not None or not serving:
         from .cli import CliError, _read_env
 
@@ -111,6 +119,18 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
         parser.exit(2, f"swb: {error}\n")
     except (OSError, UnicodeError) as error:
         parser.exit(2, f"swb: Check the owner key on the volume ({type(error).__name__}).\n")
+    if serving and listener is None:
+        from .cli import CliError
+        from .cli_supervisor import Launch, installed_tool, supervise
+
+        if installed_tool(env, host):
+            try:
+                supervise(Launch(host, port, env, instance, tunnel_url, announce, announce_login))
+            except (CliError, ConfigError) as error:
+                parser.exit(2, f"swb: {error}\n")
+            except (OSError, UnicodeError):
+                parser.exit(2, "swb: Check the instance update directory.\n")
+            return
     with ExitStack() as startup:
         if announce_login:
             dictConfig(uvicorn.config.LOGGING_CONFIG)
@@ -144,7 +164,7 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
                     print(f"{core.cfg.public_url}/login#t={token}", flush=True)
                 startup.close()
 
-            app = create_app(core, on_started=first_login if announce_login else None)
+            app = create_app(core, on_started=first_login if announce_login else None, enable_updates=True)
             options = {
                 "host": host,
                 "port": port,

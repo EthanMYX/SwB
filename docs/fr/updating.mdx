@@ -22,6 +22,58 @@ curl -fsS https://swb.example.com/healthz
 
 Exécutez `swb --version` pour vérifier la version de la commande installée.
 
+## Mises à jour automatiques [#automatic-updates]
+
+Pour la première mise à jour depuis SwB 1.0.0, suivez les instructions de mise à jour manuelle de cette page.
+
+SwB recherche de nouvelles versions toutes les six heures. Par défaut, il installe les versions stables qui gardent le même premier numéro de version. Si ce numéro change, SwB demande l'accord du propriétaire.
+
+SwB attend 60 secondes d'inactivité avant d'appliquer une mise à jour. Si la nouvelle version échoue au contrôle local, SwB rétablit la version précédente.
+
+Connectez-vous en tant que propriétaire pour lancer une recherche. Ouvrez **Settings**, puis **About**. Repérez la ligne **Update** dans **Version**. Sur cette ligne, sélectionnez **Check and update** ou **Update**.
+
+### Paquets locaux
+
+Sur Linux ou macOS, lancez le paquet de `uvx`, `uv tool install` ou `pipx` avec `swb up` ou `swb serve`. Pour recevoir les mises à jour automatiques, configurez SwB pour écouter sur localhost ou sur toutes les adresses. Un tunnel ouvert par `swb up` reste ouvert pendant la mise à jour. Pour les autres paquets, Windows ou une interface réseau précise, utilisez la méthode d'installation d'origine.
+
+Au redémarrage, SwB utilise le dernier paquet vérifié. Pour lancer un paquet plus ancien, restaurez sa sauvegarde. Définissez `SWB_UPDATE_SUPERVISOR=0` pour ce démarrage.
+
+### Docker Compose
+
+Installez [uv](https://docs.astral.sh/uv/) sur la machine qui exécute Docker. Ajoutez `SWB_UPDATE_IMAGE_SUPERVISED=1` au fichier `.env` de Compose. Recréez le service SwB avec ce réglage.
+
+Sur la machine hôte, lancez le programme de mise à jour depuis la racine du dépôt. Gardez-le actif avec votre gestionnaire de services.
+
+```sh
+uv sync --locked --no-dev --no-install-project
+uv run --no-sync python deploy/compose/update.py --layout root --watch
+```
+
+Utilisez `--layout caddy` pour la configuration officielle avec Caddy au lieu de celle qui utilise le code source. Gardez le socket Docker sur la machine hôte. Utilisez ce programme à la place de Watchtower. Consultez le [guide de maintenance Compose](https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#update-docker-compose) pour les mises à jour manuelles et les modifications du service.
+
+### Avis au propriétaire
+
+Avec Docker autonome, Fly.io, Render, Railway, Koyeb et les configurations Cloudflare personnalisées, le déploiement relève de la plateforme. Quand une mise à jour demande une action, SwB informe le propriétaire via l'agent actif ou la route principale du projet.
+
+Avec Cloudflare Tunnel, mettez SwB à jour sur la machine qui l’exécute. Gardez le tunnel en place.
+
+### Réglages
+
+Utilisez la section `updates` de votre [fichier de configuration](/fr/docs/config).
+
+```yaml
+updates:
+  automatic: false
+  channel: '1.0'
+  owner_project: my-project
+```
+
+Réglez `updates.automatic` sur `false` pour garder la recherche automatique et choisir quand installer les versions. Réglez `updates.channel` sur `'1.0'` pour limiter les mises à jour automatiques à cette série. Le canal par défaut est `stable`. Utilisez le réglage facultatif `updates.owner_project` pour indiquer le nom court du projet qui reçoit les avis destinés au propriétaire.
+
+### SwB Companion sur macOS
+
+L'application Companion pour macOS se met à jour séparément du serveur. SwB vérifie la signature du téléchargement et sa notarisation. La notarisation confirme le contrôle de sécurité effectué par Apple. Si la mise à jour de l'application échoue, SwB en informe le propriétaire.
+
 ## uvx [#uvx]
 
 Un cache conserve une copie locale qu’uvx peut réutiliser. La commande `uvx swb.one up` peut reprendre une ancienne version du cache.

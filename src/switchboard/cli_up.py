@@ -120,6 +120,7 @@ def _notice_home_data(data: Path, instance_data: Path) -> None:
 def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | None, instance: bool,
         public_url: str | None = None, announce_login: bool = True) -> None:
     from .__main__ import main as serve
+    from .cli_supervisor import Launch, installed_tool, supervise
 
     env = {**dotenv, **os.environ}
     port = _port(os.environ.get("PORT") or env.get("SWB_PORT") or dotenv.get("PORT")
@@ -176,9 +177,14 @@ def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | N
                 _instance_config(base, explicit_url, force=False)
                 values[OWNER_KEY] = key
                 previous[OWNER_KEY] = os.environ.get(OWNER_KEY)
-            os.environ.update(values)
-            serve(["serve"], listener=listener, tunnel_url=tunnel_url,
-                  instance=selected, announce=True, announce_login=first_run and announce_login, on_home_fallback=_notice_home_data)
+            first_login = first_run and announce_login
+            child_env = {**os.environ, **values}
+            if installed_tool(child_env, host):
+                supervise(Launch(host, port, child_env, selected, tunnel_url, True, first_login), listener)
+            else:
+                os.environ.update(values)
+                serve(["serve"], listener=listener, tunnel_url=tunnel_url,
+                      instance=selected, announce=True, announce_login=first_login, on_home_fallback=_notice_home_data)
     except KeyboardInterrupt:
         pass
     finally:
