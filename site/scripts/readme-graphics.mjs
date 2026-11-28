@@ -51,6 +51,9 @@ try {
         for (const node of nodes) node.setAttribute('data-readme-capture', '');
       });
       await page.addStyleTag({ content: `
+        html, body, body :has([data-readme-capture]) {
+          background: transparent !important;
+        }
         body :not([data-readme-capture], [data-readme-capture] *, :has([data-readme-capture])) {
           visibility: hidden !important;
         }
@@ -58,7 +61,7 @@ try {
 
       const path = join(out, `${name}-${colorScheme}.png`);
       const clip = { x: left, y: top, width: right - left, height: bottom - top };
-      await page.screenshot({ path, clip, animations: 'disabled' });
+      await page.screenshot({ path, clip, animations: 'disabled', omitBackground: true });
       const optimizer = spawnSync('oxipng', ['-o', '4', '--strip', 'safe', path], { stdio: 'inherit' });
       if (optimizer.error?.code !== 'ENOENT' && (optimizer.error || optimizer.status !== 0)) {
         throw optimizer.error ?? new Error(`oxipng failed for ${path}`);
