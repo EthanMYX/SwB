@@ -9,6 +9,7 @@ import json
 import logging
 import re
 from functools import partial
+from hashlib import sha256
 from io import BytesIO
 from typing import TYPE_CHECKING, Any, AsyncIterator, Iterator
 
@@ -27,6 +28,7 @@ COMMAND = re.compile(r"/([a-z0-9_]+)(?:@([a-z0-9_]+))?(?=\s|$)", re.I)
 USERNAME = re.compile(r"[A-Za-z0-9_]{1,32}")
 OFFSET_TTL_S = 6 * 86400
 MAX_TEXT = 4096
+RECEIVER_CONFLICT = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS telegram_offsets (block TEXT NOT NULL, bot INTEGER NOT NULL, next_id INTEGER NOT NULL,
   at REAL NOT NULL, PRIMARY KEY (block, bot));
@@ -139,6 +141,8 @@ class TelegramBlock(ChatBlock):
         self.report_bot_credential(token, accepted)
 
     def missing(self) -> list[str]:
+        if issue := self.next_step():
+            return [issue]
         steps = []
         if not self.token():
             steps.append(f"no bot token: open the link from {self.name}_provision, or set {self.token_env}")
@@ -154,6 +158,40 @@ class TelegramBlock(ChatBlock):
         steps.extend(f"set blocks.{self.name}.spaces.{s.label}.owner_ids (DM the bot and look up your id in {self.name}_status)"
                      for s in self.spaces.values() if not s.owner_ids)
         return steps
+
+    def next_step(self) -> str | None:
+        if (token := self.token()) and (row := self.core.store.one(
+            "SELECT value FROM block_state WHERE block = ? AND key = 'receiver_conflict'", (self.name,),
+        )) and row["value"] == sha256(token.encode()).hexdigest():
+            return RECEIVER_CONFLICT
+        return None
+
+    def status(self) -> dict[str, Any]:
+        status = super().status()
+        if status["missing"] == [RECEIVER_CONFLICT]:
+            status["state"] = "in_use_elsewhere"
+        return status
+
+    async def _has_webhook(self, token: str) -> bool:
+        info = await self._api.call(token, "getWebhookInfo", retry=False)
+        if not isinstance(info, dict) or not isinstance(info.get("url"), str):
+            raise TelegramError("getWebhookInfo", "invalid webhook info")
+        return bool(info["url"])
+
+    async def token_claim_error(self, token: str) -> str | None:
+        try:
+            return RECEIVER_CONFLICT if await self._has_webhook(token) else None
+        except TelegramError as exc:
+            if exc.code in (401, 404):
+                return None
+            return "Try the token link again when Telegram is available."
+
+    def _stop_for_receiver_conflict(self, token: str, receiver: str) -> None:
+        self._online = False
+        self.core.store.x("INSERT OR REPLACE INTO block_state (block, key, value) VALUES (?, 'receiver_conflict', ?)",
+                          (self.name, sha256(token.encode()).hexdigest()))
+        self.core.audit.record(origin="system", source=self.name, client="telegram", destination=self.name,
+                               action="receiver_conflict", outcome="refused", detail=receiver)
 
     def get_token_steps(self) -> list[str]:
         return ["Create a bot in @BotFather with /newbot."]
@@ -217,6 +255,10 @@ class TelegramBlock(ChatBlock):
                     username = me.get("username")
                     if not isinstance(username, str) or not USERNAME.fullmatch(username):
                         raise TelegramError("getMe", "invalid bot username")
+                    if await self._has_webhook(token):
+                        self._stop_for_receiver_conflict(token, "webhook")
+                        return
+                    self.core.store.x("DELETE FROM block_state WHERE block = ? AND key = 'receiver_conflict'", (self.name,))
                     self._bot = {"id": me["id"], "username": username, "name": me.get("first_name")}
                     self._privacy = not me.get("can_read_all_group_messages", False)
                     identity = self.core.bot_identities.get(self.name)
@@ -244,6 +286,9 @@ class TelegramBlock(ChatBlock):
                     await asyncio.sleep(0.1)
             except TelegramError as exc:
                 self._online = False
+                if exc.method == "getUpdates" and exc.code == 409:
+                    self._stop_for_receiver_conflict(token, "polling")
+                    return
                 if exc.code in (401, 404):
                     self._bot, self._privacy = None, None
                 if exc.credential_rejected:
