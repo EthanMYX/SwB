@@ -23,6 +23,8 @@ import { getStartedHref } from '@/lib/setup';
 import { tagline } from '@/lib/tagline';
 import { releaseBranch, repository } from '@/lib/urls';
 
+export const dynamicParams = false;
+
 const sectionTitle = 'font-display text-3xl font-extrabold tracking-tight sm:text-4xl';
 const deployIntro = 'text-sm leading-5 text-fd-muted-foreground';
 const compose = `git clone -b ${releaseBranch} \\
