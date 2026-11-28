@@ -9,6 +9,7 @@ from starlette.testclient import TestClient
 
 from conftest import OWNER, PUBLIC, SECOND_KEY, STATIC_KEY, Clock, access_verifier, base_config, call, payload
 from switchboard.app import create_app
+from switchboard.chat import Persona
 from switchboard.core import Switchboard
 from test_discord import APP as DISCORD_APP, DM as DISCORD_DM, USER as DISCORD_OWNER, message as discord_message, ready
 from test_telegram import BOT_NAME, GROUP, OWNER_ID, STRANGER, TOKEN, until, update
@@ -163,10 +164,11 @@ def test_discord_registers_and_dispatches_native_commands(discord, monkeypatch):
         interaction("102", 2, "use", agent="build-check")
         interaction("103", 2, "who")
         interaction("104", 2, "agents", user="123")
-        assert len(native) == 6 and all(row[2]["webhook"] for row in native[3:])
-        set_answer, who_answer = (row[2]["json"]["data"] for row in native[-2:])
-        assert set_answer["flags"] == who_answer["flags"] == 64
+        assert len(native) == 7 and all(row[2]["webhook"] for row in native[3:])
+        set_answer, who_answer, refused_answer = (row[2]["json"]["data"] for row in native[-3:])
+        assert set_answer["flags"] == who_answer["flags"] == refused_answer["flags"] == 64
         assert set_answer["content"].endswith("answers here now.") and who_answer["content"].endswith("answers here.")
+        assert refused_answer["content"] == "Commands here belong to the owner."
         assert core.audit.recent(action="command_refused") and not api.posts
 
         client.portal.call(block.dispatch, "MESSAGE_CREATE", discord_message(id="105", guild_id=None, channel_id=DISCORD_DM, content="/use claude"))
@@ -234,9 +236,11 @@ def test_block_delivery_retries_without_resending_a_returned_handle(run, monkeyp
         block.targets_by_slug["beta"] = fake_target
         block.routing.set_main(block.name, "owner", "", "beta", "owner")
         calls = []
+        dispatches = []
 
         async def send(principal, *, handle, **kw):
             calls.append(handle)
+            dispatches.append(kw)
             if len(calls) <= 2:
                 raise RuntimeError("offline")
             core.inbox.open_handle(owner=principal.source, destination="routine", ref="beta", project=None, title=None, meta={}, handle=handle)
@@ -247,10 +251,14 @@ def test_block_delivery_retries_without_resending_a_returned_handle(run, monkeyp
         assert len(calls) == 2 and len(claw.calls["sendmessage"]) == 1
         assert len(core.audit.recent(action="delivery_queued")) == 2
         assert core.store.one("SELECT COUNT(*) AS n FROM chat_pending")["n"] == 2
+        monkeypatch.setattr(block, "persona_for", lambda _: Persona("beta", "Renamed agent"))
         core.store.x("UPDATE chat_pending SET retry_at=0")
         client.portal.call(block._retry_pending)
         client.portal.call(block._retry_pending)
         assert len(calls) == 4 and not core.store.one("SELECT 1 FROM chat_pending")
+        assert calls[2:] == calls[:2] and calls[0] != calls[1]
+        assert dispatches[2:] == dispatches[:2]
+        assert len(core.audit.recent(action="delivery_queued")) == 2
         assert block.routing.conversation(block.name, "owner", ACCOUNT, "", fake_target["address"]) == calls[-1]
 
 

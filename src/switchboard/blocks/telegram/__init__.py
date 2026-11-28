@@ -336,9 +336,13 @@ class TelegramBlock(ChatBlock):
         if space is None or type(user) is not int or not text:
             return
         original = text
-        mention, text = _address(text, raw.get("entities") or raw.get("caption_entities") or [], bot_id, username)
-        addressed_command = COMMAND.match(original.lstrip())
-        raw_text = original if addressed_command else text
+        forwarded = "forward_origin" in raw or "forward_date" in raw
+        if forwarded:
+            mention, addressed_command, raw_text = False, None, None
+        else:
+            mention, text = _address(text, raw.get("entities") or raw.get("caption_entities") or [], bot_id, username)
+            addressed_command = COMMAND.match(original.lstrip())
+            raw_text = original if addressed_command else text
         topic = raw.get("message_thread_id")
         mode_channel = f"{channel}:{topic}" if raw.get("is_topic_message") and type(topic) is int and topic > 1 else None
         reply_to = (raw.get("reply_to_message") or {}).get("message_id")
@@ -349,7 +353,7 @@ class TelegramBlock(ChatBlock):
                                    channel_name=chat.get("title"), is_bot=bool(sender.get("is_bot")), mention=mention, dm=dm,
                                    reply_to=str(reply_to) if type(reply_to) is int else None, link=link, mode_channel=mode_channel,
                                    thread=str(topic) if mode_channel and not (addressed_command and addressed_command[1].casefold() == "swb") else None,
-                                   raw_text=raw_text, bot_handle=username))
+                                   raw_text=raw_text, bot_handle=username, forwarded=forwarded))
 
     def caps_for(self, chat: str) -> ChannelCaps:
         return replace(self.caps, reactions=self.ack_reaction is not None)
