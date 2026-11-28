@@ -468,7 +468,7 @@ class Switchboard:
         A block that fails keeps its last good list, and the error shows in target_errors."""
         out: list[dict[str, Any]] = []
         now = self.clock()
-        for name, b in self.blocks.items():
+        for name, b in (self._on_demand | self.blocks).items():
             if type(b).targets is Block.targets or (block and block != name):
                 continue
             if kind == tgt.CAPTAIN_SLUG and all(t.kind != kind for t in b.manifest.targets):

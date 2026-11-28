@@ -29,7 +29,8 @@ async def device(core, *capabilities):
     companions = core.companions
     code = companions.mint(PUBLIC, origin="test", source="owner", client="local")["code"]
     paired = companions.pair({"code": code, "name": "Device", "platform": "linux", "capabilities": [
-        {"id": cap, "version": "1", "title": cap, "actions": [] if cap == "hooks" else ["prompt"]} for cap in capabilities
+        {"id": cap, "version": "1", "title": cap, "actions": {"hooks": [], "ade": ["list", "prompt"]}.get(cap, ["prompt"])}
+        for cap in capabilities
     ]}, client="local")
     async with aclosing(companions.events(paired["companion_id"], 3600)) as stream:
         assert await anext(stream) == ("ping", "{}")
@@ -76,6 +77,44 @@ async def test_session_registry_targets_console_and_expiry(amake):
         await emit(core, linked, "herdr.session", REPORT)
     assert not await core.targets(block="local") and not local.sessions and not local.page_rows()
     assert "local" not in core.status()["destinations"]
+
+
+async def test_ade_discovery_without_prior_report_and_manifest_named_wake(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    manifest_name = "sample-ade"
+    target = f"local:session:{manifest_name}:session_1"
+    code = core.connections.mint(agent=manifest_name, project=None, client=None, by="owner")["code"]
+    core.connections.redeem(code)
+    report = {**REPORT, "harness": manifest_name, "session": "session_1", "agent": "gemini"}
+    calls = []
+
+    async def invoke(companion, capability, action, args, **kwargs):
+        calls.append((companion, capability, action, args))
+        if action == "list":
+            await emit(core, linked, "ade.session", report)
+        elif action == "prompt":
+            await emit(core, linked, "ade.reply", {**args, "text": "Manifest final answer."})
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    assert "local" not in core.blocks
+    assert not await core.targets(block="local") and not calls
+    async with device(core, "ade") as linked:
+        for reserved in ("codex", "owner", "local", "ade"):
+            with pytest.raises(CompanionError, match="Invalid local session"):
+                await emit(core, linked, "ade.session", {**report, "harness": reserved})
+        companion = linked.client_id.removeprefix("companion:")
+        [entry] = await core.targets(block="local")
+        assert entry["address"] == f"local:session:{companion}:{manifest_name}:session_1"
+        assert entry["agent"] == manifest_name
+        assert calls == [(companion, "ade", "list", {})]
+        out = await core.send(principal(), task="Check the manifest.", to=target)
+        assert out["woke"] and out["agent"] == manifest_name
+        assert calls[-1][:3] == (companion, "ade", "prompt")
+        assert calls[-1][3]["harness"] == manifest_name
+        assert calls[-1][3]["agent"] == manifest_name
+        [reply] = core.mailbox_replies(out["handle"], principal().source)
+        assert reply["final"] and "Manifest final answer." in reply["text"]
 
 
 async def test_send_mailbox_first_and_fallbacks(amake, monkeypatch):

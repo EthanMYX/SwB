@@ -1,0 +1,308 @@
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+from contextlib import asynccontextmanager, suppress
+from pathlib import Path
+
+import pytest
+
+from switchboard.companion.caps import registry
+from switchboard.companion.caps._ade_manifest import at, manifest
+from switchboard.companion.caps.ade import AdeCapability
+from switchboard.companion.caps.base import CapabilityError, CompanionContext
+from switchboard.companion.harness import Harness
+
+
+def sample():
+    return {
+        "name": "sample-ade",
+        "available": {"argv": ["sample-cli", "--version"]},
+        "list": {"argv": ["sample-cli", "thread", "list", "--json"], "sessions": "/threads",
+                 "id": "id", "name": "title", "dir": "cwd", "state": "status",
+                 "states": {"open": "idle", "permission": "blocked", "closed": "ended"}},
+        "send": {"argv": ["sample-cli", "thread", "send", "{session}", "-", "--wait", "--json"],
+                 "stdin": "text", "reply": "/reply", "expect": {"threadId": "{session}"}},
+    }
+
+
+def write_manifest(root: Path, value: dict, name: str = "sample.json"):
+    path = root / "swb" / "ade" / name
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(value))
+
+
+def executable(root: Path, name: str, code: str):
+    path = root / name
+    path.write_text(f"#!{sys.executable}\n{code}")
+    path.chmod(0o700)
+
+
+@pytest.fixture
+def isolated(tmp_path, monkeypatch):
+    monkeypatch.setenv("PATH", str(tmp_path))
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path))
+    monkeypatch.delenv("ORCA_TERMINAL_HANDLE", raising=False)
+    monkeypatch.delenv("PASEO_AGENT_ID", raising=False)
+    monitor = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.ade.harness", lambda: monitor)
+    return tmp_path, monitor
+
+
+@asynccontextmanager
+async def connected(cap):
+    events = []
+
+    async def emit(kind, payload):
+        events.append((kind, payload))
+        return {}
+
+    assert cap.available() is None
+    task = asyncio.create_task(cap.run(CompanionContext("device", emit)))
+    try:
+        await asyncio.sleep(0)
+        yield events
+    finally:
+        task.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
+async def until_reply(events):
+    async with asyncio.timeout(8):
+        while not (replies := [event for kind, event in events if kind == "ade.reply"]):
+            await asyncio.sleep(0.02)
+    return replies
+
+
+def wake(driver, session, text="A wake", conversation="h_wake"):
+    return {"harness": driver, "session": session, "text": text, "conversation": conversation, "agent": driver}
+
+
+@pytest.mark.parametrize(("section", "key", "value", "reason"), [
+    ("", "name", "owner", "reserved"),
+    ("", "name", "codex", "reserved"),
+    ("", "name", "A/B", "reserved"),
+    ("", "extra", 1, "unknown"),
+    ("", "linux_executable", "./path", "Linux executable"),
+    ("list", "states", {"open": "busy"}, "state map"),
+    ("list", "sessions", "/threads/~3", "JSON pointer"),
+    ("list", "sessions", "data..threads", "dotted path"),
+    ("send", "unknown", "value", "unknown"),
+    ("send", "argv", ["./cli", "{session}", "{text}"], "executable"),
+    ("send", "argv", ["cli.cmd", "{session}", "{text}"], "executable"),
+    ("send", "argv", ["sample-cli", "{session}", "--input={text}"], "whole argument"),
+    ("send", "argv", ["sample-cli", "other", "{text}"], "session and one text input"),
+    ("send", "stdin", "file", "Stdin"),
+    ("send", "argv", ["sample-cli", "{session}", "{text}"], "one text input"),
+    ("send", "timeout", True, "Timeout"),
+    ("send", "timeout", 601, "Timeout"),
+    ("available", "argv", ["sample-cli", "{session}"], "Placeholders"),
+])
+def test_invalid_manifest_fields(section, key, value, reason):
+    data = sample()
+    (data[section] if section else data)[key] = value
+    with pytest.raises(ValueError, match=reason):
+        manifest(json.dumps(data).encode())
+
+
+def test_json_pointers_and_manifest_duplicates():
+    data = sample()
+    data["list"]["id"] = "/segment~1key/~00/0"
+    parsed = manifest(json.dumps(data).encode())
+    assert at({"segment/key": {"~0": ["id"]}}, parsed.id) == "id"
+    with pytest.raises(ValueError, match="Duplicate field"):
+        manifest(b'{"name":"sample-ade","name":"other"}')
+    with pytest.raises(ValueError, match="valid JSON"):
+        manifest(b'{"value":NaN}')
+
+
+def test_unavailable_registry_checks_only_enabled_drivers(isolated, monkeypatch):
+    root, _ = isolated
+    write_manifest(root, {"name": "owner"})
+    assert registry((), root) == ({}, {})
+    assert registry(("ade",), root) == ({}, {"ade": "sample.json: Missing or unknown fields."})
+    monkeypatch.setenv("XDG_CONFIG_HOME", str(root / "absent"))
+    assert registry(("ade",), root) == ({}, {"ade": "No ADE drivers are available."})
+
+
+async def test_default_config_and_relisting_ends_removed_sessions(isolated, monkeypatch):
+    root, _ = isolated
+    monkeypatch.delenv("XDG_CONFIG_HOME")
+    monkeypatch.setenv("HOME", str(root))
+    data = sample()
+    data["list"]["argv"][0] = str(root / "sample-cli")
+    write_manifest(root / ".config", data)
+    path = root / "sessions.json"
+    path.write_text('{"threads":[{"id":"removed","status":"open"}]}')
+    executable(root, "sample-cli", f'''
+import pathlib, sys
+if sys.argv[1:] != ["--version"]:
+    print(pathlib.Path({str(path)!r}).read_text())
+''')
+    async with connected(cap := AdeCapability()) as events:
+        assert (await cap.invoke("list", {}, None))["sessions"][0]["session"] == "removed"
+        path.write_text('{"threads":[]}')
+        await asyncio.sleep(.05)
+        assert [event["state"] for _, event in events] == ["idle"]
+        assert (await cap.invoke("list", {}, None))["sessions"] == []
+        assert [event["state"] for _, event in events] == ["idle", "ended"]
+
+
+async def test_custom_driver_through_manifest_only_and_pending_wake(isolated, monkeypatch):
+    root, monitor = isolated
+    write_manifest(root, sample())
+    write_manifest(root, {"name": "owner"}, "bad.json")
+    monkeypatch.setenv("SWB_TEST_UNFORWARDED", "should-not-reach-driver")
+    executable(root, "sample-cli", '''
+import json, os, sys, time
+assert "SWB_TEST_UNFORWARDED" not in os.environ
+args = sys.argv[1:]
+if args == ["--version"]:
+    raise SystemExit(0)
+if args == ["thread", "list", "--json"]:
+    print(json.dumps({"threads": [
+        {"id":"s_1", "title":"Example", "cwd":"/local/demo", "status":"open"},
+        {"id":"s_2", "status":"permission"},
+        {"id":"s_3", "status":"closed"},
+        {"id":"--option", "status":"open"}
+    ]}))
+elif args == ["thread", "send", "s_1", "-", "--wait", "--json"]:
+    text = sys.stdin.read()
+    time.sleep(.15)
+    print(json.dumps({"threadId":"s_1", "reply":"ANSWER: " + text}))
+else:
+    raise SystemExit(2)
+''')
+    cap = AdeCapability()
+    async with connected(cap) as events:
+        await asyncio.sleep(.04)
+        assert not events
+        found = await cap.invoke("list", {}, None)
+        assert found["unavailable"]["bad.json"].endswith("Missing or unknown fields.")
+        assert [(row["session"], row["name"], row["dir"], row["state"]) for row in found["sessions"]] == [
+            ("s_1", "Example", "demo", "idle"), ("s_2", "", "", "blocked"),
+        ]
+        assert [kind for kind, _ in events] == ["ade.session", "ade.session"]
+        with pytest.raises(CapabilityError, match="not ready"):
+            await cap.invoke("prompt", wake("sample-ade", "s_2"), None)
+        message = "hello; $(touch shouldn’t-exist)\n--literal"
+        assert await cap.invoke("prompt", wake("sample-ade", "s_1", message), None) == {"queued": True}
+        key = ["sample-ade:s_1"]
+        assert monitor.pending(key).conversation == "h_wake"
+        with pytest.raises(CapabilityError, match="already pending"):
+            await cap.invoke("prompt", wake("sample-ade", "s_1", conversation="h_later"), None)
+        assert await until_reply(events) == [
+            {"session": "s_1", "conversation": "h_wake", "agent": "sample-ade", "text": "ANSWER: " + message}
+        ]
+        assert monitor.pending(key) is None
+
+
+@pytest.mark.parametrize(("script", "message"), [
+    ('print("x" * 25000)', "output is too large"),
+    ('import time; time.sleep(4)', "timed out"),
+    ('print("invalid json")', "could not complete"),
+    ('import sys; print("details", file=sys.stderr); sys.exit(2)', "could not complete"),
+])
+async def test_output_timeout_and_errors_are_bounded(isolated, script, message):
+    root, _ = isolated
+    data = sample()
+    data["list"]["timeout"] = 1
+    write_manifest(root, data)
+    executable(root, "sample-cli", f"import sys\nif sys.argv[1] != '--version':\n    {script}\n")
+    async with connected(cap := AdeCapability()) as events:
+        found = await cap.invoke("list", {}, None)
+        assert message in found["unavailable"]["sample-ade"]
+        assert not found["sessions"] and not events
+
+
+async def test_orca_preset_never_types_and_correlates_mail_reply(isolated, monkeypatch):
+    root, _ = isolated
+    monkeypatch.setenv("ORCA_TERMINAL_HANDLE", "term_caller")
+    executable(root, "orca-ide" if sys.platform == "linux" else "orca", '''
+import json, os, sys
+a = sys.argv[1:]
+assert a[-1] == "--json"
+terminal = {"handle":"term_target", "title":"Example", "worktreePath":"/work/foo", "connected":True,
+            "writable":True, "executionHostId":"local", "agentIdentity":"claude"}
+if a == ["status", "--json"]:
+    result = {}
+elif a == ["terminal", "list", "--json"]:
+    result = {"truncated": False, "terminals": [terminal, {**terminal, "handle":"term_caller"},
+        {**terminal, "handle":"term_other", "agentIdentity":None}, {**terminal, "handle":"term_blocked"}]}
+elif a[:3] == ["terminal", "show", "--terminal"]:
+    result = {"terminal": {**terminal, "handle":a[3], "agentWait":None if a[3] == "term_target" else {"source":"hook"}}}
+elif a == ["orchestration", "send", "--from", "term_caller", "--to", "term_target", "--subject", "SwB",
+           "--body-file", "-", "--json"]:
+    assert sys.stdin.read() == "A wake"
+    result = {"messageId":"msg_wake"}
+elif a == ["orchestration", "inbox", "--terminal", "term_caller", "--limit", "6", "--full", "--json"]:
+    result = {"messages":[
+        {"from_handle":"term_target","to_handle":"term_caller","thread_id":"msg_old","body":"old answer"},
+        {"from_handle":"term_other","to_handle":"term_caller","thread_id":"msg_wake","body":"other answer"},
+        {"from_handle":"term_target","to_handle":"term_caller","thread_id":"msg_wake","body":"Orca answer"},
+    ]}
+else:
+    raise SystemExit(2)
+print(json.dumps({"ok":True, "result":result}))
+''')
+    async with connected(cap := AdeCapability()) as events:
+        result = await cap.invoke("list", {}, None)
+        assert [row["session"] for row in result["sessions"]] == ["term_target", "term_blocked"]
+        with pytest.raises(CapabilityError, match="not ready"):
+            await cap.invoke("prompt", wake("orca", "term_blocked"), None)
+        assert await cap.invoke("prompt", wake("orca", "term_target"), None) == {"delivered": True}
+        assert (await until_reply(events))[0]["text"] == "Orca answer"
+
+
+async def test_paseo_preset_queues_and_reads_only_its_turn(isolated, monkeypatch):
+    root, _ = isolated
+    monkeypatch.setenv("PASEO_AGENT_ID", "agent_caller")
+    executable(root, "paseo", '''
+import json, os, sys
+a = sys.argv[1:]
+assert a[-1] == "--json" or a[-2:] == ["--", "A wake"]
+assert os.environ["PASEO_AGENT_ID"] == "agent_caller"
+if a == ["daemon", "status", "--json"]:
+    result = {}
+elif a == ["ls", "--global", "--json"]:
+    result = [{"id": ident, "name":"Example", "cwd":"/work/foo", "status":state}
+        for ident, state in [("agent_target","idle"), ("agent_blocked","idle"), ("agent_active","running"),
+                             ("agent_closed","closed"), ("agent_caller","idle")]]
+elif a[:1] == ["inspect"]:
+    result = {"Id":a[1], "Status":"idle", "Archived":False,
+              "PendingPermissions":[] if a[1] == "agent_target" else ["approval"]}
+elif a == ["send", "agent_target", "--behavior", "queue", "--no-wait", "--json", "--", "A wake"]:
+    result = {"agentId":"agent_target","status":"queued","activeTurnBehavior":"queue"}
+elif a == ["wait", "agent_target", "--timeout", "110", "--json"]:
+    result = {"agentId":"agent_target","status":"idle"}
+elif a == ["logs", "agent_target", "--tail", "16", "--json"]:
+    result = {"agentId":"agent_target","items":[
+        {"type":"assistant_message","text":"old answer"},
+        {"type":"tool_call","agentMessage":{"event":"message","sender":{"id":"agent_caller"},"text":"A wake"}},
+        {"type":"assistant_message","text":"Paseo answer"},
+    ]}
+else:
+    raise SystemExit(2)
+print(json.dumps(result))
+''')
+    async with connected(cap := AdeCapability()) as events:
+        result = await cap.invoke("list", {}, None)
+        assert [(row["session"], row["state"]) for row in result["sessions"]] == [
+            ("agent_target", "idle"), ("agent_blocked", "idle"), ("agent_active", "working")
+        ]
+        for ident in ("agent_blocked", "agent_active", "agent_closed"):
+            with pytest.raises(CapabilityError, match="not ready"):
+                await cap.invoke("prompt", wake("paseo", ident), None)
+        assert await cap.invoke("prompt", wake("paseo", "agent_target"), None) == {"delivered": True}
+        assert (await until_reply(events))[0]["text"] == "Paseo answer"
+
+
+def test_paseo_turn_boundary_refuses_an_unrelated_final():
+    raw = Path("src/switchboard/companion/caps/ade_presets/paseo.json").read_bytes()
+    selector = manifest(raw).read.reply
+    start = {"agentMessage": {"event": "message", "sender": {"id": "caller"}, "text": "wake"}}
+    unrelated = {"type": "user_message", "text": "manual follow-up"}
+    answer = {"type": "assistant_message", "text": "unrelated"}
+    assert not isinstance(selector.select({"items": [start, unrelated, answer]}, {"caller": "caller", "text": "wake"}), str)
