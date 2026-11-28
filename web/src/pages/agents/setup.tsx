@@ -16,9 +16,10 @@ const prompts = import.meta.glob("../../../../src/switchboard/prompts/setup/*.md
   eager: true, query: "?raw", import: "default",
 }) as Record<string, string>
 const connectionPlatforms = Object.keys(connectionNames) as ConnectionPlatform[]
-const localToolChoices = (Object.keys(agentToolNames) as AgentTool[]).map(id => ({
-  id, mark: id, name: agentToolNames[id], prompt: id,
-}))
+const choices = [
+  ...setupChoices,
+  ...(Object.keys(agentToolNames) as AgentTool[]).map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
+]
 
 function setupDocs(prompt: string, origin: string) {
   const locale = document.documentElement.lang
@@ -43,7 +44,6 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
     if (connection.data?.state === "connected"
       && (connection.data.platform !== "webhook" || connection.data.details?.webhooks.length)) registered.add(connection.data.platform)
   }
-  const choices = [...setupChoices, ...localToolChoices.filter(({ id }) => registered.has(id))]
 
   async function copy({ id, prompt }: (typeof choices)[number]) {
     const text = prompts[`../../../../src/switchboard/prompts/setup/${prompt}.md`]
