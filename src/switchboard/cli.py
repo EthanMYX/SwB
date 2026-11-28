@@ -9,6 +9,7 @@ import os
 import re
 import secrets
 import shlex
+import sqlite3
 import tempfile
 import warnings
 from pathlib import Path
@@ -22,9 +23,11 @@ from mcp.client.streamable_http import streamable_http_client
 
 from . import USER_AGENT, __version__
 from .__main__ import SERVER_COMMANDS, add_server_commands
+from .backup import BackupError, restore_archive, utc_stamp, write_archive
 from .companion import commands as companion_commands
 from .companion.state import CompanionError
-from .config import DEFAULT_PORT, INSTANCE_CONFIG, MCP_OFF, ConfigError, Instance, LOOPBACK_HOSTS, client_endpoint
+from .config import (DEFAULT_PORT, INSTANCE_CONFIG, INSTANCE_DB, MCP_OFF, ConfigError, Instance, LOOPBACK_HOSTS, client_endpoint,
+                     config_path, instance_data_dir)
 from .deployment import OWNER_KEY, volume_owner_key
 from .env import env_value
 from .store import ensure_private_data_dir
@@ -276,6 +279,7 @@ def _display(tool: str, payload: dict[str, Any]) -> str:
         lines = [f"Status: {payload.get('status', 'unknown')}"]
         if payload.get("mcp_enabled") is False:
             lines.append(MCP_OFF)
+        lines.extend(payload.get("problems") or [])
         if blocks := payload.get("block_setup"):
             lines.append("Blocks:")
             for name, block in blocks.items():
@@ -322,11 +326,17 @@ def build_parser() -> argparse.ArgumentParser:
     connect.add_argument("what", help="connection kind, for example mcp-client")
     connect.add_argument("--choose", action="append", nargs="+", default=[], metavar="KEY=VALUE")
     status = commands.add_parser("status", help="show server status and next steps")
+    backup = commands.add_parser("backup", help="save a private backup archive")
+    backup.add_argument("--out", type=Path, help="set the archive path")
+    backup.add_argument("--include-env", action="store_true", help="include the instance config and .env")
+    restore = commands.add_parser("restore", help="restore a backup archive while SwB is stopped")
+    restore.add_argument("file", type=Path, metavar="FILE", help="select a backup archive")
+    restore.add_argument("--force", action="store_true", help="replace the existing database and archive files")
     login_link = commands.add_parser("login-link", help="mint a one-time owner sign-in link")
     claim = commands.add_parser("claim", help="save a token using a one-time claim link")
     claim.add_argument("link", metavar="LINK-OR-CODE", help="claim link, or the code for a generic token claim")
     up.add_argument("--dir", type=Path, help="use this instance directory for config, data and .env")
-    for command in (init, connect, status, claim, login_link):
+    for command in (init, connect, status, claim, login_link, backup, restore):
         command.add_argument("--dir", type=Path, help="instance directory. The default is the current directory.")
     for command in (connect, status, claim, login_link):
         command.add_argument("--url", help="SwB address. The local default uses SWB_PORT or PORT. The default port is 8870.")
@@ -367,6 +377,26 @@ def main(argv: list[str] | None = None) -> None:
 
             run(base, env, args.tunnel, host=args.host, instance=args.dir is not None, public_url=args.public_url)
             return
+        if args.command in ("backup", "restore"):
+            env = {**env, **os.environ}
+            instance = Instance(base, explicit=args.dir is not None, bare_home=False)
+            data = instance_data_dir(env, instance)
+            if args.dir is None and not data.is_absolute() and not data.exists():
+                home = instance_data_dir(env, Instance(base))
+                if home.is_absolute() and (home / INSTANCE_DB).is_file():
+                    data = home
+            if args.command == "backup":
+                files = {}
+                if args.include_env:
+                    if path := config_path(None, env, instance=instance):
+                        files[CONFIG.as_posix()] = path
+                    files[".env"] = base / ".env"
+                out = args.out or data / "backups" / f"switchboard-{utc_stamp()}.tar.gz"
+                print(f"Backup saved at {write_archive(data, out, files)}.")
+            else:
+                restore_archive(args.file, data, base, force=args.force)
+                print(f"Backup restored to {data}.")
+            return
         arguments = {}
         if args.command == "connect":
             arguments["what"] = args.what
@@ -394,7 +424,13 @@ def main(argv: list[str] | None = None) -> None:
             for logger, level in request_logs.items():
                 logger.setLevel(level)
         print(_display(tool, payload).replace(key, "[redacted]"))
-    except (CliError, CompanionError, ConfigError) as error:
+    except (BackupError, CliError, CompanionError, ConfigError) as error:
         parser.exit(2 if args.command == "up" and isinstance(error, ConfigError) else 1, f"swb: {error}\n")
+    except sqlite3.Error:
+        if args.command in ("backup", "restore"):
+            parser.exit(1, "swb: Check the SwB database and its permissions.\n")
+        raise
     except (OSError, UnicodeError) as error:
+        if args.command in ("backup", "restore"):
+            parser.exit(1, f"swb: Check the backup and instance file paths ({type(error).__name__}).\n")
         parser.exit(1, f"swb: couldn't read or write the instance files ({type(error).__name__}).\n")
