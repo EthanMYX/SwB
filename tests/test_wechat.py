@@ -53,6 +53,10 @@ class FakeClawBot:
         else:
             assert method in ("msg/notifystart", "msg/notifystop", "sendmessage")
             data = {"ret": 0}
+        if isinstance(data, httpx.Response):
+            return data
+        if isinstance(data, Exception):
+            raise data
         return httpx.Response(200, json=data)
 
     def confirmed(self, *, owner=ACCOUNT, include_owner=True, token=TOKEN):
@@ -135,9 +139,10 @@ def test_qr_status_refresh_pin_confirmation_and_owner_auth(run, caplog):
         claw.deliver(client, claw.qr, {"status": "need_verifycode"})
         assert not state(client, block, "pin_required")["login"]["has_qr"]
         pin_url = f"{STATUS}/login/pin"
-        assert client.post(pin_url, headers={**OWNER, "origin": PUBLIC}, json={"pin": PIN}).status_code == 403
-        assert client.post(pin_url, headers=headers, json={"pin": "x"}).status_code == 409
-        assert client.post(pin_url, headers=headers, json={"pin": PIN}).json() == {"ok": True}
+        assert client.post(pin_url, headers={**OWNER, "origin": PUBLIC}, json={"pin": PIN, "generation": 2}).status_code == 403
+        assert client.post(pin_url, headers=headers, json={"pin": "x", "generation": 2}).status_code == 409
+        assert client.post(pin_url, headers=headers, json={"pin": PIN, "generation": 1}).status_code == 409
+        assert client.post(pin_url, headers=headers, json={"pin": PIN, "generation": 2}).json() == {"ok": True}
         client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == 4)
         assert claw.calls["get_qrcode_status"][-1][0].params["verify_code"] == PIN
         confirmed = claw.confirmed()
@@ -145,7 +150,10 @@ def test_qr_status_refresh_pin_confirmation_and_owner_auth(run, caplog):
         claw.deliver(client, claw.qr, confirmed)
         assert state(client, block, "confirmed")["owner_id"] == ACCOUNT
         assert client.get(f"{STATUS}/qr?generation=2", headers=OWNER).status_code == 404
-        assert core.store.one("SELECT sealed FROM secrets WHERE name LIKE 'SWB_WECHAT_SESSION_%'")["sealed"].startswith(b"gAAAA")
+        protected = core.store.one("SELECT sealed FROM block_secrets WHERE block = 'wechat' AND name = 'session'")
+        assert protected["sealed"] and TOKEN not in protected["sealed"]
+        tokens = client.get("/api/tokens", headers=OWNER)
+        assert tokens.status_code == 200 and "wechat" not in tokens.text.lower()
         for secret in (PIN, TOKEN, QR_CONTENT, "fake-lookup-1"):
             assert secret not in caplog.text
             assert secret not in client.get(STATUS, headers=OWNER).text
@@ -227,6 +235,51 @@ def test_expiry_refreshes_while_waiting_for_pin(run, monkeypatch):
         state(client, block, "pin_required")
         claw.deliver(client, claw.qr, {"status": "expired"})
         state(client, block, "expired")
-        assert client.post(f"{STATUS}/login/pin", headers=headers, json={"pin": PIN}).status_code == 409
+        assert client.post(f"{STATUS}/login/pin", headers=headers, json={"pin": PIN, "generation": 1}).status_code == 409
         assert state(client, block, "waiting")["login"]["generation"] == 2
         assert all("verify_code" not in url.params for url, _, _ in claw.calls["get_qrcode_status"])
+
+
+def test_qr_poll_recovers_from_gateway_error_and_keeps_pin_until_scan(run):
+    with run() as (_, client, block, claw):
+        headers = writes(client)
+        assert client.post(f"{STATUS}/login", headers=headers, json={}).status_code == 200
+        claw.deliver(client, claw.qr, httpx.Response(524))
+        client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == 2)
+        assert state(client, block, "waiting")["login"]["generation"] == 1
+        claw.deliver(client, claw.qr, {"status": "need_verifycode"})
+        state(client, block, "pin_required")
+        assert client.post(f"{STATUS}/login/pin", headers=headers, json={"pin": PIN, "generation": 1}).status_code == 200
+        for expected, event in enumerate(({"status": "wait"}, httpx.Response(524), {"status": "scaned"}), start=3):
+            client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == expected)
+            assert claw.calls["get_qrcode_status"][-1][0].params["verify_code"] == PIN
+            claw.deliver(client, claw.qr, event)
+        client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == 6)
+        assert "verify_code" not in claw.calls["get_qrcode_status"][-1][0].params
+        claw.deliver(client, claw.qr, claw.confirmed())
+        state(client, block, "confirmed")
+
+
+def test_idle_longpoll_timeout_keeps_cursor_without_backoff(run):
+    with run() as (_, client, block, claw):
+        assert client.post(f"{STATUS}/login", headers=writes(client), json={}).status_code == 200
+        claw.deliver(client, claw.qr, claw.confirmed())
+        state(client, block, "confirmed")
+        claw.deliver(client, claw.updates, {"msgs": [], "get_updates_buf": "current-cursor"})
+        for _ in range(3):
+            claw.deliver(client, claw.updates, httpx.ReadTimeout("long poll ended idle"))
+        client.portal.call(until, lambda: len(claw.calls["getupdates"]) == 5)
+        assert all(call[1]["get_updates_buf"] == "current-cursor" for call in claw.calls["getupdates"][1:])
+
+
+def test_unreadable_existing_binding_cannot_be_replaced_by_qr(run):
+    with run() as (core, client, block, claw):
+        assert client.post(f"{STATUS}/login", headers=writes(client), json={}).status_code == 200
+        claw.deliver(client, claw.qr, claw.confirmed())
+        state(client, block, "confirmed")
+        core.store.x("UPDATE block_secrets SET sealed = 'invalid' WHERE block = 'wechat' AND name = 'session'")
+
+    with run() as (_, client, block, claw):
+        assert not state(client, block, "error")["login"]["can_start"]
+        assert client.post(f"{STATUS}/login", headers=writes(client), json={}).status_code == 409
+        assert not claw.calls

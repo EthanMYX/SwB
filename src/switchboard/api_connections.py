@@ -177,9 +177,10 @@ async def wechat_pin(request: Request) -> JSONResponse:
         body = await request.json()
     except (UnicodeError, ValueError):
         raise HTTPException(400) from None
-    if not isinstance(body, dict) or set(body) != {"pin"} or not isinstance(body["pin"], str):
+    if (not isinstance(body, dict) or set(body) != {"pin", "generation"}
+            or not isinstance(body["pin"], str) or type(body["generation"]) is not int):
         raise HTTPException(400)
-    if not block.submit_pin(body["pin"]):
+    if not block.submit_pin(body["pin"], body["generation"]):
         raise HTTPException(409)
     return JSONResponse({"ok": True})
 

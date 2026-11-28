@@ -37,11 +37,11 @@ export function WeChatConnection() {
   const csrf = session?.csrf
 
   async function submit(pin?: string) {
-    if (!csrf || pending || result.isError || (pin === undefined ? !login?.can_start : phase !== "pin_required")) return
+    if (!csrf || pending || result.isError || !login || (pin === undefined ? !login.can_start : phase !== "pin_required")) return
     setPending(true)
     setFailed(undefined)
     try {
-      await writeWeChatLogin(csrf, pin)
+      await writeWeChatLogin(csrf, pin === undefined ? undefined : { pin, generation: login.generation })
     } catch {
       setFailed(attempt)
     } finally {

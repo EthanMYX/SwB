@@ -46,6 +46,7 @@ async function fixture(page: Page, initial: typeof setupPending | ReturnType<typ
       requests.posts.push({ pathname, body })
       if (pathname.endsWith("/pin")) {
         expect(snapshot.details?.login.state).toBe("pin_required")
+        expect(body.generation).toBe(snapshot.details?.login.generation)
         if (body.pin !== "1234") return route.fulfill({ status: 422, json: { error: "fixture-upstream-value" } })
         snapshot = configured({ state: "scanned", generation: snapshot.details?.login.generation, can_start: false })
       } else {
@@ -134,8 +135,8 @@ test("WeChat only starts on request and polls through scan, rotation, PIN, conne
   await expect(qr(page)).toHaveAttribute("src", `${endpoint}/qr?generation=3`)
   expect(requests.posts).toEqual([
     { pathname: `${endpoint}/login`, body: {} },
-    { pathname: `${endpoint}/login/pin`, body: { pin: "1111" } },
-    { pathname: `${endpoint}/login/pin`, body: { pin: "1234" } },
+    { pathname: `${endpoint}/login/pin`, body: { pin: "1111", generation: 2 } },
+    { pathname: `${endpoint}/login/pin`, body: { pin: "1234", generation: 2 } },
     { pathname: `${endpoint}/login`, body: {} },
   ])
   expect(requests.unrelated).toEqual([])

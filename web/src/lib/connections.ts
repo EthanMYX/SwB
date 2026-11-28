@@ -130,13 +130,13 @@ export function connectionQuery<T extends ConnectionPlatform>(platform: T) {
   })
 }
 
-export function writeWeChatLogin(csrf: string | null, pin?: string) {
-  return requestJson(pin === undefined ? "/api/connections/wechat/login" : "/api/connections/wechat/login/pin",
+export function writeWeChatLogin(csrf: string | null, challenge?: { pin: string; generation: number }) {
+  return requestJson(challenge === undefined ? "/api/connections/wechat/login" : "/api/connections/wechat/login/pin",
     (value): value is { ok: true } => isObject(value) && value.ok === true, {
       method: "POST",
       csrf,
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(pin === undefined ? {} : { pin }),
+      body: JSON.stringify(challenge ?? {}),
     })
 }
 

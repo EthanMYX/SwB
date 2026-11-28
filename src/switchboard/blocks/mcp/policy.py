@@ -243,8 +243,7 @@ def mutation_roles(core: Switchboard) -> dict[str, Role]:
     return {
         **MUTATION_ROLES,
         **{f"{block.name}_{suffix}": role for block in core.blocks.values()
-           for suffix, role in {**(CHAT_ROLES if isinstance(block, ChatBlock) else {}),
-                                **BLOCK_ROLES.get(block.manifest.id, {})}.items()},
+           for suffix, role in BLOCK_ROLES.get(block.manifest.id, CHAT_ROLES if isinstance(block, ChatBlock) else {}).items()},
     }
 
 

@@ -12,20 +12,20 @@ from io import BytesIO
 from typing import TYPE_CHECKING, Any, AsyncIterator
 
 import qrcode
-from cryptography.fernet import InvalidToken
 from mcp.server.mcpserver import Context
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat import ChatBlock, Incoming, Persona, Space
 from .. import Action, BlockError, Call, Manifest
-from .api import DEFAULT_BASE_URL, Session, WeChatAPI, WeChatError, valid_base_url
+from .api import DEFAULT_BASE_URL, Session, WeChatAPI, WeChatError, WeChatTimeout, valid_base_url
 
 if TYPE_CHECKING:
     from ...core import Switchboard
 
 log = logging.getLogger(__name__)
 SPACE = "owner"
+SESSION_SECRET = "session"
 IDENTITY = re.compile(r"[A-Za-z0-9_.@-]{1,256}")
 PIN = re.compile(r"[0-9]{1,12}")
 LOGIN_TIMEOUT_S = 480
@@ -77,7 +77,6 @@ class WeChatBlock(ChatBlock):
         space = {key: config[key] for key in ("project", "default_target") if key in config}
         super().__init__(core, {**config, "spaces": {SPACE: space}})
         self._api = WeChatAPI(config.get("transport"))
-        self._secret_name = "SWB_WECHAT_SESSION_" + self.name.upper().replace("-", "_")
         self._running = False
         self._state = "idle"
         self._generation = 0
@@ -88,22 +87,26 @@ class WeChatBlock(ChatBlock):
         self._contexts: OrderedDict[str, str] = OrderedDict()
         self._bound: Session | None = None
         self._cursor = ""
-        try:
-            if value := core.claims.secret(self._secret_name):
-                saved = json.loads(value)
+        self._binding_fault = False
+        if self.claims.stored(SESSION_SECRET):
+            try:
+                saved = json.loads(self.claims.get(SESSION_SECRET) or "null")
                 self._bound = _session(saved)
-                if self._bound:
-                    cursor = saved.get("cursor")
-                    self._cursor = cursor if isinstance(cursor, str) else ""
-                    self._state = "reconnect" if saved.get("needs_login") is True else "confirmed"
-        except (InvalidToken, ValueError):
-            self._state = "reconnect"
+            except ValueError:
+                pass
+            if self._bound:
+                cursor = saved.get("cursor")
+                self._cursor = cursor if isinstance(cursor, str) else ""
+                self._state = "reconnect" if saved.get("needs_login") is True else "confirmed"
+            else:
+                self._binding_fault = True
+                self._state = "error"
 
     def _save(self, bound: Session, cursor: str, *, reconnect: bool = False) -> None:
-        self.core.claims.save_secret(self._secret_name, json.dumps({
+        self.claims.put(SESSION_SECRET, json.dumps({
             "bot_token": bound.token, "ilink_bot_id": bound.bot_id, "ilink_user_id": bound.owner_id,
             "baseurl": bound.base_url, "cursor": cursor, "needs_login": reconnect,
-        }))
+        }), actor="wechat")
 
     def connected(self) -> bool:
         return self._state == "confirmed"
@@ -116,11 +119,14 @@ class WeChatBlock(ChatBlock):
             "owner_id": self._bound.owner_id if self._bound else None,
             "login": {
                 "state": self._state, "generation": self._generation, "has_qr": self._image is not None,
-                "can_start": self._running and not self.connected() and (self._login_task is None or self._login_task.done()),
+                "can_start": (self._running and not self._binding_fault and not self.connected()
+                              and (self._login_task is None or self._login_task.done())),
             },
         }
 
     def missing(self) -> list[str]:
+        if self._binding_fault:
+            return ["Restore the stored WeChat connection before reconnecting."]
         return [] if self.connected() else ["Connect your WeChat ClawBot in the SwB console."]
 
     def problems(self) -> list[str]:
@@ -165,8 +171,8 @@ class WeChatBlock(ChatBlock):
     def qr_image(self, generation: str) -> bytes | None:
         return self._image if generation == str(self._generation) else None
 
-    def submit_pin(self, pin: str) -> bool:
-        if self._pin is None or self._pin.done() or not PIN.fullmatch(pin):
+    def submit_pin(self, pin: str, generation: int) -> bool:
+        if generation != self._generation or self._pin is None or self._pin.done() or not PIN.fullmatch(pin):
             return False
         self._pin.set_result(pin)
         self._state = "scanned"
@@ -203,9 +209,9 @@ class WeChatBlock(ChatBlock):
             self._image = _qr_png(payload)
             self._generation += 1
             self._state = "waiting"
-            host = None
+            host, pin = None, None
+            retry_delay = POLL_INTERVAL_S
             while True:
-                pin = None
                 if self._pin is not None:
                     try:
                         pin = await asyncio.wait_for(asyncio.shield(self._pin), PIN_POLL_INTERVAL_S)
@@ -216,10 +222,12 @@ class WeChatBlock(ChatBlock):
                 try:
                     result = await self._api.qr_status(lookup, host, pin)
                 except WeChatError as exc:
-                    if exc.status_code is not None or exc.code is not None:
+                    if exc.status_code in (401, 403):
                         raise
-                    await asyncio.sleep(POLL_INTERVAL_S)
+                    await asyncio.sleep(retry_delay)
+                    retry_delay = min(30, retry_delay * 2)
                     continue
+                retry_delay = POLL_INTERVAL_S
                 status = result.get("status")
                 if status == "confirmed":
                     bound = _session(result)
@@ -246,6 +254,8 @@ class WeChatBlock(ChatBlock):
                     self._clear_pin()
                     self._state = "scanned"
                     self._image = None
+                    if status == "scaned":
+                        pin = None
                     if status == "scaned_but_redirect":
                         redirect = result.get("redirect_host")
                         if not isinstance(redirect, str) or "/" in redirect or not valid_base_url(f"https://{redirect}"):
@@ -253,6 +263,7 @@ class WeChatBlock(ChatBlock):
                             return
                         host = redirect
                 elif status in ("need_verifycode", "confirmed_but_need_verifycode"):
+                    pin = None
                     self._image = None
                     if self._pin is None:
                         self._state = "pin_required"
@@ -301,6 +312,8 @@ class WeChatBlock(ChatBlock):
                     delay = 2
                     if not messages:
                         await asyncio.sleep(POLL_INTERVAL_S)
+                except WeChatTimeout:
+                    delay = 2
                 except WeChatError as exc:
                     if exc.code == -14 or exc.status_code == 401:
                         self._reconnect(bound)
