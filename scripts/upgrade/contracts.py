@@ -135,8 +135,18 @@ DOC_LINK = re.compile(r"https://(?:www\.)?swb\.one/(?:docs|prompts)(?:/[^\s<>()\
 DOC_HOSTS = {"swb.one", "www.swb.one"}
 
 
-def links_in(text):
-    for match in DOC_LINK.finditer(text):
+def links_in(value):
+    if isinstance(value, dict):
+        for child in value.values():
+            yield from links_in(child)
+        return
+    if isinstance(value, list):
+        for child in value:
+            yield from links_in(child)
+        return
+    if not isinstance(value, str):
+        return
+    for match in DOC_LINK.finditer(value):
         url = urlsplit(match[0].rstrip(".,;:!?…。，、；：！？"))
         fragment = url.fragment.split("&", 1)[0]
         if fragment.startswith("swb="):

@@ -36,6 +36,10 @@ class SchemaTests(unittest.TestCase):
 
 
 class DocumentationTests(unittest.TestCase):
+    def test_json_strings_are_scanned_after_decoding(self):
+        payload = {"steps": [{"text": "Read https://swb.one/prompts/grok.md.\n\nThen sign in."}]}
+        self.assertEqual(list(links_in(payload)), ["https://swb.one/prompts/grok.md"])
+
     def test_anchors_and_prompt_urls_are_preserved(self):
         text = "See https://swb.one/docs/deploy#docker-compose&swb=http%3A%2F%2Flocalhost. " \
                "Then read https://swb.one/prompts/deploy.md."

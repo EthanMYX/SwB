@@ -303,7 +303,7 @@ def snapshot(api, tokens):
     prompts = owner.listing("prompts/list", "prompts")
     resources = owner.listing("resources/list", "resources")
     texts = [init.get("instructions", "")]
-    texts.append(json.dumps(owner.call("connect", {"what": "cloudflare"})))
+    texts.append(owner.call("connect", {"what": "cloudflare"}))
     guides = {}
     for name in api.request("GET", "/api/prompts").json()["prompts"]:
         prompt = owner.rpc("prompts/get", {"name": f"setup-{name}"})["messages"][0]["content"]["text"]
@@ -313,7 +313,7 @@ def snapshot(api, tokens):
         guides[name] = {"http": raw, "mcp": prompt}
         texts.extend((raw, prompt))
     require(bool(guides), "No setup prompt content was served")
-    texts.append(api.request("GET", "/api/agents/setup").text)
+    texts.append(api.request("GET", "/api/agents/setup").json())
     return {
         "instructions": init.get("instructions", ""),
         "tools": {name: {row["name"]: row.get("inputSchema", {}) for row in api.mcp(token).listing("tools/list", "tools")}
