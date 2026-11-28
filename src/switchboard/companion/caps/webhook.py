@@ -12,6 +12,7 @@ from typing import Any
 from aiohttp import ClientError, ClientSession, TCPConnector
 from aiohttp.abc import AbstractResolver
 
+from ...webhook_signing import signing_key
 from .. import WEBHOOK_ROUTES_EVENT
 from ..harness import REPLY_MAX
 from ._webhook_manifest import Webhook, resolve, webhooks
@@ -19,6 +20,7 @@ from .base import ActionSpec, Capability, CapabilityError, CompanionContext, Job
 
 log = logging.getLogger(__name__)
 TIMEOUT_S = 10
+RETRY_BACKOFF_S = (0.5, 1.0)
 _FAILED = "Check the local webhook and its secret."
 _PROPERTIES = {field: {"type": "string"} for field in ("agent", "conversation", "handle", "message_id", "subject", "text")}
 _PROPERTIES["from"] = {"type": "object"}
@@ -44,10 +46,7 @@ def _headers(webhook: Webhook, message_id: str, body: bytes) -> dict[str, str]:
         if any(not "!" <= char <= "~" for char in secret):
             raise CapabilityError(_FAILED)
         return {"Authorization": f"Bearer {secret}"}
-    key = (base64.b64decode(secret.removeprefix("whsec_"), validate=True)
-           if secret.startswith("whsec_") else secret.encode("utf-8"))
-    if not key:
-        raise CapabilityError(_FAILED)
+    key = signing_key(secret)
     timestamp = str(int(time.time()))
     signed = f"{message_id}.{timestamp}.".encode("ascii") + body
     signature = base64.b64encode(hmac.digest(key, signed, "sha256")).decode("ascii")
@@ -73,8 +72,17 @@ class WebhookCapability(Capability):
         return None if self._webhooks else "Add a valid webhook manifest."
 
     async def run(self, ctx: CompanionContext) -> None:
-        if self._webhooks:
-            await ctx.emit(WEBHOOK_ROUTES_EVENT, {"agents": list(self._webhooks)})
+        if not self._webhooks:
+            return
+        for delay in (*RETRY_BACKOFF_S, None):
+            try:
+                await ctx.emit(WEBHOOK_ROUTES_EVENT, {"agents": list(self._webhooks)})
+                return
+            except CapabilityError:
+                if delay is None:
+                    log.warning("Check the local webhook routes. Pair each agent with one companion.")
+                    return
+                await asyncio.sleep(delay)
 
     async def invoke(self, action: str, args: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
         if (action != "wake" or args.keys() != _PROPERTIES.keys() or not isinstance(args["from"], dict)
@@ -87,14 +95,24 @@ class WebhookCapability(Capability):
                 "reply": f"Call the SwB reply tool with conversation={json.dumps(handle)} and your answer."}
         try:
             body = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
-            headers = {"Content-Type": "application/json", **_headers(webhook, args["message_id"], body)}
-            async with asyncio.timeout(TIMEOUT_S):
-                addresses = await asyncio.to_thread(resolve, webhook.url)
-                connector = TCPConnector(resolver=_PinnedResolver(addresses), use_dns_cache=False)
-                async with ClientSession(connector=connector, trust_env=False, auto_decompress=False, read_bufsize=REPLY_MAX) as client:
-                    async with client.post(webhook.url, data=body, headers=headers, allow_redirects=False) as response:
-                        if not 200 <= response.status < 300:
-                            raise CapabilityError(_FAILED)
+            for delay in (*RETRY_BACKOFF_S, None):
+                headers = {"Content-Type": "application/json", **_headers(webhook, args["message_id"], body)}
+                try:
+                    async with asyncio.timeout(TIMEOUT_S):
+                        addresses = await asyncio.to_thread(resolve, webhook)
+                        connector = TCPConnector(resolver=_PinnedResolver(addresses), use_dns_cache=False)
+                        async with ClientSession(connector=connector, trust_env=False, auto_decompress=False,
+                                                 read_bufsize=REPLY_MAX) as client:
+                            async with client.post(webhook.url, data=body, headers=headers, allow_redirects=False) as response:
+                                if 200 <= response.status < 300:
+                                    return {}
+                                if response.status != 429 and not 500 <= response.status < 600:
+                                    break
+                except TimeoutError:
+                    pass
+                if delay is None:
+                    break
+                await asyncio.sleep(delay)
         except (ClientError, OSError, ValueError, RecursionError):
             raise CapabilityError(_FAILED) from None
-        return {}
+        raise CapabilityError(_FAILED)

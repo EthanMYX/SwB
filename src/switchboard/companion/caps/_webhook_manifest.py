@@ -17,7 +17,8 @@ _FILE_NAME = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}")
 _SECRET_ENV = re.compile(r"SWB_WEBHOOK_[A-Z0-9_]{1,52}")
 _MAX_FILE = 32_768
 _LOCAL_NETWORKS = tuple(map(ipaddress.ip_network, ("10.0.0.0/8", "100.64.0.0/10", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")))
-_LOCAL_URL = "Use a loopback, private or shared webhook address."
+_METADATA_NETWORKS = tuple(map(ipaddress.ip_network, ("100.100.100.200/32", "fd00:ec2::/32")))
+_LOCAL_URL = "Use a local webhook address."
 
 
 @dataclass(frozen=True)
@@ -28,7 +29,18 @@ class Webhook:
     secret_env: str
 
 
-def resolve(url: URL) -> list[dict[str, Any]]:
+def _check_address(ip: ipaddress.IPv4Address | ipaddress.IPv6Address, auth: str, url: URL) -> None:
+    local = (ip.ipv4_mapped or ip) if isinstance(ip, ipaddress.IPv6Address) else ip
+    if any(local in network for network in _METADATA_NETWORKS) or not (
+        local.is_loopback or any(local in network for network in _LOCAL_NETWORKS)
+    ):
+        raise ValueError(_LOCAL_URL)
+    if auth == "bearer" and url.scheme == "http" and not local.is_loopback:
+        raise ValueError("Use HTTPS for bearer authentication beyond this computer.")
+
+
+def resolve(webhook: Webhook) -> list[dict[str, Any]]:
+    url = webhook.url
     host, port = url.raw_host, url.port
     try:
         addresses = socket.getaddrinfo(host, port, type=socket.SOCK_STREAM, proto=socket.IPPROTO_TCP)
@@ -37,9 +49,7 @@ def resolve(url: URL) -> list[dict[str, Any]]:
     resolved = []
     for family, _, proto, _, address in addresses:
         ip = ipaddress.ip_address(address[0])
-        local = (ip.ipv4_mapped or ip) if isinstance(ip, ipaddress.IPv6Address) else ip
-        if not (local.is_loopback or any(local in network for network in _LOCAL_NETWORKS)):
-            raise ValueError(_LOCAL_URL)
+        _check_address(ip, webhook.auth, url)
         resolved.append({"hostname": host, "host": str(ip), "port": port, "family": family, "proto": proto,
                          "flags": socket.AI_NUMERICHOST | socket.AI_NUMERICSERV})
     if not resolved:
@@ -77,11 +87,11 @@ def manifest(raw: bytes) -> Webhook:
         if (url.scheme not in ("http", "https") or not host or "%" in host or url.raw_user is not None
                 or url.raw_password is not None or port is None or not 0 < port <= 65535):
             raise ValueError
-        if ":" in host or host.replace(".", "").isdigit():
-            ipaddress.ip_address(host)
+        ip = ipaddress.ip_address(host) if ":" in host or host.replace(".", "").isdigit() else None
     except (UnicodeError, ValueError):
         raise ValueError("Use an HTTP or HTTPS webhook URL.") from None
-    resolve(url)
+    if ip is not None:
+        _check_address(ip, auth, url)
     return Webhook(name, url, auth, env)
 
 
