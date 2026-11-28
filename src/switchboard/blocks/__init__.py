@@ -36,6 +36,7 @@ BLOCKS = {
     "telegram": "switchboard.blocks.telegram:TelegramBlock",
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
+    "conductor": "switchboard.blocks.conductor:ConductorBlock",
     "claude-routine": "switchboard.blocks.claude_routine:ClaudeRoutineBlock",
     "grok-routine": "switchboard.blocks.grok_routine:GrokRoutineBlock",
     "dots": "switchboard.blocks.dots:DotsBlock",
@@ -277,6 +278,9 @@ class Block:
     async def targets(self) -> list[dict[str, Any]]:
         """Targets this block offers: {kind, id, name, slugs, persona?}. The core adds the address and the block."""
         return []
+
+    def target_address(self, kind: str, ident: str) -> str:
+        return str(Address(self.name, kind, ident))
 
     def filter_targets(self, principal: Principal, targets: list[dict[str, Any]]) -> list[dict[str, Any]]:
         return targets
