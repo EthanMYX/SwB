@@ -25,18 +25,16 @@ export function SiteHeader({ lang, repository, versionControl, links = headerLin
 }) {
   const path = usePathname();
   const active = links.findLast(({ href }) => path === href || path.startsWith(`${href}/`));
-  const controlsGrid = 'grid-cols-[2.25rem_4rem_repeat(4,2.25rem)] sm:grid-cols-[2.25rem_4rem_repeat(3,2.25rem)] lg:grid-cols-[12rem_4rem_repeat(3,2.25rem)]';
-
   return (
     <header id="nd-nav" className="sticky top-0 z-30 h-(--swb-header-height) border-b bg-fd-background/95 backdrop-blur-sm">
-      <SiteContainer as="nav" className="flex h-full items-center gap-1 sm:gap-4">
+      <SiteContainer as="nav" className="flex h-full items-center gap-0.5 max-sm:px-[clamp(0.375rem,50%_-_10.875rem,1.25rem)] sm:gap-4">
         <Link data-header-item="brand" className="inline-flex shrink-0" href={localize(lang, '/')}><Brand name="SwB" /></Link>
         <div className="hidden items-center gap-0.5 sm:flex">
           {links.map(({ id, text, href }) => (
             <Link key={id} data-header-item={id} href={href} className={tab} aria-current={href === active?.href ? 'location' : undefined}>{text}</Link>
           ))}
         </div>
-        <div data-header-controls className={`ml-auto grid items-center gap-1 sm:gap-2 ${controlsGrid}`}>
+        <div data-header-controls className="ml-auto grid grid-cols-[2.5rem_3.625rem_repeat(4,2.5rem)] items-center gap-0 sm:grid-cols-[2.25rem_4rem_repeat(3,2.25rem)] sm:gap-2 lg:grid-cols-[12rem_4rem_repeat(3,2.25rem)]">
           <div data-header-item="search-icon" className="flex lg:hidden"><SearchTrigger className={headerIconButton} /></div>
           <FullSearchTrigger data-header-item="search" className="hidden h-9 w-48 lg:inline-flex [&_kbd]:text-center" />
           {versionControl}
