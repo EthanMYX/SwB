@@ -318,6 +318,12 @@ class Block:
     def problems(self) -> list[str]:
         return []
 
+    def credential_version(self, name: str) -> bytes | None:
+        return self.core.credential_tag(name)
+
+    def replacement_credential_claim(self, name: str, *, connection: Any) -> str:
+        raise BlockError("The block uses standard credential claims")
+
     def status(self) -> dict[str, Any]:
         return {}
 

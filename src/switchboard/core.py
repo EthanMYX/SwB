@@ -27,7 +27,7 @@ from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, Call, on_demand_blocks
 from .blocks import load as load_block
-from .claims import Claims
+from .claims import ClaimError, Claims
 from .companions import Companions
 from .config import INSTANCE_DB, RETIRED_BLOCKS, Config, Instance, load_config
 from .connect import AGENT_RE, Connections
@@ -210,6 +210,78 @@ class Switchboard:
     def secret(self, name: str) -> str | None:
         return env_value(self.cfg.env, name) or self.claims.secret(name)
 
+    def credential_tag(self, name: str, value: str | None = None) -> bytes | None:
+        if env_value(self.cfg.env, name):
+            return None
+        return self.claims.credential_tag(name, value)
+
+    def credential_rejected(self, block: Block, name: str, tag: bytes | None, *,
+                            kind: str | None = "token", label: str = "") -> None:
+        if tag is None:
+            return
+
+        def write(db: sqlite3.Connection) -> None:
+            if tag != block.credential_version(name):
+                return
+            db.execute("UPDATE credential_rejections SET active = 0 WHERE block = ? AND name = ? AND tag != ? AND active = 1",
+                       (block.name, name, tag))
+            new = db.execute("INSERT OR IGNORE INTO credential_rejections(block, name, tag, kind, label) VALUES (?,?,?,?,?)",
+                             (block.name, name, tag, kind, label)).rowcount
+            if new:
+                self.audit.record(origin="system", source="switchboard", client="", destination=block.name,
+                                  action="credential_rejected", outcome="rejected", target=name)
+            else:
+                db.execute("UPDATE credential_rejections SET active = 1 WHERE block = ? AND name = ? AND tag = ? AND active = 0",
+                           (block.name, name, tag))
+
+        self.store.tx(write)
+        self.flush_credential_rejections()
+
+    def credential_accepted(self, block: Block, name: str, tag: bytes | None) -> None:
+        if tag is not None:
+            self.store.n("UPDATE credential_rejections SET active = 0 WHERE block = ? AND name = ? AND tag = ? AND active = 1",
+                         (block.name, name, tag))
+
+    def _credential_rejections(self, *, pending: bool = False) -> list[sqlite3.Row]:
+        rows = self.store.q("SELECT * FROM credential_rejections WHERE active = 1"
+                            + (" AND notified = 0" if pending else "") + " ORDER BY rowid")
+        return [r for r in rows if (block := self.blocks.get(r["block"])) is not None
+                and r["tag"] == block.credential_version(r["name"])]
+
+    @staticmethod
+    def _credential_step(block: str, name: str) -> str:
+        return f"Replace the {name} credential for {block}."
+
+    def flush_credential_rejections(self) -> None:
+        for row in self._credential_rejections(pending=True):
+            block, name, tag = self.blocks[row["block"]], row["name"], row["tag"]
+
+            def deliver(db: sqlite3.Connection) -> bool:
+                resolution = self.owner_delivery.resolve(None)
+                if (resolution is None or tag != block.credential_version(name)
+                        or not db.execute("UPDATE credential_rejections SET notified = 1 WHERE block = ? AND name = ? AND tag = ? "
+                                          "AND active = 1 AND notified = 0", (block.name, name, tag)).rowcount):
+                    return False
+                if row["kind"] is None:
+                    link = block.replacement_credential_claim(name, connection=db)
+                else:
+                    link = self.claims.mint(name, self.base_url, kind=row["kind"], label=row["label"],
+                                            replacement_tag=tag, connection=db)
+                subject = self._credential_step(block.name, name)
+                sender = {"kind": "system", "label": "SwB", "origin": "system"}
+                text = f"{subject}\n\nUse this link to save the new value.\n\n{link}"
+                self.inbox.store_owner_item(source="switchboard", project=None, title=subject, meta={"from": sender}, kind="message",
+                                            data={"subject": subject, "text": text, "from": sender}, connection=db, resolution=resolution)
+                return True
+
+            try:
+                delivered = self.store.tx(deliver)
+            except (BlockError, ClaimError):
+                log.warning("Could not prepare a credential replacement for block %s", block.name)
+            else:
+                if delivered:
+                    self.inbox.signal_waiters()
+
     @property
     def base_url(self) -> str:
         return self.cfg.public_url or f"http://localhost:{self.cfg.env.get('PORT', '8000')}"
@@ -253,6 +325,12 @@ class Switchboard:
             problems.append(OWNER_DELIVERY_PROBLEM)
         next_steps = {}
         blocks = self.visible_blocks()
+        credential_steps = []
+        if not public and (principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"):
+            for row in self._credential_rejections():
+                if row["block"] in blocks:
+                    credential_steps.append(self._credential_step(row["block"], row["name"]))
+                    problems.append(f"{row['block']} rejected {row['name']}.")
         for name, block in blocks.items():
             issues = block.problems()
             problems += issues
@@ -274,7 +352,7 @@ class Switchboard:
             "status": "degraded" if problems else "ok",
             "problems": problems,
             **({"owner_delivery": {"pending": pending}} if pending is not None else {}),
-            "next_steps": [step for step in next_steps.values() if step],
+            "next_steps": [*credential_steps, *(step for step in next_steps.values() if step)],
             "mcp_enabled": self.cfg.mcp_enabled,
             "oauth": bool(self.cfg.issuer and self.cfg.owner_sign_in),
             "blocks": {n: {**(block_status(b) if not b.has_out else {}), "use": b.manifest.id, "kind": b.manifest.kind, "level": {"out": b.manifest.level_out, "in": b.manifest.level_in},

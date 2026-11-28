@@ -234,6 +234,16 @@ CREATE TABLE IF NOT EXISTS owner_delivery_pending (
   kind TEXT NOT NULL,
   data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS credential_rejections (
+  block TEXT NOT NULL,
+  name TEXT NOT NULL,
+  tag BLOB NOT NULL,
+  kind TEXT,
+  label TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  notified INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(block, name, tag)
+);
 CREATE TABLE IF NOT EXISTS owner_activity (
   agent TEXT NOT NULL,
   kind TEXT NOT NULL,

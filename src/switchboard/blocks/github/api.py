@@ -17,6 +17,7 @@ from .. import BlockError
 
 if TYPE_CHECKING:
     from ...core import Switchboard
+    from .. import Block
 
 APP_ID_ENV = "GITHUB_APP_ID"
 INSTALLATION_ID_ENV = "GITHUB_INSTALLATION_ID"
@@ -84,8 +85,9 @@ def private_key(value: str) -> RSAPrivateKey:
 
 class GitHubAPI:
     def __init__(self, core: Switchboard, app_id: str | None, installation_id: str | None,
-                 app_id_env: str, private_key_env: str, token_env: str):
+                 app_id_env: str, private_key_env: str, token_env: str, *, block: Block | None = None):
         self.core = core
+        self.block = block
         self.app_id = app_id
         self.installation_id = installation_id
         self.app_id_env = app_id_env
@@ -122,13 +124,24 @@ class GitHubAPI:
                     pass
         return self._key
 
-    async def _response(self, method: str, path: str, token: str, **kwargs: Any) -> httpx.Response:
+    async def _response(self, method: str, path: str, token: str, *,
+                        credential: tuple[str, bytes | None] | None = None, **kwargs: Any) -> httpx.Response:
         if self.http is None:
             raise BlockError("GitHub API client is not running")
         try:
             response = await self.http.request(method, path, headers={"Authorization": f"Bearer {token}"}, **kwargs)
         except (httpx.HTTPError, ValueError):
             raise BlockError("Could not reach the GitHub API") from None
+        if self.block is not None and credential is not None:
+            name, tag = credential
+            if tag is not None:
+                if response.status_code == 401:
+                    if name == self.private_key_env:
+                        self.core.credential_rejected(self.block, name, tag, kind="pem", label="Private key")
+                    else:
+                        self.core.credential_rejected(self.block, name, tag, label="GitHub token")
+                elif response.is_success:
+                    self.core.credential_accepted(self.block, name, tag)
         if response.status_code == 401:
             raise BlockError("GitHub did not accept the configured credentials (HTTP 401)")
         if response.status_code in {403, 404}:
@@ -153,7 +166,8 @@ class GitHubAPI:
         return self._data(await self._response(method, path, token, **kwargs), list_response)
 
     async def verify_pat(self, token: str) -> list[str] | None:
-        response = await self._response("GET", "/user", token)
+        credential = self.token_env, self.core.credential_tag(self.token_env, token)
+        response = await self._response("GET", "/user", token, credential=credential)
         self.pat_actor = provider_id(self._data(response).get("id"))
         self._verified_pat = token
         raw = response.headers.get("X-OAuth-Scopes")
@@ -171,11 +185,12 @@ class GitHubAPI:
         except (binascii.Error, ValueError, TypeError, UnicodeError, jwt.PyJWTError):
             raise BlockError("The GitHub App private key is invalid") from None
 
-    async def installation(self, repo: str | None, app_jwt: str, *, installation_id: str | None = None) -> tuple[str, dict[str, str], str | None]:
+    async def installation(self, repo: str | None, app_jwt: str, *, installation_id: str | None = None,
+                           key_tag: bytes | None = None) -> tuple[str, dict[str, str], str | None]:
         _, pinned_id, _, _ = self.credentials()
         expected_id = installation_id or pinned_id
         path = f"/repos/{repo}/installation" if repo else f"/app/installations/{expected_id}"
-        data = await self.request("GET", path, app_jwt)
+        data = await self.request("GET", path, app_jwt, credential=(self.private_key_env, key_tag))
         ident = provider_id(data.get("id"))
         if not ident or (expected_id and ident != expected_id) or data.get("suspended_at"):
             raise BlockError("GitHub App installation is not authorized for this repository")
@@ -187,17 +202,20 @@ class GitHubAPI:
 
     async def write(self, repo: str, path: str, data: dict[str, Any], required: tuple[str, ...], *, method: str = "POST") -> dict[str, Any]:
         credentials = self.credentials()
+        credential = None
         if self.auth_type() == "app":
             cached = self.tokens.get(repo)
             if cached and cached[1] > self.core.clock() + 60 and cached[2] in required and cached[3] == credentials:
                 token = cached[0]
             else:
                 app_jwt = self.app_jwt()
-                ident, permissions, _ = await self.installation(repo, app_jwt)
+                key_tag = self.core.credential_tag(self.private_key_env, credentials[2])
+                ident, permissions, _ = await self.installation(repo, app_jwt, key_tag=key_tag)
                 permission = next((key for key in required if permissions.get(key) == "write"), None)
                 if not permission:
                     raise BlockError(f"The GitHub App needs {' or '.join(key + ': write' for key in required)} for this repository")
                 issued = await self.request("POST", f"/app/installations/{ident}/access_tokens", app_jwt,
+                                            credential=(self.private_key_env, key_tag),
                                             json={"repositories": [repo.split("/", 1)[1]], "permissions": {permission: "write"}})
                 token = issued.get("token")
                 if not isinstance(token, str) or not token:
@@ -209,6 +227,7 @@ class GitHubAPI:
                 self.tokens[repo] = (token, expiration, permission, credentials)
         elif self.auth_type() == "pat":
             token = credentials[3]
+            credential = self.token_env, self.core.credential_tag(self.token_env, token)
             if self._verified_pat != token:
                 self.pat_actor = None
                 try:
@@ -217,4 +236,5 @@ class GitHubAPI:
                     pass
         else:
             raise BlockError("Connect a GitHub App or a repository-scoped GitHub token before using GitHub writes")
-        return await self.request(method, f"/repos/{repo}{path}", token, list_response=path.endswith("/labels"), json=data)
+        return await self.request(method, f"/repos/{repo}{path}", token, credential=credential,
+                                  list_response=path.endswith("/labels"), json=data)

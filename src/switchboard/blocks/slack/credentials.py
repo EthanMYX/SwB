@@ -7,14 +7,15 @@ import httpx
 from ...claims import ClaimInputError, Field
 
 TOKEN_PREFIXES = {"slack_bot": "xoxb-", "slack_user": "xoxp-", "slack_app": "xapp-"}
+TOKEN_LABELS = {"bot": "Bot token", "user": "User token", "app": "App-level token"}
 
 
 def slack_workspace(label: str, names: dict[str, str]) -> tuple[str, str, list[Field]]:
     apps = "https://api.slack.com/apps"
-    text = {"bot": ("Bot token", "OAuth & Permissions, Bot User OAuth Token (xoxb-)."),
-            "user": ("User token", "OAuth & Permissions, User OAuth Token (xoxp-)."),
-            "app": ("App-level token", "Basic Information, App-Level Tokens, with connections:write (xapp-).")}
-    fields = [Field(env, text[kind][0], f"slack_{kind}", text[kind][1], link=apps) for kind, env in names.items()]
+    text = {"bot": "OAuth & Permissions, Bot User OAuth Token (xoxb-).",
+            "user": "OAuth & Permissions, User OAuth Token (xoxp-).",
+            "app": "Basic Information, App-Level Tokens, with connections:write (xapp-)."}
+    fields = [Field(env, TOKEN_LABELS[kind], f"slack_{kind}", text[kind], link=apps) for kind, env in names.items()]
     return f"Slack workspace {label}", "slack", fields
 
 

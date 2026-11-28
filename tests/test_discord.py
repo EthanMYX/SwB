@@ -42,6 +42,7 @@ class DiscordAPI:
         self.avatar_status = 200
         self.guild_avatar_error = None
         self.denied_webhooks = set()
+        self.gateway_status = 200
 
     def handler(self, request):
         method, path = request.method, request.url.path.removeprefix("/api/v10")
@@ -50,7 +51,7 @@ class DiscordAPI:
         assert ("Authorization" in request.headers) == (not path.startswith("/webhooks/"))
         assert request.headers["User-Agent"].startswith("DiscordBot (")
         if path == "/gateway/bot":
-            return httpx.Response(200, json={"url": "wss://gateway.discord.gg"})
+            return httpx.Response(self.gateway_status, json={"url": "wss://gateway.discord.gg"})
         if path == "/oauth2/applications/@me":
             return httpx.Response(200, json=self.application)
         if path == "/users/@me" and method == "PATCH":
@@ -129,14 +130,16 @@ class Sockets:
 @pytest.fixture
 def discord(tmp_path):
     @contextmanager
-    def build(*, settings=None, sockets=None, token=True, slack=None, capy=None, public_url=PUBLIC):
-        api = DiscordAPI()
+    def build(*, settings=None, sockets=None, token=True, stored_token=None, access=True, slack=None, capy=None, public_url=PUBLIC, api=None):
+        api = DiscordAPI() if api is None else api
         cfg = {"version": 2, "public_url": public_url,
                "auth": {"owner_emails": ["owner@example.test"], "cloudflare_access": {"team_domain": "access.example.test", "aud": "test"}},
                "blocks": {"mcp": {"use": "mcp"},
                           "claude-routine": {"use": "claude-routine", "routines": {"build-check": {"routine_id": "trig_EXAMPLE", "token_env": "EXAMPLE_ROUTINE_TOKEN"}}},
                           "discord": {"use": "discord", "agents": {"claude": ["home"]}, "spaces": {"home": {"guild_id": GUILD, "owner_ids": [USER]}},
                                       **(settings or {})}}}
+        if not access:
+            del cfg["auth"]["cloudflare_access"]
         if slack is not None:
             cfg["blocks"]["slack"] = {"use": "slack", **slack}
         path = tmp_path / "config.yaml"
@@ -152,6 +155,8 @@ def discord(tmp_path):
                            oauth_http=httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(404))),
                            access_verifier=access_verifier,
                            destination_options=options)
+        if stored_token is not None:
+            core.claims.save_secret(core.blocks["discord"].token_env, stored_token)
         with TestClient(create_app(core), base_url=PUBLIC) as client:
             block = core.blocks["discord"]
             client.portal.call(block.refresh)
@@ -729,11 +734,74 @@ def test_an_owner_lookup_for_a_replaced_token_is_discarded(discord, monkeypatch)
         assert block.app_owner_ids == frozenset()
 
 
-def test_connect_discord_keeps_a_rejected_token_step(discord):
-    with discord(settings={"spaces": {"home": {"guild_id": GUILD, "owner_ids": [USER]}}, "agents": {}}) as (_, client, block, _api):
-        block._gateway.fatal_code = 4004
+def test_connect_discord_keeps_a_rejected_env_token_step(discord):
+    socket = Socket()
+    with discord(sockets=Sockets(socket), settings={"spaces": {"home": {"guild_id": GUILD, "owner_ids": [USER]}}, "agents": {}}) as (
+        core, client, block, _
+    ):
+        async def reject():
+            async with asyncio.timeout(3):
+                assert (await socket.outgoing.get())["op"] == 2
+                socket.disconnect(4004)
+                await block._gateway_task
+        client.portal.call(reject)
         steps = [s["do"] for s in payload(call(client, STATIC_KEY, "connect", {"what": "discord"}))["next"]]
         assert any(s.startswith("Discord rejected the bot token.") for s in steps)
+        assert "Replace the DISCORD_BOT_TOKEN credential for discord." not in core.status()["next_steps"]
+
+
+@pytest.mark.parametrize("discovery", [False, True])
+def test_discord_gateway_auth_rejection_survives_restart(discord, discovery, caplog):
+    socket, api = Socket(), DiscordAPI()
+    if discovery:
+        api.gateway_status = 401
+    step = "Replace the DISCORD_BOT_TOKEN credential for discord."
+    with discord(sockets=Sockets(socket), token=False, stored_token=MOCK_TOKEN, access=False, api=api) as (core, client, block, _):
+        async def reject():
+            async with asyncio.timeout(3):
+                if not discovery:
+                    assert (await socket.outgoing.get())["op"] == 2
+                    socket.disconnect(4004)
+                await block._gateway_task
+        client.portal.call(reject)
+        assert not block.connected()
+        assert step in core.status()["next_steps"]
+        assert MOCK_TOKEN not in str(core.status())
+    with discord(token=False, access=False) as (core, client, block, _):
+        assert step in core.status()["next_steps"]
+        client.portal.call(block.post, "home", CHANNEL, "accepted")
+        assert step not in core.status()["next_steps"]
+    assert MOCK_TOKEN not in caplog.text
+
+
+@pytest.mark.parametrize(("status", "webhook"), [(401, True), (403, False), (404, False), (429, False), (502, False)])
+def test_discord_rest_signals_only_bot_auth_rejection(discord, status, webhook):
+    step = "Replace the DISCORD_BOT_TOKEN credential for discord."
+    with discord(token=False, stored_token=MOCK_TOKEN, access=False) as (core, client, block, api):
+        persona = Persona("claude", "Claude") if webhook else None
+        api.responses.append(httpx.Response(status, json={"retry_after": 60}))
+        with pytest.raises(BlockError, match=f"HTTP {status}"):
+            client.portal.call(partial(block.post, "home", CHANNEL, "send failed", persona=persona))
+        assert step not in core.status()["next_steps"]
+        api.responses.append(httpx.Response(401))
+        with pytest.raises(BlockError, match="HTTP 401"):
+            client.portal.call(block.post, "home", CHANNEL, "token rejected")
+        assert step in core.status()["next_steps"]
+
+
+def test_discord_ignores_a_rest_rejection_for_a_replaced_token(discord, monkeypatch):
+    with discord(token=False, stored_token=MOCK_TOKEN, access=False) as (core, client, block, api):
+        def reject_old_token(request):
+            if request.method == "POST" and request.url.path.endswith("/messages"):
+                core.claims.save_secret(block.token_env, MOCK_TOKEN[::-1])
+                return httpx.Response(401)
+            return api.handler(request)
+
+        monkeypatch.setattr(block, "_transport", httpx.MockTransport(reject_old_token))
+        with pytest.raises(BlockError, match="HTTP 401"):
+            client.portal.call(block.post, "home", CHANNEL, "stale request")
+        assert "Replace the DISCORD_BOT_TOKEN credential for discord." not in core.status()["next_steps"]
+        assert all("rejected" not in step for step in block.missing())
 
 
 @pytest.mark.parametrize(("content", "mentions", "name"), [
