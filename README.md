@@ -39,6 +39,8 @@ The local MCP address is `http://localhost:8870/mcp`. Read [Install](https://swb
 
 Ask an agent with owner access to call `connect` for each app. You can also run `swb connect <kind>` in your SwB folder. OAuth lets you grant access in your browser.
 
+Install the SwB skills for your app with [Connect your agents](https://swb.one/docs/connect#agent-guidance).
+
 | App | Connection | Message delivery |
 | - | - | - |
 | Claude Projects | Custom MCP connector with OAuth | `wait`, `inbox` or Claude Code routines |
