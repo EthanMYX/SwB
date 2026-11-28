@@ -48,6 +48,10 @@ Fügen Sie für jeden MCP-Server eine Option `--mcp` hinzu. Für ein Programm ve
 
 Ihre Agenten sehen mit `companion_list` jedes gekoppelte Gerät und seine Aktionen. Mit `companion_invoke` führen sie eine Aktion aus.
 
+SwB behält die Freigaben für Funktionen, die der Companion weiterhin anbietet. Neue Funktionen brauchen eine Freigabe durch den Inhaber.
+
+Rufen Sie `companion_list` oder `switchboard_status` auf, um ausstehende Funktionen zu sehen. Geben Sie die ausgewählten IDs mit `companion_grant` in der Inhabersitzung frei.
+
 Textergebnisse eines Companions sind auf 1 MiB begrenzt. Lesen Sie die Dateidaten von Drop aus `structuredContent.result.content_b64`.
 
 ## Lokale Sitzungen

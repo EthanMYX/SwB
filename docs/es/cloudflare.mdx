@@ -19,7 +19,11 @@ cloudflared tunnel --url http://localhost:8870
 
 En `.env`, asigna a `SWB_PUBLIC_URL` la dirección HTTPS que aparece en la terminal. Si tu configuración contiene `public_url`, actualiza también ese ajuste con la misma dirección. Añade el conector a los [proxies de confianza](#trusted-proxies). Ejecuta `docker compose up -d` para aplicar los ajustes.
 
-La dirección cambia cada vez que inicias el túnel. Los inicios de sesión OAuth y las llaves de acceso usan esta dirección. Usa un túnel con nombre para tener una dirección fija.
+La dirección cambia cada vez que inicias el túnel. Usa un túnel con nombre para tener una dirección fija. En un dispositivo con Tailscale Funnel, usa `swb up --tunnel tailscale` para tener una dirección fija.
+
+## Cambiar la dirección [#change-the-address]
+
+Inicia SwB con la nueva dirección del túnel y la misma carpeta de datos. SwB conserva las credenciales OAuth de las direcciones que registró al iniciarse. Si usabas un túnel rápido con SwB 1.0.0, vuelve a conectar cada app tras actualizar. Consulta [Cambiar la dirección](/es/docs/operate#change-the-address) para actualizar cada app y comprobar su conexión.
 
 <span id="túnel-con-nombre" />
 

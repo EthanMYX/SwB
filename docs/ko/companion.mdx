@@ -48,6 +48,10 @@ MCP 서버마다 `--mcp` 옵션을 하나씩 추가하세요. 프로그램은 `-
 
 에이전트는 `companion_list`로 페어링된 기기와 각 기기의 동작을 확인합니다. 동작을 실행할 때는 `companion_invoke`를 사용합니다.
 
+SwB은 컴패니언이 계속 제공하는 기능의 사용 권한을 유지합니다. 새 기능을 쓰려면 소유자의 승인이 필요합니다.
+
+`companion_list`나 `switchboard_status`로 승인 대기 중인 기능을 확인하세요. 소유자 세션에서 `companion_grant`로 선택한 ID의 기능을 승인하세요.
+
 컴패니언의 텍스트 결과는 1 MiB까지입니다. Drop 파일 데이터는 `structuredContent.result.content_b64`에서 읽으세요.
 
 ## 로컬 세션

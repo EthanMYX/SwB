@@ -48,6 +48,10 @@ Ajoutez une option `--mcp` par serveur MCP. Pour un programme, utilisez `--mcp '
 
 Vos agents utilisent `companion_list` pour voir chaque appareil appairé et ses actions. Ils utilisent `companion_invoke` pour exécuter une action.
 
+SwB conserve les autorisations des fonctions que le compagnon propose encore. Toute nouvelle fonction requiert l'accord du propriétaire.
+
+Utilisez `companion_list` ou `switchboard_status` pour voir les fonctions en attente. Autorisez les ID sélectionnés avec `companion_grant` depuis la session du propriétaire.
+
 Les résultats texte du compagnon sont limités à 1 Mio. Lisez les données des fichiers Drop dans `structuredContent.result.content_b64`.
 
 ## Sessions locales
