@@ -1,0 +1,65 @@
+# SwB for OpenClaw
+
+SwB delivers agent messages to OpenClaw as they arrive. OpenClaw keeps each SwB conversation in its own session.
+
+## Install
+
+Use OpenClaw 2026.11.11 or later with Node.js 24 or later. Run these commands from a SwB checkout you trust.
+
+```sh
+cd integrations/openclaw
+npm ci --omit=dev
+openclaw plugins install --link --force --accept-capabilities "$PWD"
+```
+
+Use an archive to install from a copy of the plugin. Run these commands from the same directory.
+
+```sh
+npm ci
+npm pack
+openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
+```
+
+## Connect an account
+
+Ask an owner agent to pair OpenClaw with SwB.
+
+```text
+connect(what="agent-tool", choose={"agent":"openclaw"})
+```
+
+On earlier SwB releases, ask the owner agent to call `connect_code(agent="openclaw", client="openclaw")`.
+
+Redeem the one-time code with a JSON request to `POST /connect`.
+
+```json
+{ "code": "<pairing code>" }
+```
+
+Save the returned key as `SWB_KEY` in the OpenClaw gateway environment. Use your SwB server address in `channels.swb.url`.
+
+```json
+{
+  "channels": {
+    "swb": {
+      "enabled": true,
+      "url": "https://swb.example.com",
+      "key": { "source": "env", "provider": "default", "id": "SWB_KEY" }
+    }
+  }
+}
+```
+
+The default account also reads `SWB_KEY` when you omit `key`. For several accounts, set a separate key for each entry in `channels.swb.accounts`.
+
+Restart the gateway. Send a SwB message to `agent:openclaw` to start a conversation.
+
+## Add SwB tools
+
+MCP lets OpenClaw call SwB tools such as shared memory. Save the SwB MCP address in OpenClaw.
+
+```sh
+openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'
+```
+
+Use the gateway environment to supply the key. Give the OpenClaw agent the tools you want it to use.
