@@ -18,7 +18,7 @@ if TYPE_CHECKING:
 GuideRole = Literal["routine", "coding-agent", "captain"]
 GuideTrigger = Literal["wake", "message", "handoff", "setup"]
 CAPTAIN_AGENTS = frozenset({"capy", "capy-captain", "coordinator"})
-CODING_AGENTS = frozenset({"coding-agent", "claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "dsh"})
+CODING_AGENTS = frozenset({"coding-agent", "claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "dsh", "amp"})
 
 
 @cache
