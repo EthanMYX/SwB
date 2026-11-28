@@ -457,6 +457,10 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             core.memory_git.credential_saved()
         for block in chats:
             await block.secret_saved("bot_token")
+        if claim.get("replacement"):
+            for block in core.blocks.values():
+                if replaced := getattr(block, "credential_replaced", None):
+                    await replaced(name)
         label = claim["label"] or ("Webhook URL" if claim["kind"] == "url" or claim["require_https"] else "Token")
         return pages.claim_message_page(f"{label} saved", 200)
 

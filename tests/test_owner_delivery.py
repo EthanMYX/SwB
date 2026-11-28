@@ -4,11 +4,12 @@ from unittest.mock import AsyncMock
 
 import pytest
 import yaml
-from conftest import Clock, STATIC_KEY, acall, default_env, principal
+from conftest import Clock, STATIC_KEY, acall, default_env, payload, principal
 from httpx import ASGITransport, AsyncClient
 
 from switchboard.app import create_app
 from switchboard.auth import sha
+from switchboard.claims import CLAIM_TTL_S, ClaimUnavailable
 from switchboard.core import CoreError, Switchboard
 from switchboard.owner_delivery import OWNER_ACTIVE_WINDOW_S
 from switchboard.trust import CLOSE, OPEN
@@ -70,6 +71,86 @@ def oauth(core):
                   VALUES (?, 'access', ?, ?, 'mcp', 'chatgpt', ?, ?)""",
                  (sha(token), client, core.cfg.resource, family, core.clock() + 3600))
     return token, family
+
+
+async def test_rejected_credential_notifies_once_per_saved_version(instance, caplog):
+    caplog.set_level("INFO")
+    open_instance, close = instance
+    core = open_instance()
+    route(core, "capy", agent="owner")
+    block = core.blocks["telegram"]
+    name = block.token_env
+    original = "123456:fake_first_credential"
+    replacement = "123456:fake_replacement_credential"
+    core.claims.save_secret(name, original)
+    tag = core.credential_tag(name, original)
+    assert tag is not None
+    core.credential_rejected(block, name, tag)
+    await close(core)
+
+    core = open_instance()
+    block = core.blocks["telegram"]
+    assert core.credential_tag(name, original) == tag
+    core.credential_rejected(block, name, tag)
+    [notice] = items(core, "capy")
+    assert notice["kind"] == "message"
+    assert notice["resolved_by"] == "global"
+    assert notice["subject"] == f"Replace the {name} credential for telegram."
+    link = notice["text"].splitlines()[-1]
+    code = link.rsplit("/", 1)[-1]
+    status = core.status(principal())
+    assert status["next_steps"][0] == notice["subject"]
+    assert link not in json.dumps(status)
+    assert notice["subject"] not in core.status(replace(principal(), kind="connect", trust="agent"))["next_steps"]
+
+    core.credential_accepted(block, name, tag)
+    assert notice["subject"] not in core.status(principal())["next_steps"]
+    core.credential_rejected(block, name, tag)
+    assert len(items(core, "capy")) == 1
+    assert core.claims.consume(code, replacement) == name
+    assert notice["subject"] not in core.status(principal())["next_steps"]
+    core.credential_rejected(block, name, tag)
+    assert len(items(core, "capy")) == 1
+
+    core.credential_rejected(block, name, core.credential_tag(name, replacement))
+    first, second = items(core, "capy")
+    assert second["subject"] == first["subject"]
+    assert second["text"].splitlines()[-1] != link
+    audit_rows = core.audit.recent(action="credential_rejected")
+    assert [(row["destination"], row["target"]) for row in audit_rows] == [("telegram", name)] * 2
+    for secret in (original, replacement, code, second["text"].splitlines()[-1]):
+        assert secret not in caplog.text
+        assert secret not in json.dumps(core.audit.recent())
+
+    core.claims.save_secret(name, "123456:fake_newer_credential")
+    with pytest.raises(ClaimUnavailable):
+        core.claims.consume(second["text"].splitlines()[-1].rsplit("/", 1)[-1], replacement)
+
+
+async def test_pending_credential_notice_gets_fresh_link_when_owner_returns(instance):
+    open_instance, close = instance
+    core = open_instance()
+    block = core.blocks["telegram"]
+    name = block.token_env
+    core.claims.save_secret(name, "123456:fake_stored_credential")
+    core.credential_rejected(block, name, core.credential_tag(name))
+    assert not core.claims.pending(name)
+    assert not items(core)
+    await close(core)
+
+    core = open_instance()
+    core.clock.t += 2 * CLAIM_TTL_S
+    app = create_app(core=core)
+    async with core.origins["mcp"].lifespan():
+        async with AsyncClient(transport=ASGITransport(app=app), base_url=PUBLIC_URL) as client:
+            status = await acall(client, STATIC_KEY, "switchboard_status")
+    [notice] = items(core, "capy")
+    assert notice["resolved_by"] == "active"
+    link = notice["text"].splitlines()[-1]
+    claim = core.claims.inspect_details(link.rsplit("/", 1)[-1])
+    assert claim["name"] == name
+    assert claim["expires_at"] == core.clock() + CLAIM_TTL_S
+    assert payload(status)["next_steps"][0] == notice["subject"]
 
 
 async def test_mcp_activity_routes_key_then_oauth_then_project_then_global(instance):
