@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
 import { siteUrl } from "../../../../site/lib/urls"
+import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { CopyButton } from "@/components/copy-button"
 import { Field, Input } from "@/components/field"
@@ -98,6 +99,7 @@ export function LarkConnection() {
                 {failed && <p role="alert" className="text-destructive">Credential save failed</p>}
               </form>
           }
+          {data.block && <ChatRouting key={data.block} block={data.block} />}
         </>
       )}
     </>

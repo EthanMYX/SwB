@@ -10,6 +10,14 @@ test("Feishu / Lark shows the request URL and saves credentials in the owner con
     encrypt_key: "fake-encrypt-key",
   }
   let saved = false
+  const routing = {
+    block: "example", title: "Feishu / Lark",
+    caps: {
+      dm: true, groups: true, threads: true, mentions: true, edit: true, reactions: true, attachments_in: false,
+      attachments_out: false, typing: false, persona: false, owner_only: false, direct_only: false, native_commands: null, max_text: 4000,
+    },
+    spaces: [{ space: "default", main: null as { target: string; name: string; level: string } | null, chats: [] }],
+  }
   await context.grantPermissions(["clipboard-read", "clipboard-write"])
   await page.route("**/auth/session", route => route.fulfill({
     json: { signed_in: true, via: "access", csrf, methods: { passkeys: 0, oidc: null, access: true } },
@@ -26,6 +34,17 @@ test("Feishu / Lark shows the request URL and saves credentials in the owner con
     expect(request.postDataJSON()).toEqual(fields)
     saved = true
     return route.fulfill({ json: { ok: true } })
+  })
+  await page.route("**/api/chat-routing", route => {
+    const request = route.request()
+    if (request.method() === "GET") {
+      return route.fulfill({ json: { blocks: [routing], targets: [{ slug: "research", name: "Research", kind: "agent" }] } })
+    }
+    expect(request.method()).toBe("PUT")
+    expect(request.headers()["x-csrf-token"]).toBe(csrf)
+    expect(request.postDataJSON()).toEqual({ block: "example", space: "default", chat: "", target: "research" })
+    routing.spaces[0].main = { target: "research", name: "Research", level: "space" }
+    return route.fulfill({ json: routing })
   })
   await page.goto("/connections/lark?block=example")
   await expect(page.getByRole("heading", { name: "Feishu / Lark" })).toBeVisible()
@@ -46,4 +65,11 @@ test("Feishu / Lark shows the request URL and saves credentials in the owner con
   await expect(page.getByRole("status")).toHaveText("Request URL verified")
   await page.getByRole("button", { name: "Replace credentials" }).click()
   for (const field of [appId, appSecret, token, key]) await expect(field).toHaveValue("")
+  await page.getByRole("button", { name: "Cancel" }).click()
+  const answers = page.getByRole("button", { name: "Answers here in default" })
+  await expect(answers).toHaveText("Default agent")
+  await answers.click()
+  await page.getByRole("menuitemradio", { name: "Research" }).click()
+  await expect(answers).toHaveText("Research")
+  await page.screenshot({ path: testInfo.outputPath("lark-answers.png"), animations: "disabled" })
 })

@@ -3122,6 +3122,33 @@
       "name": "capy_wait"
     },
     {
+      "description": "Read who answers in the blocks, spaces and chats you can see. Omit chat for every chat or pass an empty chat for the whole space.",
+      "icon": null,
+      "id": "tool:chat_main",
+      "input_properties": [
+        "block",
+        "chat",
+        "space"
+      ],
+      "kind": "tool",
+      "label": "Read chat main agents",
+      "name": "chat_main"
+    },
+    {
+      "description": "Owner only. Choose a target from targets. Pass an empty chat for the whole space. Pass an empty target to restore the inherited main agent.",
+      "icon": null,
+      "id": "tool:chat_main_set",
+      "input_properties": [
+        "block",
+        "chat",
+        "space",
+        "target"
+      ],
+      "kind": "tool",
+      "label": "Set a chat main agent",
+      "name": "chat_main_set"
+    },
+    {
       "description": "Create a one-time pairing code valid for ten minutes. Enter it at the hidden prompt for swb companion connect <url>.",
       "icon": null,
       "id": "tool:companion_code",

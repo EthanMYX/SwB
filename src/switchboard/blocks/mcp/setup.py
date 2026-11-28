@@ -12,10 +12,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...block_env import GITHUB_SECRET, configured_env
+from ...chat_setup import main_setup_step, wechat_binding_step
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
+from ...projects import ProjectError
 from ...targets import slugify
 from .coding import coding_steps
 from .kit import Kit
@@ -50,9 +52,10 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
 GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "lark": "Feishu / Lark", "mcp": "MCP", "wechat": "WeChat ClawBot"}
+CHAT_BLOCKS = {"slack", "discord", "telegram", "wechat", "lark"}
 
 
-def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[str, str]]:
+def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, str]]:
     restart = {"by": "you", "do": "Restart SwB."}
     routine_env = ROUTINE_ENV_ONLY.get(name)
     if routine_env and not cfg.blocks_from_file:
@@ -64,6 +67,12 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[st
         if domain not in ("feishu", "lark"):
             raise ToolError("Choose feishu or lark as the domain.")
         config["domain"] = domain
+    if project and name in CHAT_BLOCKS:
+        group = "workspaces" if name == "slack" else "spaces"
+        if name in ("wechat", "lark"):
+            config["project"] = project
+        else:
+            config[group] = {label: {**space, "project": project} for label, space in config[group].items()}
     if name == "dots" and (dot := choose.get("dot")) is not None:
         if not isinstance(dot, str) or not (slug := slugify(dot)):
             raise ToolError("Choose a dot name with letters or digits.")
@@ -206,7 +215,15 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what == "coding-agent" else {}
         if what in BLOCKS and block is None:
-            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose)}
+            if what == "wechat" and (step := wechat_binding_step(choose, project)):
+                return {**result, "done": [], "next": [step]}
+            chat_project = None
+            if project and what in CHAT_BLOCKS:
+                try:
+                    chat_project = core.projects.get(project.strip().lower().removeprefix("project:")).slug
+                except ProjectError as e:
+                    raise ToolError(str(e)) from e
+            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose, chat_project)}
         outcome = "ok"
         try:
             if what == "coding-agent":
@@ -218,6 +235,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                 if out is None:
                     step = block.next_step()
                     out = {"done": [], "next": [{"by": "person", "do": step}] if step else []}
+                if what == "telegram" and all(step.get("optional") for step in out["next"]):
+                    out["next"] = await main_setup_step(core, p, block) or out["next"]
         except Exception:
             outcome = "failed"
             raise

@@ -14,6 +14,7 @@ from starlette.testclient import TestClient
 
 from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, access_verifier, base_config
 from switchboard.app import create_app
+from switchboard.auth import Principal
 from switchboard.blocks import BlockError
 from switchboard.blocks.lark.api import AUTH, MESSAGES
 from switchboard.core import Switchboard
@@ -190,3 +191,29 @@ def test_lark_console_credentials_require_owner_csrf_and_stay_sealed(run):
         sealed = core.store.one("SELECT sealed FROM block_secrets WHERE block = ?", (block.name,))["sealed"]
         assert all(entry not in sealed + status.text for entry in CREDENTIALS.values())
         assert json.loads(block.claims.get("credentials")) == CREDENTIALS
+
+
+def test_lark_uses_shared_main_setup_and_commands(run):
+    start, requests = run
+    core, block, client = start(default_target=None)
+    owner = Principal("owner", "fixture-owner", "key")
+    challenge = {"type": "url_verification", "token": CREDENTIALS["verification_token"], "challenge": "test-echo"}
+    with client:
+        assert callback(client, core.clock, challenge, signed=False).status_code == 200
+        assert client.portal is not None
+        setup = partial(block.connect_steps, "lark", owner, None, None)
+        [step] = client.portal.call(setup)["next"]
+        assert step["call"] == {"tool": "chat_main_set", "arguments": {
+            "block": "lark", "space": "default", "chat": "", "target": "<chosen target>",
+        }}
+        assert any(target["slug"] == "alpha" for target in step["choices"])
+        csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
+        response = client.put("/api/chat-routing", headers={**OWNER, "Origin": PUBLIC, "X-CSRF-Token": csrf},
+                              json={**step["call"]["arguments"], "target": "alpha"})
+        assert response.status_code == 200
+        assert response.json()["spaces"][0]["main"]["level"] == "space"
+        assert client.portal.call(setup)["next"] == []
+        assert callback(client, core.clock, event(8, chat_type="p2p", text="/who")).status_code == 200
+        client.portal.call(block._events.join)
+        (answer,) = [json.loads(body["content"])["text"] for request, body in requests if request.url.path.endswith("/reply")]
+        assert "answers here" in answer and "alpha" in answer.casefold()

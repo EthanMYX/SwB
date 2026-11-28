@@ -21,14 +21,8 @@ from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from ...chat import RETENTION_S, ChatBlock, Incoming, Persona
-
-try:
-    from ...chat_routing import ChannelCaps
-except ModuleNotFoundError as exc:
-    if exc.name != "switchboard.chat_routing":
-        raise
-    from ...chat.caps import ChannelCaps
-
+from ...chat_routing import ChannelCaps
+from ...chat_setup import main_setup_step
 from .. import BlockError, Manifest
 from .api import HOSTS, MESSAGES, LarkAPI, LarkError, text_payload
 
@@ -144,8 +138,9 @@ class LarkBlock(ChatBlock):
         if not isinstance(domain, str) or domain not in HOSTS:
             raise BlockError(f"blocks.{self.name}.domain must be feishu or lark")
         self.domain = domain
-        if any(not OPEN_ID.fullmatch(user) for space in self.spaces.values() for user in (*space.owner_ids, *space.known)):
-            raise BlockError(f"blocks.{self.name}.spaces require open IDs for owner_ids and known")
+        if any(not OPEN_ID.fullmatch(user) for space in self.spaces.values()
+               for user in (*space.owner_ids, *space.known, *space.command_senders)):
+            raise BlockError(f"blocks.{self.name}.spaces require open IDs for owner_ids, known and command_senders")
         self.dm_space = config.get("dm_space", next(iter(self.spaces)))
         if not isinstance(self.dm_space, str) or self.dm_space not in self.spaces:
             raise BlockError(f"blocks.{self.name}.dm_space must name a configured space")
@@ -223,9 +218,8 @@ class LarkBlock(ChatBlock):
         steps = [{"by": "you", "do": step} for step in self.missing()]
         if steps:
             steps.insert(0, {"by": "person", "do": "Send a direct message to the bot. Confirm your open ID from the most recent direct chat."})
-        if not self.spaces[self.dm_space].default_target:
-            steps.append({"by": "person", "do": "Which agent answers here?"})
-            steps.append({"by": "you", "do": f"Set blocks.{self.name}.default_target to that agent's address. Restart SwB."})
+        else:
+            steps.extend(await main_setup_step(self.core, principal, self, project, choose))
         return {"done": done, "next": steps, "setup": self.setup()}
 
     def save_credentials(self, data: Any, actor: str) -> None:

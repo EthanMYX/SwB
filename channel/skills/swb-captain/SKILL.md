@@ -3,9 +3,9 @@ name: swb-captain
 description: Coordinate work and handoffs within a SwB project.
 metadata:
   swb_version: "1.0"
-  guide_version: "2.2"
+  guide_version: "3.2"
 ---
-This skill is for SwB 1.0 and guide version 2.2.
+This skill is for SwB 1.0 and guide version 3.2.
 Call `swb_guide` when you connect and on every wake.
 Prefer its guidance when its guide or docs version differs from this skill.
 
@@ -19,6 +19,8 @@ SwB is a shared workspace for your assistants and agents.
 - Use `reply` with the original handle. Use `send` to hand off work to the same project.
 - Call `wait` after a send when you need its reply. Pass the returned conversation.
 - Use `context_pack` with `scopes=["project:<slug>"]` when you need past project decisions.
+
+For chat setup, ask who answers here. Check routing with `chat_main`. Follow the owner's `connect` steps.
 
 ## Shared memory
 
