@@ -29,10 +29,14 @@ export function DocsSiteHeader({ lang, repository, versions }: {
   const path = usePathname();
   const version = docsVersionAtPath(path);
   const current = versions.find((entry) => entry.version === version);
-  if (!isDocsPath(path) || !current) return <SiteHeader lang={lang} repository={repository} />;
+  if (!isDocsPath(path) || !current) {
+    return <SiteHeader lang={lang} repository={repository} versionControl={<DocsVersionControl lang={lang} version={latestDocsVersion}
+      options={versions.map(({ version: option }) => ({ version: option, href: localize(lang, docsRoot(option)) }))} />} />;
+  }
 
   const root = localize(lang, docsRoot(version));
-  const slug = path.slice(root.length + 1);
+  const pinned = localize(lang, `/docs/v${version}`);
+  const slug = path.slice((path === pinned || path.startsWith(`${pinned}/`) ? pinned : root).length + 1);
   const links = headerLinks(lang).map((link) => ({
     ...link,
     href: link.id === 'docs' ? root : link.id === 'setup' ? current.pages.setup ?? link.href : link.href,
@@ -42,10 +46,10 @@ export function DocsSiteHeader({ lang, repository, versions }: {
     href: Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
   }));
   return <SiteHeader lang={lang} repository={repository} links={links}
-    docsOnlyControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
+    versionControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
 }
 
-function DocsVersionControl({ lang, version, options }: {
+export function DocsVersionControl({ lang, version, options }: {
   lang: Locale;
   version: string;
   options: { version: string; href: string }[];
@@ -55,11 +59,11 @@ function DocsVersionControl({ lang, version, options }: {
 
   return (
     <Popover>
-      <HeaderControl data-header-item="version" className="w-16 text-sm font-medium tabular-nums"
+      <HeaderControl data-header-item="version" className="w-16 text-sm font-medium tabular-nums max-sm:w-[3.625rem] max-sm:justify-items-stretch"
         aria-label={`${label.version} ${version}`}>
-        <span className="flex min-w-0 items-center gap-1">
+        <span className="flex min-w-0 items-center gap-1 max-sm:justify-between max-sm:gap-0.5">
           <span className="truncate">{version}</span>
-          <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+          <ChevronDown className="size-3.5 shrink-0 max-sm:[&>path]:origin-center max-sm:[&>path]:scale-110" aria-hidden="true" />
         </span>
       </HeaderControl>
       <HeaderPopover aria-label={label.version} className="grid w-36 min-w-0 p-1 text-sm">
