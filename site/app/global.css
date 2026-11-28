@@ -200,7 +200,14 @@
 }
 
 .swb-docs:has(.swb-docs-breadcrumb) { --swb-docs-breadcrumb-offset: 2.25rem; }
-.swb-docs #nd-page { padding-block-start: var(--swb-docs-top); }
+.swb-docs #nd-page {
+  padding-block-start: var(--swb-docs-top);
+  hyphens: manual;
+  overflow-wrap: normal;
+}
+.swb-docs #nd-page :is(h1, h2, h3) { overflow-wrap: normal; }
+.swb-mdx :is(code, pre) { overflow-wrap: anywhere; }
+.swb-mdx pre { white-space: pre-wrap; }
 .swb-docs #nd-sidebar [data-radix-scroll-area-viewport] {
   padding-inline-start: 0;
   padding-block-start: calc(var(--swb-docs-top) + var(--fd-toc-popover-height) + var(--swb-docs-breadcrumb-offset, 0px));
