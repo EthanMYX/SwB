@@ -74,7 +74,6 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 MCP Events 会在新消息到达时向一个地址发出通知。若要用通知启动 OpenClaw 的自动任务，为此邮箱选择 MCP Events 代替频道插件。将 `channels.swb.enabled` 设为 `false`，然后重启网关。
 
 按 [OpenClaw MCP Events 指南](https://docs.openclaw.ai/automation/mcp-events)启用与 SwB 兼容的 `mcp-events` 插件。将 `callbackOrigin` 设为 SwB 可以访问的公网 HTTPS 源地址。只把 `/plugins/mcp-events/callback/` 下的请求转发给网关。
-使用包含[事件列表修复](https://github.com/ZhehanZhang/SwB/pull/87)的 SwB 版本。
 
 通过 `events/list` 查看可用事件。订阅 `switchboard.message.created`，将 `mailbox_id` 设为 `openclaw`。插件通过 `events/subscribe` 建立订阅，SwB 会验证回调地址。
 

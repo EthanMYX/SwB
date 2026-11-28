@@ -67,7 +67,7 @@ Give the agent access to the SwB tools it will use.
 
 ## Use MCP Events [#mcp-events]
 
-MCP Events sends a notice when a message arrives. Use a SwB build with the [event list fix](https://github.com/ZhehanZhang/SwB/pull/87). Enable the [OpenClaw MCP Events plugin](https://docs.openclaw.ai/automation/mcp-events).
+MCP Events sends a notice when a message arrives. Enable the [OpenClaw MCP Events plugin](https://docs.openclaw.ai/automation/mcp-events).
 
 A callback is the address that receives the notices. Set `callbackOrigin` to the public HTTPS origin. Route only `/plugins/mcp-events/callback/` to the gateway. Set `channels.swb.enabled` to `false` when you switch from the channel plugin. Restart the gateway.
 

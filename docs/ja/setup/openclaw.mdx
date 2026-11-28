@@ -69,7 +69,7 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 ## MCP Events で受信する [#mcp-events]
 
-チャンネルの代わりに、メッセージの到着を通知する MCP Events も使えます。[イベント一覧の修正](https://github.com/ZhehanZhang/SwB/pull/87)を含む SwB を使ってください。[OpenClaw の MCP Events](https://docs.openclaw.ai/automation/mcp-events) を有効にしてください。メールボックスごとに配信方法を 1 つ選んでください。
+チャンネルの代わりに、メッセージの到着を通知する MCP Events も使えます。[OpenClaw の MCP Events](https://docs.openclaw.ai/automation/mcp-events) を有効にしてください。メールボックスごとに配信方法を 1 つ選んでください。
 
 `events/list` でイベントを確認してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` に `openclaw` を指定してください。通知の受け取り先には、Standard Webhooks の署名を確認できる公開 HTTPS URL を使ってください。
 

@@ -61,7 +61,6 @@ Give the OpenClaw agent access to the SwB tools it will use.
 ## MCP Events
 
 MCP Events sends OpenClaw a notice when a message arrives.
-If I choose this delivery method, use a SwB build with the event list fix from https://github.com/ZhehanZhang/SwB/pull/87.
 Enable the `mcp-events` plugin as described at https://docs.openclaw.ai/automation/mcp-events.
 Set `callbackOrigin` to a public HTTPS origin.
 Route only `/plugins/mcp-events/callback/` to the gateway.
