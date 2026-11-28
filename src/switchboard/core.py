@@ -19,7 +19,9 @@ from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 import httpx
+from cryptography.fernet import InvalidToken
 
+from .address_status import address_change, record_configured_routines
 from .audit import CONVERSATION_RE, Audit, iso
 from .bot_identity import BotIdentities
 from . import targets as tgt
@@ -28,7 +30,7 @@ from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, Call, on_demand_blocks
 from .blocks import load as load_block
 from .claims import Claims
-from .companions import Companions
+from .companions import GRANT_CAPABILITIES_STEP, Companions
 from .config import INSTANCE_DB, RETIRED_BLOCKS, Config, Instance, load_config
 from .connect import AGENT_RE, Connections
 from .env import env_value
@@ -43,6 +45,7 @@ from .projects import Project, ProjectError, Projects
 from .refusals import (CONVERSATION_REQUIRED, MEMORY_WRITER_REQUIRED, MODE_REQUIRED, OWNER_NOTE_REQUIRED, OWNER_REQUIRED,
                        SCOPE_REQUIRED, TARGET_REQUIRED, PolicyRefusal)
 from .routes import Route, RouteError, Routes
+from .sealed import check_sealed_keys, sealed_problems
 from .slack.avatar_files import AvatarFiles, agent_avatar
 from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
@@ -55,6 +58,7 @@ log = logging.getLogger("switchboard")
 
 PACK_LIMIT = 14_000
 TARGETS_TTL_S = 60.0
+PUBLIC_URL_HISTORY_MARGIN_S = 86400
 
 
 class CoreError(Exception):
@@ -94,6 +98,11 @@ class Switchboard:
                 if Path(str(legacy) + suffix).exists():
                     Path(str(legacy) + suffix).rename(str(db) + suffix)
         self.store = Store(db, clock=clock)
+        try:
+            check_sealed_keys(self.store.db, self.data_dir)
+        except BaseException:
+            self.store.close()
+            raise
         self.bot_identities = BotIdentities(self.store, self.data_dir)
         self.audit = Audit(self.store, self.cfg.timezone)
         self.projects = Projects(self.store)
@@ -208,7 +217,10 @@ class Switchboard:
         return path.read_bytes()
 
     def secret(self, name: str) -> str | None:
-        return env_value(self.cfg.env, name) or self.claims.secret(name)
+        try:
+            return env_value(self.cfg.env, name) or self.claims.secret(name)
+        except InvalidToken:
+            return None
 
     @property
     def base_url(self) -> str:
@@ -225,6 +237,14 @@ class Switchboard:
     async def start(self) -> None:
         for b in self.blocks.values():
             await b.start()
+        if url := self.cfg.public_url:
+            previous = self.store.record_public_url(url, self.cfg.refresh_token_ttl + PUBLIC_URL_HISTORY_MARGIN_S)
+            self.auth.load_token_resources()
+            if previous:
+                self.audit.record(origin="startup", source="system", client="-", destination="core", action="public_url_changed",
+                                  outcome="ok", target=url, ref=previous)
+                log.warning("SwB changed its address from %s to %s. Run swb status to check connected apps.", previous, url)
+            record_configured_routines(self, url)
         self.spawn(self.modes.run(), name="watch-digests")
         self.memory_git.start()
 
@@ -245,12 +265,15 @@ class Switchboard:
 
     def status(self, principal: Principal | None = None, *, public: bool = False,
                mode_slugs: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
-        problems = list(self.cfg.problems())
+        problems = [*self.cfg.problems(), *sealed_problems(self.store, self.data_dir)]
         pending = self.inbox.pending_owner_count() if not public and (
             principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"
         ) else None
         if pending:
             problems.append(OWNER_DELIVERY_PROBLEM)
+        change = address_change(self) if not public and (
+            principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"
+        ) else None
         next_steps = {}
         blocks = self.visible_blocks()
         for name, block in blocks.items():
@@ -270,11 +293,16 @@ class Switchboard:
                     out.pop(field, None)
             return out
 
+        companion_rows = self.companions.list() if principal is not None and principal.is_unrestricted_owner and not public else None
+        steps = [step for step in next_steps.values() if step]
+        if companion_rows and any(row.get("pending_capabilities") for row in companion_rows):
+            steps.append(GRANT_CAPABILITIES_STEP)
         return {
             "status": "degraded" if problems else "ok",
             "problems": problems,
             **({"owner_delivery": {"pending": pending}} if pending is not None else {}),
-            "next_steps": [step for step in next_steps.values() if step],
+            "next_steps": ([change[1]] if change else []) + steps,
+            **({"address_change": change[0]} if change else {}),
             "mcp_enabled": self.cfg.mcp_enabled,
             "oauth": bool(self.cfg.issuer and self.cfg.owner_sign_in),
             "blocks": {n: {**(block_status(b) if not b.has_out else {}), "use": b.manifest.id, "kind": b.manifest.kind, "level": {"out": b.manifest.level_out, "in": b.manifest.level_in},
@@ -283,7 +311,7 @@ class Switchboard:
             "origins": sorted(self.origins),
             "destinations": {n: {"online": d.online, **block_status(d)} for n, d in blocks.items() if d.has_out},
             "static_keys": [k.name for k in self.cfg.static_keys] if principal is None or principal.is_unrestricted_owner else [],
-            **({"companions": self.companions.list()} if principal is not None and principal.is_unrestricted_owner and not public else {}),
+            **({"companions": companion_rows} if companion_rows is not None else {}),
             "mirror": bool(self.cfg.mirror_dir),
             "turn_cap": {"per_conversation": self.cfg.turn_cap,
                          "paused": self.store.one("SELECT COUNT(*) AS n FROM conversation_turns WHERE paused_at IS NOT NULL")["n"]},
@@ -306,10 +334,10 @@ class Switchboard:
         names |= set(self.cfg.inbox_keys.values())
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
         names |= set(self.connections.agents())
-        if resources := self.cfg.resources:
+        if resources := self.auth.token_resources:
             names |= {r["source"] for r in self.store.q(
-                f"SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
-                f"AND resource IN ({','.join('?' for _ in resources)})", (self.clock(), *resources)
+                "SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
+                "AND resource IN (SELECT value FROM json_each(?))", (self.clock(), json.dumps(resources))
             )}
         return sorted(names)
 

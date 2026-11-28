@@ -13,7 +13,7 @@ CORE = {"memory_write", "memory_search", "memory_read", "memory_list", "memory_d
         "memory_backup_now", "memory_backup_restore"}
 GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect",
            "connect_code", "connect_list", "connect_revoke", "agent_rename", "visibility_list", "visibility_set", "login_link"}
-COMPANION = {"companion_code", "companion_list", "companion_invoke", "companion_revoke"}
+COMPANION = {"companion_code", "companion_list", "companion_grant", "companion_invoke", "companion_revoke"}
 CAPY = {"capy_delegate", "capy_wait", "capy_inbox", "capy_status", "capy_list", "capy_reply", "capy_result", "capy_captain_digest", "capy_captains", "capy_cancel"}
 WEBHOOK = {"webhook_create", "webhook_list", "webhook_rotate", "webhook_revoke", "webhook_test"}
 HOOK = {"inbox_ack", "muse_hook_setup", "muse_hook_status", "muse_hook_test", "muse_hook_revoke"}

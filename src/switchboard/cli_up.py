@@ -157,6 +157,8 @@ def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | N
                 except OSError:
                     raise CliError(f"Could not bind {origin}. Choose another PORT.") from None
                 tunnel_url = stack.enter_context(_tunnel(tunnel, origin))
+                if tunnel == "cloudflare":
+                    print("The Cloudflare quick tunnel address changes at each start. Use a named tunnel or swb up --tunnel tailscale for a fixed address.", flush=True)
             if first_run:
                 env_path = base / ".env"
                 key = env_value(env, OWNER_KEY) or secrets.token_hex(32)
