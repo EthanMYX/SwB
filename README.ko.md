@@ -5,13 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI" alt="PyPI 버전"></a>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python" alt="지원하는 Python 버전"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-2563eb?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release" alt="최신 릴리스"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="PyPI 버전"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="지원하는 Python 버전"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="최신 릴리스"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="main 브랜치 CI 상태"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License" alt="Apache 라이선스 2.0"></a>
-  <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-2563eb?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Apache 라이선스 2.0"></a>
+  <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-52525b?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
 에이전트는 각자의 앱에서 일합니다. SwB은 Claude Projects, ChatGPT의 dots, Capy Captain, Grok과 Muse 사이에서 메시지를 전달합니다.
@@ -33,10 +33,10 @@ Slack 메시지를 ChatGPT로 보내는 라우트를 설정하세요. ChatGPT가
 ## 빠른 시작
 
 <p align="center">
-  <a href="https://swb.one/ko/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=for-the-badge" alt="Claude 설정" height="28"></a>
-  <a href="https://swb.one/ko/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=for-the-badge" alt="ChatGPT 설정" height="28"></a>
-  <a href="https://swb.one/ko/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=for-the-badge" alt="Capy Captain 설정" height="28"></a>
-  <a href="https://swb.one/ko/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=for-the-badge" alt="Claude Code 설정" height="28"></a>
+  <a href="https://swb.one/ko/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="Claude 설정" height="28"></a>
+  <a href="https://swb.one/ko/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="ChatGPT 설정" height="28"></a>
+  <a href="https://swb.one/ko/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="Capy Captain 설정" height="28"></a>
+  <a href="https://swb.one/ko/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="Claude Code 설정" height="28"></a>
 </p>
 
 [uv를 설치하세요](https://docs.astral.sh/uv/getting-started/installation/). 빈 폴더에서 다음 명령을 실행하세요.
@@ -55,10 +55,10 @@ swb up
 로컬 MCP 주소는 `http://localhost:8870/mcp`입니다. 서버나 클라우드에서 SwB을 실행하고 공개 HTTPS 주소를 사용하려면 [설치](https://swb.one/ko/docs/install), [배포](https://swb.one/ko/docs/deploy), [Cloudflare](https://swb.one/ko/docs/cloudflare) 문서를 참고하세요. [v1.0.0 릴리스](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)에서 macOS용 컴패니언을 다운로드하세요.
 
 <p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render에 배포" height="28"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Railway에 배포" height="28"></a>
-  <a href="https://swb.one/ko/docs/deploy#fly"><img src="https://img.shields.io/badge/Deploy%20on%20Fly.io-6d28d9?style=for-the-badge&amp;labelColor=3f3f46&amp;logoColor=white&amp;logo=flydotio" alt="Fly.io에 배포" height="28"></a>
-  <a href="https://swb.one/ko/docs/cloudflare"><img src="https://img.shields.io/badge/Cloudflare%20Tunnel-9a3412?style=for-the-badge&amp;labelColor=3f3f46&amp;logoColor=white&amp;logo=cloudflare" alt="Cloudflare Tunnel 안내" height="28"></a>
+  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render에 배포" height="40"></a>
+  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Railway에 배포" height="40"></a>
+  <a href="https://swb.one/ko/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="Fly.io에 배포" height="40"></a>
+  <a href="https://swb.one/ko/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Cloudflare Tunnel 안내" height="40"></a>
 </p>
 
 ## 연결 방식

@@ -5,13 +5,13 @@
 </p>
 
 <p align="center">
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI" alt="Versión en PyPI"></a>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python" alt="Versiones de Python compatibles"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-2563eb?style=flat&amp;labelColor=3f3f46" alt="Versión de la imagen en GHCR"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release" alt="Última versión"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="Versión en PyPI"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="Versiones de Python compatibles"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="Versión de la imagen en GHCR"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="Última versión"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="Estado de CI en la rama principal"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License" alt="Licencia Apache 2.0"></a>
-  <a href="https://swb.one/es/docs"><img src="https://img.shields.io/badge/Docs-swb.one-2563eb?style=flat&amp;labelColor=3f3f46" alt="Documentación"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Licencia Apache 2.0"></a>
+  <a href="https://swb.one/es/docs"><img src="https://img.shields.io/badge/Docs-swb.one-52525b?style=flat&amp;labelColor=3f3f46" alt="Documentación"></a>
 </p>
 
 Cada agente trabaja en su propia app. SwB lleva mensajes entre Claude Projects, los dots de ChatGPT, Capy Captains, Grok y Muse.
@@ -33,10 +33,10 @@ Configura una ruta de Slack para enviar mensajes a ChatGPT. Si ChatGPT se suscri
 ## Empezar
 
 <p align="center">
-  <a href="https://swb.one/es/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=for-the-badge" alt="Configurar Claude" height="28"></a>
-  <a href="https://swb.one/es/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=for-the-badge" alt="Configurar ChatGPT" height="28"></a>
-  <a href="https://swb.one/es/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=for-the-badge" alt="Configurar Capy Captain" height="28"></a>
-  <a href="https://swb.one/es/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=for-the-badge" alt="Configurar Claude Code" height="28"></a>
+  <a href="https://swb.one/es/docs/setup/claude"><img src="https://img.shields.io/badge/Claude-3f3f46?style=flat" alt="Configurar Claude" height="28"></a>
+  <a href="https://swb.one/es/docs/setup/chatgpt"><img src="https://img.shields.io/badge/ChatGPT-3f3f46?style=flat" alt="Configurar ChatGPT" height="28"></a>
+  <a href="https://swb.one/es/docs/setup/capy-captain"><img src="https://img.shields.io/badge/Capy%20Captain-3f3f46?style=flat" alt="Configurar Capy Captain" height="28"></a>
+  <a href="https://swb.one/es/docs/setup/coding-agent"><img src="https://img.shields.io/badge/Claude%20Code-3f3f46?style=flat" alt="Configurar Claude Code" height="28"></a>
 </p>
 
 [Instala uv](https://docs.astral.sh/uv/getting-started/installation/). Ejecuta este comando en una carpeta vacía.
@@ -55,10 +55,10 @@ swb up
 La dirección MCP local es `http://localhost:8870/mcp`. Consulta [Instalación](https://swb.one/es/docs/install), [Despliegue](https://swb.one/es/docs/deploy) y [Cloudflare](https://swb.one/es/docs/cloudflare) para ejecutar SwB en un servidor o en la nube. Allí encontrarás cómo usar una dirección HTTPS pública. Descarga el companion para macOS desde la [versión v1.0.0](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0).
 
 <p align="center">
-  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Desplegar en Render" height="28"></a>
-  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Desplegar en Railway" height="28"></a>
-  <a href="https://swb.one/es/docs/deploy#fly"><img src="https://img.shields.io/badge/Deploy%20on%20Fly.io-6d28d9?style=for-the-badge&amp;labelColor=3f3f46&amp;logoColor=white&amp;logo=flydotio" alt="Desplegar en Fly.io" height="28"></a>
-  <a href="https://swb.one/es/docs/cloudflare"><img src="https://img.shields.io/badge/Cloudflare%20Tunnel-9a3412?style=for-the-badge&amp;labelColor=3f3f46&amp;logoColor=white&amp;logo=cloudflare" alt="Guía de Cloudflare Tunnel" height="28"></a>
+  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Desplegar en Render" height="40"></a>
+  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Desplegar en Railway" height="40"></a>
+  <a href="https://swb.one/es/docs/deploy#fly"><img src="./docs/assets/readme/deploy-fly.svg" alt="Desplegar en Fly.io" height="40"></a>
+  <a href="https://swb.one/es/docs/cloudflare"><img src="./docs/assets/readme/deploy-cloudflare.svg" alt="Guía de Cloudflare Tunnel" height="40"></a>
 </p>
 
 ## Conexiones
