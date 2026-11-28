@@ -102,6 +102,12 @@ class InvalidCode(CompanionError):
         super().__init__("Pairing code expired or invalid.", 401)
 
 
+class WebhookRoutesRefused(CompanionError):
+    def __init__(self, agents: list[str]):
+        super().__init__("Use the active paired keys for the webhook routes.", 403, audit_ref=dumps(agents))
+        self.agents = agents
+
+
 class DeviceActionError(CompanionError):
     def __init__(self, message: str, companion_id: str):
         super().__init__(message)
@@ -363,56 +369,57 @@ class Companions:
     def connected(self, companion_id: str) -> bool:
         return companion_id in self._streams
 
-    async def _webhook_routes(self, principal: Principal, payload: dict[str, Any]) -> None:
+    async def _webhook_routes(self, principal: Principal, payload: dict[str, Any]) -> dict[str, Any]:
         companion = principal.client_id.removeprefix("companion:")
         routes = payload.get("routes")
         agents = [route["agent"] for route in routes[:WEBHOOK_ROUTE_LIMIT]
                   if isinstance(route, dict) and webhook_agent(route.get("agent"))] if isinstance(routes, list) else []
-        names = dumps(agents)
 
-        def claim(db: sqlite3.Connection) -> list[tuple[str, str]]:
-            claims, moved = [], []
+        def audit(outcome: str, names: list[str], detail: str | None = None) -> None:
+            self.audit.record(origin="companion", source=companion, client=principal.client_id, destination="core",
+                              action="companion_webhook_route", outcome=outcome, target=companion, ref=dumps(names), detail=detail)
+
+        def claim(db: sqlite3.Connection) -> tuple[list[str], list[str], list[tuple[str, str]]]:
+            claims, refused, moved = [], [], []
             for route in routes:
-                agent, key = route["agent"], route["key"]
-                owner = db.execute("SELECT r.companion, c.name FROM companion_webhook_routes r "
-                                   "JOIN companions c ON c.id = r.companion WHERE r.agent = ?", (agent,)).fetchone()
-                other = owner is not None and owner["companion"] != companion
+                agent, key = route["agent"], route.get("key")
                 proof = self.core.auth.verify_bearer(key) if (
                     isinstance(key, str) and key.startswith(KEY_PREFIX) and len(key) <= 128 and key.isascii()
                 ) else None
                 if proof is None or proof.kind != "connect" or proof.source != agent:
-                    if other:
-                        raise CompanionError(f"The webhook route for {agent} belongs to {owner['name']} ({owner['companion']}).",
-                                             409, audit_detail=f"The webhook route belongs to {owner['companion']}.")
-                    raise CompanionError(f"Use the active paired key for {agent}.", 403)
+                    refused.append(agent)
+                    continue
                 claims.append((agent, companion, proof.client_id.removeprefix("connect:")))
-                if other:
+                owner = db.execute("SELECT companion FROM companion_webhook_routes WHERE agent = ?", (agent,)).fetchone()
+                if owner is not None and owner["companion"] != companion:
                     moved.append((agent, owner["companion"]))
             db.execute("DELETE FROM companion_webhook_routes WHERE companion = ?", (companion,))
             db.executemany("INSERT INTO companion_webhook_routes(agent, companion, key_id) VALUES (?, ?, ?) "
                            "ON CONFLICT(agent) DO UPDATE SET companion = excluded.companion, key_id = excluded.key_id", claims)
-            return moved
+            return [agent for agent, _, _ in claims], refused, moved
 
         try:
             if (stream := self._streams.get(companion)) is None:
                 raise CompanionError("Open the companion event stream first.", 409)
             if (payload.keys() != {"routes"} or not isinstance(routes, list) or len(agents) != len(routes)
-                    or len(set(agents)) != len(agents) or not all(route.keys() == {"agent", "key"} for route in routes)):
+                    or len(set(agents)) != len(agents) or not all(route.keys() <= {"agent", "key"} for route in routes)):
                 raise CompanionError("Send valid webhook routes with paired agent keys.")
-            moved = self.store.tx(claim)
         except CompanionError as exc:
-            self.audit.record(origin="companion", source=companion, client=principal.client_id, destination="core",
-                              action="companion_webhook_route", outcome="refused", target=companion, ref=names, detail=exc.audit_detail)
+            audit("refused", agents, exc.audit_detail)
             raise
-        stream.webhook_agents = frozenset(agents)
-        self.audit.record(origin="companion", source=companion, client=principal.client_id, destination="core",
-                          action="companion_webhook_route", outcome="ok", target=companion, ref=names)
+
+        accepted, refused, moved = self.store.tx(claim)
+        stream.webhook_agents = frozenset(accepted)
+        for agent in refused:
+            audit("refused", [agent], "Use the active paired key for this route.")
+        if refused and not accepted:
+            raise WebhookRoutesRefused(refused)
+        audit("ok", accepted)
         for agent, previous in moved:
             if (old_stream := self._streams.get(previous)) is not None:
                 old_stream.webhook_agents -= {agent}
-            self.audit.record(origin="companion", source=companion, client=principal.client_id, destination="core",
-                              action="companion_webhook_route", outcome="replaced", target=companion,
-                              ref=dumps([agent]), detail=f"Previous companion {previous}.")
+            audit("replaced", [agent], f"Previous companion {previous}.")
+        return {"ok": True, "accepted": accepted, "refused": refused}
 
     def _webhook_route(self, agent: str) -> tuple[str, str] | None:
         row = self.store.one("SELECT companion, key_id FROM companion_webhook_routes WHERE agent = ?", (agent,))

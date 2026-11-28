@@ -10,7 +10,7 @@ from starlette.routing import Route
 
 from .blocks.mcp import principal_of
 from .companion import MIN_PROTOCOL, PROTOCOL
-from .companions import DISCONNECTED, CompanionError
+from .companions import DISCONNECTED, CompanionError, WebhookRoutesRefused
 from .guard import RateLimiter, audit_client_ip, client_ip
 
 if TYPE_CHECKING:
@@ -21,8 +21,12 @@ COMPANION_ACTIONS = {"hello": "hello", "results": "result", "claims": "claim", "
 
 
 def _error(exc: CompanionError) -> JSONResponse:
-    versions = {"protocol": PROTOCOL, "min_protocol": MIN_PROTOCOL} if exc.status == 426 else {}
-    return JSONResponse({"error": str(exc), **versions}, status_code=exc.status, headers=NO_STORE)
+    body: dict[str, Any] = {"error": str(exc)}
+    if exc.status == 426:
+        body.update(protocol=PROTOCOL, min_protocol=MIN_PROTOCOL)
+    if isinstance(exc, WebhookRoutesRefused):
+        body["refused"] = exc.agents
+    return JSONResponse(body, status_code=exc.status, headers=NO_STORE)
 
 
 async def _body(request: Request) -> dict[str, Any]:

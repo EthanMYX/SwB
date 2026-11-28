@@ -275,6 +275,19 @@ async def test_route_registration_retries_startup_failure(tmp_path, monkeypatch)
     assert calls == [(WEBHOOK_ROUTES_EVENT, {"routes": [{"agent": "assistant", "key": "fixture-paired-key"}]})] * 3
 
 
+async def test_companion_reports_only_refused_agent_names_after_partial_registration(tmp_path, monkeypatch, caplog):
+    async def emit(kind, payload):
+        return {"ok": True, "accepted": ["spare"], "refused": ["assistant", "swb_fixture-key"]}
+
+    write_manifest(tmp_path, monkeypatch)
+    monkeypatch.setenv(KEY_ENV, "swb_fixture-key")
+    caps, unavailable = registry(("webhook",), tmp_path)
+    assert not unavailable
+    await caps["webhook"].run(CompanionContext("companion", emit))
+    assert "Use the active paired key for assistant." in caplog.text
+    assert "swb_fixture-key" not in caplog.text
+
+
 @pytest.mark.parametrize("configured", [False, True])
 async def test_companion_registers_empty_routes_when_it_has_no_usable_manifest(tmp_path, monkeypatch, configured):
     calls = []
@@ -401,6 +414,8 @@ async def test_webhook_routes_require_the_exact_active_key_and_allow_device_move
         first, second = pair_device("First device"), pair_device("Second device")
         first_id, second_id = first["companion_id"], second["companion_id"]
         proof, spare, alternate = activate("assistant"), activate("spare"), activate("assistant")
+        stale = activate("stale")
+        assert core.connections.revoke(key_id=stale["key_id"]) == 1
         async with (api() as http,
                     aclosing(core.companions.events(first_id, 30)) as stream,
                     aclosing(core.companions.events(second_id, 30)) as other):
@@ -410,11 +425,15 @@ async def test_webhook_routes_require_the_exact_active_key_and_allow_device_move
             assert (await claim(http, first, ("assistant", STATIC_KEY))).status_code == 403
             assert (await claim(http, first, ("assistant", spare["key"]))).status_code == 403
             assert (await claim(http, first, ("assistant", proof["key"]))).status_code == 200
-            conflict = await claim(http, second, ("spare", spare["key"]), ("assistant", spare["key"]))
-            assert conflict.status_code == 409
-            assert conflict.json()["error"] == f"The webhook route for assistant belongs to First device ({first_id})."
+            denied = await claim(http, second, ("assistant", spare["key"]))
+            assert denied.status_code == 403
+            assert denied.json() == {"error": "Use the active paired keys for the webhook routes.", "refused": ["assistant"]}
+            mixed = await claim(http, second, ("stale", stale["key"]), ("spare", spare["key"]), ("assistant", spare["key"]))
+            assert mixed.status_code == 200
+            assert mixed.json() == {"ok": True, "accepted": ["spare"], "refused": ["stale", "assistant"]}
             listing = core.companions.list(details=True)
-            assert {row["id"]: row["webhook_routes"] for row in listing} == {first_id: ["assistant"], second_id: []}
+            assert {row["id"]: row["webhook_routes"] for row in listing} == {first_id: ["assistant"], second_id: ["spare"]}
+            assert core.companions._streams[second_id].webhook_agents == {"spare"}
             old_queue = core.companions._streams[first_id].events
             sender = Principal("capy", "test:capy", "key", trust="owner")
             await core.send(sender, to="agent:assistant", task="Stay in the mailbox until the new device reads it.")
@@ -425,11 +444,14 @@ async def test_webhook_routes_require_the_exact_active_key_and_allow_device_move
             assert (await asyncio.wait_for(anext(stream), 1))[0] == "ping"
             assert core.companions._webhook_route("assistant") == (second_id, proof["key_id"])
             [moved] = core.audit.recent(action="companion_webhook_route", outcome="replaced")
-            conflict_row, *missing = core.audit.recent(action="companion_webhook_route", outcome="refused")
+            rejected = core.audit.recent(action="companion_webhook_route", outcome="refused")
             assert (moved["target"], json.loads(moved["ref"])) == (second_id, ["assistant"])
             assert first_id in moved["detail"]
-            assert (conflict_row["target"], json.loads(conflict_row["ref"])) == (second_id, ["spare", "assistant"])
-            assert [json.loads(row["ref"]) for row in missing] == [["assistant"]] * 3
+            assert [json.loads(row["ref"]) for row in rejected if row["target"] == second_id] == [
+                ["assistant"], ["stale"], ["assistant"],
+            ]
+            assert [json.loads(row["ref"]) for row in rejected if row["target"] == first_id] == [["assistant"]] * 3
+            assert all(first_id not in row["detail"] and "First device" not in row["detail"] for row in rejected)
 
             assert (await claim(http, first)).status_code == 200
             assert core.companions._webhook_route("assistant") == (second_id, proof["key_id"])
@@ -440,7 +462,7 @@ async def test_webhook_routes_require_the_exact_active_key_and_allow_device_move
             assert (await claim(http, first)).status_code == 200
             assert core.companions._webhook_route("assistant") is None
             assert (await claim(http, first, ("assistant", alternate["key"]))).status_code == 200
-            assert all(key["key"] not in caplog.text + json.dumps(core.audit.recent()) for key in (proof, spare, alternate))
+            assert all(key["key"] not in caplog.text + json.dumps(core.audit.recent()) for key in (proof, spare, alternate, stale))
     finally:
         await core.aclose()
 

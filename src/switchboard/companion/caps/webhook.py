@@ -13,7 +13,7 @@ from aiohttp import ClientError, ClientSession, TCPConnector
 from aiohttp.abc import AbstractResolver
 
 from ...webhook_signing import signing_key
-from .. import WEBHOOK_ROUTES_EVENT
+from .. import WEBHOOK_ROUTES_EVENT, webhook_agent
 from ..harness import REPLY_MAX
 from ._webhook_manifest import Webhook, resolve, webhooks
 from .base import ActionSpec, Capability, CapabilityError, CompanionContext, JobContext
@@ -80,7 +80,11 @@ class WebhookCapability(Capability):
                 elif attempt == 0:
                     log.warning("Set %s to the paired agent key.", route.key_env)
             try:
-                await ctx.emit(WEBHOOK_ROUTES_EVENT, {"routes": routes})
+                result = await ctx.emit(WEBHOOK_ROUTES_EVENT, {"routes": routes})
+                if isinstance(refused := result.get("refused"), list):
+                    for agent in refused:
+                        if webhook_agent(agent):
+                            log.warning("Use the active paired key for %s.", agent)
                 return
             except CapabilityError:
                 if delay is None:
