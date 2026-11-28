@@ -13,7 +13,13 @@ import time
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from . import __version__
+from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database, database_stamp, release_version,
+                     utc_stamp)
+from .config import ConfigError
+
 log = logging.getLogger(__name__)
+SCHEMA_GENERATION = 1
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
@@ -119,6 +125,11 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
   revoked_at REAL
 );
 CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
+CREATE TABLE IF NOT EXISTS oauth_client_usage (
+  client_id TEXT PRIMARY KEY,
+  name TEXT,
+  resource TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS owner_sessions (
   id TEXT PRIMARY KEY,
@@ -177,7 +188,8 @@ CREATE TABLE IF NOT EXISTS audit (
   title TEXT,
   excerpt TEXT NOT NULL DEFAULT '',
   outcome TEXT NOT NULL,
-  detail TEXT
+  detail TEXT,
+  conversation TEXT
 );
 CREATE INDEX IF NOT EXISTS audit_day ON audit(day, destination, action, outcome);
 
@@ -280,6 +292,10 @@ CREATE TABLE IF NOT EXISTS inbox_cursors (
 
 def _migrate(db: sqlite3.Connection) -> int:
     """Bring databases written by capy-bridge 0.1 up to the scoped schema."""
+    if "conversation" not in {r[1] for r in db.execute("PRAGMA table_info(audit)")}:
+        db.execute("ALTER TABLE audit ADD COLUMN conversation TEXT")
+    for column in ("conversation", "ref", "target"):
+        db.execute(f"CREATE INDEX IF NOT EXISTS audit_{column} ON audit({column}, at, id)")
     if "private" not in {r[1] for r in db.execute("PRAGMA table_info(projects)")}:
         db.execute("ALTER TABLE projects ADD COLUMN private INTEGER NOT NULL DEFAULT 0")
     cols = {r[1] for r in db.execute("PRAGMA table_info(memories)")}
@@ -430,8 +446,41 @@ class Store:
         self.clock = clock
         self._lock = threading.RLock()
         self.db = open_database(path)
-        self.db.executescript(SCHEMA)
-        self.owner_archived_count = self.tx(_migrate)
+        try:
+            old, generation = database_stamp(self.db)
+            self._backup_before_migration(old)
+            self.db.executescript("BEGIN IMMEDIATE;\n" + SCHEMA)
+            self.owner_archived_count = _migrate(self.db)
+            if old != __version__ or generation < SCHEMA_GENERATION:
+                self.db.executemany(
+                    "INSERT INTO settings(key, value, updated_at, updated_by) VALUES (?, ?, ?, 'swb') "
+                    "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by",
+                    ((SCHEMA_VERSION_KEY, __version__, self.clock()),
+                     (SCHEMA_GENERATION_KEY, str(max(generation, SCHEMA_GENERATION)), self.clock())),
+                )
+            self.db.commit()
+        except BaseException:
+            self.db.close()
+            raise
+
+    def _backup_before_migration(self, old: str | None) -> None:
+        if self.path == ":memory:" or old == __version__:
+            return
+        running, previous = release_version(__version__), release_version(old or "")
+        if running and previous[:1] > running[:1]:
+            raise ConfigError(f"The database uses SwB {old}. Install SwB {previous[0]} or later to open it.")
+        if running and previous > running:
+            log.warning("The database uses SwB %s. This server uses SwB %s.", old, __version__)
+        if not self.db.execute("SELECT 1 FROM sqlite_master LIMIT 1").fetchone():
+            return
+        path = Path(self.path)
+        directory = path.parent / "backups" / "auto"
+        directory.mkdir(mode=0o700, parents=True, exist_ok=True)
+        version = old if previous else "unversioned"
+        backup_database(path, directory / f"{path.name}.pre-{version}-{utc_stamp()}")
+        copies = sorted(directory.glob(f"{path.name}.pre-*"), key=lambda copy: copy.name.rsplit("-", 1)[-1], reverse=True)
+        for copy in copies[3:]:
+            copy.unlink()
 
     def close(self) -> None:
         self.db.close()
@@ -464,6 +513,33 @@ class Store:
                 raise
             self.db.execute("COMMIT")
             return out
+
+    def public_url_history(self) -> dict[str, dict[str, float]]:
+        row = self.one("SELECT value FROM settings WHERE key = 'public_url_history'")
+        return json.loads(row["value"]) if row else {}
+
+    def record_public_url(self, url: str, retention_s: int) -> str | None:
+        def record(db: sqlite3.Connection) -> str | None:
+            history = self.public_url_history()
+            previous = next(reversed(history), None)
+            now = self.clock()
+            observed = history.pop(url, {"first_seen_at": now})
+            cutoff = now - retention_s
+            if any(entry["last_seen_at"] < cutoff for entry in history.values()):
+                resources = {row["resource"] for row in db.execute(
+                    "SELECT DISTINCT resource FROM oauth_tokens WHERE expires_at >= ?", (now,),
+                )}
+                history = {base: entry for base, entry in history.items()
+                           if entry["last_seen_at"] >= cutoff or f"{base}/mcp" in resources}
+            history[url] = {**observed, "last_seen_at": now}
+            db.execute(
+                "INSERT INTO settings(key, value, updated_at, updated_by) VALUES ('public_url_history', ?, ?, 'startup') "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                (dumps(history), now),
+            )
+            return previous if previous != url else None
+
+        return self.tx(record)
 
 
 def fts_query(text: str) -> str:

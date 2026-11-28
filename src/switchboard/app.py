@@ -58,7 +58,7 @@ class RequestBase:
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
         host = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"host"), None)
-        token = REQUEST_BASE.set(self.core.cfg.base_for_host(host))
+        token = REQUEST_BASE.set(self.core.cfg.base_for_host(host, fallback=False))
         try:
             await self.app(scope, receive, send)
         finally:

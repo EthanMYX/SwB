@@ -13,9 +13,13 @@ import os
 import secrets
 from typing import TYPE_CHECKING, Any, Callable
 
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.routing import Route
+
+from ..config import ConfigError
+from ..sealed import CIPHER_ERRORS, block_aad, key_material, open_aes
 
 if TYPE_CHECKING:
     from ..core import Switchboard
@@ -45,22 +49,13 @@ class Claims:
             core.store.x("ALTER TABLE block_claims ADD COLUMN replacement_tag BLOB")
 
     def _key(self) -> bytes:
-        path = self.core.data_dir / "block-secrets-key"
-        if not path.exists():
-            path.write_bytes(secrets.token_bytes(32))
-            path.chmod(0o600)
-        return path.read_bytes()
-
-    def _aad(self, name: str) -> bytes:
-        return f"switchboard-block-secret:{self.block}:{name}".encode()
+        return key_material(self.core.store, self.core.data_dir / "block-secrets-key", lambda: secrets.token_bytes(32))
 
     def _decrypt(self, name: str, sealed: str) -> bytes | None:
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
         try:
             raw = base64.b64decode(sealed)
-            return AESGCM(self._key()).decrypt(raw[:12], raw[12:], self._aad(name))
-        except Exception:
+            return open_aes(AESGCM(self._key()), raw, block_aad(self.block, name))
+        except (ConfigError, OSError, *CIPHER_ERRORS):
             return None
 
     def get(self, name: str) -> str | None:
@@ -79,10 +74,11 @@ class Claims:
         return hashlib.sha256(sealed.encode()).digest()
 
     def put(self, name: str, value: str, actor: str) -> None:
-        from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-
         nonce = os.urandom(12)
-        sealed = base64.b64encode(nonce + AESGCM(self._key()).encrypt(nonce, value.encode(), self._aad(name))).decode()
+        try:
+            sealed = base64.b64encode(nonce + AESGCM(self._key()).encrypt(nonce, value.encode(), block_aad(self.block, name))).decode()
+        except (ConfigError, OSError, ValueError):
+            raise ClaimError("Restore the original block-secrets-key file and restart SwB.") from None
         self.core.store.x("INSERT INTO block_secrets(block, name, sealed, set_at, set_by) VALUES (?,?,?,?,?) ON CONFLICT(block, name) DO UPDATE SET "
                           "sealed = excluded.sealed, set_at = excluded.set_at, set_by = excluded.set_by", (self.block, name, sealed, self.core.clock(), actor))
 

@@ -156,6 +156,8 @@ class ClaudeRoutineBlock(Block):
             core.store.x("ALTER TABLE routines ADD COLUMN title TEXT")
         if "is_primary" not in cols:
             core.store.x("ALTER TABLE routines ADD COLUMN is_primary INTEGER NOT NULL DEFAULT 0")
+        if "public_url" not in cols:
+            core.store.x("ALTER TABLE routines ADD COLUMN public_url TEXT")
         claim_cols = {r["name"] for r in core.store.q("PRAGMA table_info(routine_claims)")}
         if "superseded_at" not in claim_cols:
             core.store.x("ALTER TABLE routine_claims ADD COLUMN superseded_at REAL")
@@ -169,11 +171,9 @@ class ClaudeRoutineBlock(Block):
     # Registry --------------------------------------------------------------------------------
 
     def _key(self) -> bytes:
-        path = self.core.data_dir / "routine-key"
-        if not path.exists():
-            path.write_bytes(secrets.token_bytes(32))
-            path.chmod(0o600)
-        return path.read_bytes()
+        from ...sealed import key_material
+
+        return key_material(self.core.store, self.core.data_dir / "routine-key", lambda: secrets.token_bytes(32))
 
     def _seal(self, token: str) -> str:
         from cryptography.hazmat.primitives.ciphers.aead import AESGCM
@@ -332,10 +332,13 @@ class ClaudeRoutineBlock(Block):
         def run(db: Any) -> None:
             if mark:
                 db.execute("UPDATE routines SET is_primary = 0 WHERE agent = ? AND project IS ?", (agent, slug))
-            db.execute("INSERT INTO routines(name, routine_id, agent, project, kind, token, created_at, created_by, title, is_primary) VALUES (?,?,?,?,?,?,?,?,?,?) "
+            db.execute("INSERT INTO routines(name, routine_id, agent, project, kind, token, created_at, created_by, title, is_primary, public_url) "
+                       "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
                        "ON CONFLICT(name) DO UPDATE SET routine_id = excluded.routine_id, agent = excluded.agent, project = excluded.project, "
-                       "kind = excluded.kind, token = excluded.token, created_by = excluded.created_by, title = excluded.title, is_primary = excluded.is_primary",
-                       (name, rid, agent, slug, "project" if slug else "general", self._seal(token), self.core.clock(), actor, title, int(mark)))
+                       "kind = excluded.kind, token = excluded.token, created_by = excluded.created_by, title = excluded.title, is_primary = excluded.is_primary, "
+                       "public_url = CASE WHEN routines.routine_id != excluded.routine_id THEN excluded.public_url ELSE routines.public_url END",
+                       (name, rid, agent, slug, "project" if slug else "general", self._seal(token), self.core.clock(), actor, title,
+                        int(mark), self.core.cfg.issuer))
             db.execute("DELETE FROM routine_fires WHERE name = ?", (name,))
 
         self.core.store.tx(run)
