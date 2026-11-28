@@ -12,23 +12,22 @@ function headerBoxes(page: Page) {
 }
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`every header element keeps one box on every page in ${scheme} theme`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
-    for (const width of [1440, 1024, 768, 390]) {
+  for (const width of [1440, 1024, 768, 390]) {
+    test(`every header element keeps one box on every page at ${width}px in ${scheme} theme`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme: scheme });
       await page.setViewportSize({ width, height: 900 });
       let reference: Record<string, number[]> | undefined;
       for (const path of pages) {
         await page.goto(path);
-        await page.waitForLoadState('networkidle');
         await page.evaluate(() => document.fonts.ready);
         const boxes = await headerBoxes(page);
         expect(Object.keys(boxes), `${width}px ${path}`).toContain('version');
         reference ??= boxes;
         expect(boxes, `${width}px ${path}`).toEqual(reference);
       }
-      if (width < 640) continue;
+      if (width < 640) return;
       await page.goto('/');
-      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
       for (const [item, url] of [['docs', /\/docs$/], ['about', /\/about$/], ['setup', /\/docs\/setup$/]] as const) {
         await page.locator(`#nd-nav [data-header-item="${item}"]`).click();
         await expect(page).toHaveURL(url);
@@ -39,8 +38,8 @@ for (const scheme of ['light', 'dark'] as const) {
       await expect(page).toHaveURL(/\/$/);
       await page.waitForTimeout(300);
       expect(await headerBoxes(page), `${width}px client home`).toEqual(reference);
-    }
-  });
+    });
+  }
 }
 
 test('the header causes zero layout shift on load', async ({ page }) => {
@@ -54,7 +53,8 @@ test('the header causes zero layout shift on load', async ({ page }) => {
   });
   for (const path of pages) {
     await page.goto(path);
-    await page.waitForLoadState('networkidle');
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(500);
     expect(await page.evaluate(() => (window as unknown as { swbHeaderShift: number }).swbHeaderShift), path).toBe(0);
   }
 });

@@ -46,6 +46,7 @@ export function docsVersionPages(lang: string) {
 
 export function docsPage(slugs: string[] | undefined, lang: string) {
   const { version, slug } = splitDocsSlug(slugs);
+  if (slugs?.[0] === `v${latestDocsVersion}`) return;
   const versionLoader = docsLoaders.get(version);
   const page = versionLoader?.getPage(slug, lang);
   if (!page || !versionLoader || (version === latestDocsVersion && page.slugs.join('/') === 'about')) return;
