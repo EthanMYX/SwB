@@ -169,6 +169,8 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
                  "Send needs a session and one text input.")
         if "reply" in data:
             default, maximum = 120, 600
+    _require(all(arg != "{text}" or argv[index - 1] == "--" for index, arg in enumerate(argv)),
+             "Put {text} immediately after --.")
     timeout = data.get("timeout", default)
     _require(type(timeout) is int and 0 < timeout <= maximum, "Timeout is out of range.")
     return Command(tuple(argv), timeout, stdin, _conditions(data.get("expect", {}), fields),

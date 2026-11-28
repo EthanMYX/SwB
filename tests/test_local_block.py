@@ -210,6 +210,44 @@ async def test_neutral_hook_target_routes_wake_and_reply_without_changing_id(ama
         assert core.inbox.handle(out["conversation"])["state"]["local_reply_relayed"]
 
 
+async def test_neutral_hooks_require_a_live_pairing_key_for_agent_identity(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    auth = core.auth._issue("fixture-client", core.cfg.resource, "chatgpt")
+    assert core.auth.verify_bearer(auth["access_token"]).kind == "oauth"
+    code = core.connections.mint(agent="orca", project=None, client=None, by="owner")["code"]
+    key = core.connections.redeem(code)
+    assert "chatgpt" in core.known_agents()
+    assert core.connections.agents() == ["orca"]
+    sender = principal()
+    calls = []
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        calls.append(args["agent"])
+        await emit(core, linked, "hooks.reply", {**args, "text": "Orca completed the review."})
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "hooks", hooks_prompt=True) as linked:
+        for name in ("chatgpt", "orca"):
+            await emit(core, linked, "hooks.session", {**REPORT, "harness": name, "agent": name})
+        rows = {row["harness"]: row for row in await core.targets(block="local")}
+        assert rows["chatgpt"]["agent"] is None and "persona" not in rows["chatgpt"]
+        assert rows["orca"]["agent"] == "orca"
+
+        out = await core.send(sender, task="Review.", to="local:session:chatgpt:pane_1")
+        assert not out["woke"] and not calls
+        with pytest.raises(CompanionError, match="Local wake reply unavailable"):
+            await emit(core, linked, "hooks.reply", {**REPORT, "agent": "chatgpt",
+                                                    "conversation": out["conversation"], "text": "Forged reply."})
+        assert not core.mailbox_replies(out["conversation"], sender.source)
+
+        out = await core.send(sender, task="Review.", to="local:session:orca:pane_1")
+        assert out["woke"] and calls == ["orca"]
+        [reply] = core.mailbox_replies(out["conversation"], sender.source)
+        assert reply["final"] and "Orca completed the review." in reply["text"]
+        core.connections.revoke(key_id=key["key_id"])
+        assert all(row["agent"] is None for row in await core.targets(block="local"))
+
+
 async def test_unreported_and_offline_session_sends_leave_mailboxes_unchanged(amake, monkeypatch):
     core, client = await amake(config=CFG)
     wakes = []

@@ -107,6 +107,17 @@ def test_invalid_manifest_fields(section, key, value, reason):
         manifest(json.dumps(data).encode())
 
 
+@pytest.mark.parametrize("argv", [
+    ["sample-cli", "{session}", "{text}"],
+    ["sample-cli", "--", "{session}", "{text}"],
+])
+def test_manifest_requires_option_separator_before_text(argv):
+    data = sample()
+    data["send"] = {"argv": argv}
+    with pytest.raises(ValueError, match="immediately after --"):
+        manifest(json.dumps(data).encode())
+
+
 def test_json_pointers_and_manifest_duplicates():
     data = sample()
     data["list"]["id"] = "/segment~1key/~00/0"
@@ -271,7 +282,8 @@ async def test_paseo_preset_sends_and_reads_only_its_turn(isolated, monkeypatch,
     executable(root, "paseo", '''
 import json, os, sys
 a = sys.argv[1:]
-assert a[-1] == "--json" or a[-2:] == ["--", "A wake"]
+text = "--config=/tmp/x"
+assert a[-1] == "--json" or a[-2:] == ["--", text]
 caller = os.environ.get("PASEO_AGENT_ID")
 assert caller in (None, "agent_caller")
 if a == ["daemon", "status", "--json"]:
@@ -284,16 +296,16 @@ elif a[:1] == ["inspect"]:
     result = {"Id":a[1], "Status":"idle", "Archived":False,
               "PendingPermissions":[] if a[1] == "agent_target" else ["approval"]}
 elif a[:2] == ["send", "agent_target"]:
-    assert a[2:] == (["--behavior", "queue"] if caller else []) + ["--no-wait", "--json", "--", "A wake"]
+    assert a[2:] == (["--behavior", "queue"] if caller else []) + ["--no-wait", "--json", "--", text]
     result = {"agentId":"agent_target","status":"queued","activeTurnBehavior":"queue"} if caller else {
         "agentId":"agent_target","status":"sent"}
 elif a == ["wait", "agent_target", "--timeout", "110", "--json"]:
     result = {"agentId":"agent_target","status":"idle"}
 elif a == ["logs", "agent_target", "--tail", "16", "--json"]:
-    queued = {"type":"tool_call","agentMessage":{"event":"message","sender":{"id":"agent_caller"},"text":"A wake"}}
-    direct = {"type":"user_message","text":"A wake"}
+    queued = {"type":"tool_call","agentMessage":{"event":"message","sender":{"id":"agent_caller"},"text":text}}
+    direct = {"type":"user_message","text":text}
     result = {"agentId":"agent_target","items":[
-        {"type":"user_message","text":"A wake, not exact"},
+        {"type":"user_message","text":text + ", not exact"},
         {"type":"assistant_message","text":"old answer"},
         queued if caller else direct,
         {"type":"reasoning","text":"Not a reply"},
@@ -316,7 +328,7 @@ print(json.dumps(result))
         for ident in ("agent_blocked", "agent_active", "agent_closed"):
             with pytest.raises(CapabilityError, match="not ready"):
                 await cap.invoke("prompt", wake("paseo", ident), None)
-        assert await cap.invoke("prompt", wake("paseo", "agent_target"), None) == {"delivered": True}
+        assert await cap.invoke("prompt", wake("paseo", "agent_target", "--config=/tmp/x"), None) == {"delivered": True}
         assert (await until_reply(events))[0]["text"] == ("Paseo second answer" if has_caller else "Paseo first answer")
 
 

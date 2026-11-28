@@ -119,3 +119,98 @@ def test_limited_coding_agent_has_person_steps_only(make, monkeypatch, agent):
     assert all(step["by"] == "person" and "call" not in step and "link" not in step for step in out["next"])
     assert any(f"{PUBLIC}/mcp" in step.get("snippet", "") for step in out["next"])
     assert not core.store.q("SELECT 1 FROM connect_codes")
+
+
+@pytest.mark.parametrize(("kind", "agent", "choices", "caps"), [
+    ("orca", "orca", {}, "--cap ade --cap hooks"),
+    ("paseo", "paseo", {}, "--cap ade --cap hooks"),
+    ("amp", "amp", {}, "--cap hooks"),
+    ("conductor", "conductor", {}, "--cap hooks"),
+    ("agent-tool", "my-tool", {"agent": " My-Tool "}, "--cap ade"),
+])
+def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, agent, choices, caps):
+    core, client = make(base_config(version=2, blocks={"mcp": {}}))
+    out = payload(call(client, STATIC_KEY, "connect", {"what": kind, "choose": choices}))
+    assert out["what"] == kind
+    assert out["guide"] == {"prompt": f"setup-{kind}", "resource": f"swb://setup/{kind}"}
+    assert out["complete"] is False
+    code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
+    paired = client.post("/connect", json={"code": code}).json()
+    assert paired["agent"] == agent and paired["mcp_url"] == f"{PUBLIC}/mcp"
+    assert paired["key"] not in json.dumps(out)
+    steps = out["next"]
+    assert any("Bearer <key>" in step.get("snippet", "") for step in steps)
+    companion = next(i for i, step in enumerate(steps) if step.get("snippet") == f"swb companion connect {PUBLIC} {caps}")
+    assert any(step.get("call") == {"tool": "companion_code", "arguments": {}} for step in steps[:companion])
+    assert any(step.get("call") == {"tool": "targets", "arguments": {"block": "local"}}
+               and "result" in step["do"] for step in steps[companion + 1:])
+    if kind == "orca":
+        assert any("companion in an Orca terminal" in step["do"] for step in steps)
+        assert any("bot chat" in step["do"] for step in steps)
+        assert any(step.get("call") == {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}
+                   and step["optional"] and "private claim link" in step["do"] for step in steps)
+    elif kind == "amp":
+        assert any("~/.config/amp/plugins/swb.ts" in step["do"] for step in steps)
+        assert any("amp mcp remote --personal" in step.get("snippet", "") for step in steps)
+    elif kind == "conductor":
+        assert any("coding-agent with claude-code or codex" in step["do"] for step in steps)
+    elif kind == "agent-tool":
+        assert any("swb hook <name>" in step["do"] for step in steps)
+        assert any("~/.config/swb/ade/" in step["do"] for step in steps)
+    again = payload(call(client, STATIC_KEY, "connect", {"what": kind, "choose": choices}))
+    assert "This agent already has a pairing key" in again["done"]
+    assert again["complete"] and all(step.get("optional") for step in again["next"])
+    assert all("connect_revoke" not in step["do"] for step in again["next"])
+    assert core.connections.agents() == [agent]
+    assert paired["key"] not in json.dumps(again)
+    assert core.store.one("SELECT COUNT(*) AS n FROM connect_codes")["n"] == 1
+
+
+def test_agent_tool_asks_for_an_agent_name_before_minting(make):
+    core, client = make()
+    out = payload(call(client, STATIC_KEY, "connect", {"what": "agent-tool", "project": "sample"}))
+    assert out["next"][0]["call"] == {
+        "tool": "connect", "arguments": {"what": "agent-tool", "project": "sample", "choose": {"agent": "<agent name>"}},
+    }
+    assert not core.store.q("SELECT 1 FROM connect_codes")
+
+
+@pytest.mark.parametrize(("kind", "name"), [
+    ("agent-tool", "local"), ("agent-tool", "invalid name"), ("agent-tool", 12), ("agent-tool", "x" * 41), ("orca", "custom"),
+])
+def test_agent_tool_rejects_invalid_or_mismatched_names(make, kind, name):
+    core, client = make()
+    out = call(client, STATIC_KEY, "connect", {"what": kind, "choose": {"agent": name}})
+    assert out["isError"]
+    assert not core.store.q("SELECT 1 FROM connect_codes")
+
+
+@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "orca", "paseo"])
+def test_limited_agent_tool_cannot_mint_codes_or_claim_links(make, monkeypatch, kind):
+    core, client = make(base_config(version=2, blocks={"mcp": {}, "conductor": {}}))
+    principal = Principal("limited", "key:limited", "key", scopes=("*",))
+    monkeypatch.setattr(core.auth, "verify_bearer", lambda _token: principal)
+    args = {"what": kind, **({"choose": {"agent": "my-tool"}} if kind == "agent-tool" else {})}
+    out = payload(call(client, STATIC_KEY, "connect", args))
+    assert out["next"][0]["by"] == "person" and "Ask the owner" in out["next"][0]["do"]
+    assert all("link" not in step and "call" not in step for step in out["next"])
+    assert not core.store.q("SELECT 1 FROM connect_codes")
+
+
+def test_generic_agent_tool_pairing_round_trip(make):
+    core, client = make(base_config(version=2, blocks={"mcp": {}}))
+    core.projects.create(slug="sample", name="Sample")
+    out = payload(call(client, STATIC_KEY, "connect", {
+        "what": "agent-tool", "project": "sample", "choose": {"agent": "my-tool"},
+    }))
+    code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
+    paired = client.post("/connect", json={"code": code}).json()
+    assert paired["project"] == "sample"
+    assert set(core.connections.memory_scopes(paired["key_id"])) == {"agent:my-tool", "project:sample"}
+    sent = payload(call(client, STATIC_KEY, "send", {"to": "agent:my-tool", "task": "SwB setup test."}))
+    inbox = payload(call(client, paired["key"], "inbox", {"conversation": sent["conversation"]}))
+    [item] = inbox["items"]
+    reply = payload(call(client, paired["key"], "reply", {"conversation": item["handle"], "text": "Pong"}))
+    assert reply["delivered"]
+    result = payload(call(client, STATIC_KEY, "result", {"conversation": sent["conversation"]}))
+    assert "Pong" in json.dumps(result)

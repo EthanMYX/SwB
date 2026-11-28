@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: Conductor Cloud のプロジェクトやセッションに SwB から仕事を送ります。
+---
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。
+
+<Tabs items={['Conductor Cloud', 'Mac アプリ']}>
+<Tab value="Conductor Cloud">
+[設定リファレンス](/ja/docs/config#conductor)の手順に従ってください。
+
+Conductor Pro の API キーを用意してください。セットアップ担当のエージェントが開くリンク先の非公開フォームに、キーを保存してください。
+
+`targets(block="conductor")` から送信先を選んでください。プロジェクトに送ると、SwB は新しいワークスペースを作ります。セッションに送ると、既存のワークスペースで作業を続けます。
+
+Cloud 上のエージェントに SwB の MCP 設定を追加してください。元の会話に `reply` で回答するように頼んでください。SwB が開始したセッションでは、SwB はセッション内の回答も読み取れます。
+</Tab>
+<Tab value="Mac アプリ">
+[コーディングエージェント](/ja/docs/setup/coding-agent)の手順に従ってください。
+
+ワークスペース内で使うエージェントに SwB を追加してください。対応するエージェントでは、ステータスフックを使って状態を SwB に表示できます。
+
+[ステータスフック](/ja/docs/blocks/local-sessions#ステータスフック)の手順に従ってください。
+</Tab>
+</Tabs>

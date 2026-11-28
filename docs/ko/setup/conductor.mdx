@@ -1,0 +1,29 @@
+---
+title: Conductor
+description: SwB에서 Conductor Cloud의 프로젝트와 세션으로 작업을 보냅니다.
+---
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="conductor" lang="ko" />
+
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요.
+
+<Tabs items={['Conductor Cloud', 'Mac 앱']}>
+<Tab value="Conductor Cloud">
+[설정 참조](/ko/docs/config#conductor)의 안내를 따르세요.
+
+Conductor Pro API 키를 준비하세요. 설정 에이전트가 제공한 링크의 비공개 양식에 키를 저장하세요.
+
+`targets(block="conductor")`에서 대상을 고르세요. 프로젝트에 보내면 SwB이 새 워크스페이스를 만듭니다. 세션에 보내면 기존 워크스페이스에서 작업을 이어 갑니다.
+
+클라우드 에이전트에 SwB MCP 설정을 추가하세요. 원래 대화에 `reply`로 답장하도록 요청하세요. SwB이 시작한 세션에서는 SwB이 세션에서 답장을 직접 읽을 수도 있습니다.
+</Tab>
+<Tab value="Mac 앱">
+[코딩 에이전트](/ko/docs/setup/coding-agent)의 안내를 따르세요.
+
+워크스페이스에서 쓰는 에이전트에 SwB을 추가하세요. 지원하는 에이전트는 상태 훅으로 세션 상태를 SwB에 표시할 수 있습니다.
+
+[상태 훅](/ko/docs/blocks/local-sessions#상태-훅)의 안내를 따르세요.
+</Tab>
+</Tabs>

@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { expect, test, type Locator, type Page } from "@playwright/test"
 import { PRODUCT_NAME, TAGLINE } from "../src/app/brand.ts"
 
@@ -60,6 +61,46 @@ test("About and page metadata use the shared tagline", async ({ page }) => {
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", TAGLINE.en)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", PRODUCT_NAME)
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", TAGLINE.en)
+})
+
+test("the console shows the name and mark of each local agent tool", async ({ page }, testInfo) => {
+  const tools = [
+    ["orca", "Orca", "Terminal"],
+    ["paseo", "Paseo", "Workspace"],
+    ["amp", "Amp", "Thread"],
+    ["conductor", "Conductor", "Review"],
+  ] as const
+  await page.setViewportSize({ width: 1100, height: 760 })
+  await page.route("**/api/board", route => route.fulfill({ json: {
+    ...board,
+    unassigned: tools.map(([kind, , title]) => ({
+      id: `local:session:${kind}:fixture`,
+      label: title,
+      kind: kind === "conductor" ? "claude-code" : kind,
+      short_label: null,
+      detail: "idle",
+      session: { harness: kind === "conductor" ? "claude-code" : kind,
+        detail: kind === "conductor" ? "ade: conductor" : null },
+    })),
+  } }))
+  for (const [kind] of tools.filter(([kind]) => kind !== "conductor")) {
+    const path = fileURLToPath(new URL(`../../src/switchboard/slack/avatars/${kind}.png`, import.meta.url))
+    await page.route(`**/avatars/${kind}.png`, route => route.fulfill({ path }))
+  }
+  await page.goto("/")
+  const region = page.getByRole("region", { name: "Unrouted" })
+  for (const [kind, name, title] of tools) {
+    const row = region.getByRole("listitem").filter({ hasText: `${name} / ${title}` })
+    await expect(row).toBeVisible()
+    if (kind === "conductor") {
+      await expect(row.locator("svg.lucide-bot")).toBeVisible()
+    } else {
+      const image = row.locator("img")
+      await expect(image).toHaveAttribute("src", `/avatars/${kind}.png`)
+      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(512)
+    }
+  }
+  await region.screenshot({ path: testInfo.outputPath("local-agent-tools.png"), animations: "disabled" })
 })
 
 test("desktop rail uses smaller one-line labels within unchanged hit targets", async ({ page }) => {

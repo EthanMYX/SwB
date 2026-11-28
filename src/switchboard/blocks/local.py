@@ -151,8 +151,14 @@ class LocalBlock(Block):
             self.core.changed()
 
     def _agent(self, harness: str, kind: str = "") -> str | None:
-        agent = AGENTS.get(harness) or (harness if driver_name(harness) else AGENTS.get(kind, kind))
-        return agent if SLUG_RE.fullmatch(agent) and agent not in NOT_TARGETS and agent != "owner" and agent in self.core.known_agents() else None
+        driver = driver_name(harness)
+        builtin = AGENTS.get(harness) or (None if driver else AGENTS.get(kind))
+        if builtin:
+            return builtin if builtin in self.core.known_agents() else None
+        agent = harness if driver else kind
+        if SLUG_RE.fullmatch(agent) and agent not in NOT_TARGETS and agent != "owner" and agent in self.core.connections.agents():
+            return agent
+        return None
 
     def _find(self, key: SessionKey) -> tuple[SessionKey, Reported | None, str | None, bool]:
         self._expire()
