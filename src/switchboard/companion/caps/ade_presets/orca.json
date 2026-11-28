@@ -1,5 +1,6 @@
 {
   "name": "orca",
+  "linux_executable": "orca-ide",
   "caller_env": "ORCA_TERMINAL_HANDLE",
   "available": {
     "argv": ["orca", "status", "--json"]

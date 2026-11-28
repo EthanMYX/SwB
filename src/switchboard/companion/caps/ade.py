@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from contextlib import suppress
 from dataclasses import replace
 from typing import Any
@@ -34,7 +35,8 @@ def _caller(driver: Driver) -> str:
     return value if SESSION_ID.fullmatch(value) and not value.startswith("-") else ""
 
 
-def _executable(name: str) -> str | None:
+def _executable(driver: Driver, command: Command) -> str | None:
+    name = driver.linux_executable if sys.platform == "linux" and driver.linux_executable else command.argv[0]
     path = shutil.which(name, path=os.environ.get("PATH", os.defpath))
     if not path or not os.path.isabs(path) or path.lower().endswith((".cmd", ".bat")):
         return None
@@ -43,7 +45,7 @@ def _executable(name: str) -> str | None:
 
 def _probe(driver: Driver) -> str | None:
     command = driver.available
-    if not (program := _executable(command.argv[0])):
+    if not (program := _executable(driver, command)):
         return f"{driver.name}: CLI unavailable."
     try:
         result = subprocess.run((program, *command.argv[1:]), env=_env(driver), timeout=command.timeout,
@@ -54,7 +56,7 @@ def _probe(driver: Driver) -> str | None:
 
 
 async def _run(driver: Driver, command: Command, bindings: dict[str, str]) -> Any:
-    if not (program := _executable(command.argv[0])):
+    if not (program := _executable(driver, command)):
         raise CapabilityError(_FAILED)
     argv = (program, *(expand(arg, bindings) for arg in command.argv[1:]))
     process = None

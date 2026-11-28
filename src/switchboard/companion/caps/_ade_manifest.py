@@ -44,6 +44,12 @@ def _valid_text(value: Any, maximum: int) -> bool:
     return isinstance(value, str) and len(value) <= maximum and (not value or value.isprintable())
 
 
+def _valid_executable(value: Any) -> bool:
+    return bool(_valid_text(value, 4096) and (
+        _BARE.fullmatch(value) or Path(value).is_absolute() or PureWindowsPath(value).is_absolute()
+    ) and not any(c in value for c in "{}") and not value.lower().endswith((".cmd", ".bat")))
+
+
 def _path(value: Any) -> tuple[str, ...]:
     _require(_valid_text(value, 256), "Invalid JSON path.")
     if not value:
@@ -149,10 +155,7 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
     argv = data["argv"]
     _require(isinstance(argv, list) and 0 < len(argv) <= 64 and all(_valid_text(arg, 4096) for arg in argv),
              "Invalid argv.")
-    executable = argv[0]
-    _require((_BARE.fullmatch(executable) or Path(executable).is_absolute() or PureWindowsPath(executable).is_absolute())
-             and not any(c in executable for c in "{}") and not executable.lower().endswith((".cmd", ".bat")),
-             "Use a bare or absolute executable.")
+    _require(_valid_executable(argv[0]), "Use a bare or absolute executable.")
     variables = {"{" + field + "}" for field in (fields & _FIELDS)}
     _require(all(arg in variables or not _PLACEHOLDER.search(arg) for arg in argv[1:]),
              "Placeholders must occupy a whole argument.")
@@ -185,6 +188,7 @@ class Driver:
     present: tuple[tuple[str, ...], ...]
     caller_env: str
     environment: tuple[str, ...]
+    linux_executable: str | None
     check: Command | None
     send: Command
     wait: Command | None
@@ -195,7 +199,7 @@ class Driver:
 def manifest(raw: bytes) -> Driver:
     _require(len(raw) <= _MAX_FILE, "Manifest is too large.")
     data = _object(json.loads(raw, object_pairs_hook=_unique, parse_constant=invalid_constant), "name available list send",
-                   "caller_env environment check wait read read_for")
+                   "caller_env environment linux_executable check wait read read_for")
     name = data["name"]
     _require(driver_name(name), "Invalid or reserved driver name.")
     caller = data.get("caller_env", "")
@@ -225,9 +229,15 @@ def manifest(raw: bytes) -> Driver:
     read = _command(data["read"], "read", post_fields)[0] if "read" in data else None
     read_for = data.get("read_for", 0)
     _require(type(read_for) is int and 0 <= read_for <= 120 and (read or read_for == 0), "Invalid reply read timeout.")
+    linux_executable = data.get("linux_executable")
+    if "linux_executable" in data:
+        _require(_valid_executable(linux_executable)
+                 and all(command is None or command.argv[0] == available.argv[0]
+                         for command in (listing, check, send, wait, read)),
+                 "Use one bare or absolute Linux executable for all operations.")
     return Driver(name, available, listing, *(_path(fields[key]) for key in ("sessions", "id", "name", "dir", "state")),
                   states, _conditions(fields.get("where", {}), common), tuple(map(_path, present)),
-                  caller, tuple(env), check, send, wait, read, read_for)
+                  caller, tuple(env), linux_executable, check, send, wait, read, read_for)
 
 
 def drivers() -> tuple[dict[str, Driver], dict[str, str]]:

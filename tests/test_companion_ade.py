@@ -85,6 +85,7 @@ def wake(driver, session, text="A wake", conversation="h_wake"):
     ("", "name", "codex", "reserved"),
     ("", "name", "A/B", "reserved"),
     ("", "extra", 1, "unknown"),
+    ("", "linux_executable", "./path", "Linux executable"),
     ("list", "states", {"open": "busy"}, "state map"),
     ("list", "sessions", "/threads/~3", "JSON pointer"),
     ("list", "sessions", "data..threads", "dotted path"),
@@ -219,7 +220,7 @@ async def test_output_timeout_and_errors_are_bounded(isolated, script, message):
 async def test_orca_preset_never_types_and_correlates_mail_reply(isolated, monkeypatch):
     root, _ = isolated
     monkeypatch.setenv("ORCA_TERMINAL_HANDLE", "term_caller")
-    executable(root, "orca", '''
+    executable(root, "orca-ide" if sys.platform == "linux" else "orca", '''
 import json, os, sys
 a = sys.argv[1:]
 assert a[-1] == "--json"
