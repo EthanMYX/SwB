@@ -42,6 +42,8 @@ Usa el [webhook local](/es/docs/companion#local-webhook) si el receptor está en
 swb companion connect https://swb.example.com --cap webhook
 ```
 
+Usa la clave de SwB del agente emparejado para autorizar la ruta de entrega. Pon su variable `SWB_KEY_<NAME>` en `key_env`. Usa un secreto independiente del receptor para firmar los mensajes o enviar un token Bearer.
+
 Elige un modo de entrega por buzón.
 
 ## Archivo de controlador [#driver-manifest]

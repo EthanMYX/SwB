@@ -52,6 +52,8 @@ Webhook 配信では公開 HTTPS コールバックアドレスを使ってく�
 swb companion connect https://swb.example.com --cap webhook
 ```
 
+配信経路の認証には、ペアリングしたエージェントの SwB キーを使ってください。そのキーを保存する `SWB_KEY_<NAME>` 形式の変数名を `key_env` に指定してください。署名や Bearer トークンには別の受け取り用シークレットを使ってください。
+
 メールボックスごとに配信方法を 1 つ選んでください。
 
 ## ドライバーの設定ファイル [#driver-manifest]

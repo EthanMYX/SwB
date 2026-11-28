@@ -52,6 +52,8 @@ MCP Events 会在新消息到达时发出通知。回调地址用来接收通知
 swb companion connect https://swb.example.com --cap webhook
 ```
 
+用配对所得的 SwB 密钥授权投递路由。在 `key_env` 中填写存放这把密钥的 `SWB_KEY_<NAME>` 变量名。用单独的接收端密钥签名或用作 Bearer 令牌。
+
 每个邮箱选择一种投递方式。
 
 ## 驱动配置文件 [#driver-manifest]

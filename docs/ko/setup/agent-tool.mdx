@@ -52,6 +52,8 @@ MCP Events는 메시지가 도착하면 알림을 보냅니다. 콜백은 알림
 swb companion connect https://swb.example.com --cap webhook
 ```
 
+전달 경로를 승인할 때는 페어링한 에이전트의 SwB 키를 사용하세요. 이 키를 저장하는 `SWB_KEY_<NAME>` 형식의 변수 이름을 `key_env`에 넣으세요. 서명이나 Bearer 토큰에는 별도의 수신용 시크릿을 사용하세요.
+
 우편함마다 전달 방식 하나를 선택하세요.
 
 ## 드라이버 설정 파일 [#driver-manifest]

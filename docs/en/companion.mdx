@@ -62,12 +62,14 @@ A webhook receives messages at a web address.
 [Pair your tool as a SwB agent](/docs/setup/agent-tool#setup-prompt). Use the paired name in the file name and `name` field. Save the configuration on the companion device in `~/.config/swb/webhook/assistant.json`. Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`.
 
 ```json
-{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
 ```
 
 Use a loopback address or an address on a private or shared network. A loopback address reaches the same device. A shared address is in the `100.64.0.0/10` range.
 
-Give the receiver and the companion the same secret. On the companion device, set the environment variable named in `secret_env`. For `standard-webhooks`, use `whsec_` followed by a base64 value that decodes to 24 to 64 bytes. For a receiver that expects a bearer token, set `auth` to `bearer`. For bearer tokens, use an HTTP loopback address or an HTTPS address.
+Set the required `key_env` field to a `SWB_KEY_<NAME>` variable. Save the paired SwB key in that variable on the companion device. The companion uses this key to register the delivery route with SwB.
+
+Use a separate receiver secret to sign webhook messages or send a bearer token. Give the receiver and the companion the same secret. On the companion device, save it in the variable named in `secret_env`. For `standard-webhooks`, use `whsec_` followed by a base64 value that decodes to 24 to 64 bytes. For a receiver that expects a bearer token, set `auth` to `bearer`. For bearer tokens, use an HTTP loopback address or an HTTPS address.
 
 [Pair the device](#pair-a-device) with `--cap webhook`.
 
