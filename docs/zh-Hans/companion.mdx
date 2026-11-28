@@ -48,6 +48,10 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 
 智能体用 `companion_list` 查看每台已配对的设备及其操作，用 `companion_invoke` 执行某项操作。
 
+SwB 保留 Companion 仍提供的功能授权。新功能需要所有者批准。
+
+用 `companion_list` 或 `switchboard_status` 查看待批准的功能。以所有者身份调用 `companion_grant`，传入选定的功能 ID。
+
 Companion 返回的文本结果上限为 1 MiB。Drop 文件的数据从 `structuredContent.result.content_b64` 读取。
 
 ## 本地会话
