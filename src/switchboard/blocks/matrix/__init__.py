@@ -12,15 +12,10 @@ from urllib.parse import quote, urlsplit
 from uuid import uuid4
 
 from ...chat import RETENTION_S, ChatBlock, Incoming, Persona, Space
+from ...chat_routing import ChannelCaps
+from ...chat_setup import main_setup_step
 from .. import BlockError, Call, Manifest
 from .api import TOKEN, MatrixAPI, MatrixError, homeserver_url
-
-try:
-    from ...chat_routing import ChannelCaps
-except ModuleNotFoundError as exc:
-    if exc.name != "switchboard.chat_routing":
-        raise
-    from ...chat.caps import ChannelCaps
 
 if TYPE_CHECKING:
     from ...auth import Principal
@@ -76,6 +71,7 @@ class MatrixBlock(ChatBlock):
     caps = ChannelCaps(dm=True, groups=True, threads=True, mentions=True, native_commands=None, edit=True,
                        reactions=True, attachments_in=False, attachments_out=False, typing=True, persona=False,
                        owner_only=False, max_text=16000)
+    typing_interval = 25.0
     manifest = Manifest(id="matrix", title="Matrix", kind="both", level_out="L3", level_in="events",
                         verbs={"reply": "reply"}, tools=("post", "status", "provision"),
                         secrets=("MATRIX_BOT_TOKEN",),
@@ -129,9 +125,10 @@ class MatrixBlock(ChatBlock):
             raise BlockError(f"{where}: expected a mapping")
         users = raw.get("owner_ids", [])
         known = raw.get("known", {})
-        if (not isinstance(users, list) or not isinstance(known, dict)
-                or any(not isinstance(user, str) or not USER_ID.fullmatch(user) for user in (*users, *known))):
-            raise BlockError(f"{where}: owner_ids and known must use Matrix user IDs")
+        command_senders = raw.get("command_senders", [])
+        if (not isinstance(users, list) or not isinstance(known, dict) or not isinstance(command_senders, list)
+                or any(not isinstance(user, str) or not USER_ID.fullmatch(user) for user in (*users, *known, *command_senders))):
+            raise BlockError(f"{where}: owner_ids, known and command_senders must use Matrix user IDs")
         return super()._space(label, {"project": self.config.get("project"),
                                       "default_target": self.config.get("default_target"), **raw})
 
@@ -156,7 +153,8 @@ class MatrixBlock(ChatBlock):
 
     async def connect_steps(self, kind: str, principal: Principal, project: str | None, choose: dict[str, Any] | None) -> dict[str, Any]:
         out = await super().connect_steps(kind, principal, project, choose)
-        out["next"] = [step for step in out["next"] if not step.get("optional")]
+        steps = [step for step in out["next"] if not step.get("optional")]
+        out["next"] = await main_setup_step(self.core, principal, self) if self.connected() and not steps else steps
         return out
 
     @contextlib.asynccontextmanager
@@ -192,19 +190,19 @@ class MatrixBlock(ChatBlock):
                 self._connection = asyncio.create_task(self._connect(token), name=f"{self.name}-sync")
 
     @property
-    def _scope(self) -> str:
+    def _store_scope(self) -> str:
         return json.dumps([self.name, self.homeserver, self.bot_user_id], separators=(",", ":"))
 
     def _get(self, key: str) -> str | None:
-        row = self.core.store.one("SELECT value FROM block_state WHERE block = ? AND key = ?", (self.name, f"matrix:{self._scope}:{key}"))
+        row = self.core.store.one("SELECT value FROM block_state WHERE block = ? AND key = ?", (self.name, f"matrix:{self._store_scope}:{key}"))
         return row["value"] if row else None
 
     def _save(self, key: str, value: str) -> None:
         self.core.store.x("INSERT OR REPLACE INTO block_state(block, key, value) VALUES (?,?,?)",
-                          (self.name, f"matrix:{self._scope}:{key}", value))
+                          (self.name, f"matrix:{self._store_scope}:{key}", value))
 
     def _room(self, channel: str) -> dict[str, Any]:
-        row = self.core.store.one("SELECT * FROM matrix_rooms WHERE scope = ? AND room = ?", (self._scope, channel))
+        row = self.core.store.one("SELECT * FROM matrix_rooms WHERE scope = ? AND room = ?", (self._store_scope, channel))
         return dict(row) if row else {}
 
     def _save_room(self, channel: str, *, space: str | None = None, inviter: str | None = None,
@@ -214,7 +212,7 @@ class MatrixBlock(ChatBlock):
                ON CONFLICT(scope, room) DO UPDATE SET space = COALESCE(excluded.space, matrix_rooms.space),
                inviter = COALESCE(excluded.inviter, matrix_rooms.inviter), direct = MAX(excluded.direct, matrix_rooms.direct),
                encrypted = MAX(excluded.encrypted, matrix_rooms.encrypted), notified = MAX(excluded.notified, matrix_rooms.notified)""",
-            (self._scope, channel, space, inviter, direct, encrypted, notified),
+            (self._store_scope, channel, space, inviter, direct, encrypted, notified),
         )
 
     def space_for(self, channel: str) -> str | None:
@@ -227,7 +225,7 @@ class MatrixBlock(ChatBlock):
         return self._catchalls[0] if len(self._catchalls) == 1 else None
 
     def mode_inventory(self) -> dict[tuple[str, str], tuple[str | None, str, str | None]]:
-        bound = self.core.store.q("SELECT room FROM matrix_rooms WHERE scope = ? AND space IS NOT NULL", (self._scope,))
+        bound = self.core.store.q("SELECT room FROM matrix_rooms WHERE scope = ? AND space IS NOT NULL", (self._store_scope,))
         rooms = set(self._rooms) | self._members.keys() | {row["room"] for row in bound}
         return {(space, room): (None, "channel", None) for room in rooms if (space := self.space_for(room))}
 
@@ -248,7 +246,7 @@ class MatrixBlock(ChatBlock):
                     self.report_bot_credential(token, True)
                     self._direct = json.loads(self._get("direct") or "{}")
                     self.core.store.x("DELETE FROM matrix_message_threads WHERE scope = ? AND at < ?",
-                                      (self._scope, self.core.clock() - RETENTION_S))
+                                      (self._store_scope, self.core.clock() - RETENTION_S))
                 if self.refreshed_at is None:
                     await self.refresh()
                 await self._sync(token)
@@ -361,12 +359,9 @@ class MatrixBlock(ChatBlock):
         members = self._members[channel]
         space = self.spaces[label]
         others = members.keys() - {self.bot_user_id}
-        configured = self.config["spaces"][label].get("command_senders")
-        allowed = self.owners(space) | space.known.keys()
-        if isinstance(configured, (list, tuple)):
-            allowed |= {user for user in configured if isinstance(user, str)}
         dm = (bool(room.get("direct")) or any(channel in rooms for rooms in self._direct.values())
-              or len(members) == 2 and self.bot_user_id in members and bool(others & allowed))
+              or len(members) == 2 and self.bot_user_id in members
+              and any(self.may_command(space, user) or user in space.known for user in others))
         for event in messages:
             await self._receive(label, channel, event, members, dm)
 
@@ -402,7 +397,7 @@ class MatrixBlock(ChatBlock):
 
     def record_message(self, msg: Incoming) -> None:
         self.core.store.x("INSERT OR REPLACE INTO matrix_message_threads(scope, room, event, thread, at) VALUES (?,?,?,?,?)",
-                          (self._scope, msg.channel, msg.message, msg.thread, self.core.clock()))
+                          (self._store_scope, msg.channel, msg.message, msg.thread, self.core.clock()))
 
     def _token(self) -> str:
         token = self.token()
@@ -428,7 +423,7 @@ class MatrixBlock(ChatBlock):
         created = self._get(f"dm:{space}:{user}")
         expected = {self.bot_user_id, user}
         bound = self.core.store.q("SELECT room FROM matrix_rooms WHERE scope = ? AND inviter = ? AND direct = 1 AND encrypted = 0",
-                                  (self._scope, user))
+                                  (self._store_scope, user))
         rooms = [created, *self._direct.get(user, []), *(row["room"] for row in bound),
                  *(room for room, members in self._members.items() if members.keys() == expected)]
         for room in dict.fromkeys(rooms):
@@ -494,7 +489,7 @@ class MatrixBlock(ChatBlock):
         token = await self._outbound(space, channel)
         if ref := reply_to or root:
             saved = self.core.store.one("SELECT thread FROM matrix_message_threads WHERE scope = ? AND room = ? AND event = ?",
-                                        (self._scope, channel, ref))
+                                        (self._store_scope, channel, ref))
             if saved is not None:
                 root = saved["thread"]
                 if root is None:
@@ -532,9 +527,9 @@ class MatrixBlock(ChatBlock):
             path = f"rooms/{quote(chat, safe='')}/typing/{quote(self.bot_user_id, safe='')}"
             await self._api.request(token, "PUT", path, json={"typing": True, "timeout": TYPING_MS})
 
-    async def _reply(self, call: Call, ref: str, text: str) -> dict[str, Any]:
+    async def _reply(self, call: Call, ref: str, text: str, final: bool = True) -> dict[str, Any]:
         if ":" not in ref:
-            return await super()._reply(call, ref, text)
+            return await super()._reply(call, ref, text, final)
         space, _, rest = ref.partition(":")
         channel, sep, root = rest.partition(":$")
         if not space or not channel:

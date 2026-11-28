@@ -110,6 +110,7 @@ class Switchboard:
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
         self.inbox = Inbox(self.store)
+        self._chat_presence_since = self.clock()
         for use in self.cfg.retired_blocks:
             log.warning(retired_block_warning(use))
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
@@ -418,18 +419,34 @@ class Switchboard:
 
     # Routing an action to a destination -----------------------------------------------------
 
-    def known_agents(self) -> list[str]:
-        """Agent names a message can be addressed to: OAuth agents, bearer-key names, and agents named in routes."""
-        names = set(self.agents.ids()) | {k.name for k in self.cfg.static_keys if k.name not in self.cfg.inbox_keys} | set(self.cfg.source_names.values())
-        names |= set(self.cfg.inbox_keys.values())
-        names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
-        names |= set(self.connections.agents())
+    def mailbox_credentials(self) -> set[str]:
+        names = {self.cfg.inbox_keys.get(k.name, k.name) for k in self.cfg.static_keys}
+        names.update(self.connections.agents())
         if resources := self.auth.token_resources:
             names |= {r["source"] for r in self.store.q(
                 "SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
                 "AND resource IN (SELECT value FROM json_each(?))", (self.clock(), json.dumps(resources))
             )}
+        return names
+
+    def known_agents(self) -> list[str]:
+        """Agent names a message can be addressed to: OAuth agents, bearer-key names, and agents named in routes."""
+        names = set(self.agents.ids()) | set(self.cfg.source_names.values()) | set(self.cfg.inbox_keys.values()) | self.mailbox_credentials()
+        names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
         return sorted(names)
+
+    def mailbox_offline(self, agent: str) -> bool:
+        since = self.clock() - 300
+        if self._chat_presence_since > since or self.inbox.recently_read(agent, since):
+            return False
+        if self.store.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mcp_event_subscriptions'"):
+            if self.store.one("SELECT 1 FROM mcp_event_subscriptions WHERE mailbox=? AND active=1 AND refresh_before>? "
+                              "AND MAX(verified_at, COALESCE(last_delivery_at,0))>=?", (agent, self.clock(), since)):
+                return False
+        for block in self.blocks.values():
+            if block.manifest.id == "local" and block.agent_active(agent, since):
+                return False
+        return True
 
     async def agent_send(self, principal: Principal, *, to: str, text: str, project: str | None = None, in_reply_to: str | None = None,
                          final: bool = True, allow_self: bool = False, handle: str | None = None,
@@ -482,6 +499,8 @@ class Switchboard:
         title = (meta.pop("display_subject") if "display_subject" in meta else display_subject(title, text, "")) or None
         data = {"subject": delivery_subject, "text": display, "project": project_slug, "from": sender, "trust": trust,
                 **({"in_reply_to": in_reply_to, "final": final} if in_reply_to else {})}
+        if trust == "owner" and "chat_raw_text" in meta:
+            data["raw_text"] = meta["chat_raw_text"]
         if for_owner:
             handle, recipient = self.inbox.store_owner_item(handle=handle, source=principal.source, project=project_slug, title=title,
                                                             meta=meta, kind="message", data=data)
@@ -864,7 +883,7 @@ class Switchboard:
             project, addr = addr.id, None
         if addr is None:
             destinations = self.route_destinations()
-            route, checked = self.routes.resolve(destination=destinations, agent=principal.source, project=project)
+            route, checked = self.routes.resolve(destination=destinations, agent=principal.routing_identity, project=project)
             destination = route.destination if route else destinations[0]
             if route is not None:
                 handle_meta = {**(handle_meta or {}), "trace_route": {"id": route.id, "level": route.level,
@@ -1027,6 +1046,10 @@ class Switchboard:
         action = block.verb(verb)
         if action is None:
             raise CoreError(f"{block.name} conversations take no {verb}")
+        if verb == "reply" and final is not None:
+            from .chat import ChatBlock
+            if isinstance(block, ChatBlock):
+                kw["final"] = final
         out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}),
                                 conversation=h["handle"] if h is not None else None)
         if channel_mode:

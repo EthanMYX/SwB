@@ -12,10 +12,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...block_env import GITHUB_SECRET, configured_env
+from ...chat_setup import main_setup_step, wechat_binding_step
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
+from ...projects import ProjectError
 from ...targets import slugify
 from .. import BlockError
 from .coding import coding_steps
@@ -28,8 +30,7 @@ BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "
 BLOCK_EXAMPLES = {
     "discord": {"spaces": {"home": {"guild_id": "100000000000000001", "owner_ids": ["100000000000000002"], "mode": "watch"}}},
     "telegram": {"spaces": {"home": {"chats": [-1001111111111], "owner_ids": [222222], "mode": "watch"}}},
-    "matrix": {"default_target": "agent:claude", "agents": {"claude": ["home"]},
-               "spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}}},
+    "matrix": {"spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}}},
     "wechat": {"agents": {"claude": ["owner"]}},
     "slack": {"agents": {"owner": {"workspaces": {"a2a": ["bot"]}}}, "workspaces": {"a2a": {
         "team_id": "T0DEMO0001", "intake": "socket", "app_token_env": "SLACK_A2A_APP_TOKEN",
@@ -52,6 +53,7 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
 GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP", "wechat": "WeChat ClawBot"}
+CHAT_BLOCKS = {"slack", "discord", "telegram", "matrix", "wechat"}
 
 
 def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, Any]]:
@@ -75,8 +77,12 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | 
             config["homeserver"] = homeserver_url(homeserver)
         except BlockError as exc:
             raise ToolError(str(exc)) from exc
-        if project:
+    if project and name in CHAT_BLOCKS:
+        group = "workspaces" if name == "slack" else "spaces"
+        if name in ("matrix", "wechat"):
             config["project"] = project
+        else:
+            config[group] = {label: {**space, "project": project} for label, space in config[group].items()}
     if name == "dots" and (dot := choose.get("dot")) is not None:
         if not isinstance(dot, str) or not (slug := slugify(dot)):
             raise ToolError("Choose a dot name with letters or digits.")
@@ -96,11 +102,7 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | 
     elif name == "telegram":
         instruction += " Replace chats and owner_ids with your Telegram group and user IDs."
     elif name == "matrix":
-        instruction += (
-            " Replace the example room ID and owner user ID with your Matrix IDs."
-            " Set default_target to the agent that should answer."
-            " Replace the example agent grant with a grant for that agent."
-        )
+        instruction += " Replace the example room ID and owner user ID with your Matrix IDs."
     elif name == "wechat":
         instruction += " Replace claude with the connected agent that should receive your WeChat messages."
     names = configured_env(name, config)
@@ -227,8 +229,15 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what == "coding-agent" else {}
         if what in BLOCKS and block is None:
-            matrix_project = core.project(project).slug if what == "matrix" and project else None
-            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose, matrix_project)}
+            if what == "wechat" and (step := wechat_binding_step(choose, project)):
+                return {**result, "done": [], "next": [step]}
+            chat_project = None
+            if project and what in CHAT_BLOCKS:
+                try:
+                    chat_project = core.projects.get(project.strip().lower().removeprefix("project:")).slug
+                except ProjectError as e:
+                    raise ToolError(str(e)) from e
+            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose, chat_project)}
         outcome = "ok"
         try:
             if what == "coding-agent":
@@ -240,6 +249,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                 if out is None:
                     step = block.next_step()
                     out = {"done": [], "next": [{"by": "person", "do": step}] if step else []}
+                if what == "telegram" and all(step.get("optional") for step in out["next"]):
+                    out["next"] = await main_setup_step(core, p, block) or out["next"]
         except Exception:
             outcome = "failed"
             raise

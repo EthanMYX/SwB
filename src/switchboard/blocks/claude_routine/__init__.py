@@ -732,7 +732,7 @@ class ClaudeRoutineBlock(Block):
     async def fire(self, call: Call, *, task: str, target: str | None = None, project: str | None = None, title: str | None = None,
                    **_: Any) -> dict[str, Any]:
         if target is None:
-            route, _tried = self.core.routes.resolve(destination=self.name, agent=call.principal.source, project=project)
+            route, _tried = self.core.routes.resolve(destination=self.name, agent=call.principal.routing_identity, project=project)
             target = f"routine:{route.target['routine']}" if route is not None else None
         routine = self.pick(target, project)
         if routine is None:

@@ -80,6 +80,11 @@ class Principal:
     memory_grants: tuple[str, ...] = field(default=(), repr=False)
     visibility_who: Who | None = field(default=None, repr=False)
     project: str | None = None
+    route_agent: str | None = field(default=None, repr=False)
+
+    @property
+    def routing_identity(self) -> str:
+        return self.source if self.route_agent is None else self.route_agent
 
     @property
     def is_memory_owner(self) -> bool:

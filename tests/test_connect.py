@@ -125,7 +125,6 @@ def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, exp
     blocks = parsed if explicit_blocks else parsed["blocks"]
     assert blocks["matrix"] == {
         "use": "matrix", "enabled": True, "homeserver": "https://matrix.example.test", "project": "matrix-testing",
-        "default_target": "agent:claude", "agents": {"claude": ["home"]},
         "spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}},
     }
     assert not core.store.q("SELECT * FROM secrets")
@@ -134,6 +133,24 @@ def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, exp
     [claim] = active["next"]
     assert active["complete"] is False and claim["by"] == "person"
     assert claim["link"].startswith(f"{PUBLIC}/claim/")
+
+
+def test_connected_matrix_sets_main_with_chat_routing(make, monkeypatch):
+    cfg = base_config(version=2, blocks={"mcp": {}, "matrix": {
+        "homeserver": "https://matrix.example.test", "connect": False,
+        "spaces": {"home": {"owner_ids": ["@owner:matrix.example.test"]}},
+    }})
+    core, client = make(cfg, env={"SWITCHBOARD_KEY_OWNER": STATIC_KEY, "SWB_KEY_CLAUDE": "fixture-matrix-agent-key",
+                                 "MATRIX_BOT_TOKEN": "fixture-matrix-bot-token"})
+    monkeypatch.setattr(core.blocks["matrix"], "connected", lambda: True)
+    args = {"what": "matrix"}
+    [step] = connect(client, **args)["next"]
+    assert step["do"] == "Ask the owner which agent answers here. Set it with chat_main_set."
+    assert step["call"]["tool"] == "chat_main_set"
+    assert step["call"]["arguments"] == {"block": "matrix", "space": "home", "chat": "", "target": "<chosen target>"}
+    assert any(choice["slug"] == "claude" for choice in step["choices"])
+    payload(call(client, STATIC_KEY, "chat_main_set", {**step["call"]["arguments"], "target": "claude"}))
+    assert connect(client, **args)["next"] == []
 
 
 @pytest.mark.parametrize("homeserver", [42, "http://matrix.example.test", "https://user:pass@matrix.example.test",

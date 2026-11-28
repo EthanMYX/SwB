@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
+import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { DataState } from "@/components/data-state"
 import { LogoTile } from "@/components/logo-tile"
@@ -8,7 +9,7 @@ export function MatrixConnection() {
   const result = useQuery(connectionQuery("matrix"))
   if (result.isPending) return <DataState kind="loading" />
   if (result.isError) return <DataState kind="error" message="Matrix status unavailable" onRetry={() => void result.refetch()} />
-  const { details, state } = result.data
+  const { block, details, state } = result.data
   return (
     <>
       <header className="flex items-center gap-3">
@@ -29,6 +30,7 @@ export function MatrixConnection() {
           )}
         </dl>
       )}
+      {block && <ChatRouting key={block} block={block} />}
     </>
   )
 }

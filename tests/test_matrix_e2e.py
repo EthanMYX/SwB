@@ -83,6 +83,7 @@ def register(client, username):
 def test_matrix_owner_dm_round_trip(tmp_path, synapse):
     asked = "Matrix end-to-end question"
     answer = "Matrix end-to-end answer"
+    owner_key = "m" * 32
     wakes = []
 
     def fake_agent(request):
@@ -101,7 +102,7 @@ def test_matrix_owner_dm_round_trip(tmp_path, synapse):
                 "mcp": {"use": "mcp"},
                 "matrix": {
                     "use": "matrix", "homeserver": synapse, "agents": {"claude": "*"},
-                    "spaces": {"home": {"owner_ids": [owner_id], "default_target": "matrix-e2e"}},
+                    "spaces": {"home": {"owner_ids": [owner_id]}},
                 },
                 "claude-routine": {"use": "claude-routine", "routines": {
                     "matrix-e2e": {"routine_id": "trig_MATRIXE2E", "token_env": "E2E_ROUTINE_TOKEN"},
@@ -109,7 +110,7 @@ def test_matrix_owner_dm_round_trip(tmp_path, synapse):
             },
         }))
         core = Switchboard(config, tmp_path / "data", env={
-            "SWITCHBOARD_KEY_CLAUDE": STATIC_KEY, "E2E_ROUTINE_TOKEN": "sk-ant-e2e-fake-token",
+            "SWB_KEY_OWNER": owner_key, "SWITCHBOARD_KEY_CLAUDE": STATIC_KEY, "E2E_ROUTINE_TOKEN": "sk-ant-e2e-fake-token",
         }, block_options={"claude-routine": {"transport": httpx.MockTransport(fake_agent)}})
         matrix = core.blocks["matrix"]
         core.claims.save_secret("MATRIX_BOT_TOKEN", bot_token)
@@ -131,6 +132,8 @@ def test_matrix_owner_dm_round_trip(tmp_path, synapse):
 
             state = wait_for(joined_state, "SwB to join the invited DM")
             assert not any(event["type"] == "m.room.encryption" for event in state)
+            payload(call(swb, owner_key, "chat_main_set",
+                         {"block": "matrix", "space": "home", "chat": room_id, "target": "matrix-e2e"}))
             since = owner.get(f"{CLIENT_API}/sync").raise_for_status().json()["next_batch"]
             event_id = owner.put(f"{room}/send/m.room.message/{uuid4().hex}", json={
                 "msgtype": "m.text", "body": asked,
@@ -143,15 +146,24 @@ def test_matrix_owner_dm_round_trip(tmp_path, synapse):
 
             event, handle = wait_for(lambda: swb.portal.call(ingested), "the owner DM to reach the agent")
             assert (event["chat_kind"], event["trust"], event["raw_text"]) == ("dm", "owner", asked)
+            assert event["route_level"] == "chat"
             assert (event["from"]["user"], event["from"]["channel"], event["from"]["message"]) == (owner_id, room_id, event_id)
             assert len(wakes) == 1 and asked in wakes[0]
-            assert payload(call(swb, STATIC_KEY, "reply", {"conversation": handle, "text": answer}))["delivered"]
-
-            def find_reply():
+            def room_updates():
                 nonlocal since
                 sync = owner.get(f"{CLIENT_API}/sync", params={"since": since, "timeout": 1000}).raise_for_status().json()
                 since = sync["next_batch"]
-                events = sync.get("rooms", {}).get("join", {}).get(room_id, {}).get("timeline", {}).get("events", [])
+                return sync.get("rooms", {}).get("join", {}).get(room_id, {})
+
+            def bot_typing():
+                return any(event["type"] == "m.typing" and bot_id in event["content"]["user_ids"]
+                           for event in room_updates().get("ephemeral", {}).get("events", []))
+
+            wait_for(bot_typing, "the Matrix typing indicator")
+            assert payload(call(swb, STATIC_KEY, "reply", {"conversation": handle, "text": answer}))["delivered"]
+
+            def find_reply():
+                events = room_updates().get("timeline", {}).get("events", [])
                 return next((event for event in events if event["sender"] == bot_id and event["type"] == "m.room.message"), None)
 
             reply = wait_for(find_reply, "the bot's reply in the owner's DM")
