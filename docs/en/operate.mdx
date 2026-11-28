@@ -118,6 +118,32 @@ Find `companion.json` in `~/.config/swb` on Linux or macOS and in `%APPDATA%\swb
 
 Open the new SwB address to sign in. Register a new passkey if the old passkey belongs to a different host.
 
+## Start SwB at sign-in
+
+Install SwB with `uv tool install swb.one` or `pipx install swb-one`. Stop the SwB process for this instance. Run `swb service install` from the folder you use for `swb up`. Use `--dir DIR` if you use that option with `swb up`.
+
+Add `--tunnel cloudflare` or `--tunnel tailscale` to start the tunnel with SwB. The service reads `.env` from the instance folder.
+
+| Command | Use |
+| - | - |
+| `swb service status` | Check the service state |
+| `swb service logs` | Read recent service logs |
+| `swb service stop` | Stop SwB for this session |
+| `swb service start` | Start the installed service |
+| `swb service uninstall` | Stop the service and remove automatic start |
+
+## Trace a message
+
+Run `swb trace HANDLE` with the handle from a send or inbox item. Check the route and delivery results. Use the owner's key.
+
+## Rename a paired agent
+
+Run `swb rename-agent OLD NEW` with the owner's key. SwB keeps the agent's keys, routes, memory and mailbox.
+
+If an environment variable sets the agent name, rename its `SWB_KEY_<NAME>` variable instead.
+
+If the config sets access rules for the current name, copy those rules to the new name. Restart SwB before the rename.
+
 ## Export memory [#export-memory]
 
 Run the export inside the Compose container.

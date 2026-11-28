@@ -22,7 +22,7 @@ import httpx
 from cryptography.fernet import InvalidToken
 
 from .address_status import address_change, record_configured_routines
-from .audit import Audit, iso
+from .audit import CONVERSATION_RE, Audit, iso
 from .bot_identity import BotIdentities
 from . import targets as tgt
 from .agents import Agents
@@ -407,7 +407,7 @@ class Switchboard:
             await self.inbox.add(handle, "message", data)
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="mailbox", action="send",
                           outcome="ok" if recipient else "pending", target=recipient, ref=handle,
-                          excerpt="" if for_owner or principal.kind == "companion" else text)
+                          excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
         return {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
                 "project": project_slug, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
 
@@ -614,6 +614,12 @@ class Switchboard:
         block = self.blocks.get(route.destination)
         return block.canonical_target(addr) if block and (addr := block.route_address(route.target)) else None
 
+    def explain_route(self, agent: str, project: str | None, destination: str | tuple[str, ...]) -> dict[str, Any]:
+        route, checked = self.routes.resolve(destination=destination, agent=agent, project=project)
+        address = self.address_for_route(route) if route else None
+        return {"agent": agent, "project": project, "checked": checked, "route": route.as_dict() if route else None,
+                "to": str(address) if address else None}
+
     async def resolve_to(self, to: str, *, reveal_captains: bool = True) -> Address:
         """A send's to: an address, a legacy captain:/project:/thread: target, an agent name, a block name or a slug."""
         text = (to or "").strip()
@@ -768,14 +774,19 @@ class Switchboard:
             project, addr = addr.id, None
         if addr is None:
             destinations = self.route_destinations()
-            route, _ = self.routes.resolve(destination=destinations, agent=principal.source, project=project)
+            route, checked = self.routes.resolve(destination=destinations, agent=principal.source, project=project)
             destination = route.destination if route else destinations[0]
+            if route is not None:
+                handle_meta = {**(handle_meta or {}), "trace_route": {"id": route.id, "level": route.level,
+                                                                    "checked": checked, "block": destination}}
             if destination == "agent":
                 if route is None:
                     raise CoreError("No route is set. Set a route or pass a target.")
                 addr = self.address_for_route(route)
         else:
             destination = addr.block
+            if addr.id:
+                handle_meta = {**(handle_meta or {}), "trace_route": {"level": "explicit", "block": destination}}
         if addr is not None and addr.block == "agent":
             out = await self.agent_send(principal, to=addr.id, text=task, project=project, handle=handle, handle_meta=handle_meta,
                                         title=title, dry_run=dry_run)
@@ -926,7 +937,8 @@ class Switchboard:
         action = block.verb(verb)
         if action is None:
             raise CoreError(f"{block.name} conversations take no {verb}")
-        out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}))
+        out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}),
+                                conversation=h["handle"] if h is not None else None)
         if channel_mode:
             self.modes.audit_action(principal, channel_mode, "reply")
         return out
@@ -967,20 +979,22 @@ class Switchboard:
                 **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
 
     async def invoke(self, principal: Principal, destination: str, action: Action, kwargs: dict[str, Any], *,
-                     handle: str | None = None, handle_meta: dict[str, Any] | None = None, dry_run: bool = False) -> Any:
+                     handle: str | None = None, handle_meta: dict[str, Any] | None = None, dry_run: bool = False,
+                     conversation: str | None = None) -> Any:
         """Run one destination action for an origin's caller, enforcing the daily cap and writing the audit record."""
         dest = self.destination(destination)
         if dry_run and not action.previewable:
             raise DestinationError(f"{destination} does not support send previews")
         call = Call(principal=principal, core=self, destination=destination, action=action.name, handle=handle, handle_meta=handle_meta or {},
                     dry_run=dry_run)
+        conversation = conversation or handle
 
         def record(outcome: str, detail: str | None = None) -> None:
             if not dry_run and (action.is_audited or outcome != "ok"):
                 self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination=destination,
                                   action=action.name, outcome=call.notes.get("outcome", outcome) if outcome == "ok" else outcome,
                                   detail=detail or call.notes.get("detail"), target=call.notes.get("target"), ref=call.notes.get("ref"),
-                                  title=call.notes.get("title"), excerpt=str(call.notes.get("excerpt", "")))
+                                  title=call.notes.get("title"), excerpt=str(call.notes.get("excerpt", "")), conversation=conversation)
 
         if action.capped and dest.daily_cap is not None:
             used = self.audit.count_today(destination, action.name)
@@ -995,7 +1009,8 @@ class Switchboard:
         except PolicyRefusal as e:
             if not e.audited:
                 self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id,
-                                  destination=destination, action=action.name, outcome="refused", detail=e.reason)
+                                  destination=destination, action=action.name, outcome="refused", detail=e.reason,
+                                  conversation=conversation)
                 e.audited = True
             if isinstance(e, DestinationError):
                 raise
@@ -1010,6 +1025,8 @@ class Switchboard:
             log.exception("%s.%s failed", destination, action.name)
             record("error", f"{type(e).__name__}: {e}"[:300])
             raise DestinationError(f"{destination} {action.name} failed: {e}") from e
+        if isinstance(out, dict) and isinstance(ref := out.get("handle"), str) and CONVERSATION_RE.fullmatch(ref):
+            conversation = conversation or ref
         record("ok")
         return out
 

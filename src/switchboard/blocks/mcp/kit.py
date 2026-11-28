@@ -14,11 +14,14 @@ from pydantic import BaseModel, Field
 from pydantic_core import to_json
 
 from ... import USER_AGENT
+from ...agent_rename import rename_agent
 from ...audit import iso
 from ...companion.caps.base import CapabilityError
 from ...companion.caps.drop import decode_file_content, valid_name
 from ...companion.mcp_config import NAME as LOCAL_MCP_NAME
 from ...companions import COMPANION_ID, DEVICE_OUTPUT_ERROR, DEVICE_OUTPUT_LIMIT, GRANT_CAPABILITIES_STEP, SLUG, CompanionError
+from ...connect import ConnectError
+from ...message_trace import message_trace as trace_message
 from ...refusals import OWNER_REQUIRED, SCOPE_REQUIRED, PolicyRefusal
 from ...trust import neutralize, wrap
 
@@ -481,10 +484,22 @@ class Kit:
             return {"keys": [{**row, **{field: iso(row[field]) for field in ("created_at", "last_used_at", "revoked_at")}}
                              for row in core.connections.list(include_revoked)]}
 
+        @mcp.tool(title="Rename an agent", description="Rename a paired agent. Keep its keys, routes, memory and mailbox.", annotations=WRITE)
+        async def agent_rename(ctx: Context, old: str, new: str) -> dict[str, Any]:
+            try:
+                return rename_agent(core, kit.who(ctx), old, new)
+            except ConnectError as error:
+                raise ToolError(str(error)) from error
+
+        @mcp.tool(title="Trace a message", description="Show the route, delivery results and refusal reasons for a conversation handle.", annotations=READ)
+        async def message_trace(conversation: str) -> dict[str, Any]:
+            try:
+                return trace_message(core, conversation)
+            except ValueError as error:
+                raise ToolError(str(error)) from error
+
         @mcp.tool(title="Revoke a connected agent", description="Revoke one connected key (key_id) or every key of an agent. The agent's next call is refused; its memory and conversations stay. Audited.", annotations=DELETE)
         async def connect_revoke(ctx: Context, key_id: str | None = None, agent: str | None = None) -> dict[str, Any]:
-            from ...connect import ConnectError
-
             p = kit.who(ctx)
             try:
                 n = core.connections.revoke(key_id=key_id, agent=agent)
