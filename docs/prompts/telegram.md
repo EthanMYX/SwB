@@ -16,7 +16,11 @@ For a group, ask me to open `setup.add_to_group_url` from `telegram_status`. Ask
 
 Use `telegram_status` to get the chat IDs from `setup.seen_chats` and my user ID from the direct message. Add a space under `blocks.telegram.spaces` in `config/switchboard.yaml`. Put the chat IDs in `chats` and my user ID in `owner_ids`. Grant the test agent access in `blocks.telegram.agents`. If the file needs a manual edit, give me the YAML. Restart SwB after an edit.
 
-Call `connect(what="telegram")` again to check the connection. When it reports `connected`, ask me to choose a test chat. Call `telegram_post` with the space label, chat ID and test text. Show me the result.
+Call `connect(what="telegram")` again to check the connection.
+
+After the bot connects, ask me which agent answers here. Use `targets` to show the choices. Set my choice with `chat_main_set`.
+
+Ask me to choose a test chat. Call `telegram_post` with the space label, chat ID and test text. Show me the result.
 
 Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.
 

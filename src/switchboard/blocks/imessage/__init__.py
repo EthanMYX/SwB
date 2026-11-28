@@ -15,21 +15,12 @@ from mcp.server.mcpserver.exceptions import ToolError
 from ...audit import iso
 from ...auth import Principal
 from ...chat import ChatBlock, Incoming, Persona, Space
+from ...chat_routing import ChannelCaps
+from ...chat_setup import main_setup_step
 from ...companion.state import CompanionError
 from ...doc_links import doc_link
 from ...imessage import AUTOMATION, FULL_DISK_ACCESS, HANDLE_RE, MAX_TEXT, normalize_handle, normalize_handles
 from .. import Action, BlockError, Call, Manifest
-
-try:
-    from ...chat_routing import ChannelCaps
-except ModuleNotFoundError as exc:
-    if exc.name != "switchboard.chat_routing":
-        raise
-    from ...chat.caps import ChannelCaps
-
-    _CORE_ROUTING = False
-else:
-    _CORE_ROUTING = True
 
 if TYPE_CHECKING:
     from ...core import Switchboard
@@ -85,7 +76,6 @@ class IMessageBlock(ChatBlock):
         self._send_reason: str | None = None
         self._last_message_at = float(last) if (last := self._state(_STATE_LAST)) is not None else None
         self._tested = self._state(_STATE_TESTED) == "yes"
-        self._reply_agents: dict[str, str] = {}
 
     def _state(self, key: str) -> str | None:
         row = self.core.store.one("SELECT value FROM block_state WHERE block = ? AND key = ?", (self.name, key))
@@ -109,7 +99,6 @@ class IMessageBlock(ChatBlock):
                 self.core.store.tx(save)
                 self.handles = handles
                 self._revision += 1
-                self._reply_agents.clear()
                 self._last_message_at = None
                 self._tested = False
                 self._read_reason = self._send_reason = None
@@ -151,7 +140,7 @@ class IMessageBlock(ChatBlock):
     def setup(self) -> dict[str, Any]:
         companion, _ = self._selection()
         return {"companion_name": companion["name"] if companion else None, "handles": list(self.handles),
-                "last_message_at": self._last_message_at, "default_target": self.spaces[SPACE].default_target}
+                "last_message_at": self._last_message_at}
 
     def page_rows(self) -> list[tuple[str, str, str, bool | None]]:
         info = self.setup()
@@ -202,7 +191,7 @@ class IMessageBlock(ChatBlock):
             return {"done": done, "next": [{"by": "person", "do": FULL_DISK_ACCESS,
                                            "link": doc_link("setup/imessage", self.core.cfg.public_url)}]}
         done.append("SwB Companion can read Messages.")
-        steps = []
+        steps = await main_setup_step(self.core, principal, self)
         if not self._tested or self._send_reason:
             steps.append({"by": "person", "do": "Allow SwB Companion to control Messages when macOS asks on the first reply.",
                           "optional": not self._send_reason})
@@ -290,11 +279,6 @@ class IMessageBlock(ChatBlock):
     def channel_shared(self, space: str, channel: str) -> bool:
         return False
 
-    def _legacy_reply_text(self, handle: str, text: str, persona: Persona | None) -> str:
-        if not _CORE_ROUTING and persona is not None and self._reply_agents.get(handle) != persona.id:
-            return f"{persona.name}\n{text}"
-        return text
-
     async def post(self, space: str, channel: str, text: str, *, root: str | None = None, reply_to: str | None = None,
                    persona: Persona | None = None) -> list[str]:
         handle = normalize_handle(channel)
@@ -303,7 +287,6 @@ class IMessageBlock(ChatBlock):
         if not isinstance(text, str) or not text.strip() or "\0" in text:
             raise BlockError("Enter iMessage reply text.")
         async with self._send_lock:
-            text = self._legacy_reply_text(handle, text, persona)
             companion, _ = self._selection()
             if companion is None:
                 raise BlockError(_COMPANION_NEEDED)
@@ -324,25 +307,22 @@ class IMessageBlock(ChatBlock):
                 if result.get("sent") is not True:
                     raise BlockError("Messages could not send the reply.")
                 self._send_reason = None
-                if not _CORE_ROUTING and persona is not None:
-                    self._reply_agents[handle] = persona.id
                 ids.append(uuid.uuid4().hex)
             if revision == self._revision and not self._tested and self._last_message_at is not None:
                 self._save(_STATE_TESTED, "yes")
                 self._tested = True
             return ids
 
-    async def _reply(self, call: Call, ref: str, text: str) -> dict[str, Any]:
-        handle = self.core.inbox.handle(ref.strip())
+    async def _reply(self, call: Call, ref: str, text: str, final: bool = True) -> dict[str, Any]:
+        ref = ref.strip()
+        handle = self.core.inbox.handle(ref)
         if (call.principal.trust != "owner" or not handle or handle["destination"] != self.name or handle["owner"] != call.principal.source
                 or not call.principal.allows_routing_scope(f"project:{handle['project']}" if handle["project"] else "general")):
             raise BlockError("Reply to an iMessage conversation from your own inbox.")
         meta = handle["meta"]
         if meta.get("space") != SPACE or meta.get("channel") not in self.handles:
             raise BlockError("Reply to an iMessage conversation with the configured owner.")
-        target = next((t for t in self.targets_by_slug.values() if t["kind"] == "agent" and t["id"] == call.principal.source), None)
-        persona = self.persona_for(target) or Persona(call.principal.source, call.principal.source)
-        return await self.send_text(SPACE, meta["channel"], text, root=meta.get("root"), persona=persona)
+        return await super()._reply(call, ref, text, final=final)
 
     def actions(self) -> list[Action]:
         return [Action("reply", "Reply in iMessage", "Reply to the owner's direct message.", self._reply, capped=True),

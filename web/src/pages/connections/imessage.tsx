@@ -1,5 +1,6 @@
 import { useId, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { Field } from "@/components/field"
 import { LogoTile } from "@/components/logo-tile"
@@ -7,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { siteUrl } from "../../../../site/lib/urls"
 import { ApiError, sessionQuery, SignedOutError } from "@/lib/api"
 import { connectionQuery, writeIMessageHandles } from "@/lib/connections"
-import { displayReference } from "@/lib/display-reference"
 
 const query = connectionQuery("imessage")
 const detailRow = "grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5"
@@ -79,7 +79,7 @@ export function IMessageConnection() {
       </header>
       {details && (
         <>
-          {(details.companion_name || lastMessage || details.default_target) && (
+          {(details.companion_name || lastMessage) && (
             <dl className="max-w-120">
               {details.companion_name && (
                 <div className={detailRow}>
@@ -93,15 +93,10 @@ export function IMessageConnection() {
                   <dd><time dateTime={lastMessage.toISOString()}>{dateFormat.format(lastMessage)}</time></dd>
                 </div>
               )}
-              {details.default_target && (
-                <div className={detailRow}>
-                  <dt className="text-muted-foreground">Answers here</dt>
-                  <dd className="wrap-anywhere">{displayReference(details.default_target)}</dd>
-                </div>
-              )}
             </dl>
           )}
           <OwnerHandles key={result.data?.block} handles={details.handles} />
+          {result.data?.block && <ChatRouting key={result.data.block} block={result.data.block} />}
         </>
       )}
     </>

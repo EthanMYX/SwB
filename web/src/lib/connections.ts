@@ -42,7 +42,6 @@ type IMessageDetails = {
   companion_name: string | null
   handles: string[]
   last_message_at: number | null
-  default_target: string | null
 }
 export type Webhook = {
   id: string
@@ -105,8 +104,8 @@ function isConnection(value: unknown): value is Connection {
   if (state === "not_configured") return details === null && block === null
   if (typeof block !== "string" || !isObject(details) || (state !== "connected" && state !== "disconnected")) return false
   if (platform === "imessage") {
-    const { companion_name, handles, last_message_at, default_target } = details
-    return nullableString(companion_name) && isHandleList(handles) && nullableString(default_target)
+    const { companion_name, handles, last_message_at } = details
+    return nullableString(companion_name) && isHandleList(handles)
       && (last_message_at === null || (typeof last_message_at === "number" && Number.isFinite(new Date(last_message_at * 1_000).getTime())))
   }
   if (platform === "webhook") {

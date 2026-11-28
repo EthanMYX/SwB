@@ -370,6 +370,8 @@
   "tool:capy_result": "docs/en/tools.mdx",
   "tool:capy_status": "docs/en/tools.mdx",
   "tool:capy_wait": "docs/en/tools.mdx",
+  "tool:chat_main": "guides/baseline.md",
+  "tool:chat_main_set": "docs/prompts/wechat.md",
   "tool:companion_code": "docs/en/tools.mdx",
   "tool:companion_grant": "docs/en/tools.mdx",
   "tool:companion_invoke": "docs/en/tools.mdx",

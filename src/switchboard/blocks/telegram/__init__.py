@@ -8,6 +8,7 @@ import html
 import json
 import logging
 import re
+from dataclasses import replace
 from functools import partial
 from io import BytesIO
 from typing import TYPE_CHECKING, Any, AsyncIterator, Iterator
@@ -15,6 +16,7 @@ from typing import TYPE_CHECKING, Any, AsyncIterator, Iterator
 from PIL import Image
 
 from ...chat import RETENTION_S, ChatBlock, Incoming, Persona
+from ...chat_routing import ChannelCaps
 from ...env import env_value
 from .. import BlockError, Manifest
 from .api import BotAPI, TelegramError
@@ -27,6 +29,7 @@ COMMAND = re.compile(r"/([a-z0-9_]+)(?:@([a-z0-9_]+))?(?=\s|$)", re.I)
 USERNAME = re.compile(r"[A-Za-z0-9_]{1,32}")
 OFFSET_TTL_S = 6 * 86400
 MAX_TEXT = 4096
+COMMANDS = {"use": "Choose which agent answers", "who": "Show which agent answers", "agents": "Show the available agents"}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS telegram_offsets (block TEXT NOT NULL, bot INTEGER NOT NULL, next_id INTEGER NOT NULL,
   at REAL NOT NULL, PRIMARY KEY (block, bot));
@@ -42,6 +45,11 @@ def _address(text: str, entities: list[dict[str, Any]], bot_id: int, username: s
     command = COMMAND.match(stripped)
     if command:
         name, bot = command.groups()
+        matching_bot = not bot or bot.casefold() == username.casefold()
+        native_entity = any(e.get("type") == "bot_command" and e.get("offset") == len(text) - len(stripped)
+                            and e.get("length") == command.end() for e in entities)
+        if name.casefold() in COMMANDS and matching_bot:
+            return bool(bot or native_entity), stripped
         if (bot or "").lower() == username.lower() or (bot is None and name.lower() == "swb"):
             return True, stripped[command.end():].lstrip()
     if not entities:
@@ -84,6 +92,10 @@ def _chunks(text: str, prefix: str | None) -> Iterator[str]:
 
 class TelegramBlock(ChatBlock):
     platform = "telegram"
+    caps = ChannelCaps(dm=True, groups=True, threads=True, mentions=True, native_commands="telegram", edit=True,
+                       reactions=True, attachments_in=False, attachments_out=False, typing=True, persona=False,
+                       owner_only=False, max_text=MAX_TEXT)
+    typing_interval = 4.5
     connect_kinds = ("telegram",)
     manifest = Manifest(id="telegram", title="Telegram", kind="both", level_out="L3", level_in="events",
                         verbs={"reply": "reply"}, tools=("post", "status", "provision"),
@@ -222,6 +234,8 @@ class TelegramBlock(ChatBlock):
                     identity = self.core.bot_identities.get(self.name)
                     if not identity or not identity.icon:
                         await self.apply_avatar(me["id"], partial(self._set_avatar, token))
+                    with contextlib.suppress(Exception):
+                        await self.register_commands()
                     next_check = 0
                 if clock() >= next_check:
                     for chat in self._groups:
@@ -321,7 +335,10 @@ class TelegramBlock(ChatBlock):
         text = raw.get("text") or raw.get("caption")
         if space is None or type(user) is not int or not text:
             return
+        original = text
         mention, text = _address(text, raw.get("entities") or raw.get("caption_entities") or [], bot_id, username)
+        addressed_command = COMMAND.match(original.lstrip())
+        raw_text = original if addressed_command else text
         topic = raw.get("message_thread_id")
         mode_channel = f"{channel}:{topic}" if raw.get("is_topic_message") and type(topic) is int and topic > 1 else None
         reply_to = (raw.get("reply_to_message") or {}).get("message_id")
@@ -330,7 +347,23 @@ class TelegramBlock(ChatBlock):
         link = f"https://t.me/c/{internal}/{mid}" if internal.isdecimal() else None
         await self.ingest(Incoming(space=space, channel=str(channel), message=str(mid), user=str(user), text=text, user_name=name,
                                    channel_name=chat.get("title"), is_bot=bool(sender.get("is_bot")), mention=mention, dm=dm,
-                                   reply_to=str(reply_to) if type(reply_to) is int else None, link=link, mode_channel=mode_channel))
+                                   reply_to=str(reply_to) if type(reply_to) is int else None, link=link, mode_channel=mode_channel,
+                                   thread=str(topic) if mode_channel and not (addressed_command and addressed_command[1].casefold() == "swb") else None,
+                                   raw_text=raw_text, bot_handle=username))
+
+    def caps_for(self, chat: str) -> ChannelCaps:
+        return replace(self.caps, reactions=self.ack_reaction is not None)
+
+    async def register_commands(self) -> None:
+        if token := self.token():
+            await self._api.call(token, "setMyCommands", retry=False,
+                                 commands=[{"command": name, "description": description} for name, description in COMMANDS.items()])
+
+    async def typing(self, space: str, chat: str) -> None:
+        channel, _, topic = chat.partition(":")
+        if token := self.token():
+            await self._api.call(token, "sendChatAction", retry=False, chat_id=int(channel), action="typing",
+                                 **({"message_thread_id": int(topic)} if topic else {}))
 
     def record_message(self, msg: Incoming) -> None:
         if msg.channel_name and not msg.dm:

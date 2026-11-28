@@ -11,7 +11,7 @@ from switchboard.app import create_app
 from switchboard.auth import Principal
 from switchboard.blocks import BlockError, Call
 from switchboard.blocks import imessage
-from switchboard.chat import Incoming, Persona
+from switchboard.chat import Incoming
 from switchboard.companion.state import CompanionError
 from switchboard.core import Switchboard
 from switchboard.imessage import AUTOMATION, FULL_DISK_ACCESS
@@ -78,7 +78,7 @@ async def test_watch_progress_is_owner_only_and_cursor_survives_restart(build, m
         await companion.progress({"rowid": 7, "handle": STRANGER, "text": "not the owner", "guid": "b", "date_unix": 456})
         await companion.progress({"rowid": 6, "handle": PHONE, "text": "duplicate", "guid": "a", "date_unix": 123})
         ingest.assert_awaited_once_with(Incoming(space="owner", channel=PHONE, user=PHONE, message="a", text="hello", dm=True))
-        assert block.setup() == {"companion_name": "Test Mac", "handles": [PHONE], "last_message_at": 123, "default_target": None}
+        assert block.setup() == {"companion_name": "Test Mac", "handles": [PHONE], "last_message_at": 123}
 
     _, restarted, companion = build()
     async with restarted.lifespan(), asyncio.timeout(3):
@@ -88,18 +88,13 @@ async def test_watch_progress_is_owner_only_and_cursor_survives_restart(build, m
 
 
 @pytest.mark.asyncio
-async def test_post_splits_and_labels_when_the_answering_agent_changes(build):
+async def test_post_splits_text_and_only_sends_to_the_owner(build):
     _, block, companion = build()
-    first, second = Persona("first", "First Agent"), Persona("second", "Second Agent")
     text = "x" * 8001
-    ids = await block.post("owner", PHONE, text, persona=first)
+    ids = await block.post("owner", PHONE, text)
     assert len(ids) == len(set(ids)) == 2
-    assert await block.post("owner", PHONE, "next", persona=first)
-    assert await block.post("owner", PHONE, "change", persona=second)
     sent = [args["text"] for action, args, timeout in companion.calls if action == "send" and timeout == 35]
-    prefix = "" if imessage._CORE_ROUTING else "First Agent\n"
-    change = "change" if imessage._CORE_ROUTING else "Second Agent\nchange"
-    assert sent == [(prefix + text)[:8000], (prefix + text)[8000:], "next", change]
+    assert sent == [text[:8000], text[8000:]]
     assert all(args["handle"] == PHONE for _, args, _ in companion.calls)
     with pytest.raises(BlockError, match="owner handles"):
         await block.post("owner", STRANGER, "private")
@@ -152,16 +147,21 @@ async def test_setup_orders_pairing_capability_handles_permissions_and_test(buil
     companion.ready = False
     assert (await setup({"handles": [PHONE]}))["next"][0]["do"] == FULL_DISK_ACCESS
     companion.ready = True
-    assert [step["by"] for step in (await setup())["next"]] == ["person", "person"]
-    assert (await setup())["next"][-1]["do"] == "Text the Mac from your iPhone to test."
+    steps = (await setup())["next"]
+    assert [step["by"] for step in steps] == ["you", "person", "person"]
+    assert steps[0]["call"] == {"tool": "chat_main_set", "arguments": {
+        "block": "imessage", "space": "owner", "chat": "", "target": "<chosen target>",
+    }}
+    assert steps[-1]["do"] == "Text the Mac from your iPhone to test."
     _, restarted, _ = build(handles=[])
     assert restarted.handles == (PHONE,)
 
 
 @pytest.mark.asyncio
 async def test_inbox_reply_is_limited_to_own_conversation(build):
-    core, block, companion = build()
-    ref = block._handle("claude", "owner", (PHONE, "m1"))
+    core, block, companion = build(default_target="agent:claude")
+    await block._receive({"handle": PHONE, "guid": "m1", "text": "Check this"})
+    ref = core.store.one("SELECT handle FROM inbox WHERE kind = 'imessage_event'")["handle"]
     call = Call(Principal("claude", "fake", "key"), core, block.name, "reply")
     await block._reply(call, ref, "reply")
     assert companion.calls[-1][1]["handle"] == PHONE
@@ -190,13 +190,24 @@ def test_console_handles_are_owner_only_and_persist(build):
         response = client.patch(f"{URL}/handles", headers=headers, json={"handles": ["OWNER@EXAMPLE.TEST", PHONE]})
         assert response.json() == {"handles": ["owner@example.test", PHONE]}
         assert client.get(URL, headers=OWNER).json()["details"]["handles"] == ["owner@example.test", PHONE]
+        [routing] = client.get("/api/chat-routing", headers=OWNER).json()["blocks"]
+        assert routing["block"] == "imessage" and routing["caps"]["direct_only"] and routing["caps"]["owner_only"]
+        selection = client.put("/api/chat-routing", headers=headers, json={"block": "imessage", "space": "owner", "chat": "", "target": "claude"})
+        assert selection.status_code == 200
+        assert selection.json()["spaces"][0]["main"]["level"] == "space"
     _, restarted, _ = build(handles=[])
     assert restarted.handles == ("owner@example.test", PHONE)
 
 
 @pytest.mark.asyncio
 async def test_owner_message_and_reply_round_trip_through_chat_core(build):
-    core, block, companion = build(default_target="agent:claude")
+    core, block, companion = build()
+    await block.refresh()
+    await block._receive({"handle": STRANGER, "guid": "stranger-use", "text": "/use claude"})
+    assert block.routing.main("imessage", "owner", "") is None
+    await block._receive({"handle": PHONE, "guid": "owner-use", "text": "/use claude"})
+    assert block.routing.main("imessage", "owner", "") == "agent:claude"
+    assert companion.calls[-1][1]["text"].endswith("answers here now.")
     await block._receive({"handle": PHONE, "guid": "message-1", "text": "Please check this", "date_unix": 1600000000})
     [item] = core.store.q("SELECT handle, data FROM inbox WHERE kind = 'imessage_event'")
     event = json.loads(item["data"])
@@ -205,4 +216,7 @@ async def test_owner_message_and_reply_round_trip_through_chat_core(build):
     assert core.inbox.handle(item["handle"])["owner"] == "claude"
     call = Call(Principal("claude", "fake", "key"), core, block.name, "reply")
     await block._reply(call, item["handle"], "Checked")
-    assert companion.calls[-1][1] == {"handle": PHONE, "text": "Checked" if imessage._CORE_ROUTING else "claude\nChecked"}
+    assert companion.calls[-1][1] == {"handle": PHONE, "text": f"{core.agents.label('claude')}\nChecked"}
+    await block._receive({"handle": PHONE, "guid": "message-2", "text": "One more"})
+    await block._reply(call, item["handle"], "Done")
+    assert companion.calls[-1][1] == {"handle": PHONE, "text": "Done"}

@@ -4,7 +4,7 @@ Help me exchange text messages with my agent in iMessage. If this agent needs to
 
 Ask which account I use for Messages on the Mac. If I use a separate Apple ID there, ask me to text that account from my iPhone. If I use my own Apple ID on the Mac, ask me to text my own number from my iPhone.
 
-Use a SwB client with owner access. Call `connect(what="imessage")` and follow its instructions. Ask which of my phone numbers or Apple ID email addresses can send messages to SwB. Include the country code for each phone number. Configure one to eight numbers or addresses in `handles`. Use the optional `companion` name or device ID to select a Mac if needed. Ask me "Which agent answers here?" Set `default_target` to that agent. Ask which SwB project to use if I want to set `project`.
+Use a SwB client with owner access. Call `connect(what="imessage")` and follow its instructions. Ask which of my phone numbers or Apple ID email addresses can send messages to SwB. Include the country code for each phone number. Configure one to eight numbers or addresses in `handles`. Use the optional `companion` name or device ID to select a Mac if needed. Ask me "Which agent answers here?" Use `chat_main_set` to save my choice for the owner space. Ask which SwB project to use if I want to set `project`.
 
 Read the Companion guide at https://swb.one/docs/companion. On my Mac, use the official SwB release for the background service. Install SwB with `uv tool install swb.one`. Use my SwB address in the pairing command.
 
