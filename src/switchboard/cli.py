@@ -277,6 +277,9 @@ def _display(tool: str, payload: dict[str, Any]) -> str:
     if tool == "switchboard_status":
         steps = payload.get("next_steps") or []
         lines = [f"Status: {payload.get('status', 'unknown')}"]
+        if payload.get("address_change") and steps:
+            lines.append(steps[0])
+            steps = steps[1:]
         if payload.get("mcp_enabled") is False:
             lines.append(MCP_OFF)
         lines.extend(payload.get("problems") or [])
@@ -286,7 +289,9 @@ def _display(tool: str, payload: dict[str, Any]) -> str:
                 state = "on" if block["enabled"] else "off"
                 missing = ", ".join(block["missing_env"])
                 lines.append(f"  - {name}: {state}" + (f" (missing env: {missing})" if missing else ""))
-        return "\n".join([*lines, "Next steps:", *([f"  - {step}" for step in steps] or ["  None."])])
+        if steps or not payload.get("address_change"):
+            lines.extend(["Next steps:", *([f"  - {step}" for step in steps] or ["  None."])])
+        return "\n".join(lines)
     if payload.get("what") == "unknown" and (kinds := payload.get("kinds")):
         return "Supported kinds: " + ", ".join(kinds)
     lines = [str(payload.get("what", "Connect"))]

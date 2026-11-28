@@ -125,6 +125,11 @@ CREATE TABLE IF NOT EXISTS oauth_tokens (
   revoked_at REAL
 );
 CREATE INDEX IF NOT EXISTS oauth_tokens_family ON oauth_tokens(family);
+CREATE TABLE IF NOT EXISTS oauth_client_usage (
+  client_id TEXT PRIMARY KEY,
+  name TEXT,
+  resource TEXT NOT NULL
+);
 
 CREATE TABLE IF NOT EXISTS owner_sessions (
   id TEXT PRIMARY KEY,
@@ -493,6 +498,33 @@ class Store:
                 raise
             self.db.execute("COMMIT")
             return out
+
+    def public_url_history(self) -> dict[str, dict[str, float]]:
+        row = self.one("SELECT value FROM settings WHERE key = 'public_url_history'")
+        return json.loads(row["value"]) if row else {}
+
+    def record_public_url(self, url: str, retention_s: int) -> str | None:
+        def record(db: sqlite3.Connection) -> str | None:
+            history = self.public_url_history()
+            previous = next(reversed(history), None)
+            now = self.clock()
+            observed = history.pop(url, {"first_seen_at": now})
+            cutoff = now - retention_s
+            if any(entry["last_seen_at"] < cutoff for entry in history.values()):
+                resources = {row["resource"] for row in db.execute(
+                    "SELECT DISTINCT resource FROM oauth_tokens WHERE expires_at >= ?", (now,),
+                )}
+                history = {base: entry for base, entry in history.items()
+                           if entry["last_seen_at"] >= cutoff or f"{base}/mcp" in resources}
+            history[url] = {**observed, "last_seen_at": now}
+            db.execute(
+                "INSERT INTO settings(key, value, updated_at, updated_by) VALUES ('public_url_history', ?, ?, 'startup') "
+                "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+                (dumps(history), now),
+            )
+            return previous if previous != url else None
+
+        return self.tx(record)
 
 
 def fts_query(text: str) -> str:

@@ -21,6 +21,7 @@ from typing import Any, Awaitable, Callable
 import httpx
 from cryptography.fernet import InvalidToken
 
+from .address_status import address_change, record_configured_routines
 from .audit import Audit, iso
 from .bot_identity import BotIdentities
 from . import targets as tgt
@@ -57,6 +58,7 @@ log = logging.getLogger("switchboard")
 
 PACK_LIMIT = 14_000
 TARGETS_TTL_S = 60.0
+PUBLIC_URL_HISTORY_MARGIN_S = 86400
 
 
 class CoreError(Exception):
@@ -235,6 +237,14 @@ class Switchboard:
     async def start(self) -> None:
         for b in self.blocks.values():
             await b.start()
+        if url := self.cfg.public_url:
+            previous = self.store.record_public_url(url, self.cfg.refresh_token_ttl + PUBLIC_URL_HISTORY_MARGIN_S)
+            self.auth.load_token_resources()
+            if previous:
+                self.audit.record(origin="startup", source="system", client="-", destination="core", action="public_url_changed",
+                                  outcome="ok", target=url, ref=previous)
+                log.warning("SwB changed its address from %s to %s. Run swb status to check connected apps.", previous, url)
+            record_configured_routines(self, url)
         self.spawn(self.modes.run(), name="watch-digests")
         self.memory_git.start()
 
@@ -261,6 +271,9 @@ class Switchboard:
         ) else None
         if pending:
             problems.append(OWNER_DELIVERY_PROBLEM)
+        change = address_change(self) if not public and (
+            principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"
+        ) else None
         next_steps = {}
         blocks = self.visible_blocks()
         for name, block in blocks.items():
@@ -284,7 +297,8 @@ class Switchboard:
             "status": "degraded" if problems else "ok",
             "problems": problems,
             **({"owner_delivery": {"pending": pending}} if pending is not None else {}),
-            "next_steps": [step for step in next_steps.values() if step],
+            "next_steps": ([change[1]] if change else []) + [step for step in next_steps.values() if step],
+            **({"address_change": change[0]} if change else {}),
             "mcp_enabled": self.cfg.mcp_enabled,
             "oauth": bool(self.cfg.issuer and self.cfg.owner_sign_in),
             "blocks": {n: {**(block_status(b) if not b.has_out else {}), "use": b.manifest.id, "kind": b.manifest.kind, "level": {"out": b.manifest.level_out, "in": b.manifest.level_in},
@@ -316,10 +330,10 @@ class Switchboard:
         names |= set(self.cfg.inbox_keys.values())
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
         names |= set(self.connections.agents())
-        if resources := self.cfg.resources:
+        if resources := self.auth.token_resources:
             names |= {r["source"] for r in self.store.q(
-                f"SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
-                f"AND resource IN ({','.join('?' for _ in resources)})", (self.clock(), *resources)
+                "SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
+                "AND resource IN (SELECT value FROM json_each(?))", (self.clock(), json.dumps(resources))
             )}
         return sorted(names)
 
