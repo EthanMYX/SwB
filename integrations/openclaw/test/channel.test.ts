@@ -1,13 +1,15 @@
 import assert from "node:assert/strict"
-import { spawn } from "node:child_process"
+import { execFile, spawn } from "node:child_process"
+import { randomBytes } from "node:crypto"
 import { once } from "node:events"
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, relative, resolve } from "node:path"
 import { test, type TestContext } from "node:test"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
+import { promisify } from "node:util"
 import { followInbox, type Message } from "../src/inbox.ts"
 import { sendMessage, targetId } from "../src/swb.ts"
 import { defaultAccountId, inspectAccount, listAccountIds, resolveAccount } from "../src/config.ts"
@@ -94,6 +96,14 @@ function item(cursor: number, handle: string, in_reply_to?: string, sender = "se
     cursor, handle, in_reply_to, message_id: `m_${cursor}`, kind: "message", text,
     from: { agent: sender }, at: "2026-11-28T19:48:00Z",
   })}\n\n`
+}
+
+function modelReply(response: ServerResponse, text: string) {
+  const chunk = { id: "chatcmpl-test", object: "chat.completion.chunk", created: 1, model: "fixture" }
+  response.writeHead(200, { "content-type": "text/event-stream" })
+  response.write(`data: ${JSON.stringify({ ...chunk, choices: [{ index: 0, delta: { role: "assistant", content: text }, finish_reason: null }] })}\n\n`)
+  response.write(`data: ${JSON.stringify({ ...chunk, choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`)
+  response.end("data: [DONE]\n\n")
 }
 
 async function waitCursor(path: string, cursor: number) {
@@ -477,11 +487,7 @@ async function exerciseGateway(t: TestContext, fallback: boolean) {
     value: call.name === "reply" ? { handle: answer } : { cursor: call.arguments.cursor },
   }), (response) => {
     modelCalls++
-    const chunk = { id: "chatcmpl-test", object: "chat.completion.chunk", created: 1, model: "fixture" }
-    response.writeHead(200, { "content-type": "text/event-stream" })
-    response.write(`data: ${JSON.stringify({ ...chunk, choices: [{ index: 0, delta: { role: "assistant", content: "Gateway fixture reply" }, finish_reason: null }] })}\n\n`)
-    response.write(`data: ${JSON.stringify({ ...chunk, choices: [{ index: 0, delta: {}, finish_reason: "stop" }] })}\n\n`)
-    response.end("data: [DONE]\n\n")
+    modelReply(response, "Gateway fixture reply")
   })
   const reservation = createServer().listen(0, "127.0.0.1")
   await once(reservation, "listening")
@@ -564,3 +570,175 @@ test("OpenClaw loads the plugin, resolves its SecretRef and dispatches only an a
 
 test("OpenClaw falls back to SWB_KEY when the SecretRef names an empty environment variable", { timeout: 105_000 },
   (t) => exerciseGateway(t, true))
+
+test("OpenClaw keeps an existing A2A conversation after installing the SwB channel", { timeout: 200_000 }, async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), "swb-openclaw-coexist-"))
+  const config = join(dir, "openclaw.json")
+  const pluginDir = resolve(fileURLToPath(new URL("../", import.meta.url)))
+  const cli = join(pluginDir, "node_modules/openclaw/openclaw.mjs")
+  const a2aKey = randomBytes(32).toString("hex")
+  const env = {
+    PATH: process.env.PATH, HOME: dir, TMPDIR: dir, OPENCLAW_STATE_DIR: dir, OPENCLAW_CONFIG_PATH: config,
+    SWB_KEY: key, SWB_A2A_FIXTURE_KEY: a2aKey,
+  }
+  const commands = promisify(execFile)
+  const run = async (...args: string[]) => (await commands(process.execPath, [cli, ...args], { env, timeout: 60_000 })).stdout
+  let gateway: ReturnType<typeof spawn> | undefined
+  let exited: Promise<unknown[]> | undefined
+  let stream: ServerResponse | undefined
+  const labels = ["A2A baseline reply", "SwB coexistence reply", "A2A follow-up reply"]
+  let modelCalls = 0
+  const swb = await fakeSwb((request, response) => {
+    if (request.headers.authorization !== `Bearer ${key}`) {
+      response.writeHead(401).end()
+      return
+    }
+    ready(response, 40)
+    stream = response
+  }, (call) => ({
+    value: call.name === "reply" ? { handle: answer } : { cursor: call.arguments.cursor },
+  }), (response) => modelReply(response, labels[modelCalls++]))
+  const listener = createServer().listen(0, "127.0.0.1")
+  await once(listener, "listening")
+  const address = listener.address()
+  assert.ok(address && typeof address === "object")
+  const { port } = address
+  await new Promise<void>((resolve) => listener.close(() => resolve()))
+  const url = `http://127.0.0.1:${port}`
+  const stop = async () => {
+    if (gateway && gateway.exitCode === null && gateway.signalCode === null) {
+      gateway.kill("SIGTERM")
+      await Promise.race([exited, sleep(2_000, undefined, { ref: false })])
+      if (gateway.exitCode === null && gateway.signalCode === null) gateway.kill("SIGKILL")
+    }
+    await exited
+  }
+  t.after(async () => {
+    await stop()
+    swb.close()
+    await rm(dir, { recursive: true, force: true })
+  })
+  const until = async (check: () => boolean | Promise<boolean>, description: string) => {
+    for (let i = 0; i < 400; i++) {
+      assert.equal(gateway?.exitCode, null, "The fixture gateway exited early")
+      if (await check()) return
+      await sleep(100)
+    }
+    assert.fail(description)
+  }
+  const start = async () => {
+    gateway = spawn(process.execPath, [cli, "gateway", "run"], { env, stdio: "ignore" })
+    exited = once(gateway, "exit")
+    await until(async () => {
+      try {
+        const response = await fetch(`${url}/.well-known/agent-card.json`, { signal: AbortSignal.timeout(500) })
+        return response.ok && Boolean((await response.json()).skills)
+      } catch {
+        return false
+      }
+    }, "The existing A2A channel did not start")
+  }
+  const sendA2a = async (messageId: string, text: string, contextId?: string) => {
+    const response = await fetch(`${url}/a2a/v1`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${a2aKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        jsonrpc: "2.0", id: messageId, method: "SendMessage",
+        params: { message: { messageId, contextId, role: "ROLE_USER", parts: [{ text }] } },
+      }),
+      signal: AbortSignal.timeout(40_000),
+    })
+    assert.equal(response.status, 200)
+    const rpc = await response.json()
+    assert.equal(rpc.result?.task?.status.state, "TASK_STATE_COMPLETED", "The A2A task did not complete")
+    return rpc.result.task
+  }
+  type Session = { key: string; sessionId: string; updatedAt: number }
+  const sessions = async (): Promise<Session[]> => JSON.parse(await run("sessions", "--json")).sessions
+  const a2aSession = (rows: Session[]) => {
+    const row = rows.find((value) => value.key.includes(":a2a:"))
+    assert.ok(row, "The existing channel has a stored session")
+    return row
+  }
+  const transcript = async (sessionKey: string) => JSON.parse(
+    await run("gateway", "call", "chat.history", "--params", JSON.stringify({ sessionKey }), "--json"),
+  ).messages
+
+  const a2a = { enabled: true, peers: { localpeer: { token: "${SWB_A2A_FIXTURE_KEY}" } } }
+  await writeFile(config, JSON.stringify({
+    gateway: { mode: "local", port, auth: { mode: "none" }, controlUi: { enabled: false } },
+    agents: { defaults: { model: { primary: "fixture/fixture" }, workspace: join(dir, "workspace"), skipBootstrap: true } },
+    models: { catalogRefresh: { enabled: false }, providers: { fixture: {
+      baseUrl: `${swb.url}/v1`, api: "openai-completions", apiKey: "fixture-model-key",
+      models: [{ id: "fixture", name: "Fixture", contextWindow: 32_000, maxTokens: 1_024 }],
+    } } },
+    plugins: { allow: ["a2a", "openai"], entries: { a2a: { enabled: true } } },
+    update: { checkOnStart: false }, discovery: { mdns: { mode: "off" } },
+    channels: { a2a },
+  }), { mode: 0o600 })
+
+  await start()
+  const baseline = await sendA2a("a2a-baseline", "Continue this A2A conversation later.")
+  assert.equal(baseline.artifacts[0].parts[0].text, labels[0])
+  const before = a2aSession(await sessions())
+  const transcriptBefore = await transcript(before.key)
+  assert.ok(JSON.stringify(transcriptBefore).includes(labels[0]))
+  await stop()
+
+  const checkout = join(dir, "swb-channel")
+  await mkdir(join(checkout, "node_modules"), { recursive: true })
+  for (const entry of ["package.json", "openclaw.plugin.json", "index.ts", "secret-contract-api.ts", "src"]) {
+    await cp(join(pluginDir, entry), join(checkout, entry), { recursive: true })
+  }
+  const { stdout: dependencies } = await commands("npm", ["ls", "--omit=dev", "--all", "--parseable"], { cwd: pluginDir, env })
+  for (const path of dependencies.trim().split("\n").slice(1)) {
+    await cp(path, join(checkout, relative(pluginDir, path)), { recursive: true, verbatimSymlinks: true })
+  }
+  await run("plugins", "install", "--link", "--force", "--accept-capabilities", checkout)
+  const installed = JSON.parse(await readFile(config, "utf8"))
+  assert.deepEqual(installed.channels.a2a, a2a)
+  installed.channels.swb = { enabled: true, url: swb.url, key: { source: "env", provider: "default", id: "SWB_KEY" } }
+  await writeFile(config, JSON.stringify(installed), { mode: 0o600 })
+
+  await start()
+  await until(() => Boolean(stream), "The SwB channel did not connect alongside A2A")
+  const status = JSON.parse(await run("channels", "status", "--json"))
+  assert.ok(status.channelOrder?.includes("a2a") && status.channelOrder?.includes("swb"))
+  const channels = ["a2a", "swb"].map((name) => ({
+    name,
+    running: status.channelAccounts?.[name]?.some((account: { running?: boolean }) => account.running === true),
+  }))
+  assert.ok(channels.every(({ running }) => running), "The gateway should report both channels running")
+  assert.deepEqual(JSON.parse(await readFile(config, "utf8")).channels.a2a, a2a)
+  stream!.write(item(41, root))
+  await until(() => swb.calls.some((call) => call.arguments.cursor === 41), "SwB did not acknowledge the test task")
+  assert.deepEqual(swb.calls, [
+    { name: "reply", arguments: { conversation: root, text: labels[1] } },
+    { name: "inbox_ack", arguments: { cursor: 41 } },
+  ])
+  const afterSwb = await sessions()
+  const unchanged = a2aSession(afterSwb)
+  assert.equal(unchanged.sessionId, before.sessionId)
+  assert.equal(unchanged.key, before.key)
+  assert.equal(unchanged.updatedAt, before.updatedAt)
+  assert.deepEqual(await transcript(unchanged.key), transcriptBefore)
+  const swbSession = afterSwb.find(({ key: sessionKey }) => sessionKey.includes(":swb:") && sessionKey.endsWith(root))
+  assert.ok(swbSession)
+  assert.notEqual(swbSession.sessionId, before.sessionId)
+
+  const followup = await sendA2a("a2a-followup", "Reply on the existing A2A conversation.", baseline.contextId)
+  assert.equal(followup.artifacts[0].parts[0].text, labels[2])
+  assert.equal(followup.contextId, baseline.contextId)
+  assert.equal(a2aSession(await sessions()).sessionId, before.sessionId)
+  assert.equal(modelCalls, 3)
+
+  if (process.env.SWB_COEXIST_EVIDENCE) {
+    const evidence = {
+      version: (await run("--version")).trim(), channels,
+      existingConfigUnchanged: true, existingTranscriptUnchangedBySwb: true, existingSessionResumed: true,
+      separateSessionKeys: { a2a: before.key, swb: swbSession.key },
+      a2aReplies: [labels[0], labels[2]], swbReply: { conversation: root, text: labels[1], acknowledged: true },
+    }
+    await writeFile(process.env.SWB_COEXIST_EVIDENCE, JSON.stringify(evidence, null, 2) + "\n", { mode: 0o600 })
+  }
+})
