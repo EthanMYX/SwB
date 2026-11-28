@@ -39,6 +39,7 @@
   "command:restore": "docs/en/operate.mdx",
   "command:service": "docs/en/operate.mdx",
   "command:serve": "docs/en/install.mdx",
+  "command:service": "docs/en/operate.mdx",
   "command:status": "docs/en/first-run.mdx",
   "command:swb": "docs/en/install.mdx",
   "command:targets": "docs/en/install.mdx",
