@@ -118,7 +118,7 @@ def _notice_home_data(data: Path, instance_data: Path) -> None:
 
 
 def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | None, instance: bool,
-        public_url: str | None = None) -> None:
+        public_url: str | None = None, announce_login: bool = True) -> None:
     from .__main__ import main as serve
 
     env = {**dotenv, **os.environ}
@@ -157,6 +157,8 @@ def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | N
                 except OSError:
                     raise CliError(f"Could not bind {origin}. Choose another PORT.") from None
                 tunnel_url = stack.enter_context(_tunnel(tunnel, origin))
+                if tunnel == "cloudflare":
+                    print("The Cloudflare quick tunnel address changes at each start. Use a named tunnel or swb up --tunnel tailscale for a fixed address.", flush=True)
             if first_run:
                 env_path = base / ".env"
                 key = env_value(env, OWNER_KEY) or secrets.token_hex(32)
@@ -176,7 +178,7 @@ def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | N
                 previous[OWNER_KEY] = os.environ.get(OWNER_KEY)
             os.environ.update(values)
             serve(["serve"], listener=listener, tunnel_url=tunnel_url,
-                  instance=selected, announce=True, announce_login=first_run, on_home_fallback=_notice_home_data)
+                  instance=selected, announce=True, announce_login=first_run and announce_login, on_home_fallback=_notice_home_data)
     except KeyboardInterrupt:
         pass
     finally:

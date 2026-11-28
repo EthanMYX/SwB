@@ -17,6 +17,7 @@ from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, payload
 from switchboard import __main__, cli
 from switchboard.config import load_config
 from switchboard.core import Switchboard
+from switchboard.doc_links import docs_version
 
 
 def test_log_prints_one_json_object_per_line(make, tmp_path, monkeypatch, capsys):
@@ -160,12 +161,13 @@ def test_retired_muse_block_is_skipped_with_one_warning(cli_instance, monkeypatc
     with caplog.at_level(logging.WARNING, logger="switchboard"):
         core = Switchboard(config_path=base / cli.CONFIG, data_dir=base / "data2", env={})
     assert "muse" not in core.blocks and "wake" not in core.blocks and core.cfg.retired_blocks == ("muse",)
-    assert [r.getMessage() for r in caplog.records if "Muse gadget" in r.getMessage()] == [RETIRED_BLOCKS["muse"]]
     assert "https://swb.one/docs/setup/muse" in RETIRED_BLOCKS["muse"]
-    assert core.status()["status"] == "degraded" and RETIRED_BLOCKS["muse"] in core.status()["problems"]
+    warning = RETIRED_BLOCKS["muse"].replace("/docs/setup/muse", f"/docs/v{docs_version()}/setup/muse")
+    assert [r.getMessage() for r in caplog.records if "Muse gadget" in r.getMessage()] == [warning]
+    assert core.status()["status"] == "degraded" and warning in core.status()["problems"]
     __main__.cli_main(["blocks", "check", "--dir", base.name])
     out = capsys.readouterr().out.splitlines()
-    assert out[0] == RETIRED_BLOCKS["muse"] and "mcp is ready." in out
+    assert out[0] == warning and "mcp is ready." in out
 
 
 def test_unknown_block_types_still_fail(cli_instance):

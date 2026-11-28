@@ -1,7 +1,7 @@
 {
   "name": "swb",
   "displayName": "SwB",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Push Capy's replies to SwB delegations into the open Claude Code session (channels research preview)",
   "mcpServers": {
     "swb": {

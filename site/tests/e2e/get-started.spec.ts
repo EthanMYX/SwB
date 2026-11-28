@@ -9,13 +9,16 @@ const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/Zheha
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'GitHub', 'Webhooks',
+  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');
 const tile = (page: Page, name: string) => setup(page).getByRole('button', { name, exact: true });
 const agent = (page: Page, name: string) => setup(page).getByRole('region', { name, exact: true });
 const sourcePrompt = (name: string) => readFileSync(resolve(__dirname, `../../../docs/prompts/${name}.md`), 'utf8');
+const connectPrompt = (section: ReturnType<typeof agent>) => section.locator('[data-connect-prompt]');
+const wakePrompt = (section: ReturnType<typeof agent>) => section.locator('[data-wake-prompt]');
+const expectedWake = 'You are <agent>.\nYour SwB project is <project>.\nOn every wake, call swb_guide and follow its guidance.';
 
 test('preselects the URL order and scrolls to the first agent', async ({ page }) => {
   await page.goto(`${start}?agents=codex,claude&run=server`);
@@ -126,8 +129,8 @@ test('copies exact source prompt bytes for Claude and Codex', async ({ page, con
   await page.goto(`${start}?agents=claude,codex`);
   for (const [name, source] of [['Claude', 'claude'], ['Codex', 'coding-agent']]) {
     const section = agent(page, name);
-    expect(await section.locator('pre').textContent()).toBe(sourcePrompt(source));
-    await section.getByRole('button', { name: 'Copy prompt' }).click();
+    expect(await connectPrompt(section).locator('pre').textContent()).toBe(sourcePrompt(source));
+    await connectPrompt(section).getByRole('button', { name: 'Copy prompt' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sourcePrompt(source));
   }
 });
@@ -136,28 +139,102 @@ test('shows the Muse connector and copies its setup prompt', async ({ page, cont
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`${start}?agents=muse`);
   const section = agent(page, 'Muse');
-  await expect(section.locator('[data-agent-before]')).toContainText('custom MCP connector');
+  await expect(connectPrompt(section).locator('pre')).toContainText(/custom (?:MCP )?connector/);
   await expect(section.getByRole('button', { name: 'Copy command' })).toHaveCount(0);
   await section.getByRole('button', { name: 'Copy prompt' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(sourcePrompt('muse'));
   await expect(section.getByRole('link', { name: 'Full guide' })).toHaveAttribute('href', '/docs/setup/muse');
 });
 
-test('explains the prompts and links companion setup without offering it as an agent', async ({ page }) => {
+for (const [prefix, before, after] of [
+  ['', 'SwB owner access', 'one-to-one ClawBot chat'],
+  ['/de', 'SwB-Inhaberzugriff', 'Einzelchat'],
+  ['/es', 'acceso de propietario de SwB', 'chat privado'],
+  ['/fr', 'droits du propriétaire', 'conversation privée'],
+  ['/ja', 'オーナー権限', '個別チャット'],
+  ['/ko', '소유자 권한', '일대일 채팅'],
+  ['/zh-Hans', '所有者权限', '单聊'],
+  ['/zh-Hant', '擁有者權限', '一對一聊天'],
+]) {
+  test(`${prefix.slice(1) || 'en'} WeChat preselection links to the local guide and uses localized copy`, async ({ page }) => {
+    await page.goto(`${prefix}${start}?agents=wechat`);
+    await expect(tile(page, 'WeChat ClawBot')).toHaveAttribute('aria-pressed', 'true');
+    const section = agent(page, 'WeChat ClawBot');
+    await expect(section.locator('h3 img')).toBeVisible();
+    const procedure = section.locator('p').first();
+    await expect(procedure).toContainText(before);
+    await expect(procedure).toContainText('PIN');
+    await expect(section.locator('[data-agent-after]')).toContainText(after);
+    await expect(section.locator('a').first()).toHaveAttribute('href', `${prefix}/docs/setup/wechat`);
+    expect(await connectPrompt(section).locator('pre').textContent()).toBe(sourcePrompt('wechat'));
+    await expect(wakePrompt(section)).toHaveCount(0);
+  });
+}
+
+test('links companion setup without offering it as an agent', async ({ page }) => {
   await page.goto(`${start}?agents=claude-code,codex,muse`);
   await expect(page.getByText(/MCP, an open standard/)).toBeVisible();
   await expect(setup(page).getByRole('textbox', { name: 'Your SwB address' })).toBeVisible();
   await expect(setup(page).getByText('The prompts below use your SwB address.')).toHaveCount(0);
-  await expect(setup(page).getByText(/Choose where SwB runs to see/)).toBeVisible();
   await expect(tile(page, 'Companion')).toHaveCount(0);
   for (const name of ['Claude Code', 'Codex']) {
     const section = agent(page, name);
-    await expect(section.locator('[data-agent-before]')).toContainText(/pairing|pair a companion/);
-    await expect(section.locator('[data-agent-after]')).toHaveText(/\S/);
+    await expect(connectPrompt(section).locator('pre')).toContainText('pairing code');
     await expect(section.locator('[data-block-header]').getByRole('link', { name: 'Companion guide' }))
       .toHaveAttribute('href', '/docs/companion');
   }
   await expect(agent(page, 'Muse').getByRole('link', { name: 'Companion guide' })).toHaveCount(0);
+});
+
+test('separates the saved wake prompt and skill downloads from one-time setup', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(`${start}?agents=claude-project,claude,grok-bot,claude-code,codex,gemini,capy,slack`);
+  const cases = [
+    ['Claude Project', 'claude-project', 'swb-routine'],
+    ['Grok Bot', 'grok-bot', ''],
+    ['Claude Code', 'coding-agent', 'swb-coding-agent'],
+    ['Codex', 'coding-agent', 'swb-coding-agent'],
+    ['Gemini CLI', 'coding-agent', 'swb-coding-agent'],
+    ['Capy Captain', 'capy-captain', 'swb-captain'],
+  ];
+  for (const [name, source, skill] of cases) {
+    const section = agent(page, name);
+    const wake = wakePrompt(section);
+    await expect(connectPrompt(section).locator('pre')).toHaveText(sourcePrompt(source));
+    expect(await wake.locator('pre').textContent()).toBe(expectedWake);
+    const download = wake.getByRole('link', { name: 'Download skill ZIP' });
+    if (skill) {
+      await expect(download).toHaveAttribute('href', `/downloads/${skill}.zip`);
+      await expect(download).toHaveAttribute('download', '');
+    } else {
+      await expect(download).toHaveCount(0);
+    }
+  }
+  const routine = wakePrompt(agent(page, 'Claude Project'));
+  await expect(agent(page, 'Claude Project')).toContainText('Enable the SwB connector for the routine.');
+  await routine.getByRole('button', { name: 'Copy wake prompt' }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expectedWake);
+  const claude = agent(page, 'Claude');
+  await expect(claude).toContainText('Upload the skill under Customize → Skills.');
+  await expect(claude.getByRole('link', { name: 'Download skill ZIP' }))
+    .toHaveAttribute('href', '/downloads/swb-routine.zip');
+  await expect(wakePrompt(claude)).toHaveCount(0);
+  await expect(wakePrompt(agent(page, 'Slack'))).toHaveCount(0);
+  await expect(agent(page, 'Slack').getByRole('link', { name: 'Download skill ZIP' })).toHaveCount(0);
+  await expect(agent(page, 'Slack').locator('[data-agent-after]')).toHaveText(
+    'SwB can post an agent’s answer in the original Slack thread.',
+  );
+  await expect(agent(page, 'Claude Project').locator('[data-agent-after]')).toHaveCount(0);
+});
+
+test('serves the three skill archives', async ({ request }) => {
+  await Promise.all(['swb-routine', 'swb-coding-agent', 'swb-captain'].map(async (name) => {
+    const response = await request.get(`/downloads/${name}.zip`);
+    expect(response.ok(), name).toBe(true);
+    const archive = await response.body();
+    expect(archive.subarray(0, 4)).toEqual(Buffer.from([0x50, 0x4b, 0x03, 0x04]));
+    expect(archive.includes(`${name}/SKILL.md`), name).toBe(true);
+  }));
 });
 
 test('personalizes preview, open link and copy while the source prompt stays unchanged', async ({ page, context }) => {
@@ -173,10 +250,11 @@ test('personalizes preview, open link and copy while the source prompt stays unc
   for (const [name, source] of [['Claude', 'claude'], ['Codex', 'coding-agent']]) {
     const section = agent(page, name);
     const expected = sourcePrompt(source).replace(/(?:https:\/\/)?swb\.example\.com/g, origin);
-    expect(await section.locator('pre').textContent()).toBe(expected);
-    await section.getByRole('button', { name: 'Copy prompt' }).click();
+    expect(await connectPrompt(section).locator('pre').textContent()).toBe(expected);
+    await connectPrompt(section).getByRole('button', { name: 'Copy prompt' }).click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expected);
   }
+  expect(await wakePrompt(agent(page, 'Codex')).locator('pre').textContent()).toBe(expectedWake);
   const open = await agent(page, 'Claude').getByRole('link', { name: 'Open in Claude' }).getAttribute('href');
   expect(new URL(open!).searchParams.get('q')).toBe(sourcePrompt('claude').replaceAll('https://swb.example.com', origin));
   const packaged = await page.request.get('/prompts/claude.md');
@@ -204,7 +282,8 @@ test.describe('server fallback', () => {
     await expect(tile(page, 'On your computer')).toHaveAttribute('aria-pressed', 'true');
     await expect(setup(page).getByText('uvx swb.one up', { exact: true })).toBeVisible();
     await expect(setup(page).getByRole('heading', { level: 3 })).toHaveText(fallbackAgents);
-    await expect(agent(page, 'Codex').locator('pre')).toContainText('codex mcp login swb');
+    await expect(connectPrompt(agent(page, 'Codex')).locator('pre')).toContainText('codex mcp login swb');
+    expect(await wakePrompt(agent(page, 'Codex')).locator('pre').textContent()).toBe(expectedWake);
   });
 });
 
@@ -222,8 +301,6 @@ for (const [prefix, title, cloud, pick, guide] of [
       .toHaveAttribute('href', `${prefix}/docs/setup/claude`);
     await expect(setup(page).getByRole('link', { name: /^Fly\.io / }))
       .toHaveAttribute('href', `${prefix}${deploy}#fly`);
-    await expect(agent(page, 'Claude').locator('[data-agent-before]')).toHaveText(/\S/);
-    await expect(agent(page, 'Claude').locator('[data-agent-after]')).toHaveText(/\S/);
 
     await page.goto(`${prefix}/docs/setup`);
     await expect(page.locator('article p').filter({ hasText: 'MCP' }).first()).toBeVisible();
@@ -259,6 +336,26 @@ for (const [prefix, title, cloud, pick, guide] of [
         expect(right, at).toBeLessThanOrEqual(Math.min(width, groupRight) + 1);
       }
     }
+  });
+}
+
+for (const [prefix, copy, download, routine] of [
+  ['', 'Copy wake prompt', 'Download skill ZIP', 'Save this prompt in your routine.'],
+  ['/zh-Hans', '复制唤醒提示词', '下载技能 ZIP', '把提示词保存到例程中。'],
+  ['/zh-Hant', '複製喚醒提示詞', '下載技能 ZIP', '將提示詞儲存到例行工作。'],
+  ['/es', 'Copiar prompt de inicio', 'Descargar habilidad en ZIP', 'Guarda este prompt en tu rutina.'],
+  ['/fr', 'Copier le prompt de démarrage', 'Télécharger la compétence en ZIP', 'Enregistrez ce prompt dans votre routine.'],
+  ['/de', 'Startprompt kopieren', 'Skill als ZIP herunterladen', 'Speichern Sie den Prompt in Ihrer Routine.'],
+  ['/ko', '시작 프롬프트 복사', '스킬 ZIP 다운로드', '이 프롬프트를 루틴에 저장하세요.'],
+  ['/ja', '起動時のプロンプトをコピー', 'スキルの ZIP をダウンロード', 'このプロンプトをルーティンに保存します。'],
+]) {
+  test(`${prefix.slice(1) || 'en'} localizes the routine controls`, async ({ page }) => {
+    await page.goto(`${prefix}${start}?agents=claude-project`);
+    const section = agent(page, 'Claude Project');
+    await expect(section).toContainText(routine);
+    await expect(wakePrompt(section).getByRole('button', { name: copy, exact: true })).toBeVisible();
+    await expect(wakePrompt(section).getByRole('link', { name: download, exact: true })).toBeVisible();
+    expect(await wakePrompt(section).locator('pre').textContent()).toBe(expectedWake);
   });
 }
 

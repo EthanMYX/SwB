@@ -166,7 +166,7 @@ test('releases only idle wake streams, opens them on new activity, and closes al
   await handlers.get('agent.start')({ thread, id: 2, message: 'Returning turn' })
   await eventually(() => streams.size === 2)
   t.mock.timers.tick(ttl)
-  await eventually(() => !streams.has(other.id))
+  await eventually(() => !streams.has(other.id) && events.some(({ session, event }) => session === other.id && event === 'ended'))
   assert.ok(streams.has(thread.id))
 
   await dispose()

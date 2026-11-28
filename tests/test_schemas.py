@@ -4,15 +4,17 @@ from importlib.metadata import version
 import pytest
 
 from conftest import STATIC_KEY, base_config, rpc
+from switchboard.doc_links import docs_version
 
 CORE = {"memory_write", "memory_search", "memory_read", "memory_list", "memory_delete", "context_pack", "project_list", "project_create",
         "project_update", "project_sync", "memory_move", "memory_promote", "routes_list", "routes_set", "routes_remove", "routes_resolve", "switchboard_status", "agent_send",
         "modes_status", "space_mode", "memory_view", "memory_create", "memory_str_replace", "memory_insert", "memory_rename",
         "memory_history", "memory_restore", "memory_summary", "memory_sync", "memory_settings",
         "memory_export", "memory_import", "memory_backup_status", "memory_backup_configure",
-        "memory_backup_now", "memory_backup_restore"}
-GENERIC = {"send", "reply", "wait", "inbox", "get_message", "status", "result", "cancel", "targets", "connect", "connect_code", "connect_list", "connect_revoke", "visibility_list", "visibility_set", "login_link"}
-COMPANION = {"companion_code", "companion_list", "companion_invoke", "companion_revoke"}
+        "memory_backup_now", "memory_backup_restore", "swb_guide"}
+GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect",
+           "connect_code", "connect_list", "connect_revoke", "agent_rename", "visibility_list", "visibility_set", "login_link"}
+COMPANION = {"companion_code", "companion_list", "companion_grant", "companion_invoke", "companion_revoke"}
 CAPY = {"capy_delegate", "capy_wait", "capy_inbox", "capy_status", "capy_list", "capy_reply", "capy_result", "capy_captain_digest", "capy_captains", "capy_cancel"}
 WEBHOOK = {"webhook_create", "webhook_list", "webhook_rotate", "webhook_revoke", "webhook_test"}
 HOOK = {"inbox_ack", "muse_hook_setup", "muse_hook_status", "muse_hook_test", "muse_hook_revoke"}
@@ -36,6 +38,8 @@ def test_tool_set_and_schemas(make):
     assert d["required"] == ["task"] and {"task", "project", "title", "target", "repos", "files", "new_thread", "wait_s"} == set(d["properties"])
     assert set(t["memory_write"]["inputSchema"]["required"]) == {"scope", "namespace", "title", "body"}
     assert t["get_message"]["inputSchema"]["required"] == ["message_id"]
+    assert t["message_trace"]["inputSchema"]["required"] == ["conversation"]
+    assert t["agent_rename"]["inputSchema"]["required"] == ["old", "new"]
     assert "capy_wait" in t["capy_delegate"]["description"]
 
 
@@ -49,10 +53,11 @@ def test_annotations_mark_reads_and_writes(make):
     t = tools(c)
     for name in ("memory_search", "memory_read", "memory_list", "capy_status", "capy_result", "capy_list", "capy_captain_digest", "context_pack",
                  "switchboard_status", "routes_list", "routes_resolve", "capy_wait", "capy_inbox", "get_message", "modes_status",
-                 "memory_view", "memory_history", "memory_summary"):
+                 "memory_view", "memory_history", "memory_summary", "message_trace"):
         assert t[name]["annotations"]["readOnlyHint"] is True, name
     for name in ("memory_write", "memory_delete", "capy_delegate", "capy_reply", "routes_set", "routes_remove", "connect", "space_mode",
-                 "memory_create", "memory_str_replace", "memory_insert", "memory_rename", "memory_restore", "memory_sync", "memory_settings"):
+                 "memory_create", "memory_str_replace", "memory_insert", "memory_rename", "memory_restore", "memory_sync", "memory_settings",
+                 "agent_rename"):
         assert t[name]["annotations"]["readOnlyHint"] is False, name
     assert t["memory_delete"]["annotations"]["destructiveHint"] is True
     for name in ("memory_rename", "memory_restore"):
@@ -86,7 +91,7 @@ def test_initialize_advertises_swb_and_enabled_block_instructions(make, capy_ena
     assert (info["name"], info["title"], info["version"]) == ("swb", "SwB", version("swb-one"))
     instructions = r["result"]["instructions"]
     assert instructions.startswith("SwB is a shared workspace")
-    assert "Read https://swb.one/docs/get-started#swb=https%3A%2F%2Fswitchboard.example.test." in instructions
+    assert f"Read https://swb.one/docs/v{docs_version()}/how-it-works#swb=https%3A%2F%2Fswitchboard.example.test" in instructions
     assert re.search(r"\b(switchboard|he|him|his)\b", instructions, re.IGNORECASE) is None
     assert ("capy" in instructions.lower()) == capy_enabled
     assert ("Slack" in instructions) == slack_enabled

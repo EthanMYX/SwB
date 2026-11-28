@@ -29,7 +29,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS block_secrets (block TEXT NOT NULL, name TEXT NOT NULL, sealed TEXT NOT NULL, set_at REAL NOT NULL, set_by TEXT NOT NULL,
   PRIMARY KEY (block, name));
 CREATE TABLE IF NOT EXISTS block_claims (code_hash TEXT PRIMARY KEY, block TEXT NOT NULL, name TEXT NOT NULL, created_by TEXT NOT NULL,
-  created_at REAL NOT NULL, expires_at REAL NOT NULL, used_at REAL);
+  created_at REAL NOT NULL, expires_at REAL NOT NULL, used_at REAL, replacement_tag BLOB);
 """
 
 
@@ -45,19 +45,33 @@ class Claims:
     def __init__(self, core: "Switchboard", block: str):
         self.core, self.block = core, block
         core.store.db.executescript(SCHEMA)
+        if "replacement_tag" not in {r["name"] for r in core.store.q("PRAGMA table_info(block_claims)")}:
+            core.store.x("ALTER TABLE block_claims ADD COLUMN replacement_tag BLOB")
 
     def _key(self) -> bytes:
         return key_material(self.core.store, self.core.data_dir / "block-secrets-key", lambda: secrets.token_bytes(32))
 
+    def _decrypt(self, name: str, sealed: str) -> bytes | None:
+        try:
+            raw = base64.b64decode(sealed)
+            return open_aes(AESGCM(self._key()), raw, block_aad(self.block, name))
+        except (ConfigError, OSError, *CIPHER_ERRORS):
+            return None
+
     def get(self, name: str) -> str | None:
+        row = self.core.store.one("SELECT sealed FROM block_secrets WHERE block = ? AND name = ?", (self.block, name))
+        if row is not None and (value := self._decrypt(name, row["sealed"])) is not None:
+            return value.decode()
+        return None
+
+    def credential_tag(self, name: str, value: str | None = None) -> bytes | None:
         row = self.core.store.one("SELECT sealed FROM block_secrets WHERE block = ? AND name = ?", (self.block, name))
         if row is None:
             return None
-        try:
-            raw = base64.b64decode(row["sealed"])
-            return open_aes(AESGCM(self._key()), raw, block_aad(self.block, name)).decode()
-        except (ConfigError, OSError, *CIPHER_ERRORS):
+        sealed = row["sealed"]
+        if value is not None and not secrets.compare_digest(self._decrypt(name, sealed) or b"", value.encode()):
             return None
+        return hashlib.sha256(sealed.encode()).digest()
 
     def put(self, name: str, value: str, actor: str) -> None:
         nonce = os.urandom(12)
@@ -72,19 +86,23 @@ class Claims:
         row = self.core.store.one("SELECT set_at, set_by FROM block_secrets WHERE block = ? AND name = ?", (self.block, name))
         return dict(row) if row else None
 
-    def open(self, name: str, actor: str) -> dict[str, Any]:
+    def open(self, name: str, actor: str, *, replacement_tag: bytes | None = None, connection: Any = None) -> dict[str, Any]:
         """A fresh one-time link for this secret; it replaces any link still open for the same secret."""
         if not self.core.cfg.owner_sign_in:
             raise ClaimError("token links need owner sign-in configured; set the token in the environment instead")
         code, now = secrets.token_urlsafe(24), self.core.clock()
 
         def tx(db: Any) -> None:
-            db.execute("UPDATE block_claims SET used_at = ? WHERE block = ? AND name = ? AND used_at IS NULL", (now, self.block, name))
-            db.execute("INSERT INTO block_claims(code_hash, block, name, created_by, created_at, expires_at) VALUES (?,?,?,?,?,?)",
-                       (_sha(code), self.block, name, actor, now, now + CLAIM_TTL_S))
+            if replacement_tag is None:
+                db.execute("UPDATE block_claims SET used_at = ? WHERE block = ? AND name = ? AND used_at IS NULL", (now, self.block, name))
+            db.execute("INSERT INTO block_claims(code_hash, block, name, created_by, created_at, expires_at, replacement_tag) "
+                       "VALUES (?,?,?,?,?,?,?)", (_sha(code), self.block, name, actor, now, now + CLAIM_TTL_S, replacement_tag))
 
-        self.core.store.tx(tx)
-        base = (self.core.cfg.public_url or "").rstrip("/")
+        if connection is None:
+            self.core.store.tx(tx)
+        else:
+            tx(connection)
+        base = (self.core.base_url if replacement_tag is not None else self.core.cfg.public_url or "").rstrip("/")
         return {"link": f"{base}/claims/{self.block}/{code}", "expires_in_s": CLAIM_TTL_S, "secret": name,
                 "next": "Give the owner this link. They sign in, paste the token and save; it never goes through chat or MCP."}
 
@@ -100,17 +118,22 @@ class Claims:
             raise ClaimError("Request a new link")
         if row["expires_at"] <= self.core.clock():
             raise ClaimError("Link expired")
+        if row["replacement_tag"] is not None and row["replacement_tag"] != self.credential_tag(row["name"]):
+            raise ClaimError("Request a new link")
         return dict(row)
 
     def complete(self, code: str, value: str, actor: str, valid: Callable[[str], bool]) -> str:
-        row = self.check(code)
         value = (value or "").strip()
-        if not valid(value):
-            raise ClaimError("Use a bot token")
-        if not self.core.store.n("UPDATE block_claims SET used_at = ? WHERE code_hash = ? AND used_at IS NULL", (self.core.clock(), _sha(code))):
-            raise ClaimError("Link already used")
-        self.put(row["name"], value, actor)
-        return row["name"]
+
+        def write(db: Any) -> str:
+            row = self.check(code)
+            if not valid(value):
+                raise ClaimError("Use a bot token")
+            db.execute("UPDATE block_claims SET used_at = ? WHERE code_hash = ?", (self.core.clock(), _sha(code)))
+            self.put(row["name"], value, actor)
+            return row["name"]
+
+        return self.core.store.tx(write)
 
     def routes(self, title: str, hint: Callable[[str], str], valid: Callable[[str], bool], saved: Callable[[str], Any]) -> list[Route]:
         from .. import pages

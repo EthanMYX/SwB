@@ -21,11 +21,12 @@ import goose from "@/assets/goose.svg?no-inline"
 import opencode from "@/assets/opencode.svg?no-inline"
 import opencodeDark from "@/assets/opencode-dark.svg?no-inline"
 import telegram from "@/assets/telegram.svg?no-inline"
+import wechat from "@/assets/wechat.svg?no-inline"
 import { agentToolKind } from "@/lib/agent-identity"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
-const images: Record<string, string> = { discord, github, goose, telegram }
+const images: Record<string, string> = { discord, github, goose, telegram, wechat }
 const avatars: Record<string, string> = {
   amp, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, gemini, grok, "grok-bot": grokBot,
   muse, orca, paseo, swb,
@@ -34,7 +35,7 @@ const aliases = [
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
   ["openai", "chatgpt"], ["chatgpt", "chatgpt"], ["dots", "dots"], ["dot", "dots"], ["capy", "capy"], ["captain", "captain"],
-  ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"],
+  ["github", "github"], ["slack", "slack"], ["discord", "discord"], ["telegram", "telegram"], ["wechat", "wechat"],
   ["gemini", "gemini"], ["codex", "codex"], ["muse", "muse"], ["swb", "swb"], ["switchboard", "swb"], ["mcp", "mcp"],
   ["goose", "goose"], ["opencode", "opencode"],
 ] as const

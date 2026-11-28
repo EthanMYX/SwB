@@ -28,6 +28,7 @@ class OwnerDelivery:
                        (principal.source, principal.kind, principal.client_id, principal.credential, now))
 
         self.core.store.tx(write)
+        self.core.flush_credential_rejections()
 
     def resolve(self, project: str | None, block: str | None = None, space: str | None = None) -> tuple[str, str] | None:
         scope = f"project:{project}" if project else "general"

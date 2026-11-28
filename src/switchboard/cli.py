@@ -30,6 +30,7 @@ from .config import (DEFAULT_PORT, INSTANCE_CONFIG, INSTANCE_DB, MCP_OFF, Config
                      config_path, instance_data_dir)
 from .deployment import OWNER_KEY, volume_owner_key
 from .env import env_value
+from .service import ServiceError
 from .store import ensure_private_data_dir
 
 CONFIG = INSTANCE_CONFIG
@@ -274,9 +275,29 @@ def _display(tool: str, payload: dict[str, Any]) -> str:
         if not isinstance(url, str) or not url:
             raise CliError("Ask SwB for a new sign-in link.")
         return url
+    if tool == "agent_rename":
+        return f"Renamed {payload['old']} to {payload['new']}."
+    if tool == "message_trace":
+        lines = [f"Conversation {payload['conversation']}"]
+        if route := payload.get("route"):
+            lines.append(f"Route {route.get('to') or route['block']}" + (f" ({route['level']})" if route.get("level") else ""))
+        if delivery := payload.get("delivery"):
+            lines.append("Delivery")
+            lines.extend(f"  {block} {outcome}" for block, outcome in delivery.items())
+        if events := payload.get("events"):
+            lines.append("Events")
+            for event in events:
+                line = f"  {event['at']}  {event['block']}  {event['action']}  {event['outcome']}"
+                lines.append(line + (f"  {event['reason']}" if event.get("reason") else ""))
+        if payload.get("more_events"):
+            lines.append("See the audit log for earlier events.")
+        return "\n".join(lines)
     if tool == "switchboard_status":
         steps = payload.get("next_steps") or []
         lines = [f"Status: {payload.get('status', 'unknown')}"]
+        if payload.get("address_change") and steps:
+            lines.append(steps[0])
+            steps = steps[1:]
         if payload.get("mcp_enabled") is False:
             lines.append(MCP_OFF)
         lines.extend(payload.get("problems") or [])
@@ -286,7 +307,9 @@ def _display(tool: str, payload: dict[str, Any]) -> str:
                 state = "on" if block["enabled"] else "off"
                 missing = ", ".join(block["missing_env"])
                 lines.append(f"  - {name}: {state}" + (f" (missing env: {missing})" if missing else ""))
-        return "\n".join([*lines, "Next steps:", *([f"  - {step}" for step in steps] or ["  None."])])
+        if steps or not payload.get("address_change"):
+            lines.extend(["Next steps:", *([f"  - {step}" for step in steps] or ["  None."])])
+        return "\n".join(lines)
     if payload.get("what") == "unknown" and (kinds := payload.get("kinds")):
         return "Supported kinds: " + ", ".join(kinds)
     lines = [str(payload.get("what", "Connect"))]
@@ -322,6 +345,10 @@ def build_parser() -> argparse.ArgumentParser:
     up.add_argument("--host", help="bind address from SWB_HOST. The default is 127.0.0.1.")
     up.add_argument("--public-url", help="public base URL for this server")
     up.add_argument("--tunnel", choices=("cloudflare", "tailscale"), help="publish the local server over HTTPS")
+    service = commands.add_parser("service", help="manage automatic start for this instance")
+    service.add_argument("service_action", choices=("install", "start", "stop", "status", "logs", "uninstall"))
+    service.add_argument("--dir", type=Path, help="instance directory. The default is the current directory.")
+    service.add_argument("--tunnel", choices=("cloudflare", "tailscale"), help="publish the service over HTTPS. Use with install.")
     connect = commands.add_parser("connect", help="get or advance connection steps")
     connect.add_argument("what", help="connection kind, for example mcp-client")
     connect.add_argument("--choose", action="append", nargs="+", default=[], metavar="KEY=VALUE")
@@ -332,13 +359,18 @@ def build_parser() -> argparse.ArgumentParser:
     restore = commands.add_parser("restore", help="restore a backup archive while SwB is stopped")
     restore.add_argument("file", type=Path, metavar="FILE", help="select a backup archive")
     restore.add_argument("--force", action="store_true", help="replace the existing database and archive files")
+    trace = commands.add_parser("trace", help="show the route and delivery results for a conversation")
+    trace.add_argument("conversation", metavar="HANDLE")
+    rename = commands.add_parser("rename-agent", help="rename a paired agent and keep its keys")
+    rename.add_argument("old", metavar="OLD")
+    rename.add_argument("new", metavar="NEW")
     login_link = commands.add_parser("login-link", help="mint a one-time owner sign-in link")
     claim = commands.add_parser("claim", help="save a token using a one-time claim link")
     claim.add_argument("link", metavar="LINK-OR-CODE", help="claim link, or the code for a generic token claim")
     up.add_argument("--dir", type=Path, help="use this instance directory for config, data and .env")
-    for command in (init, connect, status, claim, login_link, backup, restore):
+    for command in (init, connect, status, claim, login_link, backup, restore, trace, rename):
         command.add_argument("--dir", type=Path, help="instance directory. The default is the current directory.")
-    for command in (connect, status, claim, login_link):
+    for command in (connect, status, claim, login_link, trace, rename):
         command.add_argument("--url", help="SwB address. The local default uses SWB_PORT or PORT. The default port is 8870.")
     companion_commands.add_commands(commands)
     hook = commands.add_parser("hook", help="forward a local agent event or install the Amp plugin")
@@ -350,7 +382,7 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main(argv: list[str] | None = None) -> None:
+def main(argv: list[str] | None = None, *, background: bool = False) -> None:
     if argv and argv[0] == "hook":
         from .companion.hook import run
 
@@ -368,6 +400,13 @@ def main(argv: list[str] | None = None) -> None:
             companion_commands.run(args, _hidden_input)
             return
         base = (args.dir or Path.cwd()).resolve()
+        if args.command == "service":
+            from .instance_service import command
+
+            if args.tunnel and args.service_action != "install":
+                raise CliError("Use --tunnel with swb service install.")
+            command(args.service_action, base, explicit=args.dir is not None, tunnel=args.tunnel)
+            return
         env = {} if args.command == "init" else _read_env(base / ".env")
         logging.basicConfig(level=os.environ.get("LOG_LEVEL", env.get("LOG_LEVEL", "INFO")),
                             format="%(asctime)s %(levelname)s %(name)s %(message)s")
@@ -377,7 +416,8 @@ def main(argv: list[str] | None = None) -> None:
         if args.command == "up":
             from .cli_up import run
 
-            run(base, env, args.tunnel, host=args.host, instance=args.dir is not None, public_url=args.public_url)
+            run(base, env, args.tunnel, host=args.host, instance=args.dir is not None, public_url=args.public_url,
+                announce_login=not background)
             return
         if args.command in ("backup", "restore"):
             env = {**env, **os.environ}
@@ -404,6 +444,10 @@ def main(argv: list[str] | None = None) -> None:
             arguments["what"] = args.what
             if choose := _choices(args.choose):
                 arguments["choose"] = choose
+        elif args.command == "trace":
+            arguments["conversation"] = args.conversation
+        elif args.command == "rename-agent":
+            arguments.update(old=args.old, new=args.new)
         env = {**env, **os.environ}
         local_url = client_endpoint(env)
         url = _url(args.url or local_url)
@@ -420,13 +464,14 @@ def main(argv: list[str] | None = None) -> None:
                 claim_url, routine = _claim_url(url, args.link)
                 _claim(claim_url, key, routine=routine)
                 return
-            tool = {"connect": "connect", "login-link": "login_link", "status": "switchboard_status"}[args.command]
+            tool = {"connect": "connect", "login-link": "login_link", "status": "switchboard_status",
+                    "trace": "message_trace", "rename-agent": "agent_rename"}[args.command]
             payload = asyncio.run(_call(url, key, tool, arguments))
         finally:
             for logger, level in request_logs.items():
                 logger.setLevel(level)
         print(_display(tool, payload).replace(key, "[redacted]"))
-    except (BackupError, CliError, CompanionError, ConfigError) as error:
+    except (BackupError, CliError, CompanionError, ConfigError, ServiceError) as error:
         parser.exit(2 if args.command == "up" and isinstance(error, ConfigError) else 1, f"swb: {error}\n")
     except sqlite3.Error:
         if args.command in ("backup", "restore"):

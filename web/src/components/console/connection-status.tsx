@@ -9,11 +9,11 @@ const labels = {
   unavailable: "Unavailable",
 }
 
-export function ConnectionStatus({ state }: { state: ConnectionState | "loading" | "unavailable" }) {
+export function ConnectionStatus({ state, label }: { state: ConnectionState | "loading" | "unavailable"; label?: string }) {
   return (
     <span className="inline-flex items-center gap-2 text-body-sm text-muted-foreground">
       <Lamp state={state === "connected" ? "on" : "off"} />
-      {labels[state]}
+      {label ?? labels[state]}
     </span>
   )
 }

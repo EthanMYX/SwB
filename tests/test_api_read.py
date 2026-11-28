@@ -6,6 +6,7 @@ from importlib.resources import files
 import pytest
 
 from conftest import CAPTAIN, CAPTAIN2, CAPY_KEY, OWNER, PUBLIC, SERVICE_KEY, STATIC_KEY, Clock, base_config, call, default_env, payload
+from switchboard.doc_links import rewrite_doc_links
 
 PRIVATE = "fixture-secret-not-owner-console-data"
 READ_PATHS = ("/health", "/routes", "/visibility", "/audit", "/agents", "/projects", "/inbox",
@@ -424,7 +425,7 @@ def test_console_prompts_match_every_packaged_setup_prompt(make):
         response = client.get(f"/api/prompts/{name}", headers=OWNER)
         assert response.status_code == 200, name
         assert response.headers["content-type"] == "text/markdown; charset=utf-8"
-        assert response.content == sources[name].read_bytes(), name
+        assert response.text == rewrite_doc_links(sources[name].read_bytes().decode("utf-8"), PUBLIC), name
 
 
 @pytest.mark.parametrize("name", [PRIVATE, "universal-coordinator", "routine", "dispatcher"])

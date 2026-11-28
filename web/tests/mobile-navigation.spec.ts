@@ -109,7 +109,10 @@ test("Agents shows setup tools before registration", async ({ page }) => {
   await page.route("**/api/agents", route => route.fulfill({
     json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
   }))
-  await page.route("**/api/agents/setup", route => route.fulfill({ json: { public_origin: null } }))
+  await page.route("**/api/agents/setup", route => route.fulfill({
+    json: { public_origin: null, docs_version: "1.0",
+      prompts: Object.fromEntries(tools.map(name => [name.toLowerCase(), `Set up ${name}.`])) },
+  }))
   await page.goto("/agents")
   const setup = page.getByRole("region", { name: "Connect an agent" })
   const registered = page.getByRole("region", { name: "Registered" })
@@ -118,7 +121,8 @@ test("Agents shows setup tools before registration", async ({ page }) => {
   for (const name of tools) {
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("button", { name: `Copy ${name} setup prompt` })).toBeEnabled()
-    await expect(card(name).getByRole("link", { name: `${name} setup guide` })).toBeVisible()
+    await expect(card(name).getByRole("link", { name: `${name} setup guide` }))
+      .toHaveAttribute("href", new RegExp(`/docs/v1\\.0/setup/${name.toLowerCase()}#swb=`))
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }
 

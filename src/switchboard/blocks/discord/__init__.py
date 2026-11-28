@@ -111,6 +111,7 @@ class DiscordBlock(ChatBlock):
         self._gateway = self._new_gateway()
         self._gateway_task: asyncio.Task[None] | None = None
         self._owner_task: asyncio.Future[None] | None = None
+        self._rejected = False
         self._running = False
 
     @classmethod
@@ -187,16 +188,21 @@ class DiscordBlock(ChatBlock):
     def connected(self) -> bool:
         return self._gateway.ready
 
+    def _credential_result(self, token: str, accepted: bool) -> None:
+        if (not accepted or self._rejected) and token == self.token():
+            self._rejected = not accepted
+        self.report_bot_credential(token, accepted)
+
     def missing(self) -> list[str]:
         out = []
         tool = f"{self.name}_provision"
         if not self.token():
             out.append(f"No bot token: open the link from {tool} and save it, or set {self.token_env}.")
         code = self._gateway.fatal_code
-        if code == 4004:
+        if self._rejected:
             step = f"Open a new token link from {tool} and save a new Discord bot token."
             if env_value(self.core.cfg.env, self.token_env):
-                step = f"Replace {self.token_env} and restart SwB, or unset it and restart to use a claim link. {step}"
+                step = f"Replace {self.token_env}. Restart SwB."
             out.append(f"Discord rejected the bot token. {step}")
         elif code in FATAL_STEPS:
             out.append(FATAL_STEPS[code])
@@ -269,6 +275,7 @@ class DiscordBlock(ChatBlock):
                 await asyncio.gather(self._owner_task, return_exceptions=True)
                 self._owner_task = None
             self._gateway = self._new_gateway()
+            self._rejected = False
             self.user_id = self.bot_name = None
             self.application_id = self._application_id
             self.guilds.clear()
@@ -286,7 +293,19 @@ class DiscordBlock(ChatBlock):
         token = None if webhook else self.token()
         if not webhook and not token:
             raise BlockError(f"No Discord bot token: open the link from {self.name}_provision or set {self.token_env}.")
-        return await rest.request(self._transport, method, path, token, json=json, params=params, retry=retry)
+        return await self._request(method, path, token, json=json, params=params, retry=retry)
+
+    async def _request(self, method: str, path: str, token: str | None, *, json: dict[str, Any] | None = None,
+                       params: dict[str, str] | None = None, retry: bool = True) -> Any:
+        try:
+            result = await rest.request(self._transport, method, path, token, json=json, params=params, retry=retry)
+        except rest.DiscordHTTPError as exc:
+            if token and exc.status == 401:
+                self._credential_result(token, False)
+            raise
+        if token:
+            self._credential_result(token, True)
+        return result
 
     def bot_identity_guild(self, space: str) -> str | None:
         return next((guild for guild, label in self.guild_spaces.items() if label == space), None) or next(

@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from .block_env import configured_env, default_blocks, env_blocks
+from .doc_links import rewrite_doc_links
 from .env import canonical_env_name, env_value
 
 if TYPE_CHECKING:
@@ -186,14 +187,14 @@ class Config:
     def public_urls(self) -> tuple[str, ...]:
         return (self.public_url, *self.public_url_aliases) if self.public_url else ()
 
-    def base_for_host(self, host: str | None) -> str | None:
+    def base_for_host(self, host: str | None, *, fallback: bool = True) -> str | None:
         """The public URL a request reached, by its Host header; the primary public_url for any other host."""
         if host:
             want = _host_port(f"//{host}", "https")
             for url in self.public_urls:
                 if _host_port(url) == want or _host_port(url) == _host_port(f"//{host}", "http"):
                     return url
-        return self.public_url
+        return self.public_url if fallback else None
 
     @property
     def issuer(self) -> str | None:
@@ -242,8 +243,12 @@ class Config:
             out.append("Set SWB_PUBLIC_URL or configure an upstream method for owner sign-in")
         if not self.mcp_enabled:
             out.append(MCP_OFF)
-        out += [RETIRED_BLOCKS[use] for use in self.retired_blocks]
+        out += [retired_block_warning(use) for use in self.retired_blocks]
         return out
+
+
+def retired_block_warning(use: str) -> str:
+    return rewrite_doc_links(RETIRED_BLOCKS[use])
 
 
 def as_tuple(v: Any) -> tuple[str, ...]:

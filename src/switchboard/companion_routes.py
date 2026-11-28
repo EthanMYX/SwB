@@ -9,6 +9,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 from .blocks.mcp import principal_of
+from .companion import MIN_PROTOCOL, PROTOCOL
 from .companions import DISCONNECTED, CompanionError
 from .guard import RateLimiter, audit_client_ip, client_ip
 
@@ -20,7 +21,8 @@ COMPANION_ACTIONS = {"hello": "hello", "results": "result", "claims": "claim", "
 
 
 def _error(exc: CompanionError) -> JSONResponse:
-    return JSONResponse({"error": str(exc)}, status_code=exc.status, headers=NO_STORE)
+    versions = {"protocol": PROTOCOL, "min_protocol": MIN_PROTOCOL} if exc.status == 426 else {}
+    return JSONResponse({"error": str(exc), **versions}, status_code=exc.status, headers=NO_STORE)
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -85,6 +87,7 @@ def companion_routes(core: Switchboard, limiter: RateLimiter, heartbeat_s: float
                 body = await _body(request)
                 if verb == "hello":
                     companions.hello(companion_id, body, client=audit_client_ip(request.scope))
+                    return JSONResponse({"ok": True, "protocol": PROTOCOL, "min_protocol": MIN_PROTOCOL}, headers=NO_STORE)
                 elif verb == "results":
                     await companions.result(companion_id, body)
                 elif verb == "claims":

@@ -37,7 +37,7 @@ from starlette.routing import Route
 
 from ...auth import Principal
 from ...claims import ClaimInputError, Field, valid_webhook_url
-from ...config import ConfigError
+from ...config import REQUEST_BASE, ConfigError
 from ...connect import AGENT_RE
 from ...guard import RateLimiter, client_ip
 from ...inbox import CONTEXT_NOTE
@@ -197,6 +197,8 @@ class WebhookBlock(Block):
         self.http: httpx.AsyncClient | None = None
         for statement in filter(str.strip, SCHEMA.split(";")):
             core.store.x(statement)
+        if "public_url" not in {row["name"] for row in core.store.q("PRAGMA table_info(webhooks)")}:
+            core.store.x("ALTER TABLE webhooks ADD COLUMN public_url TEXT")
         for row in core.store.q("SELECT id, direction, verify FROM webhooks WHERE revoked_at IS NULL"):
             self._check_secret(dict(row))
 
@@ -414,8 +416,8 @@ class WebhookBlock(Block):
                 project = self.core.projects.get(project).slug
             except ProjectError as exc:
                 raise BlockError(str(exc)) from None
-        self._insert("INSERT INTO webhooks(id, name, direction, verify, settings, target, project, created_at, created_by) "
-                     "VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?)", (hook_id, name, verify, dumps(opts), to, project, now, actor), name)
+        self._insert("INSERT INTO webhooks(id, name, direction, verify, settings, target, project, created_at, created_by, public_url) "
+                     "VALUES (?, ?, 'in', ?, ?, ?, ?, ?, ?, ?)", (hook_id, name, verify, dumps(opts), to, project, now, actor, self.core.base_url), name)
         self._check_secret({"id": hook_id, "direction": "in", "verify": verify})
         channel = f"channel:{self.name}/{name}"
         if self.core.visibility.explicit(channel) is None:
@@ -588,6 +590,8 @@ class WebhookBlock(Block):
             if (wait := self.limiter.blocked("webhook_fail", key)) is not None:
                 return self._refuse(row, ip, "rate limit", 429, retry_after=wait)
             self.limiter.hit("webhook_fail", key)
+        if work and (url := REQUEST_BASE.get()) and row["public_url"] != url:
+            self.core.store.x("UPDATE webhooks SET public_url = ? WHERE id = ?", (url, row["id"]))
         return JSONResponse(response, status, background=BackgroundTask(self._dispatch, *work) if work else None)
 
     def _ingest(self, row: dict[str, Any], headers: dict[str, str], body: bytes, ip: str,

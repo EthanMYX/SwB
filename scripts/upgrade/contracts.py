@@ -1,5 +1,6 @@
 import json
 import re
+from pathlib import Path
 from html.parser import HTMLParser
 from urllib.parse import unquote, urljoin, urlsplit, urlunsplit
 
@@ -163,7 +164,34 @@ class HTML(HTMLParser):
         self.anchors.update(value for key, value in attrs if key == "id" or key == "name" and tag == "a")
 
 
-def verify_docs(links, check):
+LOCALES = {"de", "es", "fr", "ja", "ko", "zh-Hans", "zh-Hant"}
+HEADING_ID = re.compile(r"^#+ .*\[#([A-Za-z0-9_-]+)\]\s*$", re.M)
+
+
+def candidate_page(root, path):
+    parts = [part for part in path.split("/") if part]
+    if any(part in (".", "..") for part in parts):
+        return None
+    if parts[:1] == ["prompts"] and len(parts) == 2 and parts[1].endswith(".md"):
+        page = root / "src" / "switchboard" / "prompts" / "setup" / parts[1]
+        return page if page.is_file() else None
+    locale = parts.pop(0) if parts[:1] and parts[0] in LOCALES else "en"
+    if parts[:1] != ["docs"]:
+        return None
+    if len(parts) > 1 and re.fullmatch(r"v[0-9]+\.[0-9]+", parts[1]):
+        del parts[1]
+    base = root / "docs" / locale / Path(*parts[1:]) if parts[1:] else root / "docs" / locale / "index"
+    for page in (base.with_suffix(".mdx"), base / "index.mdx"):
+        if page.is_file():
+            return page
+    return None
+
+
+def candidate_anchors(page):
+    return set(HEADING_ID.findall(page.read_text(encoding="utf-8"))) if page.suffix == ".mdx" else set()
+
+
+def verify_docs(links, check, root=None):
     with httpx.Client(timeout=15, follow_redirects=False, headers={"User-Agent": "SwB-upgrade-check/1"}) as client:
         pages = {}
 
@@ -180,6 +208,9 @@ def verify_docs(links, check):
                     if response.is_redirect and response.headers.get("location"):
                         address = urljoin(address, response.headers["location"])
                         continue
+                    if response.status_code == 404 and root and (local := candidate_page(root, parts.path)):
+                        pages[url] = candidate_anchors(local)
+                        break
                     require(response.status_code == 200, f"Documentation returned HTTP {response.status_code}")
                     page = HTML()
                     page.feed(response.text)

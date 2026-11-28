@@ -7,6 +7,7 @@ import json
 import math
 import re
 from importlib.resources import files
+from importlib.resources.abc import Traversable
 from ipaddress import ip_address
 from typing import Any
 
@@ -20,8 +21,9 @@ from .api_display import (
     local_avatar_url, slack_profile_avatar,
 )
 from .slack.avatar_files import agent_avatar_url
-from .audit import iso
+from .audit import CONVERSATION_RE, iso
 from .blocks import BLOCKS, ON_DEMAND_BLOCKS, load
+from .doc_links import rewrite_doc_links
 from .env import env_value
 from .inbox_filters import InboxFilters, unread_handles
 from .memory import GENERAL, NAMESPACE_RE, MemoryError_, summary as memory_summary
@@ -46,8 +48,9 @@ _PROMPT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _PROJECT = r"[a-z0-9][a-z0-9-]{0,47}"
 _SCOPE = rf"(?:general|project:{_PROJECT})"
 _CAPY_SENDERS = ("capy_thread", "capy", "captain")
-_CHAT_SENDERS = ("slack", "discord", "telegram")
-_SOURCE_NAMES = {"github": "GitHub", "slack": "Slack", "discord": "Discord", "telegram": "Telegram", "webhook": "Webhook"}
+_CHAT_SENDERS = ("slack", "discord", "telegram", "wechat")
+_SOURCE_NAMES = {"github": "GitHub", "slack": "Slack", "discord": "Discord", "telegram": "Telegram",
+                 "webhook": "Webhook", "wechat": "WeChat ClawBot"}
 _AGENT_NAMES = {"grok-bot": "Grok Bot", "grok-routine": "Grok Bot", "dots": "ChatGPT dots", "dot": "ChatGPT dots"}
 _WEBHOOK_DETAILS = frozenset({
     "webhook secret unavailable", "missing signature", "invalid signature", "invalid JSON", "expected a JSON object", "invalid delivery id",
@@ -145,9 +148,12 @@ async def audit(request: Request) -> JSONResponse:
     actions = list(dict.fromkeys(a.strip() for name in ("action", "actions") for a in params.get(name, "").split(",") if a.strip()))
     if len(actions) > 50 or any(len(a) > 100 for a in actions):
         return _error("invalid actions")
+    conversation = params.get("conversation")
+    if conversation is not None and not CONVERSATION_RE.fullmatch(conversation):
+        return _error("Choose a conversation handle that starts with h_.")
     try:
         rows, next_cursor = core.audit.page(actions=actions, origin=params.get("origin"), outcome=params.get("outcome"),
-                                            limit=limit, cursor=cursor or None)
+                                            limit=limit, cursor=cursor or None, conversation=conversation)
     except ValueError:
         return _error("invalid cursor")
     captains = await captain_targets(core, (
@@ -524,8 +530,8 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
     if block == "slack" or row["owner"] == "slack" or row["ref"] == "slack":
         relay = _object(meta.get("slack_thread")) or (slack.store.relay(row["handle"]) if slack else None) or {}
         block = "slack"
-    elif _provider(core, block) in ("discord", "telegram") or row["owner"] in ("discord", "telegram"):
-        if any(b.manifest.id in ("discord", "telegram") for b in core.blocks.values()):
+    elif _provider(core, block) in ("discord", "telegram", "wechat") or row["owner"] in ("discord", "telegram", "wechat"):
+        if any(b.manifest.id in ("discord", "telegram", "wechat") for b in core.blocks.values()):
             stored = core.store.one("SELECT block, space, channel, reply_to, root FROM chat_relays WHERE handle = ?", (row["handle"],))
             if stored is not None:
                 relay = dict(stored)
@@ -652,7 +658,7 @@ def _conversation(core: Any, row: dict[str, Any], endpoints: tuple[Any, str | No
         avatar_url = None
     mode = _object(meta.get("channel_mode")) or _object(payload.get("channel_mode"))
     project = mode["project"] if "project" in mode and (mode["project"] is None or isinstance(mode["project"], str)) else row["project"]
-    if project is None and "project" not in mode and _provider(core, destination) in ("telegram", "discord"):
+    if project is None and "project" not in mode and _provider(core, destination) in ("telegram", "discord", "wechat"):
         block = core.blocks.get(destination)
         if block and (space := block.spaces.get(row["ref"].partition(":")[0])):
             project = space.project
@@ -864,12 +870,16 @@ async def memory(request: Request) -> JSONResponse:
                          "next_offset": result.get("next_offset"), "mirror": bool(core.memory.mirror_dir)})
 
 
+def setup_prompt_files() -> dict[str, Traversable]:
+    return {
+        name: path for path in files(_PROMPT_PACKAGE).iterdir()
+        if path.name.endswith(".md") and _PROMPT_NAME.fullmatch(name := path.name.removesuffix(".md")) and path.is_file()
+    }
+
+
 async def prompts(request: Request) -> JSONResponse:
     try:
-        names = sorted(
-            path.name.removesuffix(".md") for path in files(_PROMPT_PACKAGE).iterdir()
-            if path.name.endswith(".md") and _PROMPT_NAME.fullmatch(path.name.removesuffix(".md")) and path.is_file()
-        )
+        names = sorted(setup_prompt_files())
     except OSError:
         return _error("prompts unavailable", 503)
     return JSONResponse({"prompts": names})
@@ -880,12 +890,12 @@ async def prompt(request: Request) -> Response:
     if not _PROMPT_NAME.fullmatch(name):
         return _error("prompt not found", 404)
     try:
-        content = files(_PROMPT_PACKAGE).joinpath(f"{name}.md").read_bytes()
+        content = files(_PROMPT_PACKAGE).joinpath(f"{name}.md").read_bytes().decode("utf-8")
     except (FileNotFoundError, IsADirectoryError):
         return _error("prompt not found", 404)
     except OSError:
         return _error("prompt unavailable", 503)
-    return Response(content, media_type="text/markdown")
+    return Response(rewrite_doc_links(content, request.app.state.core.cfg.public_url), media_type="text/markdown")
 
 
 async def platforms(request: Request) -> JSONResponse:

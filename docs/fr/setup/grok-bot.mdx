@@ -53,7 +53,7 @@ Ouvrez le lien de saisie de la clé du webhook. Copiez **key** depuis la routine
 
 ## Ce que fait l'agent
 
-Demandez à un agent doté de l'accès propriétaire d'appeler `connect(what="grok-bot")`. SwB renvoie l'adresse MCP, l'état OAuth et un prompt de routine. Ce prompt s'appuie sur le champ `trust` du webhook pour indiquer à la routine les requêtes qu'elle peut traiter. La routine répond avec `reply`.
+Demandez à un agent doté de l’accès propriétaire d’appeler `connect(what="grok-bot")`. SwB renvoie l’adresse MCP, l’état OAuth et un prompt court pour la routine. À chaque démarrage, la routine appelle `swb_guide` via le connecteur SwB.
 
 Demandez à Grok Bot de créer la routine avec ce prompt. Dans votre client propriétaire, enregistrez-la avec `connect(what="grok-bot", choose={"name":"<routine>","project":"<project>","auth":"key"})`. SwB crée un lien de saisie pour l'adresse et un autre pour la clé. Une fois les deux valeurs enregistrées, exécutez l'appel `send` que renvoie `connect`.
 

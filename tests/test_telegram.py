@@ -122,7 +122,7 @@ def run(tmp_path):
     path = tmp_path / "switchboard.yaml"
 
     @contextmanager
-    def start(*, bot=None, token=TOKEN, connect=True, slack=None, capy=None, **config):
+    def start(*, bot=None, token=TOKEN, stored_token=None, access=True, connect=True, slack=None, capy=None, **config):
         bot = FakeBotAPI() if bot is None else bot
         anthropic = Anthropic()
         telegram = {"use": "telegram", "dm_space": "dm", "agents": {"claude": "*"}, "spaces": {
@@ -135,6 +135,8 @@ def run(tmp_path):
                    "claude-routine": {"use": "claude-routine", "routines": {
                        "example-runner": {"routine_id": "trig_000EXAMPLE", "token_env": "ROUTINE_TOKEN", "name": ROUTINE_NAME}}}},
                "visibility": {"resources": {f"channel:group/{GROUP}": "shared"}}}
+        if not access:
+            del cfg["auth"]["cloudflare_access"]
         if slack is not None:
             cfg["blocks"]["slack"] = {"use": "slack", **slack}
         env = {"ROUTINE_TOKEN": ROUTINE_TOKEN, "SWITCHBOARD_KEY_CLAUDE": STATIC_KEY}
@@ -146,6 +148,8 @@ def run(tmp_path):
         path.write_text(yaml.safe_dump(cfg, sort_keys=False))
         core = Switchboard(path, tmp_path / "data", env=env, clock=Clock(), access_verifier=access_verifier,
                            destination_options=options)
+        if stored_token is not None:
+            core.claims.save_secret(core.blocks["telegram"].token_env, stored_token)
         with TestClient(create_app(core), base_url=PUBLIC, follow_redirects=False) as client:
             yield core, client, core.blocks["telegram"], bot, anthropic
 
@@ -377,9 +381,54 @@ def test_missing_before_token_and_after_botfather_rejects_it(run, code, caplog):
         assert form.status_code == 200, form.text
         csrf = form.text.split('name="csrf" value="')[1].split('"')[0]
         assert c.post(path, headers=OWNER, data={"csrf": csrf, "token": REJECTED}).status_code == 200
-        assert c.portal.call(until, block.missing) == ["token rejected: open a new token link"]
+        assert c.portal.call(until, block.missing) == ["Telegram rejected the bot token. Open a new token link."]
         assert not block.connected() and len(bot.calls["getMe"]) == 1
         assert REJECTED not in caplog.text
+
+
+@pytest.mark.parametrize("code", [401, 404])
+def test_telegram_get_me_rejection_survives_restart_and_clears_on_acceptance(run, code, caplog):
+    bot = FakeBotAPI()
+    bot.rejected[REJECTED] = code
+    step = "Replace the TELEGRAM_BOT_TOKEN credential for telegram."
+    with run(bot=bot, token=None, stored_token=REJECTED, access=False) as (core, c, block, _, _):
+        c.portal.call(until, lambda: step in core.status()["next_steps"])
+        assert not block.connected()
+        assert len(bot.calls["getMe"]) == 1
+        assert REJECTED not in str(core.status())
+    with run(token=None, access=False, connect=False) as (core, c, block, _, _):
+        assert step in core.status()["next_steps"]
+        c.portal.call(block.post, "group", str(GROUP), "accepted")
+        assert step not in core.status()["next_steps"]
+    assert REJECTED not in caplog.text
+
+
+@pytest.mark.parametrize("code", [None, 403, 404, 429, 500])
+def test_telegram_post_signals_only_bot_auth_rejection(run, code):
+    step = "Replace the TELEGRAM_BOT_TOKEN credential for telegram."
+    with run(token=None, stored_token=TOKEN, access=False, connect=False) as (core, c, block, bot, _):
+        bot.send_errors.extend([(code, 0), (code, 0)] if code == 429 else [(code, 0)])
+        with pytest.raises(BlockError):
+            c.portal.call(block.post, "group", str(GROUP), "send failed")
+        assert step not in core.status()["next_steps"]
+        bot.send_errors.append((401, 0))
+        with pytest.raises(BlockError, match="API error 401"):
+            c.portal.call(block.post, "group", str(GROUP), "token rejected")
+        assert step in core.status()["next_steps"]
+
+
+def test_telegram_poll_detects_revocation_after_a_conflict(run):
+    step = "Replace the TELEGRAM_BOT_TOKEN credential for telegram."
+    with run(token=None, stored_token=TOKEN, access=False) as (core, c, block, bot, _):
+        async def poll():
+            await until(lambda: bot.calls["getUpdates"])
+            bot.updates.put_nowait(httpx.Response(409, json={"ok": False, "error_code": 409}))
+            await until(lambda: len(bot.calls["getUpdates"]) > 1)
+            assert step not in core.status()["next_steps"]
+            bot.updates.put_nowait(httpx.Response(401, json={"ok": False, "error_code": 401}))
+            await until(lambda: step in core.status()["next_steps"])
+            assert not block.connected()
+        c.portal.call(poll)
 
 
 def test_claim_saves_token_and_reconnects_and_status_orders_remaining_setup(run):
@@ -406,6 +455,30 @@ def test_claim_saves_token_and_reconnects_and_status_orders_remaining_setup(run)
         assert setup["bot_url"] == f"https://t.me/{BOT_NAME}" and setup["add_to_group_url"] == f"https://t.me/{BOT_NAME}?startgroup=swb"
         assert "/swb@<bot username>" in setup["steps"][2]
         assert TOKEN not in core.store.one("SELECT sealed FROM block_secrets")["sealed"]
+
+
+def test_rejected_access_token_uses_existing_claim_and_reconnects(run):
+    bot = FakeBotAPI()
+    bot.rejected[REJECTED] = 401
+    with run(token=None, bot=bot) as (core, client, block, _, _):
+        provision = payload(call(client, STATIC_KEY, "telegram_provision", {}))
+        path = provision["link"].removeprefix(PUBLIC)
+
+        def save(path, token):
+            form = client.get(path, headers=OWNER)
+            assert form.status_code == 200
+            csrf = form.text.split('name="csrf" value="')[1].split('"')[0]
+            assert client.post(path, headers=OWNER, data={"csrf": csrf, "token": token}).status_code == 200
+
+        save(path, REJECTED)
+        client.portal.call(until, lambda: core.store.one("SELECT 1 FROM credential_rejections"))
+        [notice] = core.inbox.read(owner="claude", since=0, advance=False)["items"]
+        replacement = notice["text"].splitlines()[-1].removeprefix(PUBLIC)
+        assert replacement.startswith("/claims/telegram/") and replacement != path
+        save(replacement, TOKEN)
+        client.portal.call(until, block.connected)
+        assert client.get(replacement, headers=OWNER).status_code == 410
+        assert notice["subject"] not in payload(call(client, STATIC_KEY, "switchboard_status", {}))["next_steps"]
 
 
 @pytest.mark.parametrize("config,path", [

@@ -35,6 +35,26 @@ SwB と同じパソコンにあるアプリでは、[オーナー権限かペア
 
 エージェントは `connect` ツールを呼び出します。SwB は、そのプラットフォームの次の手順を返します。トークンが必要な手順では、SwB がワンタイムの受け取りリンクを発行します。リンクを開いて、トークンを貼り付けてください。受け取りリンクについては[認証情報](/ja/docs/credentials)で説明しています。
 
+## エージェント向けの指示
+
+エージェントは [`swb_guide`](/ja/docs/tools#swb_guide) で最新の指示を取得します。次の 3 行を SwB のプロンプトとして保存してください。エージェント名と SwB プロジェクトの短い名前を入れてください。
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+スキルとは、アプリが読み込む指示ファイルです。エージェントの役割に合う ZIP ファイルを選んでください。
+
+| エージェント | スキル |
+| - | - |
+| Capy Captain またはコーディネーター | [`swb-captain`](/downloads/swb-captain.zip) |
+| コーディングエージェント | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
+| ルーティンやその他のエージェント | [`swb-routine`](/downloads/swb-routine.zip) |
+
+Claude Code 用の SwB プラグインにも各スキルが入っています。Claude.ai のチャットで使う場合は [SwB スキルの追加](/ja/docs/setup/claude#swb-スキルを追加する) を参照してください。
+
 ## ターミナルから接続する
 
 SwB のインスタンスフォルダーで `swb connect PLATFORM` を実行してください。`PLATFORM` を `slack` などのプラットフォーム名に置き換えてください。このコマンドは `.env` のオーナーキーを使います。既定ではローカルの SwB アドレスを使います。インスタンスフォルダーを選ぶときは `--dir` を使います。SwB のアドレスを指定するときは `--url` を使います。オーナー用のワンタイムのサインインリンクは `swb login-link` で取得できます。
@@ -95,6 +115,7 @@ swb connect grok
 | `setup-muse` | `swb://setup/muse` | [/docs/setup/muse](/ja/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/docs/setup/slack](/ja/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/docs/setup/telegram](/ja/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/docs/setup/wechat](/ja/docs/setup/wechat) |
 
 ## コンパニオン
 
