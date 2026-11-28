@@ -37,6 +37,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `cancel` | 대화 추적을 멈춥니다 |
 | `targets` | 사용할 수 있는 대상 주소를 나열합니다. 보낼 수 있는 곳은 내 키와 대상의 규칙이 정합니다 |
 | `get_message` | 받은편지함이나 MCP 이벤트의 `message_id`로 저장된 메시지를 읽습니다 |
+| `message_trace` | 라우트, 전달 결과, 거부 사유를 보여 줍니다. 대화 핸들을 넘기세요. 소유자 로그인을 사용하세요 |
 
 소유자에게 메시지를 보내려면 `send`에서 `to="agent:owner"`를 사용하세요. SwB은 [소유자 메시지 규칙](/ko/docs/config#owner-messages)에 따라 받는 에이전트를 고릅니다.
 
@@ -113,11 +114,20 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `connect_code` | 새 에이전트용 페어링 코드를 만듭니다 |
 | `connect_list` | 에이전트 키를 나열합니다 |
 | `connect_revoke` | 에이전트 키를 제거합니다 |
+| `agent_rename` | 페어링된 에이전트의 이름을 바꿉니다. 키, 라우트, 메모리, 우편함은 그대로 유지합니다. 소유자 로그인을 사용하세요 |
 | `login_link` | 소유자용 일회용 로그인 링크를 만듭니다 |
 | `modes_status` | 접근할 수 있는 채널과 저장소의 모드, 대상, 설정 문제를 보여 줍니다 |
 | `space_mode` | 소유자 권한으로 모드, 프로젝트, 허용할 동작을 설정합니다. 설정을 지우려면 `inherit`을 사용합니다 |
 | `visibility_list` | 기본 접근 규칙과 개별 리소스 규칙을 보여 줍니다. 소유자 로그인을 사용합니다 |
 | `visibility_set` | 소유자 권한으로 리소스를 비공개나 공유로 설정합니다. 도구는 항상 비공개입니다 |
+
+### swb_guide
+
+도구를 호출한 에이전트에 맞는 최신 SwB 지침을 돌려줍니다. SwB은 로그인 정보를 바탕으로 역할을 정합니다. Capy Captain과 코디네이터의 역할은 `captain`입니다. 코딩 에이전트의 역할은 `coding-agent`입니다. 다른 에이전트의 역할은 `routine`입니다.
+
+선택 항목인 `trigger`에는 `wake`, `message`, `handoff`, `setup` 중 하나를 넣습니다. 기본값은 `wake`입니다. 선택 항목인 `include_docs`의 기본값은 `false`입니다. `true`로 설정하면 이 SwB 버전에 맞는 링크의 문서가 `docs`에 들어갑니다.
+
+결과에는 `role`, `trigger`, `version`, `project`, `text`, `docs_version`이 들어 있습니다. `version`은 지침의 버전입니다. `docs_version`은 문서 버전입니다. 로그인 정보로 프로젝트 하나를 특정하면 `project`에 프로젝트의 짧은 이름이 들어갑니다. 그 밖의 경우 값은 `null`입니다.
 
 ### Muse 훅 도구
 
@@ -137,7 +147,8 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | 도구 | 제목 | 용도 |
 | - | - | - |
 | `companion_code` | Pair a companion | 기기용 페어링 코드를 만듭니다 |
-| `companion_list` | List companions | 페어링된 기기와 그 상태, 동작을 봅니다 |
+| `companion_list` | List companions | 페어링된 기기와 그 상태, 동작을 봅니다. 승인 대기 중인 기능도 확인합니다 |
+| `companion_grant` | Grant companion capabilities | 승인 대기 중인 기능을 골라 승인합니다. 기기 ID와 기능 ID는 `companion_list`에서 확인하세요 |
 | `companion_invoke` | Run a companion action | 연결된 기기에서 동작을 실행합니다. 기기 ID와 동작 정보는 `companion_list`에서 확인합니다 |
 | `companion_revoke` | Disconnect a companion | 기기 키를 폐기하고 연결을 닫습니다 |
 
@@ -218,6 +229,8 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `telegram_status` | Telegram 연결, 공간, 남은 설정을 보여 줍니다 |
 | `telegram_provision` | 소유자 권한으로 설정 링크와 일회용 봇 토큰 입력 링크를 받습니다 |
 | `telegram_post` | 소유자의 권한을 받아 채팅이나 스레드에 봇으로 게시합니다 |
+| `wechat_reply` | WeChat 소유자가 최근에 보낸 일대일 메시지에 답장합니다 |
+| `wechat_status` | WeChat ClawBot 연결을 확인합니다 |
 
 ### GitHub
 

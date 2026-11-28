@@ -1,6 +1,9 @@
 import unittest
 
-from contracts import links_in, schema_breaks
+import tempfile
+from pathlib import Path
+
+from contracts import candidate_anchors, candidate_page, links_in, schema_breaks
 
 
 STRING = {"type": "string"}
@@ -47,3 +50,25 @@ class DocumentationTests(unittest.TestCase):
             "https://swb.one/docs/deploy#docker-compose",
             "https://swb.one/prompts/deploy.md",
         ])
+
+
+class CandidateDocsTests(unittest.TestCase):
+    def test_new_pages_resolve_in_the_candidate_tree(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            page = root / "docs" / "en" / "setup" / "amp.mdx"
+            page.parent.mkdir(parents=True)
+            page.write_text("## Connect Amp [#connect]\n")
+            localized = root / "docs" / "ja" / "setup" / "index.mdx"
+            localized.parent.mkdir(parents=True)
+            localized.write_text("# Setup\n")
+            prompt = root / "src" / "switchboard" / "prompts" / "setup" / "amp.md"
+            prompt.parent.mkdir(parents=True)
+            prompt.write_text("Connect Amp.\n")
+            self.assertEqual(candidate_page(root, "/docs/setup/amp"), page)
+            self.assertEqual(candidate_anchors(page), {"connect"})
+            self.assertEqual(candidate_page(root, "/docs/v1.0/setup/amp"), page)
+            self.assertEqual(candidate_page(root, "/ja/docs/setup"), localized)
+            self.assertEqual(candidate_page(root, "/prompts/amp.md"), prompt)
+            self.assertIsNone(candidate_page(root, "/docs/setup/missing"))
+            self.assertIsNone(candidate_page(root, "/docs/../../etc/passwd"))

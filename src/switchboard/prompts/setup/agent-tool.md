@@ -164,6 +164,7 @@ Read the answer with `result` and the conversation from `send`.
 ## Check the connection
 
 Call `inbox` from the paired client.
+Call `swb_guide(trigger="setup")` from the same client.
 From the owner client, use `send` to send a test message to `agent:my-tool`.
 Replace `my-tool` with my chosen name.
 Read it with `inbox` from the paired client.

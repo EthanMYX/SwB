@@ -182,6 +182,13 @@ blocks:
     #     channel_projects: {-1001111111111: null}  # override or opt out of the project by chat id
     #     bot_posts_per_hour: 20                # limit in each conversation thread
 
+  wechat:
+    use: wechat
+    enabled: false
+    # agents: {claude: [owner]}
+    # default_target: claude
+    # project: example
+
   # Slack (optional): events in (watched channels, mentions, DMs, @swb <slug> routing) and slack_* tools out.
   # Tokens never go here: every *_env names a variable in .env. Config changes apply on restart.
   slack:

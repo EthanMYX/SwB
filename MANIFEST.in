@@ -1,1 +1,2 @@
 prune web/tests
+recursive-include src/switchboard/guides *.json

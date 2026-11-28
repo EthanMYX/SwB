@@ -53,7 +53,7 @@ Escribe que has terminado en el chat del Bot. Grok Bot prueba entonces la rutina
 
 ## Lo que hace el agente
 
-Usa un agente con acceso de propietario para llamar a `connect(what="grok-bot")`. SwB devuelve la dirección MCP, el estado de OAuth y un prompt para la rutina. El prompt usa el campo `trust` del webhook para indicar a la rutina en qué peticiones puede actuar. La rutina responde con `reply`.
+Pide a un agente con acceso de propietario que llame a `connect(what="grok-bot")`. SwB devuelve la dirección MCP, el estado de OAuth y un prompt breve. Cada vez que se inicia, la rutina llama a `swb_guide` a través del conector de SwB.
 
 Pide a Grok Bot que cree la rutina con el prompt. En tu cliente de propietario, regístrala con `connect(what="grok-bot", choose={"name":"<routine>","project":"<project>","auth":"key"})`. SwB crea enlaces de entrega distintos para la dirección y para la clave. Cuando guardes los dos, ejecuta la llamada `send` que devuelve `connect`.
 

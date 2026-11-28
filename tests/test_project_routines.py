@@ -56,8 +56,9 @@ def test_project_first_then_general(tmp_path):
         ids = [rid for rid, _ in anthropic.fired]
         assert ids == ["trig_BEACON", "trig_01GENERAL", "trig_01GENERAL", "trig_BEACON", "trig_BEACON"]
         note = anthropic.fired[0][1]
-        assert 'context_pack(project="beacon")' in note and "coordinator" in note and "final=false" in note and "final=true" in note
-        assert "context_pack" not in anthropic.fired[1][1]
+        assert "Call swb_guide with trigger=message and follow its guidance for the SwB project beacon." in note
+        assert "final=true" in note and "claude-code-remote" not in note
+        assert "SwB project beacon" not in anthropic.fired[1][1]
         routine = {t["id"]: t for t in payload(call(c, STATIC_KEY, "targets", {"block": "claude-routine"}))["targets"]}
         assert routine["claude-beacon"]["project"] == "beacon" and "claude-beacon" in routine["claude-beacon"]["slugs"]
         assert core.visibility.rule("target:claude-beacon") == "private"

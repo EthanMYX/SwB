@@ -21,6 +21,7 @@
     "slack",
     "discord",
     "telegram",
+    "wechat",
     "github"
   ]
 }

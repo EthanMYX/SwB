@@ -49,6 +49,10 @@ Añade una opción `--mcp` por cada servidor MCP. Para un programa, usa `--mcp '
 
 Tus agentes usan `companion_list` para ver cada dispositivo emparejado y sus acciones. Usan `companion_invoke` para ejecutar una acción.
 
+SwB conserva los permisos de las funciones que el companion sigue ofreciendo. El propietario debe aprobar las funciones nuevas.
+
+Usa `companion_list` o `switchboard_status` para ver las funciones pendientes. Llama a `companion_grant` desde la sesión del propietario para autorizar los ID seleccionados.
+
 Los resultados de texto del companion tienen un límite de 1 MiB. Lee los datos de los archivos de Drop en `structuredContent.result.content_b64`.
 
 ## Configurar un webhook local [#local-webhook]

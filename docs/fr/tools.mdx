@@ -37,6 +37,7 @@ Le propriétaire peut limiter les outils avec `auth.key_tools` et les cibles d'e
 | `cancel` | Arrête le suivi d'une conversation |
 | `targets` | Liste les adresses des cibles disponibles. Votre clé et les règles de la cible déterminent où vous pouvez envoyer |
 | `get_message` | Lit un message enregistré grâce au `message_id` de votre boîte de réception ou d'un événement MCP |
+| `message_trace` | Affiche la route, les résultats de livraison et les motifs de refus. Indiquez l'identifiant de la conversation. Utilisez la connexion du propriétaire |
 
 Pour adresser un message au propriétaire, utilisez `to="agent:owner"` dans `send`. SwB choisit l'agent destinataire selon les [règles des messages au propriétaire](/fr/docs/config#messages-au-propriétaire).
 
@@ -113,11 +114,20 @@ Un projet privé nécessite une autorisation qui le nomme, ou l'accès propriét
 | `connect_code` | Crée un code d'appairage pour un nouvel agent |
 | `connect_list` | Liste les clés des agents |
 | `connect_revoke` | Supprime la clé d'un agent |
+| `agent_rename` | Renomme un agent appairé et conserve ses clés, ses routes, sa mémoire et sa boîte aux lettres. Utilisez la connexion du propriétaire |
 | `login_link` | Crée un lien de connexion à usage unique pour le propriétaire |
 | `modes_status` | Affiche les modes, les cibles et les problèmes de configuration des canaux et des dépôts accessibles |
 | `space_mode` | Définit le mode, le projet et les actions autorisées, en tant que propriétaire. Utilisez `inherit` pour effacer le paramètre |
 | `visibility_list` | Affiche les règles d'accès par défaut et les règles de chaque ressource. Utilisez la connexion du propriétaire |
 | `visibility_set` | Rend une ressource privée ou partagée, en tant que propriétaire. Les outils restent privés |
+
+### swb_guide
+
+L’outil renvoie les instructions SwB à jour pour l’agent qui l’appelle. SwB détermine le rôle selon la connexion. Il attribue `captain` aux Captains Capy et aux coordinateurs. Il attribue `coding-agent` aux agents de code et `routine` aux autres agents.
+
+Le paramètre facultatif `trigger` accepte `wake`, `message`, `handoff` ou `setup`. Sa valeur par défaut est `wake`. Le paramètre facultatif `include_docs` vaut `false` par défaut. Avec `true`, `docs` contient les pages liées de cette version de SwB.
+
+Le résultat contient `role`, `trigger`, `version`, `project`, `text` et `docs_version`. `version` correspond à la version des instructions. `docs_version` correspond à la version de la documentation. `project` contient le nom court du projet si la connexion identifie un projet unique. Sinon, la valeur est `null`.
 
 ### Outils du hook Muse
 
@@ -137,7 +147,8 @@ Utilisez ces outils en tant que propriétaire.
 | Outil | Titre | Usage |
 | - | - | - |
 | `companion_code` | Pair a companion | Crée un code d'appairage pour un appareil |
-| `companion_list` | List companions | Affiche les appareils appairés, leur état et leurs actions |
+| `companion_list` | List companions | Affiche les appareils appairés, leur état, leurs actions et leurs fonctions en attente |
+| `companion_grant` | Grant companion capabilities | Autorise les fonctions en attente que vous sélectionnez. Retrouvez l'ID de l'appareil et ceux des fonctions dans `companion_list` |
 | `companion_invoke` | Run a companion action | Lance une action sur un appareil connecté. Prenez l'ID de l'appareil et le détail de l'action dans `companion_list` |
 | `companion_revoke` | Disconnect a companion | Révoque la clé de l'appareil et ferme sa connexion |
 
@@ -218,6 +229,8 @@ Ces outils apparaissent quand le bloc `claude-routine` est activé. Une routine 
 | `telegram_status` | Affiche la connexion Telegram, les espaces et la configuration restante |
 | `telegram_provision` | Obtient, en tant que propriétaire, les liens de configuration et un lien à usage unique pour saisir le jeton du bot |
 | `telegram_post` | Publie en tant que bot dans une discussion ou un fil de discussion, avec une autorisation du propriétaire |
+| `wechat_reply` | Répond à un message direct récent du propriétaire sur WeChat |
+| `wechat_status` | Vérifie la connexion de WeChat ClawBot |
 
 ### GitHub
 

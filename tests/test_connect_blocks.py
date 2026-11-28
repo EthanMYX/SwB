@@ -7,6 +7,7 @@ import pytest
 from conftest import CAPTAIN, CAPTAIN2, CAPY_KEY, OTHER_PROJECT, OWNER, SERVICE_KEY, STATIC_KEY, base_config, call, default_env, new_core, payload
 from switchboard.auth import Principal
 from switchboard.config import translate_v1
+from switchboard.doc_links import docs_version
 from test_project_routines import TOKEN
 
 
@@ -39,7 +40,7 @@ def test_cloudflare_connect_returns_manual_setup(make, monkeypatch, paired, publ
 
     result = payload(call(client, key, "connect", {"what": " Cloudflare "}))
 
-    link = "https://swb.one/docs/cloudflare"
+    link = f"https://swb.one/docs/v{docs_version()}/cloudflare"
     if public_url:
         link += "#swb=https%3A%2F%2Fswb.example.com"
     assert result == {"what": "cloudflare", "complete": False, "done": [], "next": [{
@@ -156,7 +157,10 @@ def test_claude_dedupes_resumes_and_completes(make):
     instructions = connect(client, "claude-project", project="demo", choose={"claude_project": "Demo Web"})
     create, register = instructions["next"]
     assert create["by"] == "person" and "API trigger" in create["do"]
-    assert '\n\n> Call routine_pickup(claude_project="Demo Web")' in create["do"]
+    assert "Add the SwB connector to the routine." in create["do"]
+    assert create["do"].split("```text\n", 1)[1] == (
+        "You are claude.\nYour SwB project is demo.\nOn every wake, call swb_guide and follow its guidance.\n```"
+    )
     assert register["by"] == "you" and "private claim link for token entry" in register["do"]
     assert register["call"] == {
         "tool": "connect",

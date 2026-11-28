@@ -26,6 +26,7 @@ if TYPE_CHECKING:
 
 AUTH_MODES = ("key", "signature")
 SIGNATURE_HEADER = "Webhook-Signature"
+REJECTED_CREDENTIALS = {401: "secret", 403: "secret", 404: "url"}
 RESERVED_HEADERS = frozenset({
     "connection", "content-encoding", "content-length", "content-type", "cookie", "expect", "host",
     "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade",
@@ -96,6 +97,8 @@ class GrokRoutineBlock(Block):
         core.store.x(FIRES)
         if "credential_tag" not in {r["name"] for r in core.store.q("PRAGMA table_info(grok_routine_fires)")}:
             core.store.x("ALTER TABLE grok_routine_fires ADD COLUMN credential_tag BLOB")
+        if "public_url" not in {r["name"] for r in core.store.q("PRAGMA table_info(grok_routines)")}:
+            core.store.x("ALTER TABLE grok_routines ADD COLUMN public_url TEXT")
 
     def _metadata(self, name: str, project: str | None, auth: str, header: str | None,
                   primary: bool, source: str) -> dict[str, Any]:
@@ -138,10 +141,10 @@ class GrokRoutineBlock(Block):
         def save(db: Any) -> None:
             if primary:
                 db.execute("UPDATE grok_routines SET is_primary = 0 WHERE block = ? AND project IS ?", (self.name, project))
-            db.execute("INSERT INTO grok_routines(block, name, project, auth, header, is_primary, created_at) VALUES (?,?,?,?,?,?,?) "
+            db.execute("INSERT INTO grok_routines(block, name, project, auth, header, is_primary, created_at, public_url) VALUES (?,?,?,?,?,?,?,?) "
                        "ON CONFLICT(block, name) DO UPDATE SET project = excluded.project, auth = excluded.auth, "
                        "header = excluded.header, is_primary = excluded.is_primary",
-                       (self.name, name, project, auth, header, int(primary), self.core.clock()))
+                       (self.name, name, project, auth, header, int(primary), self.core.clock(), self.core.cfg.issuer))
 
         self.core.store.tx(save)
         self.core.changed()
@@ -196,7 +199,7 @@ class GrokRoutineBlock(Block):
         if problem:
             return None
         status, _ = self._last_fire(r["name"], url, secret)
-        return {"failed: HTTP 401": "secret", "failed: HTTP 403": "secret", "failed: HTTP 404": "url"}.get(status)
+        return next((field for code, field in REJECTED_CREDENTIALS.items() if status == f"failed: HTTP {code}"), None)
 
     def _record_fire(self, name: str, status: str | None, url: str, secret: str) -> None:
         self.core.store.x(
@@ -305,6 +308,7 @@ class GrokRoutineBlock(Block):
         url, secret, problem = self._credentials(r)
         if problem:
             return {**base, "fired": False, "note": f"{problem}; the message is in the Grok mailbox"}
+        tags = {field: self.core.credential_tag(r[f"{field}_env"], value) for field, value in (("url", url), ("secret", secret))}
 
         meta = record["meta"]
         sender = meta["from"]
@@ -324,6 +328,7 @@ class GrokRoutineBlock(Block):
         else:
             header = r["header"] or "Authorization"
             headers[header] = f"Bearer {secret}" if header.lower() == "authorization" else secret
+        status = None
         try:
             for attempt in range(3):
                 status = await self._post(url, body, headers)
@@ -333,7 +338,16 @@ class GrokRoutineBlock(Block):
             failure = None if 200 <= status < 300 else f"HTTP {status}"
         except (aiohttp.ClientError, TimeoutError, OSError, ValueError):
             failure = "request failed"
-        self._record_fire(name, f"failed: {failure}" if failure else None, url, secret)
+        if self._credentials(r) == (url, secret, None):
+            self._record_fire(name, f"failed: {failure}" if failure else None, url, secret)
+            if failure is None:
+                for field, tag in tags.items():
+                    if tag is not None:
+                        self.core.credential_accepted(self, r[f"{field}_env"], tag)
+            elif field := REJECTED_CREDENTIALS.get(status):
+                if (tag := tags[field]) is not None:
+                    kind = ("url" if field == "url" else "webhook_secret" if r["auth"] == "signature" else "webhook_key")
+                    self.core.credential_rejected(self, r[f"{field}_env"], tag, kind=kind)
         if failure:
             call.note(detail=failure)
             return {**base, "fired": False, "note": f"Grok routine didn't start ({failure}); the message is in the Grok mailbox"}

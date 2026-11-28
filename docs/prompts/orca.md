@@ -57,6 +57,14 @@ Read the answer with `result` and the conversation from `send`.
 ## Orca bots
 
 To connect an Orca bot, add SwB as the bot's own MCP server from its bot chat.
+Add these three lines to the bot's `SOUL.md`.
+
+```text
+You are <bot name>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
 Use the server address and key from this setup for that client.
 If I also connected an Orca session, pair the bot with its own key.
 Call `connect(what="agent-tool", choose={"agent":"<bot name>"})`.
@@ -70,6 +78,7 @@ Ask the bot to call `reply` with the message handle.
 ## Check the connection
 
 Call `inbox` from the paired client.
+Call `swb_guide(trigger="setup")` from the same client.
 From the owner client, use `send` to send a test message to `agent:orca`.
 Read it with `inbox` from the paired client.
 Answer with `reply` and the item's handle.

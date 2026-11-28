@@ -17,7 +17,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
     'Run SwB', 'Install', 'Deploy', 'Updating', 'Cloudflare', 'First run', 'Owner sign-in', 'Operate SwB',
     'Connect agents', 'Connect your agents', 'Set up your apps', 'Companion',
     'Blocks', 'Overview', 'Claude', 'ChatGPT', 'Capy', 'Grok', 'Coding agents', 'Local sessions',
-    'Slack', 'Discord', 'Telegram', 'GitHub App', 'Webhooks',
+    'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub App', 'Webhooks',
     'Concepts', 'SwB', 'How it works', 'Memory', 'Channel modes',
     'Reference', 'Tools', 'Config', 'Credentials', 'Security',
     '', 'FAQ', 'About',
@@ -30,6 +30,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
   await expect(sidebar.getByRole('link', { name: 'Local sessions', exact: true })).toHaveAttribute('href', '/docs/blocks/local-sessions');
   await sidebar.getByRole('button', { name: 'Set up your apps', exact: true }).click();
   await expect(sidebar.getByRole('link', { name: 'Muse', exact: true })).toHaveAttribute('href', '/docs/setup/muse');
+  await expect(sidebar.locator('a[href="/docs/setup/wechat"]')).toHaveText('WeChat ClawBot');
 });
 
 test('localizes the Blocks overview label only in the sidebar', async ({ page }) => {

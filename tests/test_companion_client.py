@@ -390,6 +390,20 @@ def test_run_explains_hello_capability_refusal(settings, paired, monkeypatch, ca
     assert CompanionState.load(settings) == paired
 
 
+@pytest.mark.parametrize("status", [200, 426])
+def test_run_reports_newer_minimum_protocol_once(settings, paired, monkeypatch, capsys, status):
+    async def handler(request):
+        assert request.url.path == "/companion/hello"
+        assert json.loads(request.content)["protocol"] == 1
+        return httpx.Response(status, json={"protocol": 2, "min_protocol": 2})
+
+    mock_client(monkeypatch, handler)
+    cli.main(["companion", "run"])
+    out, err = capsys.readouterr()
+    assert out == "" and err == "Update the SwB companion and start it again.\n"
+    assert CompanionState.load(settings) == paired
+
+
 class Work(Capability):
     id = "test"
     title = "Test"
@@ -418,7 +432,7 @@ async def test_companion_requests_extra_body_room_only_for_memory_events():
     assert received == [(b"kind=memory.sync", "memory.sync"), (b"", "hooks.session")]
 
 
-async def test_run_sends_hello_progress_claim_and_result(settings, paired, monkeypatch, capsys):
+async def test_run_sends_hello_progress_claim_and_result_against_v1_0_0_server(settings, paired, monkeypatch, capsys):
     received = []
     finished = asyncio.Event()
 
@@ -431,6 +445,8 @@ async def test_run_sends_hello_progress_claim_and_result(settings, paired, monke
             return event_stream(job_event(), b"event: ping\ndata: {}\n\n", finished, b"event: revoked\ndata: {}\n\n")
         body = json.loads(request.content)
         received.append((endpoint, body))
+        if endpoint == "hello":
+            return httpx.Response(200, json={"ok": True})
         if endpoint == "claims":
             return httpx.Response(200, json={"claimed": True})
         if endpoint == "results" and "ok" in body:
@@ -449,6 +465,7 @@ async def test_run_sends_hello_progress_claim_and_result(settings, paired, monke
     (hello, *action_requests) = received
     assert hello[0] == "hello"
     assert hello[1]["name"] and hello[1]["platform"] and hello[1]["version"]
+    assert hello[1]["protocol"] == 1
     assert hello[1]["capabilities"][0]["actions"] == [{"name": "go", "description": "Run", "schema": {"type": "object"}}]
     assert action_requests == [
         ("results", {"job_id": JOB_ID, "progress": {"stage": "working"}}),

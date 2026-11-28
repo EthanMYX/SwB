@@ -20,6 +20,17 @@ export type GetStartedAgent = (typeof getStartedAgents)[number]['id'];
 export const getStartedAgentIds = getStartedAgents.map(({ id }) => id);
 export const getStartedStyleId = 'swb-get-started-initial';
 
+type GuideSetup = { kind: 'routine' | 'claude' | 'codingAgent' | 'captain'; skill?: string };
+export const guideSetup: Partial<Record<GetStartedAgent, GuideSetup>> = {
+  'claude-project': { kind: 'routine', skill: '/downloads/swb-routine.zip' },
+  claude: { kind: 'claude', skill: '/downloads/swb-routine.zip' },
+  'grok-bot': { kind: 'routine' },
+  'claude-code': { kind: 'codingAgent', skill: '/downloads/swb-coding-agent.zip' },
+  codex: { kind: 'codingAgent', skill: '/downloads/swb-coding-agent.zip' },
+  gemini: { kind: 'codingAgent', skill: '/downloads/swb-coding-agent.zip' },
+  capy: { kind: 'captain', skill: '/downloads/swb-captain.zip' },
+};
+
 function parseSelection<Id extends string>(
   search: string, ids: readonly Id[], replacements: Readonly<Record<string, string | undefined>>,
 ): { run: RunLocation; agents: Id[] } {

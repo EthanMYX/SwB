@@ -110,7 +110,7 @@ class CapyBlock(Block):
         targets=(TargetKind("captain", slug_from="name", persona=True), TargetKind("project", ref_prefix="project_"),
                  TargetKind("thread", ref_prefix="jam_")),
         agents=(AgentSpec("capy", "Capy", redirect_uris=("https://capy.ai/web/callbacks/mcp",), redirect_hosts=("capy.ai",), cimd_hosts=("capy.ai",),
-                          link_key="capy_project"),),
+                          link_key="capy_project", guide_role="captain"),),
         personas="dynamic",
         link_keys=("capy_project",),
         secrets=(CAPY_KEY, CAPY_SEND_KEY, f"{AS_PREFIX}*"),

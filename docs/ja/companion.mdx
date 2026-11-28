@@ -49,6 +49,10 @@ MCP サーバーごとに `--mcp` オプションを 1 つずつ追加してく�
 
 エージェントは `companion_list` で、ペアリング済みの各デバイスとその操作を確認します。操作の実行には `companion_invoke` を使います。
 
+SwB は、コンパニオンが引き続き提供する機能の利用許可を保持します。新しい機能にはオーナーの承認が必要です。
+
+`companion_list` か `switchboard_status` で、承認待ちの機能を確認してください。オーナーのセッションで `companion_grant` を使い、選んだ ID の機能を承認してください。
+
 コンパニオンのテキスト結果の上限は 1 MiB です。Drop のファイルデータは `structuredContent.result.content_b64` から読み取ってください。
 
 ## ローカル Webhook [#local-webhook]
