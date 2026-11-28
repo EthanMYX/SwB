@@ -18,7 +18,7 @@ from ...audit import iso
 from ...companion.caps.base import CapabilityError
 from ...companion.caps.drop import decode_file_content, valid_name
 from ...companion.mcp_config import NAME as LOCAL_MCP_NAME
-from ...companions import COMPANION_ID, DEVICE_OUTPUT_ERROR, DEVICE_OUTPUT_LIMIT, SLUG
+from ...companions import COMPANION_ID, DEVICE_OUTPUT_ERROR, DEVICE_OUTPUT_LIMIT, GRANT_CAPABILITIES_STEP, SLUG, CompanionError
 from ...refusals import OWNER_REQUIRED, SCOPE_REQUIRED, PolicyRefusal
 from ...trust import neutralize, wrap
 
@@ -54,6 +54,7 @@ DEVICE_ROW_IDS = {
     ("id",): COMPANION_ID.fullmatch,
     ("last_seen",): DEVICE_TOKEN.fullmatch,
     ("capabilities", None): SLUG.fullmatch,
+    ("pending_capabilities", None): SLUG.fullmatch,
 }
 DEVICE_LIST_IDS = {
     **DEVICE_ROW_IDS,
@@ -410,7 +411,7 @@ class Kit:
                 raise ToolError("Set a public SwB address first.")
             return core.companions.mint(url, origin=p.origin, source=p.source, client=p.client_id)
 
-        @mcp.tool(title="List companions", description="List paired devices, their connection status, and their available actions.", annotations=READ)
+        @mcp.tool(title="List companions", description="List paired devices, their connection status, their available actions and their pending capabilities.", annotations=READ)
         async def companion_list() -> Annotated[CallToolResult, dict[str, Any]]:
             rows = []
             remaining = DEVICE_OUTPUT_LIMIT - len('{"companions":[],"trust":"external"}')
@@ -418,7 +419,20 @@ class Kit:
                 framed = frame_companion(row, details=True, limit=remaining - bool(rows))
                 remaining -= len(to_json(framed)) + bool(rows)
                 rows.append(framed)
-            return device_output({"companions": rows, "trust": "external"})
+            out = {"companions": rows, "trust": "external"}
+            if any(row.get("pending_capabilities") for row in rows):
+                out["next_step"] = GRANT_CAPABILITIES_STEP
+            return device_output(out)
+
+        @mcp.tool(title="Grant companion capabilities", description="Grant selected pending capabilities on a paired device. Get the device ID and pending capability IDs from companion_list.", annotations=WRITE)
+        async def companion_grant(ctx: Context, companion: str,
+                                  capabilities: Annotated[list[str], Field(min_length=1, max_length=32)]) -> dict[str, Any]:
+            p = kit.who(ctx)
+            try:
+                granted = core.companions.grant(companion, capabilities, origin=p.origin, source=p.source, client=p.client_id)
+            except CompanionError as error:
+                raise ToolError(str(error)) from None
+            return {"granted": granted}
 
         @mcp.tool(title="Run a companion action", description="Run an advertised capability action on a connected device. Use the device ID and action schema from companion_list.", annotations=SEND)
         async def companion_invoke(ctx: Context, companion: str, capability: str, action: str, args: dict[str, Any] | None = None,

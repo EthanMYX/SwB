@@ -30,7 +30,7 @@ from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, Call, on_demand_blocks
 from .blocks import load as load_block
 from .claims import Claims
-from .companions import Companions
+from .companions import GRANT_CAPABILITIES_STEP, Companions
 from .config import INSTANCE_DB, RETIRED_BLOCKS, Config, Instance, load_config
 from .connect import AGENT_RE, Connections
 from .env import env_value
@@ -293,11 +293,15 @@ class Switchboard:
                     out.pop(field, None)
             return out
 
+        companion_rows = self.companions.list() if principal is not None and principal.is_unrestricted_owner and not public else None
+        steps = [step for step in next_steps.values() if step]
+        if companion_rows and any(row.get("pending_capabilities") for row in companion_rows):
+            steps.append(GRANT_CAPABILITIES_STEP)
         return {
             "status": "degraded" if problems else "ok",
             "problems": problems,
             **({"owner_delivery": {"pending": pending}} if pending is not None else {}),
-            "next_steps": ([change[1]] if change else []) + [step for step in next_steps.values() if step],
+            "next_steps": ([change[1]] if change else []) + steps,
             **({"address_change": change[0]} if change else {}),
             "mcp_enabled": self.cfg.mcp_enabled,
             "oauth": bool(self.cfg.issuer and self.cfg.owner_sign_in),
@@ -307,7 +311,7 @@ class Switchboard:
             "origins": sorted(self.origins),
             "destinations": {n: {"online": d.online, **block_status(d)} for n, d in blocks.items() if d.has_out},
             "static_keys": [k.name for k in self.cfg.static_keys] if principal is None or principal.is_unrestricted_owner else [],
-            **({"companions": self.companions.list()} if principal is not None and principal.is_unrestricted_owner and not public else {}),
+            **({"companions": companion_rows} if companion_rows is not None else {}),
             "mirror": bool(self.cfg.mirror_dir),
             "turn_cap": {"per_conversation": self.cfg.turn_cap,
                          "paused": self.store.one("SELECT COUNT(*) AS n FROM conversation_turns WHERE paused_at IS NOT NULL")["n"]},
