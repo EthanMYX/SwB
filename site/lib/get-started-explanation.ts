@@ -17,6 +17,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       slack: 'Use an app with SwB owner access to save Slack app tokens through a SwB claim link.',
       discord: 'Use an app with SwB owner access to save your Discord bot token through a SwB claim link.',
       telegram: 'Use an app with SwB owner access to save your BotFather token through a SwB claim link.',
+      wechat: 'Give the prompt to an agent with SwB owner access. The agent sets up ClawBot on the SwB server you host.',
       github: 'Use an app with SwB owner access to save GitHub App credentials through SwB claim links.',
       webhook: 'Use an app with SwB owner access to set up event delivery.',
     },
@@ -35,6 +36,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       slack: 'SwB can post an agent’s answer in the original Slack thread.',
       discord: 'SwB can post an agent’s answer in a Discord thread.',
       telegram: 'You can send work to an agent from a private chat with the Telegram bot.',
+      wechat: 'Your agent replies to your text messages in the one-to-one ClawBot chat.',
       github: 'SwB can collect GitHub issue updates into a digest.',
       webhook: 'SwB can send and receive events over HTTPS.',
     },
@@ -55,6 +57,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       slack: '在拥有 SwB 所有者权限的应用中获取认领链接，保存 Slack 应用令牌。',
       discord: '在拥有 SwB 所有者权限的应用中获取认领链接，保存 Discord Bot 令牌。',
       telegram: '在拥有 SwB 所有者权限的应用中获取认领链接，保存 BotFather 给出的令牌。',
+      wechat: '将提示词发给有 SwB 所有者权限的智能体。智能体会在你自己托管的 SwB 服务器上设置 ClawBot。',
       github: '在拥有 SwB 所有者权限的应用中获取认领链接，保存 GitHub App 凭据。',
       webhook: '在拥有 SwB 所有者权限的应用中设置事件投递。',
     },
@@ -73,6 +76,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       slack: 'SwB 可以把智能体的回复发回原来的 Slack 消息列。',
       discord: 'SwB 可以把智能体的回复发到 Discord 子区中。',
       telegram: '你可以在与 Telegram 机器人的私聊中把任务交给智能体。',
+      wechat: '智能体会在你与 ClawBot 的单聊中回复你发出的文字消息。',
       github: 'SwB 可以把 GitHub 议题的更新汇总成摘要。',
       webhook: 'SwB 可以通过 HTTPS 收发事件。',
     },
@@ -93,6 +97,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       slack: '在具備 SwB 擁有者存取權的應用程式中取得認領連結，儲存 Slack 應用程式權杖。',
       discord: '在具備 SwB 擁有者存取權的應用程式中取得認領連結，儲存 Discord Bot 權杖。',
       telegram: '在具備 SwB 擁有者存取權的應用程式中取得認領連結，儲存 BotFather 提供的權杖。',
+      wechat: '將提示詞交給具備 SwB 擁有者權限的代理。代理會在你自行託管的 SwB 伺服器上設定 ClawBot。',
       github: '在具備 SwB 擁有者存取權的應用程式中取得認領連結，儲存 GitHub App 憑證。',
       webhook: '在具備 SwB 擁有者存取權的應用程式中設定事件傳遞。',
     },
@@ -111,6 +116,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       slack: 'SwB 可以把代理的回覆貼回原來的 Slack 討論串。',
       discord: 'SwB 可以把代理的回覆貼到 Discord 討論串中。',
       telegram: '你可以在與 Telegram 機器人的私人聊天中把工作交給代理。',
+      wechat: '代理會在你與 ClawBot 的一對一聊天中回覆你傳送的文字訊息。',
       github: 'SwB 可以把 GitHub 議題的更新彙整成摘要。',
       webhook: 'SwB 可以透過 HTTPS 收發事件。',
     },
@@ -131,6 +137,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "Usa una app con acceso de propietario de SwB para guardar los tokens de la app de Slack mediante un enlace de entrega de SwB.",
       "discord": "Usa una app con acceso de propietario de SwB para guardar el token de tu bot de Discord mediante un enlace de entrega de SwB.",
       "telegram": "Usa una app con acceso de propietario de SwB para guardar tu token de BotFather mediante un enlace de entrega de SwB.",
+      "wechat": "Dale el prompt a un agente con acceso de propietario de SwB. El agente configura ClawBot en el servidor SwB que alojas.",
       "github": "Usa una app con acceso de propietario de SwB para guardar las credenciales de la GitHub App mediante enlaces de entrega de SwB."
     },
     "after": {
@@ -148,6 +155,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB puede publicar la respuesta de un agente en el hilo original de Slack.",
       "discord": "SwB puede publicar la respuesta de un agente en un hilo de Discord.",
       "telegram": "Puedes enviar trabajo a un agente desde un chat privado con el bot de Telegram.",
+      "wechat": "Tu agente responde a tus mensajes de texto en el chat privado con ClawBot.",
       "github": "SwB puede reunir las actualizaciones de las issues de GitHub en un resumen."
     }
   },
@@ -167,6 +175,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "Utilisez une application dotée de l'accès propriétaire SwB pour enregistrer les jetons de l'application Slack par un lien de saisie SwB.",
       "discord": "Utilisez une application dotée de l'accès propriétaire SwB pour enregistrer le jeton de votre bot Discord par un lien de saisie SwB.",
       "telegram": "Utilisez une application dotée de l'accès propriétaire SwB pour enregistrer votre jeton BotFather par un lien de saisie SwB.",
+      "wechat": "Donnez le prompt à un agent qui a les droits du propriétaire dans SwB. L’agent configure ClawBot sur le serveur SwB que vous hébergez.",
       "github": "Utilisez une application dotée de l'accès propriétaire SwB pour enregistrer les identifiants de la GitHub App par des liens de saisie SwB."
     },
     "after": {
@@ -184,6 +193,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB peut publier la réponse d'un agent dans le fil Slack d'origine.",
       "discord": "SwB peut publier la réponse d'un agent dans un fil Discord.",
       "telegram": "Vous pouvez confier une tâche à un agent depuis une discussion privée avec le bot Telegram.",
+      "wechat": "Votre agent répond à vos messages texte dans votre conversation privée avec ClawBot.",
       "github": "SwB peut regrouper les mises à jour des tickets GitHub dans un résumé."
     }
   },
@@ -203,6 +213,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "Verwenden Sie eine App mit SwB-Inhaberzugriff, um die Tokens der Slack-App über einen Claim-Link von SwB zu speichern.",
       "discord": "Verwenden Sie eine App mit SwB-Inhaberzugriff, um Ihr Discord-Bot-Token über einen Claim-Link von SwB zu speichern.",
       "telegram": "Verwenden Sie eine App mit SwB-Inhaberzugriff, um Ihr Token von BotFather über einen Claim-Link von SwB zu speichern.",
+      "wechat": "Geben Sie den Prompt einem Agenten mit SwB-Inhaberzugriff. Der Agent richtet ClawBot auf Ihrem eigenen SwB-Server ein.",
       "github": "Verwenden Sie eine App mit SwB-Inhaberzugriff, um die Zugangsdaten der GitHub App über Claim-Links von SwB zu speichern."
     },
     "after": {
@@ -220,6 +231,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB kann die Antwort eines Agenten im ursprünglichen Slack-Thread posten.",
       "discord": "SwB kann die Antwort eines Agenten in einem Discord-Thread posten.",
       "telegram": "Sie können einem Agenten aus einem privaten Chat mit dem Telegram-Bot Aufgaben senden.",
+      "wechat": "Ihr Agent antwortet auf Ihre Textnachrichten im Einzelchat mit ClawBot.",
       "github": "SwB kann Aktualisierungen von GitHub-Issues in einer Zusammenfassung sammeln."
     }
   },
@@ -239,6 +251,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB 소유자 권한이 있는 앱에서 SwB 등록 링크로 Slack 앱 토큰을 저장합니다.",
       "discord": "SwB 소유자 권한이 있는 앱에서 SwB 등록 링크로 Discord 봇 토큰을 저장합니다.",
       "telegram": "SwB 소유자 권한이 있는 앱에서 SwB 등록 링크로 BotFather 토큰을 저장합니다.",
+      "wechat": "SwB 소유자 권한이 있는 에이전트에게 프롬프트를 전달하세요. 에이전트가 사용자가 운영하는 SwB 서버에 ClawBot을 설정합니다.",
       "github": "SwB 소유자 권한이 있는 앱에서 SwB 등록 링크로 GitHub App 자격 증명을 저장합니다."
     },
     "after": {
@@ -256,6 +269,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB이 에이전트의 답을 원래 Slack 스레드에 올릴 수 있습니다.",
       "discord": "SwB이 에이전트의 답을 Discord 스레드에 올릴 수 있습니다.",
       "telegram": "Telegram 봇과의 개인 채팅에서 에이전트에게 작업을 보낼 수 있습니다.",
+      "wechat": "에이전트는 ClawBot과의 일대일 채팅에서 텍스트 메시지에 답장합니다.",
       "github": "SwB이 GitHub 이슈 업데이트를 요약본으로 모을 수 있습니다."
     }
   },
@@ -275,6 +289,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB のオーナー権限を持つアプリで、SwB の受け取りリンクから Slack アプリのトークンを保存します。",
       "discord": "SwB のオーナー権限を持つアプリで、SwB の受け取りリンクから Discord のボットトークンを保存します。",
       "telegram": "SwB のオーナー権限を持つアプリで、SwB の受け取りリンクから BotFather のトークンを保存します。",
+      "wechat": "SwB のオーナー権限を持つエージェントにプロンプトを渡してください。エージェントが、自分で運用する SwB サーバーに ClawBot をセットアップします。",
       "github": "SwB のオーナー権限を持つアプリで、SwB の受け取りリンクから GitHub App の認証情報を保存します。"
     },
     "after": {
@@ -292,6 +307,7 @@ export const getStartedExplanation: Record<Locale, { before: Record<string, stri
       "slack": "SwB が、エージェントの回答を元の Slack のスレッドに投稿できます。",
       "discord": "SwB が、エージェントの回答を Discord のスレッドに投稿できます。",
       "telegram": "Telegram のボットとの個人チャットから、エージェントに作業を送れます。",
+      "wechat": "エージェントからのテキスト返信は、ClawBot との個別チャットに届きます。",
       "github": "SwB が、GitHub の Issue の更新をダイジェストにまとめられます。"
     }
   },

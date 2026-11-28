@@ -22,10 +22,12 @@ from .kit import Kit
 
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", "coding-agent")
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
-          "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook"}
+          "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
+          "wechat": "wechat"}
 BLOCK_EXAMPLES = {
     "discord": {"spaces": {"home": {"guild_id": "100000000000000001", "owner_ids": ["100000000000000002"], "mode": "watch"}}},
     "telegram": {"spaces": {"home": {"chats": [-1001111111111], "owner_ids": [222222], "mode": "watch"}}},
+    "wechat": {"agents": {"claude": ["owner"]}},
     "slack": {"agents": {"owner": {"workspaces": {"a2a": ["bot"]}}}, "workspaces": {"a2a": {
         "team_id": "T0DEMO0001", "intake": "socket", "app_token_env": "SLACK_A2A_APP_TOKEN",
         "identities": {"bot": {"token_env": "SLACK_A2A_BOT_TOKEN", "write": "free"}},
@@ -46,7 +48,7 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "grok": "Open grok.com > Connectors > New Connector > Custom. Add {url} as a custom connector. Sign in with OAuth.",
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
-GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP"}
+GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP", "wechat": "WeChat ClawBot"}
 
 
 def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[str, str]]:
@@ -74,6 +76,8 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[st
         instruction += " Replace guild_id and owner_ids with your Discord server and user IDs."
     elif name == "telegram":
         instruction += " Replace chats and owner_ids with your Telegram group and user IDs."
+    elif name == "wechat":
+        instruction += " Replace claude with the connected agent that should receive your WeChat messages."
     names = configured_env(name, config)
     if names:
         instruction += f" Use {', '.join(names)} in .env or get private claim links after restart."

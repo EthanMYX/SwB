@@ -38,6 +38,7 @@ dependencies = [
   "cryptography>=3.3.2",
   "webauthn>=2.2,<3",
   "tzdata",
+  "qrcode>=8.0,<9",
 ]
 
 [project.optional-dependencies]
