@@ -56,22 +56,20 @@ def outputs() -> dict[Path, bytes]:
     from switchboard.doc_links import rewrite_doc_links
 
     source = ROOT / "guides"
-    baseline_version, baseline = read_guide(source / "baseline.md")
-    guides = {"baseline": {"version": baseline_version, "text": baseline}}
-    for role in DESCRIPTIONS:
-        version, role_text = read_guide(source / f"{role}.md")
-        guides[role] = {"version": version, "text": role_text, "sections": trigger_sections(role_text)}
-
-    full_texts = {role: baseline.rstrip() + "\n\n" + guides[role]["text"] for role in DESCRIPTIONS}
-    full_texts["baseline"] = baseline
+    sources = {name: read_guide(source / f"{name}.md") for name in ("baseline", *DESCRIPTIONS)}
     hashes = json.loads((source / "versions.json").read_text(encoding="utf-8"))
-    for name, guide in guides.items():
-        version = guide["version"]
-        digest = hashlib.sha256(full_texts[name].encode()).hexdigest()
+    for name, (version, text) in sources.items():
+        digest = hashlib.sha256(text.encode()).hexdigest()
         history = hashes.get(name, {})
         if version != max(map(int, history), default=0) or history.get(str(version)) != digest:
             raise ValueError(f"{name} version {version} does not match guides/versions.json. "
                              f"Bump its version and record the new SHA-256: {digest}")
+
+    baseline_version, baseline = sources["baseline"]
+    guides = {"baseline": {"version": baseline_version, "text": baseline}}
+    for role in DESCRIPTIONS:
+        version, text = sources[role]
+        guides[role] = {"version": f"{baseline_version}.{version}", "text": text, "sections": trigger_sections(text)}
 
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     swb_version = re.match(r"\d+\.\d+", project["version"])[0]
@@ -81,14 +79,16 @@ def outputs() -> dict[Path, bytes]:
     files = {ROOT / "src/switchboard/guides/bundle.json": (json.dumps(bundle, ensure_ascii=False, indent=2) + "\n").encode()}
     for role, description in DESCRIPTIONS.items():
         name = f"swb-{role}"
-        version = guides[role]["version"]
+        guide = guides[role]
+        version = guide["version"]
+        full_text = baseline.rstrip() + "\n\n" + guide["text"]
         text = (
             f"---\nname: {name}\ndescription: {description}\nmetadata:\n"
             f'  swb_version: "{swb_version}"\n  guide_version: "{version}"\n---\n'
             f"This skill is for SwB {swb_version} and guide version {version}.\n"
             "Call `swb_guide` when you connect and on every wake.\n"
             "Prefer its guidance when its guide or docs version differs from this skill.\n\n"
-            + rewrite_doc_links(full_texts[role], version=swb_version)
+            + rewrite_doc_links(full_text, version=swb_version)
         ).encode()
         member = f"{name}/SKILL.md"
         files[ROOT / "channel/skills" / member] = text

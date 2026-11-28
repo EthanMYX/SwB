@@ -3,9 +3,9 @@ name: swb-coding-agent
 description: Read SwB messages, report coding work and save project decisions.
 metadata:
   swb_version: "1.0"
-  guide_version: "2"
+  guide_version: "2.2"
 ---
-This skill is for SwB 1.0 and guide version 2.
+This skill is for SwB 1.0 and guide version 2.2.
 Call `swb_guide` when you connect and on every wake.
 Prefer its guidance when its guide or docs version differs from this skill.
 

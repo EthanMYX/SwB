@@ -1,3 +1,5 @@
+import hashlib
+import json
 import re
 import shutil
 import subprocess
@@ -151,25 +153,60 @@ def test_routine_prompt_copies_use_the_canonical_stub():
         assert f"```text\n{stub}```" in source.read_text(encoding="utf-8"), source
 
 
-def test_generator_stale_artifacts_and_source_version(tmp_path):
-    def run(root, *args):
-        return subprocess.run([sys.executable, str(root / BUILD), *args], cwd=root, capture_output=True)
+def run_generator(root, *args):
+    return subprocess.run([sys.executable, str(root / BUILD), *args], cwd=root, capture_output=True)
 
-    checked = run(ROOT, "--check")
-    assert checked.returncode == 0, checked.stderr
+
+@pytest.fixture
+def generator_checkout(tmp_path):
     for name in (BUILD, Path("pyproject.toml"), Path("src/switchboard/__init__.py"), Path("src/switchboard/doc_links.py"),
                  Path("docs/en/how-it-works.mdx")):
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(ROOT / name, tmp_path / name)
     shutil.copytree(ROOT / "guides", tmp_path / "guides")
-    assert run(tmp_path).returncode == 0
+    return tmp_path
+
+
+def test_baseline_only_bump_changes_the_guide_and_skill_version(guides, generator_checkout, monkeypatch):
+    _, client, pair, _ = guides
+    key = pair("nightly")
+    before = payload(call(client, key, "swb_guide"))
+    baseline_version, role_version = before["version"].split(".")
+    next_baseline = str(int(baseline_version) + 1)
+    root = generator_checkout
+    source = root / "guides/baseline.md"
+    _, _, body = source.read_text(encoding="utf-8").split("---\n", 2)
+    body += "\nUse this shared baseline during setup.\n"
+    source.write_text(f"---\nversion: {next_baseline}\n---\n{body}", encoding="utf-8")
+    lock = root / "guides/versions.json"
+    hashes = json.loads(lock.read_text(encoding="utf-8"))
+    hashes["baseline"][next_baseline] = hashlib.sha256(body.encode()).hexdigest()
+    lock.write_text(json.dumps(hashes), encoding="utf-8")
+    result = run_generator(root)
+    assert result.returncode == 0, result.stderr
+
+    bundle = json.loads((root / BUNDLE).read_text(encoding="utf-8"))
+    monkeypatch.setattr(guidance, "guide_bundle", lambda: bundle)
+    after = payload(call(client, key, "swb_guide"))
+    assert after["version"] == f"{next_baseline}.{role_version}"
+    assert "Use this shared baseline during setup." in after["text"]
+    skill = (root / "channel/skills/swb-routine/SKILL.md").read_text(encoding="utf-8")
+    assert f'  guide_version: "{after["version"]}"' in skill
+    assert f'This skill is for SwB {after["docs_version"]} and guide version {after["version"]}.' in skill
+
+
+def test_generator_stale_artifacts_and_source_version(generator_checkout):
+    checked = run_generator(ROOT, "--check")
+    assert checked.returncode == 0, checked.stderr
+    tmp_path = generator_checkout
+    assert run_generator(tmp_path).returncode == 0
     bundle = tmp_path / BUNDLE
     bundle.write_text("stale\n", encoding="utf-8")
-    failed = run(tmp_path, "--check")
+    failed = run_generator(tmp_path, "--check")
     assert failed.returncode == 1 and b"stale" in failed.stderr
     assert bundle.read_text(encoding="utf-8") == "stale\n"
-    assert run(tmp_path).returncode == 0
-    assert run(tmp_path, "--check").returncode == 0
+    assert run_generator(tmp_path).returncode == 0
+    assert run_generator(tmp_path, "--check").returncode == 0
 
     for role in ("routine", "coding-agent", "captain"):
         name = f"swb-{role}"
@@ -185,6 +222,6 @@ def test_generator_stale_artifacts_and_source_version(tmp_path):
         source = tmp_path / f"guides/{name}.md"
         original = source.read_text(encoding="utf-8")
         source.write_text(original + "New text for the same version.\n", encoding="utf-8")
-        failed = run(tmp_path, "--check")
+        failed = run_generator(tmp_path, "--check")
         assert failed.returncode == 1 and b"Bump its version" in failed.stderr
         source.write_text(original, encoding="utf-8")

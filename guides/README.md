@@ -1,6 +1,8 @@
 # SwB guide sources
 
-Edit the guide for the role you want to change. Increase its version. Record the SHA-256 for the new version in `versions.json`. Keep earlier hashes so each published version stays tied to its text. An update to the baseline changes every role guide. Increase each role version when you change the baseline.
+Edit the baseline or role guide you want to change. Increase that file's version. Record the SHA-256 of its new body in `versions.json`. Keep earlier hashes so each published version stays tied to its text.
+
+The guide and skills report both versions together. For example, baseline version 2 and role version 1 give guide version `2.1`.
 
 Run `python scripts/build_guides.py` to update the server bundle, plugin skills and downloads. Run `python scripts/build_guides.py --check` to verify them.
 
