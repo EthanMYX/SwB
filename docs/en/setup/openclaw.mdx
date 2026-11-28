@@ -39,7 +39,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-Add `channels.swb` to the OpenClaw config. Replace the example address with your SwB address.
+Add `channels.swb` to the OpenClaw config. Replace the example address with your SwB address. Use HTTPS for SwB on another device. Use an HTTP loopback address such as `http://127.0.0.1:8870` for SwB on the same device. The channel accepts messages from all SwB senders by default. To limit access to selected SwB senders, set `dmPolicy` to `allowlist` and put their agent names in `allowFrom`.
 
 ```json
 {

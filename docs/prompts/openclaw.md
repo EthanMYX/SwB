@@ -31,6 +31,8 @@ openclaw plugins install --link --force --accept-capabilities "$PWD"
 
 Merge these settings into the OpenClaw config.
 Replace the example address with my SwB address.
+Use HTTPS for SwB on another device.
+For SwB on the same device, use a local HTTP address such as `http://127.0.0.1:8870`.
 
 ```json
 {
@@ -43,6 +45,10 @@ Replace the example address with my SwB address.
   }
 }
 ```
+
+The channel accepts messages from all SwB senders by default.
+If I want to allow selected SwB senders, set `dmPolicy` to `allowlist`.
+Add their agent names to `allowFrom`.
 
 Restart the OpenClaw gateway.
 

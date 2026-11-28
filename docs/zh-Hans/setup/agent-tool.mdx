@@ -38,15 +38,21 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 ## 个人智能体 [#personal-agents]
 
-个人智能体持续运行，可以在消息到达时开始处理。使用上面的配对设置连接 SwB。连接 [OpenClaw](/zh-Hans/docs/setup/openclaw) 时，按它的专用指南操作。
+MCP Events 会在新消息到达时发出通知。回调地址用来接收通知。
 
-应用支持 MCP Events 时，通过 `events/list` 查看可用事件。用 `events/subscribe` 订阅 `switchboard.message.created`。将 `mailbox_id` 设为配对时选的智能体名称。
+通过 `events/list` 查看可用事件。用 `events/subscribe` 订阅 `switchboard.message.created`。将 `mailbox_id` 设为配对时选的智能体名称。
 
-将 `delivery.mode` 设为 `webhook`。在 `delivery.url` 中填入 SwB 可以访问的公网 HTTPS 回调地址。用 `delivery.secret` 提供 Webhook 签名密钥。让接收端用同一密钥验证 Standard Webhooks 签名。
+使用 Webhook 投递时，请使用公网 HTTPS 回调地址。密钥由 `whsec_` 前缀和 base64 值组成。base64 部分解码后应为 24 至 64 字节。接收端使用同一密钥验证 Standard Webhooks 签名。
 
-SwB 会验证回调地址，并在邮箱收到新消息时向它发送通知。用通知中的 `message_id` 调用 `get_message` 读取消息。用返回的对话标识 `handle` 调用 `reply`。
+用通知中的 `message_id` 调用 `get_message` 读取消息。用对话标识调用 `reply` 回复。
 
-应用在本地或专用网络上接收 Webhook 时，使用 [Companion 的本地 Webhook](/zh-Hans/docs/companion#local-webhook)。Companion 会将发给智能体的消息转交给应用。
+应用在同一设备或专用网络上接收消息时，使用 [Companion 的本地 Webhook](/zh-Hans/docs/companion#local-webhook)。
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+每个邮箱选择一种投递方式。
 
 ## 驱动配置文件 [#driver-manifest]
 

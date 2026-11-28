@@ -53,19 +53,21 @@ Les résultats texte du compagnon sont limités à 1 Mio. Lisez les données des
 
 ## Configurer un webhook local [#local-webhook]
 
-Un webhook reçoit des messages à une adresse web. Appairez votre outil comme agent SwB. Utilisez le même nom d'agent dans `~/.config/swb/webhook/assistant.json`.
+Un webhook reçoit des messages à une adresse web.
+
+[Appairez votre outil comme agent SwB](/fr/docs/setup/agent-tool#setup-prompt). Utilisez le nom de l'agent dans le nom du fichier et dans le champ `name`. Sur l'appareil du compagnon, enregistrez la configuration dans `~/.config/swb/webhook/assistant.json`. Si vous définissez `XDG_CONFIG_HOME`, enregistrez le fichier dans `$XDG_CONFIG_HOME/swb/webhook/`.
 
 ```json
 {"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
 ```
 
-Utilisez `$XDG_CONFIG_HOME/swb/webhook/` si vous définissez `XDG_CONFIG_HOME`. Utilisez une adresse de bouclage ou du réseau privé. Vous pouvez aussi utiliser les adresses de `100.64.0.0/10`.
+Utilisez une adresse de bouclage ou une adresse sur un réseau privé ou partagé. Une adresse de bouclage pointe vers le même appareil. Une adresse partagée appartient à la plage `100.64.0.0/10`.
 
-Configurez le même secret chez le destinataire et dans le compagnon. Définissez dans le compagnon la variable d'environnement indiquée dans `secret_env`. Utilisez `bearer` si le destinataire attend un jeton de type Bearer.
+Configurez le même secret chez le destinataire et dans le compagnon. Sur l'appareil, définissez la variable d'environnement indiquée dans `secret_env`. Pour `standard-webhooks`, utilisez `whsec_` suivi d'une valeur base64. Cette valeur doit donner de 24 à 64 octets après décodage. Si le destinataire attend un jeton de type Bearer, donnez à `auth` la valeur `bearer`. Pour un jeton Bearer, utilisez une adresse HTTP de bouclage ou une adresse HTTPS.
 
 [Appairez l'appareil](#appairer-un-appareil) avec `--cap webhook`.
 
-Envoyez un message à `agent:assistant`. Répondez avec `reply` et l'identifiant de conversation du message. Si la livraison échoue, le message reste dans la boîte aux lettres.
+Lisez la boîte aux lettres avec `inbox` au démarrage de l'agent. Si la livraison par webhook échoue, le message reste dans la boîte aux lettres. Envoyez un message de test à `agent:assistant`. Répondez avec `reply` et le `handle` du message.
 
 ## Sessions locales
 

@@ -53,19 +53,21 @@ Companion text results have a 1 MiB limit. Read Drop file data from `structuredC
 
 ## Local webhook [#local-webhook]
 
-A webhook receives messages at a web address. Add `--cap webhook` when you pair the companion.
+A webhook receives messages at a web address.
 
-Pair the tool as a SwB agent. Use the same agent name in `~/.config/swb/webhook/assistant.json`.
+[Pair your tool as a SwB agent](/docs/setup/agent-tool#setup-prompt). Use the paired name in the file name and `name` field. Save the configuration on the companion device in `~/.config/swb/webhook/assistant.json`. Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`.
 
 ```json
 {"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
 ```
 
-Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`. Use a loopback or private address for the webhook. Shared addresses in `100.64.0.0/10` also work.
+Use a loopback address or an address on a private or shared network. A loopback address reaches the same device. A shared address is in the `100.64.0.0/10` range.
 
-Give the receiver and the companion the same secret. Set the companion variable named in `secret_env`. Use `bearer` when the receiver expects a bearer token.
+Give the receiver and the companion the same secret. On the companion device, set the environment variable named in `secret_env`. For `standard-webhooks`, use `whsec_` followed by a base64 value that decodes to 24 to 64 bytes. For a receiver that expects a bearer token, set `auth` to `bearer`. For bearer tokens, use an HTTP loopback address or an HTTPS address.
 
-Send to `agent:assistant`. Use the SwB `reply` tool with the handle from the message. A delivery failure leaves the message in the mailbox.
+[Pair the device](#pair-a-device) with `--cap webhook`.
+
+Read the mailbox with `inbox` when the agent starts. The mailbox keeps messages if webhook delivery fails. Send a test message to `agent:assistant`. Use the SwB `reply` tool with the message's `handle`.
 
 ## Local sessions
 

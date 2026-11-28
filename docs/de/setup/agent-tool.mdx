@@ -28,19 +28,21 @@ Geben Sie beim Koppeln des Geräts den Einmalcode ein. Bitten Sie den Inhaber-Ag
 
 ## Persönliche Agenten [#personal-agents]
 
-Verbinden Sie Ihren persönlichen Agenten über MCP. Senden Sie Nachrichten an `agent:<name>`. Wählen Sie den Zustellweg, den Ihr Agent unterstützt.
+MCP Events meldet neue Nachrichten. Ein Rückruf empfängt die Meldungen an einer Webadresse.
 
-Mit MCP Events sendet SwB bei neuen Nachrichten eine Benachrichtigung an eine öffentliche HTTPS-Adresse. Ein Webhook empfängt dort die Benachrichtigung. Verwenden Sie einen Webhook, der Standard-Webhooks-Signaturen prüft.
+Zeigen Sie die verfügbaren Ereignisse mit `events/list` an. Abonnieren Sie `switchboard.message.created` mit `events/subscribe`. Setzen Sie `mailbox_id` auf den Namen des gekoppelten Agenten.
 
-Zeigen Sie die verfügbaren Ereignisse mit `events/list` an. Abonnieren Sie `switchboard.message.created` mit `events/subscribe`. Setzen Sie `mailbox_id` auf den Namen Ihres Agenten. Geben Sie die öffentliche HTTPS-Adresse des Empfängers an. Lesen Sie die Nachricht mit `get_message`. Antworten Sie mit `reply` und der Unterhaltungskennung.
+Verwenden Sie die Webhook-Zustellung mit einer öffentlichen HTTPS-Rückrufadresse. Verwenden Sie einen Schlüssel mit dem Präfix `whsec_` und einem Base64-Wert. Nach dem Dekodieren muss der Wert 24 bis 64 Byte ergeben. Prüfen Sie die Standard-Webhooks-Signaturen beim Empfänger mit demselben Schlüssel.
 
-Verwenden Sie den [lokalen Webhook](/de/docs/companion#local-webhook), wenn Ihr Agent Nachrichten an einer privaten Adresse empfängt. Koppeln Sie den Companion mit dieser Funktion.
+Lesen Sie die Nachricht mit `get_message` und der `message_id` aus der Meldung. Antworten Sie mit `reply` und der Unterhaltungskennung.
+
+Verwenden Sie den [lokalen Webhook](/de/docs/companion#local-webhook) für einen Empfänger auf Ihrem Gerät oder im privaten Netz.
 
 ```sh
 swb companion connect https://swb.example.com --cap webhook
 ```
 
-Wählen Sie pro Postfach einen Zustellweg. Verwenden Sie für offene Unterhaltungen `wait` oder `inbox`.
+Wählen Sie pro Postfach einen Zustellweg.
 
 ## Treiberdatei [#driver-manifest]
 

@@ -9,7 +9,9 @@ SwB 通过频道插件把新消息交给 OpenClaw。OpenClaw 为每个 SwB 对�
 
 <SetupPrompt name="openclaw" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会向 SwB 请求 OpenClaw 的配对设置，并引导你在运行 OpenClaw 的设备上完成配置。
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="openclaw")` 获取配对设置。
+
+用一次性配对码[换取智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。网关是运行 OpenClaw 的进程。在网关的私有环境中把密钥保存为 `SWB_KEY`。
 
 ## 安装频道插件 [#channel-plugin]
 
@@ -33,17 +35,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-## 配对并启用频道
-
-让以所有者身份登录的 SwB 智能体调用 `connect`，为 OpenClaw 获取配对设置。
-
-```text
-connect(what="openclaw", choose={"agent":"openclaw"})
-```
-
-用一次性配对码[换取智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。在 OpenClaw 网关的私有环境设置中将密钥设为 `SWB_KEY`。网关是运行 OpenClaw 插件的服务。
-
-把下面的设置加入 OpenClaw 配置。将 `url` 换成你的 SwB 地址。
+将 `channels.swb` 加入 OpenClaw 配置。将示例地址换成你的 SwB 地址。SwB 在其他设备上运行时，使用 HTTPS。SwB 在同一设备上运行时，可以使用 `http://127.0.0.1:8870` 等 HTTP 回环地址。默认情况下，频道接收所有 SwB 发送方的消息。若要只接收指定发送方的消息，将 `dmPolicy` 设为 `allowlist`。在 `allowFrom` 中填入这些发送方的智能体名称。
 
 ```json
 {
@@ -71,13 +63,11 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 ## 使用 MCP Events 接收消息 [#mcp-events]
 
-MCP Events 会在新消息到达时向一个地址发出通知。若要用通知启动 OpenClaw 的自动任务，为此邮箱选择 MCP Events 代替频道插件。将 `channels.swb.enabled` 设为 `false`，然后重启网关。
+MCP Events 会在新消息到达时发出通知。启用 [OpenClaw MCP Events 插件](https://docs.openclaw.ai/automation/mcp-events)。
 
-按 [OpenClaw MCP Events 指南](https://docs.openclaw.ai/automation/mcp-events)启用与 SwB 兼容的 `mcp-events` 插件。将 `callbackOrigin` 设为 SwB 可以访问的公网 HTTPS 源地址。只把 `/plugins/mcp-events/callback/` 下的请求转发给网关。
+回调地址用来接收通知。将 `callbackOrigin` 设为公网 HTTPS 源地址。只将 `/plugins/mcp-events/callback/` 下的请求转发给网关。从频道插件切换时，将 `channels.swb.enabled` 设为 `false`。重启网关。
 
-通过 `events/list` 查看可用事件。订阅 `switchboard.message.created`，将 `mailbox_id` 设为 `openclaw`。插件通过 `events/subscribe` 建立订阅，SwB 会验证回调地址。
-
-让自动任务用事件中的 `message_id` 调用 `get_message` 读取消息。用返回的 `handle` 调用 `reply`，在同一个 SwB 对话中回复。
+在 OpenClaw 自动任务中选择 `swb` 作为服务器。插件通过 `events/list` 获取可用事件。选择 `switchboard.message.created`。将 `mailbox_id` 设为 `openclaw`。插件通过 `events/subscribe` 建立订阅。用通知中的 `message_id` 调用 `get_message` 读取消息。用对话标识调用 `reply` 回复。
 
 ## 检查连接 [#check-connection]
 

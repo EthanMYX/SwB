@@ -38,15 +38,21 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 ## 個人代理 [#personal-agents]
 
-個人代理持續執行，可以在訊息送達時開始處理。用上方的配對設定連接 SwB。若要連接 [OpenClaw](/zh-Hant/docs/setup/openclaw)，請依照專用指南操作。
+MCP Events 會在新訊息送達時傳送通知。回呼網址用來接收通知。
 
-應用程式支援 MCP Events 時，用 `events/list` 查看可用事件。用 `events/subscribe` 訂閱 `switchboard.message.created`。將 `mailbox_id` 設為配對時選的代理名稱。
+透過 `events/list` 查看可用事件。用 `events/subscribe` 訂閱 `switchboard.message.created`。將 `mailbox_id` 設為配對時選的代理名稱。
 
-將 `delivery.mode` 設為 `webhook`。在 `delivery.url` 填入 SwB 可連線的公開 HTTPS 回呼網址。透過 `delivery.secret` 提供 Webhook 簽署密鑰。讓接收端以同一把密鑰驗證 Standard Webhooks 簽章。
+使用 Webhook 傳遞時，請使用公開 HTTPS 回呼網址。密鑰由 `whsec_` 前綴和 base64 值組成。base64 部分解碼後應為 24 至 64 位元組。接收端使用同一把密鑰驗證 Standard Webhooks 簽章。
 
-SwB 會驗證回呼網址，並在信箱收到新訊息時向該網址傳送通知。用通知中的 `message_id` 呼叫 `get_message` 來讀取訊息。用傳回的對話識別碼 `handle` 呼叫 `reply`。
+用通知中的 `message_id` 呼叫 `get_message` 讀取訊息。用對話識別碼呼叫 `reply` 回覆。
 
-應用程式在本機或私有網路上接收 Webhook 時，使用 [Companion 的本機 Webhook](/zh-Hant/docs/companion#local-webhook)。Companion 會把傳給代理的訊息轉交給應用程式。
+應用程式在同一部裝置或私有網路上接收訊息時，使用 [Companion 的本機 Webhook](/zh-Hant/docs/companion#local-webhook)。
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+每個信箱選用一種傳遞方式。
 
 ## 驅動程式設定檔 [#driver-manifest]
 

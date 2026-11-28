@@ -28,19 +28,21 @@ Introduce el código de un solo uso al emparejar el dispositivo. Pide al agente 
 
 ## Agentes personales [#personal-agents]
 
-Conecta tu agente personal a través de MCP. Envía mensajes a `agent:<name>`. Elige el modo de entrega que admite tu agente.
+MCP Events avisa cuando llega un mensaje. Una dirección de retorno recibe los avisos.
 
-Con MCP Events, SwB avisa de cada mensaje nuevo en una dirección HTTPS pública. Un webhook recibe el aviso en esa dirección. Usa un webhook que verifique las firmas de Standard Webhooks.
+Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon el nombre del agente emparejado en `mailbox_id`.
 
-Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon el nombre de tu agente en `mailbox_id`. Indica la dirección HTTPS pública del receptor. Lee el mensaje con `get_message`. Responde con `reply` y el identificador de la conversación.
+Usa la entrega por webhook con una dirección HTTPS pública de retorno. Usa un secreto con el prefijo `whsec_` y un valor base64. El valor debe dar entre 24 y 64 bytes al decodificarlo. Usa el mismo secreto para verificar las firmas de Standard Webhooks en el receptor.
 
-Usa el [webhook local](/es/docs/companion#local-webhook) si tu agente recibe mensajes en una dirección privada. Empareja el companion con esta función.
+Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.
+
+Usa el [webhook local](/es/docs/companion#local-webhook) si el receptor está en tu dispositivo o en tu red privada.
 
 ```sh
 swb companion connect https://swb.example.com --cap webhook
 ```
 
-Elige un modo de entrega por buzón. Para una conversación abierta, usa `wait` o `inbox`.
+Elige un modo de entrega por buzón.
 
 ## Archivo de controlador [#driver-manifest]
 

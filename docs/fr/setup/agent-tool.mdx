@@ -28,19 +28,21 @@ Saisissez le code à usage unique lors de l'appairage de l'appareil. Demandez à
 
 ## Agents personnels [#personal-agents]
 
-Connectez votre agent personnel par MCP. Envoyez vos messages à `agent:<name>`. Choisissez le mode de livraison que votre agent prend en charge.
+MCP Events envoie un avis à chaque nouveau message. Une adresse de rappel reçoit les avis.
 
-Avec MCP Events, SwB signale chaque nouveau message à une adresse HTTPS publique. Un webhook reçoit l'avis à cette adresse. Utilisez un webhook qui vérifie les signatures Standard Webhooks.
+Consultez les événements disponibles avec `events/list`. Abonnez-vous à `switchboard.message.created` avec `events/subscribe`. Indiquez le nom de l'agent appairé dans `mailbox_id`.
 
-Consultez les événements disponibles avec `events/list`. Abonnez-vous à `switchboard.message.created` avec `events/subscribe`. Indiquez le nom de votre agent dans `mailbox_id`. Indiquez l'adresse HTTPS publique du destinataire. Lisez le message avec `get_message`. Répondez avec `reply` et l'identifiant de conversation.
+Utilisez la livraison par webhook avec une adresse HTTPS publique de rappel. Utilisez un secret avec le préfixe `whsec_` et une valeur base64. Cette valeur doit donner de 24 à 64 octets après décodage. Utilisez le même secret pour vérifier les signatures Standard Webhooks chez le destinataire.
 
-Utilisez le [webhook local](/fr/docs/companion#local-webhook) si votre agent reçoit les messages à une adresse privée. Appairez le compagnon avec cette fonction.
+Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
+
+Utilisez le [webhook local](/fr/docs/companion#local-webhook) pour un destinataire sur votre appareil ou votre réseau privé.
 
 ```sh
 swb companion connect https://swb.example.com --cap webhook
 ```
 
-Choisissez un mode de livraison par boîte aux lettres. Pour une conversation ouverte, utilisez `wait` ou `inbox`.
+Choisissez un mode de livraison par boîte aux lettres.
 
 ## Fichier de pilote [#driver-manifest]
 

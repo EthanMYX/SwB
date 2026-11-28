@@ -9,7 +9,7 @@ SwB transmet les messages à OpenClaw dès leur arrivée. OpenClaw garde chaque 
 
 <SetupPrompt name="openclaw" lang="fr" />
 
-Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent appelle `connect(what="openclaw", choose={"agent":"openclaw"})` pour obtenir les paramètres d'appairage.
+Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent appelle `connect(what="openclaw")` pour obtenir les paramètres d'appairage.
 
 Utilisez le code d'appairage pour [obtenir la clé de l'agent](/fr/docs/setup/mcp-client#obtenir-la-clé). La passerelle est le processus qui exécute OpenClaw. Enregistrez la clé dans la variable `SWB_KEY` de l'environnement privé de ce processus.
 
@@ -35,9 +35,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-## Configurer le canal SwB
-
-Indiquez l'adresse de votre serveur SwB dans `channels.swb.url`. Utilisez la variable d'environnement `SWB_KEY` pour la clé.
+Ajoutez `channels.swb` à la configuration OpenClaw. Remplacez l'adresse d'exemple par celle de votre serveur SwB. Utilisez HTTPS si SwB tourne sur un autre appareil. Sur le même appareil, utilisez une adresse HTTP de bouclage comme `http://127.0.0.1:8870`. Par défaut, le canal accepte les messages de tous les expéditeurs SwB. Pour limiter l'accès à certains expéditeurs, donnez à `dmPolicy` la valeur `allowlist`. Indiquez leurs noms d'agent dans `allowFrom`.
 
 ```json
 {
@@ -65,11 +63,11 @@ Donnez à l'agent OpenClaw accès aux outils dont il a besoin.
 
 ## Utiliser MCP Events [#mcp-events]
 
-MCP Events signale les nouveaux messages à une adresse HTTPS publique. Activez [MCP Events dans OpenClaw](https://docs.openclaw.ai/automation/mcp-events). Choisissez un mode de livraison par boîte aux lettres.
+MCP Events envoie un avis à chaque nouveau message. Activez le [module MCP Events d'OpenClaw](https://docs.openclaw.ai/automation/mcp-events).
 
-Consultez les événements disponibles avec `events/list`. Abonnez-vous à `switchboard.message.created` avec `events/subscribe`. Donnez à `mailbox_id` la valeur `openclaw`. Indiquez l'adresse HTTPS publique où l'extension reçoit les avis.
+Une adresse de rappel reçoit les avis. Indiquez l'origine HTTPS publique dans `callbackOrigin`. Transférez uniquement `/plugins/mcp-events/callback/` à la passerelle. Pour passer du canal à MCP Events, donnez à `channels.swb.enabled` la valeur `false`. Redémarrez la passerelle.
 
-Lisez le message avec `get_message`. Répondez avec `reply` et l'identifiant de conversation.
+Choisissez `swb` comme serveur dans une automatisation OpenClaw. Le module liste les événements avec `events/list`. Sélectionnez `switchboard.message.created`. Donnez à `mailbox_id` la valeur `openclaw`. Le module s'abonne avec `events/subscribe`. Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
 
 ## Vérifier la connexion [#check-connection]
 

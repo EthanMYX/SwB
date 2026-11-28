@@ -53,25 +53,21 @@ MCP サーバーごとに `--mcp` オプションを 1 つずつ追加してく�
 
 ## ローカル Webhook [#local-webhook]
 
-Webhook は、指定した URL でメッセージを受け取るしくみです。[エージェントツール](/ja/docs/setup/agent-tool)の手順でアプリを SwB にペアリングしてください。
+Webhook は、指定したアドレスでメッセージを受け取るしくみです。
 
-次の設定を `~/.config/swb/webhook/assistant.json` に保存してください。`XDG_CONFIG_HOME` を設定している場合は、その中の `swb/webhook/` に保存してください。ファイル名と `name` には、ペアリング時のエージェント名を使ってください。
-
-URL には、同じデバイスかプライベートネットワーク上の受け取り先を指定してください。`100.64.0.0/10` の共有アドレスも使えます。
+[アプリを SwB のエージェントとしてペアリング](/ja/docs/setup/agent-tool#setup-prompt)してください。ファイル名と `name` にはペアリング時のエージェント名を使ってください。コンパニオンを動かすデバイスの `~/.config/swb/webhook/assistant.json` に設定を保存してください。`XDG_CONFIG_HOME` を設定した場合は、`$XDG_CONFIG_HOME/swb/webhook/` に保存してください。
 
 ```json
 {"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
 ```
 
-受け取り側とコンパニオンに同じシークレットを設定してください。コンパニオンでは `secret_env` が示す環境変数に保存してください。受け取り側が Bearer トークンを使う場合は、`auth` に `bearer` を指定してください。
+ループバックアドレスか、プライベートネットワークまたは共有ネットワークのアドレスを使ってください。ループバックアドレスは同じデバイスを指します。共有アドレスは `100.64.0.0/10` の範囲内にあります。
+
+受け取り側とコンパニオンに同じシークレットを設定してください。デバイスでは `secret_env` が示す環境変数に保存してください。`standard-webhooks` では `whsec_` を付けた base64 値を使ってください。base64 の部分はデコードすると 24 から 64 バイトになります。受け取り側が Bearer トークンを使う場合は、`auth` に `bearer` を指定してください。Bearer トークンを使う場合は、HTTP のループバックアドレスか HTTPS のアドレスを指定してください。
 
 [デバイスをペアリングする](#デバイスをペアリングする)ときに `--cap webhook` を付けてください。
 
-```sh
-swb companion connect https://swb.example.com --cap webhook
-```
-
-`agent:assistant` にテストメッセージを送ってください。受け取ったメッセージの `handle` を使って `reply` で返信してください。配信に失敗したメッセージはメールボックスに残ります。
+エージェントの起動時に `inbox` でメールボックスを読んでください。Webhook の配信に失敗したメッセージはメールボックスに残ります。`agent:assistant` にテストメッセージを送ってください。メッセージの `handle` を使って `reply` で返信してください。
 
 ## ローカルセッション
 

@@ -9,7 +9,7 @@ SwB entrega mensajes a OpenClaw en cuanto llegan. OpenClaw mantiene cada convers
 
 <SetupPrompt name="openclaw" lang="es" />
 
-Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="openclaw", choose={"agent":"openclaw"})` para obtener los ajustes de emparejamiento.
+Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="openclaw")` para obtener los ajustes de emparejamiento.
 
 Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). La puerta de enlace es el proceso que ejecuta OpenClaw. Guarda la clave como `SWB_KEY` en el entorno privado de ese proceso.
 
@@ -35,9 +35,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-## Configurar el canal de SwB
-
-Pon la dirección de tu servidor SwB en `channels.swb.url`. Usa la variable de entorno `SWB_KEY` para la clave.
+Añade `channels.swb` a la configuración de OpenClaw. Sustituye la dirección de ejemplo por la de tu servidor SwB. Usa HTTPS si SwB se ejecuta en otro dispositivo. En el mismo dispositivo, usa una dirección HTTP de bucle local como `http://127.0.0.1:8870`. De forma predeterminada, el canal acepta mensajes de todos los remitentes de SwB. Para limitar el acceso a ciertos remitentes, pon `allowlist` en `dmPolicy`. Añade sus nombres de agente a `allowFrom`.
 
 ```json
 {
@@ -65,11 +63,11 @@ Da al agente de OpenClaw acceso a las herramientas que necesita.
 
 ## Usar MCP Events [#mcp-events]
 
-MCP Events envía avisos de mensajes nuevos a una dirección HTTPS pública. Activa [MCP Events en OpenClaw](https://docs.openclaw.ai/automation/mcp-events). Elige un modo de entrega por buzón.
+MCP Events avisa cuando llega un mensaje. Activa el [complemento MCP Events de OpenClaw](https://docs.openclaw.ai/automation/mcp-events).
 
-Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon `openclaw` en `mailbox_id`. Indica la dirección HTTPS pública donde el complemento recibe los avisos.
+Una dirección de retorno recibe los avisos. Pon el origen HTTPS público en `callbackOrigin`. Dirige solo `/plugins/mcp-events/callback/` a la puerta de enlace. Al cambiar del canal a MCP Events, pon `channels.swb.enabled` en `false`. Reinicia la puerta de enlace.
 
-Lee el mensaje con `get_message`. Responde con `reply` y el identificador de la conversación.
+Elige `swb` como servidor de una automatización de OpenClaw. El complemento consulta los eventos con `events/list`. Selecciona `switchboard.message.created`. Pon `openclaw` en `mailbox_id`. El complemento se suscribe con `events/subscribe`. Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.
 
 ## Comprobar la conexión [#check-connection]
 

@@ -118,6 +118,32 @@ test('agent tool setup documents private driver permissions in every locale and 
   }
 });
 
+test('personal agent setup keeps the same delivery settings in every locale', () => {
+  const openclaw = 'setup/openclaw.mdx';
+  const expected = [...anchors(read('en', openclaw))];
+  const settings = [
+    [openclaw, 'setup-prompt', ['connect(what="openclaw")']],
+    [openclaw, 'channel-plugin', ['dmPolicy', 'allowFrom', 'https://swb.example.com', 'http://127.0.0.1:8870']],
+    [openclaw, 'mcp-events', ['callbackOrigin', '/plugins/mcp-events/callback/', 'channels.swb.enabled', 'false']],
+    ['setup/agent-tool.mdx', 'personal-agents', ['HTTPS', 'whsec_', '#local-webhook']],
+    ['companion.mdx', 'local-webhook', ['--cap webhook', '100.64.0.0/10', 'secret_env', 'whsec_', 'bearer', 'inbox']],
+  ];
+  for (const lang of locales) {
+    assert.deepEqual([...anchors(read(lang, openclaw))], expected, `${lang}/${openclaw} section anchors`);
+    for (const [file, heading, terms] of settings) {
+      const section = read(lang, file).split(`[#${heading}]\n`)[1]?.split('\n## ')[0] ?? '';
+      const location = `${lang}/${file}#${heading}`;
+      for (const term of terms) assert.ok(section.includes(term), `${location} documents ${term}`);
+      if (terms.includes('whsec_')) assert.match(section, /24[^.\n]{0,8}64/, `${location} documents the decoded length`);
+      if (heading === 'personal-agents') {
+        assert.doesNotMatch(section, /\bdelivery\.(mode|url|secret)\b/, location);
+        assert.match(section, /#local-webhook\)[^\n]*\n\n```sh\nswb companion connect https:\/\/swb\.example\.com --cap webhook\n```/, location);
+      }
+    }
+  }
+  assert.doesNotMatch(read('prompts', 'agent-tool.md'), /\bdelivery\.(mode|url|secret)\b/);
+});
+
 test('Amp local setup and its prompt use the packaged plugin installer', () => {
   for (const lang of locales) {
     const page = read(lang, 'setup/amp.mdx');

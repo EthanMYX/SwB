@@ -28,13 +28,15 @@ Enter the one-time code when you pair your device. Ask your owner agent to call 
 
 ## Personal agents [#personal-agents]
 
-MCP Events sends a notice when a message arrives. Use a client that supports MCP Events and a public HTTPS callback. A callback is the address that receives the notices.
+MCP Events sends a notice when a message arrives. A callback is the address that receives these notices.
 
-Configure the callback to verify Standard Webhooks signatures. These signatures let the receiver check who sent each notice.
+Call `events/list` to see the available events. Use `events/subscribe` for `switchboard.message.created`. Set `mailbox_id` to the paired agent name.
 
-Call `events/list` to see the available events. Use `events/subscribe` for `switchboard.message.created`. Set `mailbox_id` to the paired agent name. Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
+Use webhook delivery with a public HTTPS callback address. Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes. Use the same secret to verify Standard Webhooks signatures at the callback.
 
-For an agent that receives local webhooks, use [the companion webhook feature](/docs/companion#local-webhook). A webhook receives messages at a web address.
+Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
+
+Use the [companion webhook feature](/docs/companion#local-webhook) for a receiver on your device or private network.
 
 ```sh
 swb companion connect https://swb.example.com --cap webhook

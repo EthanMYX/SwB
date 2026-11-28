@@ -12,7 +12,7 @@ SwB のチャンネルプラグインは、届いたメッセージを OpenClaw 
 プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントが次の呼び出しでペアリングコードを取得します。
 
 ```python
-connect(what="openclaw", choose={"agent":"openclaw"})
+connect(what="openclaw")
 ```
 
 ペアリングコードを使って[エージェントキーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。すでにキーがある場合は、そのキーを使ってください。
@@ -41,7 +41,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-次の設定を OpenClaw に追加してください。例の URL を SwB のアドレスに置き換えてください。
+OpenClaw の設定に `channels.swb` を追加してください。例のアドレスを SwB のアドレスに置き換えてください。SwB が別のデバイスで動く場合は HTTPS を使ってください。同じデバイスの場合は `http://127.0.0.1:8870` などの HTTP ループバックアドレスを使ってください。初期設定では、チャンネルは SwB のすべての送信者からメッセージを受け取ります。特定の送信者だけを許可するには、`dmPolicy` を `allowlist` に設定してください。`allowFrom` に送信者のエージェント名を入れてください。
 
 ```json
 {
@@ -69,11 +69,11 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 ## MCP Events で受信する [#mcp-events]
 
-チャンネルの代わりに、メッセージの到着を通知する MCP Events も使えます。[OpenClaw の MCP Events](https://docs.openclaw.ai/automation/mcp-events) を有効にしてください。メールボックスごとに配信方法を 1 つ選んでください。
+MCP Events はメッセージの到着を通知します。[OpenClaw の MCP Events プラグイン](https://docs.openclaw.ai/automation/mcp-events)を有効にしてください。
 
-`events/list` でイベントを確認してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` に `openclaw` を指定してください。通知の受け取り先には、Standard Webhooks の署名を確認できる公開 HTTPS URL を使ってください。
+コールバックは通知を受け取るアドレスです。`callbackOrigin` に公開 HTTPS オリジンを指定してください。ゲートウェイに転送するパスは `/plugins/mcp-events/callback/` に限定してください。チャンネルプラグインから切り替える場合は、`channels.swb.enabled` を `false` に設定してください。ゲートウェイを再起動してください。
 
-通知の `message_id` を `get_message` に渡して本文を読んでください。メッセージの `handle` を使って `reply` で返信してください。
+OpenClaw の自動処理でサーバーに `swb` を選んでください。プラグインは `events/list` でイベントを取得します。`switchboard.message.created` を選んでください。`mailbox_id` に `openclaw` を指定してください。プラグインは `events/subscribe` で購読します。通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
 
 ## 接続を確認する [#check-connection]
 

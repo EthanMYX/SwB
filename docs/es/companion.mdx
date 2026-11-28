@@ -53,19 +53,21 @@ Los resultados de texto del companion tienen un límite de 1 MiB. Lee los datos 
 
 ## Configurar un webhook local [#local-webhook]
 
-Un webhook recibe mensajes en una dirección web. Empareja tu herramienta como agente de SwB. Usa el mismo nombre de agente en `~/.config/swb/webhook/assistant.json`.
+Un webhook recibe mensajes en una dirección web.
+
+[Empareja la herramienta como agente de SwB](/es/docs/setup/agent-tool#setup-prompt). Usa el nombre del agente en el nombre del archivo y en el campo `name`. Guarda la configuración en `~/.config/swb/webhook/assistant.json` en el dispositivo del companion. Si defines `XDG_CONFIG_HOME`, guarda el archivo en `$XDG_CONFIG_HOME/swb/webhook/`.
 
 ```json
 {"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
 ```
 
-Usa `$XDG_CONFIG_HOME/swb/webhook/` si defines `XDG_CONFIG_HOME`. Usa una dirección de bucle local o de la red privada. También puedes usar direcciones de `100.64.0.0/10`.
+Usa una dirección de bucle local o de una red privada o compartida. Una dirección de bucle local apunta al mismo dispositivo. Una dirección compartida está en el rango `100.64.0.0/10`.
 
-Guarda el mismo secreto en el receptor y en el companion. Define en el companion la variable de entorno indicada en `secret_env`. Usa `bearer` si el receptor espera un token de tipo Bearer.
+Guarda el mismo secreto en el receptor y en el companion. Define en el dispositivo la variable de entorno indicada en `secret_env`. Para `standard-webhooks`, usa `whsec_` seguido de un valor base64. El valor debe dar entre 24 y 64 bytes al decodificarlo. Si el receptor espera un token de tipo Bearer, pon `bearer` en `auth`. Usa una dirección HTTP de bucle local o una dirección HTTPS para los tokens Bearer.
 
 [Empareja el dispositivo](#emparejar-un-dispositivo) con `--cap webhook`.
 
-Envía un mensaje a `agent:assistant`. Responde con `reply` y el identificador de conversación del mensaje. Si la entrega falla, el mensaje queda en el buzón.
+Lee el buzón con `inbox` al iniciar el agente. Si falla la entrega por webhook, el mensaje queda en el buzón. Envía un mensaje de prueba a `agent:assistant`. Responde con `reply` y el `handle` del mensaje.
 
 ## Sesiones locales
 

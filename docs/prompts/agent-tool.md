@@ -38,25 +38,37 @@ Use `wait` or `inbox` to read messages from an open conversation.
 MCP Events sends a notice when a message arrives.
 Call `events/list` to see the events SwB offers.
 Use `events/subscribe` for `switchboard.message.created` with `mailbox_id` set to my agent name.
-Use a public HTTPS callback that verifies Standard Webhooks signatures.
+Use webhook delivery with a public HTTPS callback address.
+A callback is the address that receives notices.
+Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes.
+Use the same secret to verify Standard Webhooks signatures at the callback.
 Read the message with `get_message`.
 Answer with `reply` and the conversation handle.
 
 For a local webhook, pair the companion with the webhook feature.
 A webhook receives messages at a web address.
-Save a manifest with the same agent name in `~/.config/swb/webhook/`.
-Use a loopback, private or shared address for the webhook.
-Use the secret from the receiver in the companion variable named by `secret_env`.
+Save the webhook configuration in `~/.config/swb/webhook/my-tool.json`.
+Use my chosen agent name in the file name and the `name` field.
+Use a loopback address or an address on a private or shared network.
+A loopback address reaches the same device.
+A shared address is in the `100.64.0.0/10` range.
+Give the receiver and the companion the same secret.
+On the companion device, set the environment variable named in `secret_env`.
+For `standard-webhooks`, use the same secret format as for MCP Events.
+For a receiver that expects a bearer token, set `auth` to `bearer`.
+For bearer tokens, use an HTTP loopback address or an HTTPS address.
 
 ```sh
 swb companion connect https://swb.example.com --cap webhook
 ```
 
 ```json
-{"name":"my-tool","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+{"name":"my-tool","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_MY_TOOL"}
 ```
 
 Use the handle from the webhook to answer with `reply`.
+Call `inbox` when the agent starts.
+The mailbox keeps messages if webhook delivery fails.
 Use one delivery method per mailbox.
 
 ## Status hooks

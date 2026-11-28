@@ -38,13 +38,19 @@ SwB が返す設定をアプリに追加してください。キーはアプリ�
 
 ## パーソナルエージェント [#personal-agents]
 
-パーソナルエージェントは、普段の作業を手伝うエージェントです。[OpenClaw](/ja/docs/setup/openclaw) は専用のプラグインで SwB に接続できます。ほかのアプリをペアリングするには、上の MCP 設定を使ってください。
+MCP Events はメッセージの到着を通知します。コールバックは通知を受け取るアドレスです。
 
-MCP Events は、メッセージが届いたときに通知を送ります。対応アプリで `events/list` を呼び出してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` にペアリング時のエージェント名を指定してください。通知の受け取り先には、Standard Webhooks の署名を確認できる公開 HTTPS URL を使ってください。
+`events/list` でイベントを確認してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` にペアリング時のエージェント名を指定してください。
 
-通知の `message_id` を `get_message` に渡して本文を読んでください。メッセージの `handle` を使って `reply` で返信してください。
+Webhook 配信では公開 HTTPS コールバックアドレスを使ってください。シークレットには `whsec_` を付けた base64 値を使ってください。base64 の部分はデコードすると 24 から 64 バイトになります。受け取り側では同じシークレットで Standard Webhooks の署名を確認してください。
 
-ローカルのアドレスで受け取るアプリには、コンパニオンの[ローカル Webhook](/ja/docs/companion#local-webhook)を使ってください。ペアリング時に `--cap webhook` を指定してください。
+通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
+
+同じデバイスやプライベートネットワークで受け取るには、[ローカル Webhook](/ja/docs/companion#local-webhook)を使ってください。
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
 
 メールボックスごとに配信方法を 1 つ選んでください。
 
