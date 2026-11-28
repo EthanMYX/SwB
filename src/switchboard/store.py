@@ -246,6 +246,13 @@ CREATE TABLE IF NOT EXISTS owner_delivery_pending (
   kind TEXT NOT NULL,
   data TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS owner_notices (
+  key TEXT PRIMARY KEY,
+  subject TEXT NOT NULL,
+  handle TEXT NOT NULL,
+  at REAL NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
 CREATE TABLE IF NOT EXISTS credential_rejections (
   block TEXT NOT NULL,
   name TEXT NOT NULL,
