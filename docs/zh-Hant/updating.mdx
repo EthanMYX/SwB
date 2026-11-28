@@ -1,0 +1,182 @@
+---
+title: 更新
+description: 更新 SwB 1.0，或切回指定版本。
+---
+
+## 保留資料 [#keep-your-data]
+
+更新前先[備份](/zh-Hant/docs/operate#backups-and-upgrades)。更新後沿用原有的資料目錄、設定和 `.env` 檔案。SwB 會從這些位置讀取既有的資料和連線。
+
+在本機啟動 SwB 時，資料通常會存到啟動目錄下的 `./data`。若有指定 `--dir`，請沿用相同的值。如果原本使用 `~/.local/share/switchboard`，請保留該目錄。請保留自訂的 `data_dir` 或 `SWB_DATA_DIR` 設定。
+
+容器和雲端服務將資料存放在 `/data`。Compose 會將主機上的 `./data` 掛載到這裡。請維持原有的磁碟或目錄掛載。
+
+## 查看版本 [#check-the-version]
+
+查詢 SwB 伺服器的 `/healthz`。回傳的 `version` 是伺服器執行中的版本。請填入你使用的伺服器位址。
+
+```sh
+curl -fsS http://127.0.0.1:8870/healthz
+curl -fsS https://swb.example.com/healthz
+```
+
+若要查看本機安裝的指令版本，請執行 `swb --version`。
+
+## uvx [#uvx]
+
+uvx 會把下載過的版本留在電腦上。這份可重複使用的副本叫做快取。直接執行 `uvx swb.one up` 時，uvx 可能會沿用快取中的舊版本。
+
+先停止 SwB。回到原本的實例目錄，選用下列任一指令。兩個指令都會查詢最新版並啟動 SwB。
+
+```sh
+uvx swb.one@latest up
+uvx --refresh swb.one up
+```
+
+若要切回 1.0.0，請先停止 SwB。執行下列指令啟動該版本。
+
+```sh
+uvx swb.one==1.0.0 up
+```
+
+## pipx [#pipx]
+
+先停止 SwB。更新 Python 套件 `swb.one`。在原本的實例目錄啟動 SwB。
+
+```sh
+pipx upgrade swb.one
+swb up
+```
+
+若要切回 1.0.0，請先停止 SwB。安裝指定版本。重新啟動 SwB。
+
+```sh
+pipx install --force swb.one==1.0.0
+swb up
+```
+
+## Docker Compose 與 GHCR [#docker-compose]
+
+[Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用儲存庫裡的原始碼建置 `switchboard:local`。在儲存庫目錄中更新原始碼。重新建置 SwB 服務。
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+docker compose up -d --build --no-deps switchboard
+```
+
+Git 標籤對應發布版本的原始碼。若要切回 1.0.0，請取得該版本的標籤。切換至該標籤。重新建置 SwB。
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+docker compose up -d --build --no-deps switchboard
+```
+
+GHCR 是 GitHub 的容器映像檔登錄服務。映像檔內含 SwB 和執行所需的檔案。使用映像檔標籤來選擇版本。
+
+若要搭配儲存庫的 Compose 檔案使用已發布的映像檔，請將下列設定加入 `compose.override.yaml`。請讓使用者 ID `10001` 可以存取掛載的資料和設定。
+
+```yaml
+services:
+  switchboard:
+    build: !reset null
+    image: ghcr.io/zhehanzhang/swb:1.0
+```
+
+先下載映像檔。使用該映像檔啟動 SwB。
+
+```sh
+docker compose pull switchboard
+docker compose up -d --no-deps switchboard
+```
+
+若要切回 1.0.0，請將 `image` 改為 `ghcr.io/zhehanzhang/swb:1.0.0`。再執行一次上方的指令。
+
+如果你使用[安裝頁面的 Docker 指令](/zh-Hant/docs/install)，請替換原本的容器。在 `.env` 所在的目錄執行下列指令。繼續使用原有的 `swb-data` 儲存卷，也就是 Docker 為 SwB 保留的儲存空間。
+
+```sh
+docker pull ghcr.io/zhehanzhang/swb:1.0
+docker stop swb
+docker rm swb
+docker run -d --name swb --env-file .env \
+  -p 127.0.0.1:8870:8000 -v swb-data:/data \
+  ghcr.io/zhehanzhang/swb:1.0
+```
+
+若要切回 1.0.0，請將兩個指令中的映像檔都改為 `ghcr.io/zhehanzhang/swb:1.0.0`。
+
+## Fly.io [#fly]
+
+在本機的儲存庫目錄更新原始碼。對現有的應用程式執行部署指令碼。將 `my-swb` 換成你的應用程式名稱。
+
+```sh
+git switch release/1.0
+git pull --ff-only origin release/1.0
+sh deploy/fly.sh my-swb --existing
+```
+
+若要切回 1.0.0，請切換至該版本的標籤。執行相同的部署指令碼。
+
+```sh
+git fetch origin tag v1.0.0
+git switch --detach v1.0.0
+sh deploy/fly.sh my-swb --existing
+```
+
+## Render [#render]
+
+SwB 的 Blueprint 範本採用手動部署。開啟 SwB 服務的 **Deploys** 頁面。開啟 **Manual Deploy**。選擇 **Deploy latest commit**。
+
+若要切回 1.0.0，請找出發布標籤對應的 Git 提交。每筆提交都代表一份特定的原始碼。
+
+```sh
+git fetch origin tag v1.0.0
+git rev-parse v1.0.0^{commit}
+```
+
+在 **Manual Deploy** 裡選擇 **Deploy a specific commit**。貼上提交 ID。選擇 **Deploy Commit**。
+
+## Railway [#railway]
+
+SwB 範本使用已連結的 `release/1.0` 分支建置。開啟自動部署後，分支一有更新，Railway 就會建置並啟動 SwB。
+
+若要手動更新，請按 `Cmd+K` 或 `Ctrl+K` 開啟指令面板。為 SwB 服務選擇 **Deploy Latest Commit**。
+
+若要切回指定版本，請開啟 SwB 服務的 **Deployments** 頁面。找出該筆提交對應的部署。在該部署的選單中選擇 **Rollback**。確認回復。
+
+## Cloudflare Tunnel [#cloudflare-tunnel]
+
+通道會透過 Cloudflare，將公開位址的請求轉送至 SwB 伺服器。請保留現有的通道、公開位址和 SwB 連接埠。依照原本的安裝方式更新 SwB 或切回指定版本。
+
+若通道由 Compose 啟動，請使用上方的 Compose 指令。這些指令只會替換 `switchboard` 服務。使用公開位址查詢 `/healthz`。
+
+## macOS Companion [#macos-companion]
+
+如果 Companion 正在終端機執行，請先停止它。若使用 uvx，請執行下列指令啟動最新版。
+
+```sh
+uvx swb.one@latest companion run
+```
+
+若要切回 1.0.0，請先停止 Companion。接著執行下列指令。
+
+```sh
+uvx swb.one==1.0.0 companion run
+```
+
+若背景服務使用透過 `uv tool install` 安裝的 SwB，請先更新套件。登入 macOS 桌面後，執行服務安裝指令。
+
+```sh
+uv tool upgrade swb.one
+swb companion service install
+```
+
+版本變更時，安裝指令會驗證並替換 `~/Applications` 裡的應用程式。指令會重新啟動服務。既有的配對資料會保存在 `~/.config/swb/companion.json`。
+
+若要切回 1.0.0，請安裝指定版本的套件。再執行一次服務安裝指令。
+
+```sh
+uv tool install --force swb.one==1.0.0
+swb companion service install
+```

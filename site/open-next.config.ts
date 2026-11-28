@@ -1,6 +1,6 @@
 import { defineCloudflareConfig } from '@opennextjs/cloudflare';
 import staticAssetsIncrementalCache from '@opennextjs/cloudflare/overrides/incremental-cache/static-assets-incremental-cache';
-import { prerenderedDocsRoutes } from './lib/docs-asset-path';
+import { prerenderedRoutes } from './lib/docs-asset-path';
 
 export default {
   ...defineCloudflareConfig({
@@ -10,7 +10,7 @@ export default {
   buildCommand: 'next build && node scripts/prepare-worker.mjs',
   functions: {
     prerendered: {
-      routes: Object.keys(prerenderedDocsRoutes),
+      routes: Object.keys(prerenderedRoutes),
       patterns: [],
     },
   },
