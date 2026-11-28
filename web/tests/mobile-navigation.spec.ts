@@ -104,7 +104,7 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
 })
 
 test("Agents shows setup tools before registration", async ({ page }) => {
-  const tools = ["Orca", "Paseo", "Amp", "Conductor"]
+  const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
     json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
@@ -116,6 +116,7 @@ test("Agents shows setup tools before registration", async ({ page }) => {
   const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
   for (const name of tools) {
+    await expect(card(name)).toHaveCount(1)
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("button", { name: `Copy ${name} setup prompt` })).toBeEnabled()
     await expect(card(name).getByRole("link", { name: `${name} setup guide` })).toBeVisible()
