@@ -30,7 +30,6 @@ IDENTITY = re.compile(r"[A-Za-z0-9_.@-]{1,256}")
 PIN = re.compile(r"[0-9]{1,12}")
 LOGIN_TIMEOUT_S = 480
 QR_ATTEMPTS = 3
-QR_REFRESH_DELAY_S = 2
 POLL_INTERVAL_S = 1
 PIN_POLL_INTERVAL_S = 3
 MAX_REPLY_CONTEXTS = 512
@@ -184,11 +183,13 @@ class WeChatBlock(ChatBlock):
             self._pin = None
 
     async def _login(self) -> None:
+        start_generation = self._generation
         try:
             async with asyncio.timeout(LOGIN_TIMEOUT_S):
                 await self._bind()
         except TimeoutError:
-            self._state = "expired"
+            refreshing = self._state == "waiting" and self._image is None and self._generation > start_generation
+            self._state = "refresh_failed" if refreshing else "error"
         except (WeChatError, ValueError):
             self._state = "error"
         except Exception:
@@ -200,13 +201,16 @@ class WeChatBlock(ChatBlock):
 
     async def _bind(self) -> None:
         for attempt in range(QR_ATTEMPTS):
-            qr = await self._api.qr_start()
-            lookup, payload = qr.get("qrcode"), qr.get("qrcode_img_content")
-            if not (isinstance(lookup, str) and 0 < len(lookup) <= 4096
-                    and isinstance(payload, str) and 0 < len(payload.encode()) <= 2048):
-                self._state = "error"
+            try:
+                qr = await self._api.qr_start()
+                lookup, payload = qr.get("qrcode"), qr.get("qrcode_img_content")
+                if not (isinstance(lookup, str) and 0 < len(lookup) <= 4096
+                        and isinstance(payload, str) and 0 < len(payload.encode()) <= 2048):
+                    raise ValueError("invalid QR")
+                self._image = _qr_png(payload)
+            except (WeChatError, ValueError):
+                self._state = "refresh_failed" if attempt else "error"
                 return
-            self._image = _qr_png(payload)
             self._generation += 1
             self._state = "waiting"
             host, pin = None, None
@@ -246,9 +250,7 @@ class WeChatBlock(ChatBlock):
                 if status in ("expired", "verify_code_blocked"):
                     self._clear_pin()
                     self._image = None
-                    self._state = "expired"
-                    if attempt + 1 < QR_ATTEMPTS:
-                        await asyncio.sleep(QR_REFRESH_DELAY_S)
+                    self._state = "waiting"
                     break
                 if status in ("scaned", "scaned_but_redirect"):
                     self._clear_pin()
@@ -273,6 +275,7 @@ class WeChatBlock(ChatBlock):
                     self._state = "error"
                     return
                 await asyncio.sleep(POLL_INTERVAL_S)
+        self._state = "refresh_failed"
 
     def _spawn_poll(self, bound: Session) -> None:
         self._poll_task = asyncio.create_task(self._poll(bound), name=f"{self.name}-poll")

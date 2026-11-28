@@ -69,6 +69,7 @@ test("Settings opens the WeChat ClawBot setup-pending screen", async ({ page }) 
   await expect(page).toHaveURL(/\/connections\/wechat$/)
   await expect(page.getByRole("heading", { name: "WeChat ClawBot" })).toBeVisible()
   await expect(status(page)).toHaveText("Setup pending")
+  await expect(page.getByRole("link", { name: "Set up WeChat" })).toHaveAttribute("href", "https://swb.one/docs/setup/wechat")
   await expect(page.getByRole("button", { name: "Connect", exact: true })).toHaveCount(0)
   await expect(qr(page)).toHaveCount(0)
   expect(requests.posts).toEqual([])
@@ -94,11 +95,15 @@ test("WeChat only starts on request and polls through scan, rotation, PIN, conne
   requests.setSnapshot(configured({ state: "scanned", generation: 1, can_start: false }))
   await expect(status(page)).toHaveText("Confirm in WeChat")
   await expect(qr(page)).toHaveCount(0)
-  requests.setSnapshot(configured({ state: "expired", generation: 1, can_start: false }))
-  await expect(status(page)).toHaveText("QR code expired")
+  const documentTime = await page.evaluate(() => performance.timeOrigin)
+  requests.setSnapshot(configured({ state: "waiting", generation: 1, can_start: false }))
+  await expect(status(page)).toHaveText("Preparing QR code")
   await expect(qr(page)).toHaveCount(0)
+  await expect(page.getByRole("button", { name: "Reconnect" })).toHaveCount(0)
   requests.setSnapshot(configured({ state: "waiting", generation: 2, has_qr: true, can_start: false }))
   await expect(qr(page)).toHaveAttribute("src", `${endpoint}/qr?generation=2`)
+  await expect(status(page)).toHaveText("Scan with WeChat")
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(documentTime)
   await expect.poll(() => requests.generations).toEqual(["1", "2"])
   expect(requests.posts).toEqual([{ pathname: `${endpoint}/login`, body: {} }])
 
@@ -142,6 +147,21 @@ test("WeChat only starts on request and polls through scan, rotation, PIN, conne
   expect(requests.unrelated).toEqual([])
 })
 
+test("WeChat offers Reconnect when automatic QR refresh fails", async ({ page }) => {
+  const requests = await fixture(page, configured({ state: "waiting", generation: 1, has_qr: true, can_start: false }))
+  await page.goto("/connections/wechat")
+  await expect(qr(page)).toBeVisible()
+  requests.setSnapshot(configured({ state: "refresh_failed", generation: 1 }))
+  await expect(status(page)).toHaveText("QR refresh failed")
+  await expect(qr(page)).toHaveCount(0)
+  expect(requests.posts).toEqual([])
+  await page.getByRole("button", { name: "Reconnect" }).click()
+  await expect(status(page)).toHaveText("Preparing QR code")
+  requests.setSnapshot(configured({ state: "waiting", generation: 2, has_qr: true, can_start: false }))
+  await expect(qr(page)).toHaveAttribute("src", `${endpoint}/qr?generation=2`)
+  expect(requests.posts).toEqual([{ pathname: `${endpoint}/login`, body: {} }])
+})
+
 for (const theme of ["light", "dark"] as const) {
   test(`WeChat connection renders in ${theme}`, async ({ page }, testInfo) => {
     await page.setViewportSize({ width: 1280, height: 800 })
@@ -152,7 +172,8 @@ for (const theme of ["light", "dark"] as const) {
       ["disconnected", "Disconnected", configured()],
       ["waiting", "Scan with WeChat", configured({ state: "waiting", generation: 1, has_qr: true, can_start: false })],
       ["scanned", "Confirm in WeChat", configured({ state: "scanned", generation: 1, can_start: false })],
-      ["expired", "QR code expired", configured({ state: "expired", generation: 1, can_start: false })],
+      ["refreshing", "Preparing QR code", configured({ state: "waiting", generation: 1, can_start: false })],
+      ["refresh-failed", "QR refresh failed", configured({ state: "refresh_failed", generation: 1 })],
       ["connected", "Connected", configured({ state: "confirmed", generation: 1, can_start: false }, "connected")],
       ["reconnect", "Disconnected", configured({ state: "reconnect", generation: 1 })],
       ["pin-required", "Mobile PIN", configured({ state: "pin_required", generation: 1, can_start: false })],

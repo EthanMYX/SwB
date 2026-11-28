@@ -31,7 +31,7 @@ type TelegramChat = {
 export type TelegramDetails = Bot & { chats: TelegramChat[] }
 type SlackDetails = { workspaces: { name: string; intake: "socket" | "poll" | "none"; connected: boolean }[] }
 type GitHubDetails = { repositories: string[]; credential: "app" | "pat" | null; dropped: number; refused: number }
-const wechatLoginStates = ["idle", "waiting", "scanned", "pin_required", "confirmed", "expired", "reconnect", "error"] as const
+const wechatLoginStates = ["idle", "waiting", "scanned", "pin_required", "confirmed", "refresh_failed", "reconnect", "error"] as const
 export type WeChatLogin = {
   state: typeof wechatLoginStates[number]
   generation: number

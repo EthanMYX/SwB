@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { siteUrl } from "../../../../site/lib/urls"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { Input } from "@/components/field"
 import { LogoTile } from "@/components/logo-tile"
@@ -13,7 +14,7 @@ const phaseLabels: Partial<Record<WeChatLogin["state"], string>> = {
   scanned: "Confirm in WeChat",
   pin_required: "Mobile PIN",
   confirmed: "Confirmed",
-  expired: "QR code expired",
+  refresh_failed: "QR refresh failed",
   error: "Login unavailable",
 }
 
@@ -33,7 +34,7 @@ export function WeChatConnection() {
     ? phase === "waiting" && !login.has_qr ? "Preparing QR code" : phaseLabels[phase]
     : undefined
   const attempt = login && `${login.generation}-${phase}`
-  const startLabel = phase === "reconnect" ? "Reconnect" : phase === "idle" ? "Connect" : phase === "error" ? "Retry" : "New QR code"
+  const startLabel = phase === "idle" ? "Connect" : phase === "error" ? "Retry" : "Reconnect"
   const csrf = session?.csrf
 
   async function submit(pin?: string) {
@@ -69,6 +70,9 @@ export function WeChatConnection() {
       </header>
       {!result.isError && (
         <>
+          {data?.state === "not_configured" && (
+            <Button asChild><a href={`${siteUrl}/docs/setup/wechat`}>Set up WeChat</a></Button>
+          )}
           {owner && (
             <dl className="max-w-120">
               <div className="grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5">

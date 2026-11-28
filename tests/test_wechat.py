@@ -38,6 +38,7 @@ class FakeClawBot:
         self.qr = asyncio.Queue()
         self.updates = asyncio.Queue()
         self.calls = defaultdict(list)
+        self.refresh = None
 
     async def request(self, request):
         method = request.url.path.removeprefix("/ilink/bot/")
@@ -46,6 +47,8 @@ class FakeClawBot:
         if method == "get_bot_qrcode":
             serial = len(self.calls[method])
             data = {"qrcode": f"fake-lookup-{serial}", "qrcode_img_content": f"{QR_CONTENT}/{serial}"}
+            if serial > 1 and self.refresh is not None:
+                data = await self.refresh.get()
         elif method == "get_qrcode_status":
             data = await self.qr.get()
         elif method == "getupdates":
@@ -79,7 +82,6 @@ def message(mid, *, owner=ACCOUNT, **kwargs):
 @pytest.fixture
 def run(tmp_path, monkeypatch):
     monkeypatch.setattr(wechat, "POLL_INTERVAL_S", 0.002)
-    monkeypatch.setattr(wechat, "QR_REFRESH_DELAY_S", 0.2)
     path = tmp_path / "switchboard.yaml"
 
     @contextmanager
@@ -126,8 +128,14 @@ def test_qr_status_refresh_pin_confirmation_and_owner_auth(run, caplog):
         assert image.headers["content-type"] == "image/png"
         assert image.headers["cache-control"] == "no-store"
         assert Image.open(BytesIO(image.content)).format == "PNG"
+        claw.refresh = asyncio.Queue()
         claw.deliver(client, claw.qr, {"status": "expired"})
-        assert not state(client, block, "expired")["login"]["has_qr"]
+        client.portal.call(until, lambda: len(claw.calls["get_bot_qrcode"]) == 2)
+        assert state(client, block, "waiting")["login"] == {
+            "state": "waiting", "generation": 1, "has_qr": False, "can_start": False,
+        }
+        assert client.get(qr_url, headers=OWNER).status_code == 404
+        claw.deliver(client, claw.refresh, {"qrcode": "fake-lookup-2", "qrcode_img_content": f"{QR_CONTENT}/2"})
         client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == 2)
         assert state(client, block, "waiting")["login"]["generation"] == 2
         assert client.get(qr_url, headers=OWNER).status_code == 404
@@ -233,11 +241,32 @@ def test_expiry_refreshes_while_waiting_for_pin(run, monkeypatch):
         assert client.post(f"{STATUS}/login", headers=headers, json={}).status_code == 200
         claw.deliver(client, claw.qr, {"status": "need_verifycode"})
         state(client, block, "pin_required")
+        claw.refresh = asyncio.Queue()
         claw.deliver(client, claw.qr, {"status": "expired"})
-        state(client, block, "expired")
+        client.portal.call(until, lambda: len(claw.calls["get_bot_qrcode"]) == 2)
         assert client.post(f"{STATUS}/login/pin", headers=headers, json={"pin": PIN, "generation": 1}).status_code == 409
+        claw.deliver(client, claw.refresh, {"qrcode": "fake-lookup-2", "qrcode_img_content": f"{QR_CONTENT}/2"})
+        client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == 3)
         assert state(client, block, "waiting")["login"]["generation"] == 2
         assert all("verify_code" not in url.params for url, _, _ in claw.calls["get_qrcode_status"])
+
+
+def test_qr_refresh_failure_allows_explicit_reconnect(run):
+    with run() as (_, client, block, claw):
+        headers = writes(client)
+        assert client.post(f"{STATUS}/login", headers=headers, json={}).status_code == 200
+        client.portal.call(until, lambda: claw.calls["get_qrcode_status"])
+        claw.refresh = asyncio.Queue()
+        claw.deliver(client, claw.refresh, httpx.Response(503))
+        claw.deliver(client, claw.qr, {"status": "expired"})
+        assert state(client, block, "refresh_failed")["login"] == {
+            "state": "refresh_failed", "generation": 1, "has_qr": False, "can_start": True,
+        }
+        assert len(claw.calls["get_bot_qrcode"]) == 2
+        assert client.post(f"{STATUS}/login", headers=headers, json={}).status_code == 200
+        claw.deliver(client, claw.refresh, {"qrcode": "fake-lookup-3", "qrcode_img_content": f"{QR_CONTENT}/3"})
+        client.portal.call(until, lambda: len(claw.calls["get_qrcode_status"]) == 2)
+        assert state(client, block, "waiting")["login"]["generation"] == 2
 
 
 def test_qr_poll_recovers_from_gateway_error_and_keeps_pin_until_scan(run):
