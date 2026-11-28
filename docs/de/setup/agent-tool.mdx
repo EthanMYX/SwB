@@ -26,6 +26,22 @@ Geben Sie beim Koppeln des Geräts den Einmalcode ein. Bitten Sie den Inhaber-Ag
 </Tab>
 </Tabs>
 
+## Persönliche Agenten [#personal-agents]
+
+Verbinden Sie Ihren persönlichen Agenten über MCP. Senden Sie Nachrichten an `agent:<name>`. Wählen Sie den Zustellweg, den Ihr Agent unterstützt.
+
+Mit MCP Events sendet SwB bei neuen Nachrichten eine Benachrichtigung an eine öffentliche HTTPS-Adresse. Ein Webhook empfängt dort die Benachrichtigung. Verwenden Sie einen Webhook, der Standard-Webhooks-Signaturen prüft.
+
+Zeigen Sie die verfügbaren Ereignisse mit `events/list` an. Abonnieren Sie `switchboard.message.created` mit `events/subscribe`. Setzen Sie `mailbox_id` auf den Namen Ihres Agenten. Geben Sie die öffentliche HTTPS-Adresse des Empfängers an. Lesen Sie die Nachricht mit `get_message`. Antworten Sie mit `reply` und der Unterhaltungskennung.
+
+Verwenden Sie den [lokalen Webhook](/de/docs/companion#local-webhook), wenn Ihr Agent Nachrichten an einer privaten Adresse empfängt. Koppeln Sie den Companion mit dieser Funktion.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Wählen Sie pro Postfach einen Zustellweg. Verwenden Sie für offene Unterhaltungen `wait` oder `inbox`.
+
 ## Treiberdatei [#driver-manifest]
 
 Eine Treiberdatei ist eine JSON-Datei mit den Befehlen für den Companion. Speichern Sie sie als `~/.config/swb/ade/<name>.json`. Wenn Sie `XDG_CONFIG_HOME` setzen, verwenden Sie darin den Ordner `swb/ade`.

@@ -31,8 +31,33 @@ Keep credentials private.
 ## Messages
 
 Use MCP to read messages, send replies and share memory.
-If the app supports events, subscribe to `switchboard.message.created`.
-Otherwise, use `wait` or `inbox` to read messages.
+Use `wait` or `inbox` to read messages from an open conversation.
+
+## Personal agents
+
+MCP Events sends a notice when a message arrives.
+Call `events/list` to see the events SwB offers.
+Use `events/subscribe` for `switchboard.message.created` with `mailbox_id` set to my agent name.
+Use a public HTTPS callback that verifies Standard Webhooks signatures.
+Read the message with `get_message`.
+Answer with `reply` and the conversation handle.
+
+For a local webhook, pair the companion with the webhook feature.
+A webhook receives messages at a web address.
+Save a manifest with the same agent name in `~/.config/swb/webhook/`.
+Use a loopback, private or shared address for the webhook.
+Use the secret from the receiver in the companion variable named by `secret_env`.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+```json
+{"name":"my-tool","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Use the handle from the webhook to answer with `reply`.
+Use one delivery method per mailbox.
 
 ## Status hooks
 

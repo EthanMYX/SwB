@@ -1,5 +1,6 @@
 import json
 import re
+import shlex
 import tomllib
 
 import pytest
@@ -157,6 +158,8 @@ def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, 
     elif kind == "agent-tool":
         assert any("swb hook <name>" in step["do"] for step in steps)
         assert any("~/.config/swb/ade/" in step["do"] for step in steps)
+        assert any("switchboard.message.created" in step["do"] for step in steps)
+        assert any(step.get("snippet") == f"swb companion connect {PUBLIC} --cap webhook" for step in steps)
     again = payload(call(client, STATIC_KEY, "connect", {"what": kind, "choose": choices}))
     assert "This agent already has a pairing key" in again["done"]
     assert again["complete"] and all(step.get("optional") for step in again["next"])
@@ -177,6 +180,7 @@ def test_agent_tool_asks_for_an_agent_name_before_minting(make):
 
 @pytest.mark.parametrize(("kind", "name"), [
     ("agent-tool", "local"), ("agent-tool", "invalid name"), ("agent-tool", 12), ("agent-tool", "x" * 41), ("orca", "custom"),
+    ("openclaw", "custom"),
 ])
 def test_agent_tool_rejects_invalid_or_mismatched_names(make, kind, name):
     core, client = make()
@@ -185,7 +189,7 @@ def test_agent_tool_rejects_invalid_or_mismatched_names(make, kind, name):
     assert not core.store.q("SELECT 1 FROM connect_codes")
 
 
-@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "orca", "paseo"])
+@pytest.mark.parametrize("kind", ["agent-tool", "amp", "conductor", "openclaw", "orca", "paseo"])
 def test_limited_agent_tool_cannot_mint_codes_or_claim_links(make, monkeypatch, kind):
     core, client = make(base_config(version=2, blocks={"mcp": {}, "conductor": {}}))
     principal = Principal("limited", "key:limited", "key", scopes=("*",))
@@ -197,17 +201,42 @@ def test_limited_agent_tool_cannot_mint_codes_or_claim_links(make, monkeypatch, 
     assert not core.store.q("SELECT 1 FROM connect_codes")
 
 
-def test_generic_agent_tool_pairing_round_trip(make):
+def test_openclaw_preset_provides_channel_and_mcp_settings(make):
+    _, client = make(base_config(version=2, blocks={"mcp": {}}))
+    out = payload(call(client, STATIC_KEY, "connect", {"what": "openclaw"}))
+    code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
+    paired = client.post("/connect", json={"code": code}).json()
+    assert paired["agent"] == "openclaw" and paired["inbox_events_url"] == f"{PUBLIC}/inbox/events"
+    assert paired["key"] not in json.dumps(out)
+    mcp, install, channel = [step["snippet"] for step in out["next"] if "snippet" in step]
+    *command, settings = shlex.split(mcp)
+    assert command == ["openclaw", "mcp", "set", "swb"]
+    assert json.loads(settings) == {
+        "transport": "streamable-http", "url": paired["mcp_url"], "headers": {"Authorization": "Bearer ${SWB_KEY}"},
+    }
+    assert install.splitlines() == [
+        "cd integrations/openclaw", "npm ci --omit=dev", 'openclaw plugins install --link --force --accept-capabilities "$PWD"',
+    ]
+    assert json.loads(channel) == {"channels": {"swb": {
+        "enabled": True, "url": PUBLIC, "key": {"source": "env", "provider": "default", "id": "SWB_KEY"},
+    }}}
+    again = payload(call(client, STATIC_KEY, "connect", {"what": "openclaw", "choose": {"agent": "openclaw"}}))
+    assert again["complete"]
+    assert paired["key"] not in json.dumps(again)
+
+
+@pytest.mark.parametrize(("kind", "agent"), [("agent-tool", "my-tool"), ("openclaw", "openclaw")])
+def test_agent_tool_pairing_round_trip(make, kind, agent):
     core, client = make(base_config(version=2, blocks={"mcp": {}}))
     core.projects.create(slug="sample", name="Sample")
     out = payload(call(client, STATIC_KEY, "connect", {
-        "what": "agent-tool", "project": "sample", "choose": {"agent": "my-tool"},
+        "what": kind, "project": "sample", "choose": {"agent": agent},
     }))
     code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
     paired = client.post("/connect", json={"code": code}).json()
     assert paired["project"] == "sample"
-    assert set(core.connections.memory_scopes(paired["key_id"])) == {"agent:my-tool", "project:sample"}
-    sent = payload(call(client, STATIC_KEY, "send", {"to": "agent:my-tool", "task": "SwB setup test."}))
+    assert set(core.connections.memory_scopes(paired["key_id"])) == {f"agent:{agent}", "project:sample"}
+    sent = payload(call(client, STATIC_KEY, "send", {"to": f"agent:{agent}", "task": "SwB setup test."}))
     inbox = payload(call(client, paired["key"], "inbox", {"conversation": sent["conversation"]}))
     [item] = inbox["items"]
     reply = payload(call(client, paired["key"], "reply", {"conversation": item["handle"], "text": "Pong"}))

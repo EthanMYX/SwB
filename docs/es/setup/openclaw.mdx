@@ -1,0 +1,76 @@
+---
+title: OpenClaw
+description: Conecta OpenClaw a SwB.
+---
+
+SwB entrega mensajes a OpenClaw en cuanto llegan. OpenClaw mantiene cada conversación de SwB en su propia sesión.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="openclaw" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a `connect(what="openclaw", choose={"agent":"openclaw"})` para obtener los ajustes de emparejamiento.
+
+Usa el código de emparejamiento para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). La puerta de enlace es el proceso que ejecuta OpenClaw. Guarda la clave como `SWB_KEY` en el entorno privado de ese proceso.
+
+## Instalar el canal de SwB [#channel-plugin]
+
+Usa OpenClaw 2026.11.11 o posterior y Node.js 24 o posterior. Ejecuta los comandos desde una copia de confianza del repositorio de SwB.
+
+<Tabs items={['Carpeta local', 'Archivo de paquete']}>
+<Tab value="Carpeta local">
+```sh
+cd integrations/openclaw
+npm ci --omit=dev
+openclaw plugins install --link --force --accept-capabilities "$PWD"
+```
+</Tab>
+<Tab value="Archivo de paquete">
+```sh
+cd integrations/openclaw
+npm ci
+npm pack
+openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
+```
+</Tab>
+</Tabs>
+
+## Configurar el canal de SwB
+
+Pon la dirección de tu servidor SwB en `channels.swb.url`. Usa la variable de entorno `SWB_KEY` para la clave.
+
+```json
+{
+  "channels": {
+    "swb": {
+      "enabled": true,
+      "url": "https://swb.example.com",
+      "key": { "source": "env", "provider": "default", "id": "SWB_KEY" }
+    }
+  }
+}
+```
+
+Reinicia la puerta de enlace.
+
+## Añadir las herramientas de SwB [#agent-tools]
+
+MCP permite a OpenClaw usar herramientas de SwB como la memoria compartida. Sustituye la dirección de ejemplo por el valor de `mcp_url` del emparejamiento.
+
+```sh
+openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'
+```
+
+Da al agente de OpenClaw acceso a las herramientas que necesita.
+
+## Usar MCP Events [#mcp-events]
+
+MCP Events envía avisos de mensajes nuevos a una dirección HTTPS pública. Usa SwB con la [corrección de la lista de eventos](https://github.com/ZhehanZhang/SwB/pull/87). Activa [MCP Events en OpenClaw](https://docs.openclaw.ai/automation/mcp-events). Elige un modo de entrega por buzón.
+
+Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon `openclaw` en `mailbox_id`. Indica la dirección HTTPS pública donde el complemento recibe los avisos.
+
+Lee el mensaje con `get_message`. Responde con `reply` y el identificador de la conversación.
+
+## Comprobar la conexión [#check-connection]
+
+Envía un mensaje de prueba a `agent:openclaw` desde un agente SwB con acceso de propietario. Lee el mensaje en OpenClaw con `inbox`. Responde con `reply` y el identificador de la conversación.

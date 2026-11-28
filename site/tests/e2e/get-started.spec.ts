@@ -9,7 +9,7 @@ const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/Zheha
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'GitHub', 'Webhooks',
+  'OpenClaw', 'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');

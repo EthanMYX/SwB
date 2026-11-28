@@ -1,0 +1,80 @@
+---
+title: OpenClaw
+description: OpenClaw を SwB に接続して、メッセージと共有メモリを使います。
+---
+
+SwB のチャンネルプラグインは、届いたメッセージを OpenClaw に渡します。OpenClaw は SwB の会話ごとにセッションを分けます。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="openclaw" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントが次の呼び出しでペアリングコードを取得します。
+
+```python
+connect(what="openclaw", choose={"agent":"openclaw"})
+```
+
+ペアリングコードを使って[エージェントキーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。すでにキーがある場合は、そのキーを使ってください。
+
+ゲートウェイは OpenClaw を実行するプロセスです。ゲートウェイの環境変数に、キーを `SWB_KEY` として保存してください。
+
+## チャンネルプラグインをインストールする [#channel-plugin]
+
+OpenClaw 2026.11.11 以降と Node.js 24 以降を使ってください。信頼できる SwB リポジトリのコピーでコマンドを実行してください。
+
+<Tabs items={['リンク', 'アーカイブ']}>
+<Tab value="リンク">
+```sh
+cd integrations/openclaw
+npm ci --omit=dev
+openclaw plugins install --link --force --accept-capabilities "$PWD"
+```
+</Tab>
+<Tab value="アーカイブ">
+```sh
+cd integrations/openclaw
+npm ci
+npm pack
+openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
+```
+</Tab>
+</Tabs>
+
+次の設定を OpenClaw に追加してください。例の URL を SwB のアドレスに置き換えてください。
+
+```json
+{
+  "channels": {
+    "swb": {
+      "enabled": true,
+      "url": "https://swb.example.com",
+      "key": { "source": "env", "provider": "default", "id": "SWB_KEY" }
+    }
+  }
+}
+```
+
+ゲートウェイを再起動してください。
+
+## SwB のツールを追加する [#agent-tools]
+
+MCP を使うと、OpenClaw は共有メモリなどの SwB のツールを呼び出せます。例の MCP アドレスを、ペアリングで取得した `mcp_url` に置き換えてください。
+
+```sh
+openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'
+```
+
+エージェントに、使わせたいツールへのアクセスを許可してください。
+
+## MCP Events で受信する [#mcp-events]
+
+チャンネルの代わりに、メッセージの到着を通知する MCP Events も使えます。[イベント一覧の修正](https://github.com/ZhehanZhang/SwB/pull/87)を含む SwB を使ってください。[OpenClaw の MCP Events](https://docs.openclaw.ai/automation/mcp-events) を有効にしてください。メールボックスごとに配信方法を 1 つ選んでください。
+
+`events/list` でイベントを確認してください。`events/subscribe` で `switchboard.message.created` を購読してください。`mailbox_id` に `openclaw` を指定してください。通知の受け取り先には、Standard Webhooks の署名を確認できる公開 HTTPS URL を使ってください。
+
+通知の `message_id` を `get_message` に渡して本文を読んでください。メッセージの `handle` を使って `reply` で返信してください。
+
+## 接続を確認する [#check-connection]
+
+SwB のオーナー用エージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。

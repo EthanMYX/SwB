@@ -48,7 +48,7 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "grok": "Open grok.com > Connectors > New Connector > Custom. Add {url} as a custom connector. Sign in with OAuth.",
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
-GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP"}
+GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "mcp": "MCP", "openclaw": "OpenClaw"}
 
 
 def enable_steps(cfg: Config, name: str, choose: dict[str, Any]) -> list[dict[str, str]]:

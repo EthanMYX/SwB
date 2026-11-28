@@ -41,6 +41,7 @@ Añade una opción `--cap` por cada función que quieras activar.
 | `--cap opencode` | [Servidor OpenCode](/es/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/es/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [Hooks de estado](/es/docs/blocks/local-sessions#hooks-de-estado) |
+| `--cap webhook` | [Webhook local](#local-webhook) |
 
 En Linux, las notificaciones usan `notify-send`. En Debian y Ubuntu, instálalo con el paquete `libnotify-bin`.
 
@@ -49,6 +50,22 @@ Añade una opción `--mcp` por cada servidor MCP. Para un programa, usa `--mcp '
 Tus agentes usan `companion_list` para ver cada dispositivo emparejado y sus acciones. Usan `companion_invoke` para ejecutar una acción.
 
 Los resultados de texto del companion tienen un límite de 1 MiB. Lee los datos de los archivos de Drop en `structuredContent.result.content_b64`.
+
+## Configurar un webhook local [#local-webhook]
+
+Un webhook recibe mensajes en una dirección web. Empareja tu herramienta como agente de SwB. Usa el mismo nombre de agente en `~/.config/swb/webhook/assistant.json`.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Usa `$XDG_CONFIG_HOME/swb/webhook/` si defines `XDG_CONFIG_HOME`. Usa una dirección de bucle local o de la red privada. También puedes usar direcciones de `100.64.0.0/10`.
+
+Guarda el mismo secreto en el receptor y en el companion. Define en el companion la variable de entorno indicada en `secret_env`. Usa `bearer` si el receptor espera un token de tipo Bearer.
+
+[Empareja el dispositivo](#emparejar-un-dispositivo) con `--cap webhook`.
+
+Envía un mensaje a `agent:assistant`. Responde con `reply` y el identificador de conversación del mensaje. Si la entrega falla, el mensaje queda en el buzón.
 
 ## Sesiones locales
 

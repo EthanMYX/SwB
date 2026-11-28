@@ -51,7 +51,7 @@ Your agents use `companion_list` to see each paired device and its actions. They
 
 Companion text results have a 1 MiB limit. Read Drop file data from `structuredContent.result.content_b64`.
 
-## Local webhook
+## Local webhook [#local-webhook]
 
 A webhook receives messages at a web address. Add `--cap webhook` when you pair the companion.
 
@@ -61,7 +61,7 @@ Pair the tool as a SwB agent. Use the same agent name in `~/.config/swb/webhook/
 {"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
 ```
 
-Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`. Use a loopback or private address for the webhook.
+Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`. Use a loopback or private address for the webhook. Shared addresses in `100.64.0.0/10` also work.
 
 Give the receiver and the companion the same secret. Set the companion variable named in `secret_env`. Use `bearer` when the receiver expects a bearer token.
 

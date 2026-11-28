@@ -26,6 +26,22 @@ Introduce el código de un solo uso al emparejar el dispositivo. Pide al agente 
 </Tab>
 </Tabs>
 
+## Agentes personales [#personal-agents]
+
+Conecta tu agente personal a través de MCP. Envía mensajes a `agent:<name>`. Elige el modo de entrega que admite tu agente.
+
+Con MCP Events, SwB avisa de cada mensaje nuevo en una dirección HTTPS pública. Un webhook recibe el aviso en esa dirección. Usa un webhook que verifique las firmas de Standard Webhooks.
+
+Consulta los eventos disponibles con `events/list`. Suscríbete a `switchboard.message.created` con `events/subscribe`. Pon el nombre de tu agente en `mailbox_id`. Indica la dirección HTTPS pública del receptor. Lee el mensaje con `get_message`. Responde con `reply` y el identificador de la conversación.
+
+Usa el [webhook local](/es/docs/companion#local-webhook) si tu agente recibe mensajes en una dirección privada. Empareja el companion con esta función.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Elige un modo de entrega por buzón. Para una conversación abierta, usa `wait` o `inbox`.
+
 ## Archivo de controlador [#driver-manifest]
 
 Un archivo de controlador indica al companion qué comandos debe ejecutar. Guárdalo en formato JSON en `~/.config/swb/ade/<name>.json`. Si defines `XDG_CONFIG_HOME`, usa la carpeta `swb/ade` dentro de esa ruta.

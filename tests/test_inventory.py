@@ -20,7 +20,8 @@ async def test_generated_inventory(monkeypatch):
     assert {
         "block:discord", "provider:grok", "tool:send", "tool:slack_post", "mode:triage", "mode:triage:reply",
         "page:/settings", "page:/tokens", "page:/inbox", "command:up", "config_key:blocks.slack.workspaces.*.identities.bot.token_env",
-        "avatar:claude.png", "avatar:muse.png", "provider:muse", "prompt:setup-muse", "page:/projects/:slug", "page:/pairing/code",
+        "avatar:claude.png", "avatar:muse.png", "avatar:openclaw.png", "provider:muse", "prompt:setup-muse",
+        "prompt:setup-openclaw", "page:/projects/:slug", "page:/pairing/code",
     } <= items.keys()
     assert {"page:/classic", "page:/canvas/*", "page:/provision/*", "page:/projects", "config_key:blocks.capy.burst"}.isdisjoint(items)
     assert {"task", "to"} <= set(items["tool:send"]["input_properties"])
@@ -34,6 +35,8 @@ async def test_generated_inventory(monkeypatch):
     assert items["provider:claude"]["icon"] == avatar["icon"]
     assert items["provider:muse"]["label"] == "Muse"
     assert items["provider:muse"]["icon"] == items["avatar:muse.png"]["icon"]
+    assert items["avatar:openclaw.png"]["label"] == "OpenClaw"
+    assert items["prompt:setup-openclaw"]["label"] == "Set up OpenClaw"
     assert all(not row["icon"] or (ROOT / row["icon"]).is_file() for row in items.values())
 
 

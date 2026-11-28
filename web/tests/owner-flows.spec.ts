@@ -84,6 +84,11 @@ test("Agents offers one setup prompt per app and no avatar uploads", async ({ pa
   await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", /Slack/)
   const guide = page.getByRole("link", { name: "Slack setup guide" })
   await expect(guide).toHaveAttribute("href", /\/docs\/setup\/slack#swb=/)
+  const openClawPrompt = page.getByRole("button", { name: "Copy OpenClaw setup prompt" })
+  await expect(openClawPrompt).toHaveCount(1)
+  await openClawPrompt.click()
+  await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", /OpenClaw/)
+  await expect(page.getByRole("link", { name: "OpenClaw setup guide" })).toHaveAttribute("href", /\/docs\/setup\/openclaw#swb=/)
 })
 
 test("Settings shows the SwB commands", async ({ page }) => {

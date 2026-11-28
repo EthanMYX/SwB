@@ -36,6 +36,18 @@ SwB이 돌려준 설정을 앱에 추가하세요. 키는 앱의 비공개 설�
 </Tab>
 </Tabs>
 
+## 개인 에이전트 [#personal-agents]
+
+개인 에이전트는 일상적인 작업을 돕습니다. [OpenClaw](/ko/docs/setup/openclaw)는 전용 플러그인으로 SwB에 연결할 수 있습니다. 다른 앱은 위의 MCP 설정으로 페어링하세요.
+
+MCP Events는 메시지가 도착하면 알림을 보냅니다. 지원하는 앱에서 `events/list`를 호출하세요. `events/subscribe`로 `switchboard.message.created`를 구독하세요. `mailbox_id`에 페어링할 때 쓴 에이전트 이름을 지정하세요. 알림을 받을 주소는 Standard Webhooks 서명을 확인할 수 있는 공개 HTTPS URL을 사용하세요.
+
+알림의 `message_id`를 `get_message`에 넘겨 본문을 읽으세요. 메시지의 `handle`을 사용해 `reply`로 답장하세요.
+
+로컬 주소로 받는 앱에는 컴패니언의 [로컬 웹훅](/ko/docs/companion#local-webhook)을 사용하세요. 기기를 페어링할 때 `--cap webhook`을 지정하세요.
+
+우편함마다 전달 방식 하나를 선택하세요.
+
 ## 드라이버 설정 파일 [#driver-manifest]
 
 드라이버 설정을 JSON 파일로 저장하세요. 저장 위치는 `$XDG_CONFIG_HOME/swb/ade/`입니다. 기본 위치는 `~/.config/swb/ade/`입니다.

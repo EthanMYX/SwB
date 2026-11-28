@@ -41,6 +41,7 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 | `--cap opencode` | [OpenCode 서버](/ko/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/ko/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [상태 훅](/ko/docs/blocks/local-sessions#상태-훅) |
+| `--cap webhook` | [로컬 웹훅](#local-webhook) |
 
 Linux에서는 알림에 `notify-send`를 사용합니다. Debian과 Ubuntu에서는 `libnotify-bin` 패키지로 설치하세요.
 
@@ -49,6 +50,28 @@ MCP 서버마다 `--mcp` 옵션을 하나씩 추가하세요. 프로그램은 `-
 에이전트는 `companion_list`로 페어링된 기기와 각 기기의 동작을 확인합니다. 동작을 실행할 때는 `companion_invoke`를 사용합니다.
 
 컴패니언의 텍스트 결과는 1 MiB까지입니다. Drop 파일 데이터는 `structuredContent.result.content_b64`에서 읽으세요.
+
+## 로컬 웹훅 [#local-webhook]
+
+웹훅은 지정한 URL에서 메시지를 받는 방식입니다. [에이전트 도구](/ko/docs/setup/agent-tool)의 안내에 따라 앱을 SwB과 페어링하세요.
+
+다음 설정을 `~/.config/swb/webhook/assistant.json`에 저장하세요. `XDG_CONFIG_HOME`을 설정했다면 그 안의 `swb/webhook/`에 저장하세요. 파일 이름과 `name`에 페어링할 때 쓴 에이전트 이름을 넣으세요.
+
+URL에는 같은 기기나 비공개 네트워크에 있는 수신 주소를 사용하세요. `100.64.0.0/10`의 공유 주소도 사용할 수 있습니다.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+수신 앱과 컴패니언에 같은 시크릿을 설정하세요. 컴패니언에서는 `secret_env`가 가리키는 환경 변수에 저장하세요. 수신 앱이 Bearer 토큰을 쓰면 `auth`에 `bearer`를 지정하세요.
+
+[기기를 페어링](#기기-페어링)할 때 `--cap webhook`을 추가하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+`agent:assistant`로 테스트 메시지를 보내세요. 받은 메시지의 `handle`을 사용해 `reply`로 답장하세요. 전달에 실패한 메시지는 우편함에 남습니다.
 
 ## 로컬 세션
 

@@ -45,7 +45,7 @@ GUIDES = {
                  "Sign in to SwB when Amp opens the browser.", JSON_BEARER, "amp mcp add swb @url"),
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
-AGENT_TOOLS = ("agent-tool", "amp", "conductor", "orca", "paseo")
+AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "orca", "paseo")
 
 
 def coding_snippet(agent: str, url: str, oauth: bool) -> dict[str, str]:
@@ -95,10 +95,18 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
             raise ToolError(f'Use connect(what="agent-tool") to pair under a custom name. This setup pairs as {kind}.')
         guide_id = "amp" if kind == "amp" else "other"
         done[-1] = f"Pair the client as {agent} with a bearer key."
-    config = coding_snippet(guide_id, url, oauth and coding)
+    if kind == "openclaw":
+        settings = {"transport": "streamable-http", "url": url, "headers": {"Authorization": "Bearer ${SWB_KEY}"}}
+        config = {
+            "auth": "bearer",
+            "instruction": "Save the paired key as SWB_KEY in the OpenClaw gateway environment. Run this command to add SwB tools.",
+            "snippet": f"openclaw mcp set swb {shlex.quote(json.dumps(settings))}",
+        }
+    else:
+        config = coding_snippet(guide_id, url, oauth and coding)
     use_oauth = config["auth"] == "oauth"
     instruction = config["instruction"]
-    if not coding and guide_id == "other":
+    if not coding and guide_id == "other" and kind != "openclaw":
         instruction = "Add SwB in the client's MCP settings. Replace <key> in the client's private settings."
     setup = {"by": "person", "do": instruction, "snippet": config["snippet"]}
     steps: list[dict[str, str]] = []
@@ -118,6 +126,8 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
             code = kit.mint_pairing(principal, agent, project, None)["code"]
             steps.append({"by": "person", "do": f'POST {core.base_url}/connect with {{"code":"{code}"}} from the client to obtain its bearer key.'})
     steps.append(setup)
+    if kind == "openclaw":
+        return {"done": done, "next": steps}
     if use_oauth:
         steps.append({"by": "person", "do": GUIDES[guide_id].oauth})
     wake = "Use the SwB wait or inbox tool to pick up messages."
@@ -128,6 +138,20 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
 
 
 def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
+    if kind == "openclaw":
+        channel = {"channels": {"swb": {"enabled": True, "url": base,
+                   "key": {"source": "env", "provider": "default", "id": "SWB_KEY"}}}}
+        return [
+            {"by": "person", "do": "Run these commands from the SwB checkout to install the channel plugin.",
+             "snippet": 'cd integrations/openclaw\nnpm ci --omit=dev\nopenclaw plugins install --link --force --accept-capabilities "$PWD"',
+             "optional": True},
+            {"by": "person", "do": "Add these channel settings to OpenClaw. Restart the OpenClaw gateway.",
+             "snippet": json.dumps(channel, indent=2), "optional": True},
+            {"by": "person", "do": "For MCP Events delivery, use a compatible mcp-events plugin. Select one way to deliver messages to the mailbox.",
+             "optional": True},
+            {"by": "you", "do": "Send a test message to agent:openclaw. Ask OpenClaw to read it with inbox and answer with reply.",
+             "optional": True},
+        ]
     companion = f"swb companion connect {shlex.quote(base)}"
     code = {"by": "you", "do": "Get a private companion pairing code from the owner client when the device is ready.",
             "call": {"tool": "companion_code", "arguments": {}}, "optional": True}
@@ -148,7 +172,11 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
     if kind == "agent-tool":
         return [
             {"by": "person", "do": "Use MCP for the agent's inbox, replies and shared memory.", "optional": True},
+            {"by": "person", "do": "For MCP Events, subscribe to switchboard.message.created for the agent mailbox. Use a public HTTPS callback.",
+             "optional": True},
             code,
+            {"by": "person", "do": "For a local webhook, save a manifest in ~/.config/swb/webhook/ with the agent name.",
+             "optional": True, "snippet": f"{companion} --cap webhook"},
             {"by": "person", "do": "Send status events to swb hook <name>. Read queued wakes with swb hook <name> --wakes <session>.",
              "optional": True,
              "snippet": f"{companion} --cap hooks"},

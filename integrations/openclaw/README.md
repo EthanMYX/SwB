@@ -25,7 +25,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 Ask an owner agent to pair OpenClaw with SwB.
 
 ```text
-connect(what="agent-tool", choose={"agent":"openclaw"})
+connect(what="openclaw")
 ```
 
 On earlier SwB releases, ask the owner agent to call `connect_code(agent="openclaw", client="openclaw")`.
@@ -50,7 +50,9 @@ Save the returned key as `SWB_KEY` in the OpenClaw gateway environment. Use your
 }
 ```
 
-The default account also reads `SWB_KEY` when you omit `key`. For several accounts, set a separate key for each entry in `channels.swb.accounts`.
+The default account reads `SWB_KEY` when you omit `key`.
+
+For several accounts, add each account to `channels.swb.accounts`. Set `enabled`, `url` and a separate `key` for each account. Set `channels.swb.defaultAccount` to select the default account.
 
 Restart the gateway. Send a SwB message to `agent:openclaw` to start a conversation.
 
@@ -63,3 +65,5 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 ```
 
 Use the gateway environment to supply the key. Give the OpenClaw agent the tools you want it to use.
+
+Send a test message from the owner client. Ask OpenClaw to read it with `inbox` and answer with `reply`.

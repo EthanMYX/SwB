@@ -3,7 +3,7 @@ import { Webhook } from 'lucide-react';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
-  | 'slack' | 'discord' | 'telegram' | 'github' | 'webhook';
+  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'github' | 'webhook';
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -15,6 +15,7 @@ const avatar: Partial<Record<MarkKind, string>> = {
   grok: '/avatars/grok.png',
   'grok-bot': '/avatars/grok-bot.png',
   muse: '/avatars/muse.png',
+  openclaw: '/avatars/openclaw.png',
   swb: '/avatars/swb.png',
   capy: '/marks/captain.webp',
 };

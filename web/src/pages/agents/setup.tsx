@@ -16,9 +16,11 @@ const prompts = import.meta.glob("../../../../src/switchboard/prompts/setup/*.md
   eager: true, query: "?raw", import: "default",
 }) as Record<string, string>
 const connectionPlatforms = Object.keys(connectionNames) as ConnectionPlatform[]
+const sharedChoiceIds = new Set<string>(setupChoices.map(({ id }) => id))
 const choices = [
   ...setupChoices,
-  ...(Object.keys(agentToolNames) as AgentTool[]).map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
+  ...(Object.keys(agentToolNames) as AgentTool[]).filter(id => !sharedChoiceIds.has(id))
+    .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
 ]
 
 function setupDocs(prompt: string, origin: string) {

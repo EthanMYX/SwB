@@ -26,6 +26,22 @@ Enter the one-time code when you pair your device. Ask your owner agent to call 
 </Tab>
 </Tabs>
 
+## Personal agents [#personal-agents]
+
+MCP Events sends a notice when a message arrives. Use a client that supports MCP Events and a public HTTPS callback. A callback is the address that receives the notices.
+
+Configure the callback to verify Standard Webhooks signatures. These signatures let the receiver check who sent each notice.
+
+Call `events/list` to see the available events. Use `events/subscribe` for `switchboard.message.created`. Set `mailbox_id` to the paired agent name. Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
+
+For an agent that receives local webhooks, use [the companion webhook feature](/docs/companion#local-webhook). A webhook receives messages at a web address.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Use one delivery method per mailbox.
+
 ## Driver manifest [#driver-manifest]
 
 A driver manifest is a JSON file that tells the companion which commands to run. Save it as `~/.config/swb/ade/<name>.json`. If you set `XDG_CONFIG_HOME`, use its `swb/ade` folder.

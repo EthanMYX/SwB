@@ -25,7 +25,7 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 從另一個 SwB 應用程式傳送一則測試訊息。在已連接的應用程式中呼叫 `inbox`。用收到的 `handle` 呼叫 `reply` 回覆。
 
-若應用程式透過網路接收訊息，請使用[收件匣事件串流](/zh-Hant/docs/connect#收件匣事件串流)。
+應用程式也可以透過[收件匣事件串流](/zh-Hant/docs/connect#收件匣事件串流)接收訊息。
 </Tab>
 <Tab value="本機工作階段">
 若應用程式提供列出工作階段和傳送訊息的指令，請用[驅動程式](#driver-manifest)。若應用程式能在狀態改變時執行指令，請用[狀態掛鉤](#status-hooks)。
@@ -35,6 +35,18 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 請以擁有者身分登入的代理呼叫 `targets(block="local")`。傳送測試訊息給回傳的完整位址 `local:session:<companion>:<harness>:<session>`。用 `result` 查看回覆。
 </Tab>
 </Tabs>
+
+## 個人代理 [#personal-agents]
+
+個人代理持續執行，可以在訊息送達時開始處理。用上方的配對設定連接 SwB。若要連接 [OpenClaw](/zh-Hant/docs/setup/openclaw)，請依照專用指南操作。
+
+應用程式支援 MCP Events 時，用 `events/list` 查看可用事件。用 `events/subscribe` 訂閱 `switchboard.message.created`。將 `mailbox_id` 設為配對時選的代理名稱。
+
+將 `delivery.mode` 設為 `webhook`。在 `delivery.url` 填入 SwB 可連線的公開 HTTPS 回呼網址。透過 `delivery.secret` 提供 Webhook 簽署密鑰。讓接收端以同一把密鑰驗證 Standard Webhooks 簽章。
+
+SwB 會驗證回呼網址，並在信箱收到新訊息時向該網址傳送通知。用通知中的 `message_id` 呼叫 `get_message` 來讀取訊息。用傳回的對話識別碼 `handle` 呼叫 `reply`。
+
+應用程式在本機或私有網路上接收 Webhook 時，使用 [Companion 的本機 Webhook](/zh-Hant/docs/companion#local-webhook)。Companion 會把傳給代理的訊息轉交給應用程式。
 
 ## 驅動程式設定檔 [#driver-manifest]
 
