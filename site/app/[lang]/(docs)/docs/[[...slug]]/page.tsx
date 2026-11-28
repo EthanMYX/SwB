@@ -19,9 +19,11 @@ async function getPage(params: Props['params']) {
 
 export function generateStaticParams() {
   return [...docsLoaders].flatMap(([version, versionLoader]) =>
-    version === latestDocsVersion
-      ? versionLoader.generateParams().filter(({ slug }) => slug.join('/') !== 'about')
-      : versionLoader.generateParams().map(({ lang, slug }) => ({ lang, slug: [`v${version}`, ...slug] })),
+    versionLoader.generateParams()
+      .filter(({ slug }) => version !== latestDocsVersion || slug.join('/') !== 'about')
+      .flatMap(({ lang, slug }) => version === latestDocsVersion
+        ? [{ lang, slug }, { lang, slug: [`v${version}`, ...slug] }]
+        : [{ lang, slug: [`v${version}`, ...slug] }]),
   );
 }
 

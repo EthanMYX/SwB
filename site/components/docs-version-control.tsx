@@ -29,10 +29,14 @@ export function DocsSiteHeader({ lang, repository, versions }: {
   const path = usePathname();
   const version = docsVersionAtPath(path);
   const current = versions.find((entry) => entry.version === version);
-  if (!isDocsPath(path) || !current) return <SiteHeader lang={lang} repository={repository} />;
+  if (!isDocsPath(path) || !current) {
+    return <SiteHeader lang={lang} repository={repository} versionControl={<DocsVersionControl lang={lang} version={latestDocsVersion}
+      options={versions.map(({ version: option }) => ({ version: option, href: localize(lang, docsRoot(option)) }))} />} />;
+  }
 
   const root = localize(lang, docsRoot(version));
-  const slug = path.slice(root.length + 1);
+  const pinned = localize(lang, `/docs/v${version}`);
+  const slug = path.slice((path === pinned || path.startsWith(`${pinned}/`) ? pinned : root).length + 1);
   const links = headerLinks(lang).map((link) => ({
     ...link,
     href: link.id === 'docs' ? root : link.id === 'setup' ? current.pages.setup ?? link.href : link.href,
@@ -42,10 +46,10 @@ export function DocsSiteHeader({ lang, repository, versions }: {
     href: Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
   }));
   return <SiteHeader lang={lang} repository={repository} links={links}
-    docsOnlyControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
+    versionControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
 }
 
-function DocsVersionControl({ lang, version, options }: {
+export function DocsVersionControl({ lang, version, options }: {
   lang: Locale;
   version: string;
   options: { version: string; href: string }[];
