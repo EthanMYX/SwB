@@ -33,7 +33,7 @@ test('latest docs show a compact version control with a working current entry', 
   expect(dimension.left).toBeGreaterThanOrEqual(20);
   expect(dimension.right).toBeLessThanOrEqual(dimension.viewport - 20);
   expect(dimension.height).toBe(dimension.addressHeight);
-  expect(dimension.searchGap).toBe(dimension.viewport < 640 ? 2 : 8);
+  expect(dimension.searchGap).toBe(dimension.viewport < 640 ? 0 : 8);
   expect(dimension.addressGap).toBe(dimension.searchGap);
   expect(dimension.glyphOffset).toBeLessThanOrEqual(1);
   await button.click();

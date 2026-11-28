@@ -63,7 +63,7 @@ export function DocsVersionControl({ lang, version, options }: {
         aria-label={`${label.version} ${version}`}>
         <span className="flex min-w-0 items-center gap-1 max-sm:justify-between max-sm:gap-0.5">
           <span className="truncate">{version}</span>
-          <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+          <ChevronDown className="size-3.5 shrink-0 max-sm:[&>path]:origin-center max-sm:[&>path]:scale-110" aria-hidden="true" />
         </span>
       </HeaderControl>
       <HeaderPopover aria-label={label.version} className="grid w-36 min-w-0 p-1 text-sm">

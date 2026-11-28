@@ -28,12 +28,19 @@ for (const colorScheme of ['light', 'dark'] as const) {
               const { x, y, width, height } = button.getBoundingClientRect();
               return { x, y, width, height };
             });
+            const versionText = document.createRange();
+            versionText.selectNodeContents(version.querySelector('span > span')!);
+            const glyphs = buttons.map((button) => {
+              const { left, right } = button.querySelector('svg')!.getBoundingClientRect();
+              return { left: button === version ? versionText.getBoundingClientRect().left : left, right };
+            });
             const navBox = nav.getBoundingClientRect();
             const brandBox = brand.getBoundingClientRect();
             return {
               items: visible.map((item) => item.getAttribute('data-header-item')),
               boxes,
               gaps: boxes.slice(1).map(({ x }, index) => x - (boxes[index].x + boxes[index].width)),
+              glyphGaps: glyphs.slice(1).map(({ left }, index) => left - glyphs[index].right),
               fits: document.documentElement.scrollWidth <= window.innerWidth && [header, nav, brand, controls, ...buttons, ...version.querySelectorAll('span')].every((element) =>
                 element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight),
               withinNav: boxes.every(({ x, y, width, height }) =>
@@ -41,10 +48,11 @@ for (const colorScheme of ['light', 'dark'] as const) {
             };
           });
 
-          const { items, boxes, gaps, fits, withinNav } = layout;
+          const { items, boxes, gaps, glyphGaps, fits, withinNav } = layout;
           expect(items, path).toEqual(['search-icon', 'version', 'address', 'language', 'github', 'menu']);
           expect(Math.min(...gaps), path).toBeGreaterThanOrEqual(0);
-          expect(Math.max(...gaps) - Math.min(...gaps), path).toBeLessThanOrEqual(0.5);
+          expect(Math.max(...gaps), path).toBeLessThanOrEqual(0.5);
+          expect(Math.max(...glyphGaps) - Math.min(...glyphGaps), `${path} glyph spacing`).toBeLessThanOrEqual(2);
           const size = boxes[0].width;
           expect(size, path).toBeGreaterThanOrEqual(40);
           for (const [index, box] of boxes.entries()) {

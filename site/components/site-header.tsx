@@ -34,7 +34,7 @@ export function SiteHeader({ lang, repository, versionControl, links = headerLin
             <Link key={id} data-header-item={id} href={href} className={tab} aria-current={href === active?.href ? 'location' : undefined}>{text}</Link>
           ))}
         </div>
-        <div data-header-controls className="ml-auto grid grid-cols-[2.5rem_3.625rem_repeat(4,2.5rem)] items-center gap-0.5 sm:grid-cols-[2.25rem_4rem_repeat(3,2.25rem)] sm:gap-2 lg:grid-cols-[12rem_4rem_repeat(3,2.25rem)]">
+        <div data-header-controls className="ml-auto grid grid-cols-[2.5rem_3.625rem_repeat(4,2.5rem)] items-center gap-0 sm:grid-cols-[2.25rem_4rem_repeat(3,2.25rem)] sm:gap-2 lg:grid-cols-[12rem_4rem_repeat(3,2.25rem)]">
           <div data-header-item="search-icon" className="flex lg:hidden"><SearchTrigger className={headerIconButton} /></div>
           <FullSearchTrigger data-header-item="search" className="hidden h-9 w-48 lg:inline-flex [&_kbd]:text-center" />
           {versionControl}

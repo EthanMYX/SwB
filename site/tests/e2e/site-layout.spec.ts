@@ -54,7 +54,7 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
 test('landing, About and docs render matching header control gaps before hydration', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
   const width = page.viewportSize()!.width;
-  const gap = width < 640 ? 2 : 8;
+  const gap = width < 640 ? 0 : 8;
   let right: number | undefined;
   for (const path of ['/', '/about', '/docs/install']) {
     await page.goto(path);
