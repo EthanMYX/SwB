@@ -20,7 +20,10 @@ export function pageMetadata(
   page?: { url: string; hrefFor: (lang: Locale) => string | undefined; defaultHref?: string; markdown?: boolean },
 ): Metadata {
   const url = page?.url ?? localize(lang, path);
-  const image = '/og/swb-board.png';
+  const image = new URL(
+    lang === 'zh-Hans' || lang === 'zh-Hant' ? '/og/swb-launch-zh-hans.png' : '/og/swb-launch-en.png',
+    siteUrl,
+  ).href;
 
   return {
     title,
@@ -37,7 +40,7 @@ export function pageMetadata(
       siteName: 'SwB',
       url,
       locale: { en: 'en_US', 'zh-Hans': 'zh_CN', 'zh-Hant': 'zh_TW', es: 'es_ES', fr: 'fr_FR', de: 'de_DE', ko: 'ko_KR', ja: 'ja_JP' }[lang],
-      images: [{ url: image, alt: 'SwB', width: 1200, height: 630 }],
+      images: [{ url: image, alt: 'SwB', width: 2400, height: 1260 }],
     },
     twitter: { card: 'summary_large_image', title, description, images: [image] },
   };
