@@ -4,7 +4,9 @@ Inbound. The owner creates a named hook with webhook_create. SwB gives it an ung
 claim link where the owner saves the secret: the provider's signing secret for a preset (Stripe, Linear, Sentry,
 Standard Webhooks and Svix), or a secret he chose for HMAC, a bearer token or a secret in the path. Every request is
 capped in size and verified on the raw body. Verification failures are limited per hook and client address
-(as trusted_proxies resolves it). Refusals are audited. An accepted event passes
+(as trusted_proxies resolves it). Refusals are audited. Bearer and path senders can set Idempotency-Key to reuse
+an acceptance for the same body for 30 days. Requests without a replay key are accepted as separate events.
+An accepted event passes
 the same two visibility gates as a GitHub event: the hook's channel, then the target. A target that admits the hook gets
 a wake framed as external content. A target that refuses it gets a passive context item, never a work item (E-41, E-52).
 
@@ -24,6 +26,7 @@ import re
 import secrets
 import sqlite3
 from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from ipaddress import IPv6Address, ip_address
 from socket import SOCK_STREAM, getaddrinfo
 from typing import TYPE_CHECKING, Any
@@ -74,6 +77,23 @@ CREATE TABLE IF NOT EXISTS webhooks (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS webhooks_active_name ON webhooks(name) WHERE revoked_at IS NULL;
 CREATE TABLE IF NOT EXISTS webhook_seen (hook TEXT NOT NULL, key TEXT NOT NULL, at REAL NOT NULL, PRIMARY KEY (hook, key));
+CREATE TABLE IF NOT EXISTS webhook_deliveries (
+  handle TEXT PRIMARY KEY,
+  hook TEXT NOT NULL,
+  replay_key TEXT,
+  digest TEXT NOT NULL,
+  delivery TEXT NOT NULL,
+  client TEXT NOT NULL,
+  event TEXT,
+  payload TEXT,
+  outcome TEXT,
+  reason TEXT,
+  conversation TEXT,
+  finished_at REAL,
+  UNIQUE (hook, replay_key)
+);
+CREATE INDEX IF NOT EXISTS webhook_deliveries_finished ON webhook_deliveries(finished_at);
+CREATE INDEX IF NOT EXISTS webhook_deliveries_hook ON webhook_deliveries(hook, finished_at);
 """
 
 HOOK_PATH = "/hooks"
@@ -93,6 +113,7 @@ MAX_BODY_KB = 1024
 SEEN_TTL_S = 30 * 86_400
 MAX_GRACE_S = 7 * 86_400
 RETRY_DELAYS = (0.0, 0.5, 1.0, 2.0)
+MAX_RETRY_AFTER_S = 60
 LIMITS = {
     "webhook_unknown": (20, 600.0),
     "webhook_fail": (20, 600.0),
@@ -123,6 +144,17 @@ def _json(value: Any) -> bytes:
 
 def _iso(ts: float | None) -> str | None:
     return datetime.fromtimestamp(ts, timezone.utc).isoformat(timespec="seconds") if ts else None
+
+
+def _retry_after(value: str, now: float) -> float:
+    value = value.strip()
+    if re.fullmatch(r"[0-9]+", value):
+        return min(MAX_RETRY_AFTER_S, int(value.lstrip("0")[:9] or "0"))
+    try:
+        date = parsedate_to_datetime(value)
+        return min(MAX_RETRY_AFTER_S, max(0.0, (date if date.tzinfo else date.replace(tzinfo=timezone.utc)).timestamp() - now))
+    except (ValueError, OverflowError):
+        return 0.0
 
 
 def _pick(data: Any, path: str) -> Any:
@@ -195,6 +227,8 @@ class WebhookBlock(Block):
         self.max_body = size * 1024
         self.limiter = RateLimiter(clock=core.clock, limits=LIMITS)
         self.http: httpx.AsyncClient | None = None
+        self._work_ready = asyncio.Event()
+        self._work_lock = asyncio.Lock()
         for statement in filter(str.strip, SCHEMA.split(";")):
             core.store.x(statement)
         if "public_url" not in {row["name"] for row in core.store.q("PRAGMA table_info(webhooks)")}:
@@ -240,7 +274,11 @@ class WebhookBlock(Block):
                "previous_until": _iso(row["previous_until"]) if row["previous_until"] and row["previous_until"] > self.core.clock() else None,
                "revoked_at": _iso(row["revoked_at"])}
         if row["direction"] == "in":
+            last = self.core.store.one(
+                "SELECT outcome, reason FROM webhook_deliveries WHERE hook = ? AND finished_at IS NOT NULL "
+                "ORDER BY finished_at DESC, rowid DESC LIMIT 1", (row["id"],))
             out.update(url=self._url(row), to=row["target"], project=row["project"],
+                       last_dispatch=dict(last) if last is not None else None,
                        **{key: opts[key] for key in ("header", "prefix", "encoding", "tolerance_s", "fields", "template", "event_field") if key in opts})
         else:
             out.update(address=f"{self.name}:out:{row['name']}", allow_private=opts.get("allow_private", False),
@@ -257,15 +295,6 @@ class WebhookBlock(Block):
         else:
             self.core.store.x("UPDATE webhooks SET events = events + 1, last_event_at = ? WHERE id = ?", (self.core.clock(), hook_id))
 
-    def _first_seen(self, hook_id: str, key: str) -> bool:
-        now = self.core.clock()
-
-        def claim(db: Any) -> bool:
-            db.execute("DELETE FROM webhook_seen WHERE at <= ?", (now - SEEN_TTL_S,))
-            return db.execute("INSERT OR IGNORE INTO webhook_seen(hook, key, at) VALUES (?, ?, ?)", (hook_id, key[:300], now)).rowcount == 1
-
-        return bool(self.core.store.tx(claim))
-
     # Lifecycle ----------------------------------------------------------------------------------
 
     def routes(self) -> list[Route]:
@@ -273,9 +302,13 @@ class WebhookBlock(Block):
                 Route(f"{HOOK_PATH}/{{hook}}/{{secret}}", self.receive, methods=["POST"])]
 
     async def start(self) -> None:
+        if self.http is not None:
+            return
         self.http = httpx.AsyncClient(timeout=10, transport=self.core.http_transport, follow_redirects=False, trust_env=False,
                                       limits=httpx.Limits(max_connections=100, max_keepalive_connections=0),
                                       headers={"User-Agent": "SwB-Webhook"})
+        self._work_ready.set()
+        self.core.spawn(self._run_pending(), name=f"{self.name}-dispatch")
 
     async def aclose(self) -> None:
         if self.http is not None:
@@ -518,6 +551,7 @@ class WebhookBlock(Block):
                 db.execute("UPDATE visibility SET value = ? WHERE resource = ?", (",".join(kept) or "private", grant["resource"]))
 
         self.core.store.tx(revoke)
+        self.core.owner_notice_clear(self._notice_key(row["id"]))
         call.note(target=row["name"], ref=row["id"])
         return {"ok": True, "name": row["name"], "revoked": True}
 
@@ -538,7 +572,7 @@ class WebhookBlock(Block):
         status, response, work = self._ingest(row, headers, body, "webhook_test", found[0] if row["verify"] == "path" else None)
         if work is None:
             return {"ok": False, "status": status, **response}
-        outcome = await self._dispatch(*work)
+        outcome = await self._process(work)
         return {"ok": outcome["outcome"] == "woke", "status": status, **outcome}
 
     @staticmethod
@@ -584,19 +618,20 @@ class WebhookBlock(Block):
                 return self._refuse(row, ip, "body too large", 413)
             chunks.append(chunk)
         headers = {k.lower(): val for k, val in request.headers.items()}
-        status, response, work = self._ingest(row, headers, b"".join(chunks), ip, path_secret)
+        try:
+            status, response, work = self._ingest(row, headers, b"".join(chunks), ip, path_secret, public_url=REQUEST_BASE.get())
+        except sqlite3.Error as exc:
+            log.warning("webhook %s acceptance failed: %s", row["name"], type(exc).__name__)
+            return JSONResponse({"error": "delivery storage unavailable"}, 503)
         if status in (401, 404):
             key = f"{row['id']}:{ip}"
             if (wait := self.limiter.blocked("webhook_fail", key)) is not None:
                 return self._refuse(row, ip, "rate limit", 429, retry_after=wait)
             self.limiter.hit("webhook_fail", key)
-        if work and (url := REQUEST_BASE.get()) and row["public_url"] != url:
-            self.core.store.x("UPDATE webhooks SET public_url = ? WHERE id = ?", (url, row["id"]))
-        return JSONResponse(response, status, background=BackgroundTask(self._dispatch, *work) if work else None)
+        return JSONResponse(response, status, background=BackgroundTask(self._process, work) if work else None)
 
     def _ingest(self, row: dict[str, Any], headers: dict[str, str], body: bytes, ip: str,
-                path_secret: str | None) -> tuple[int, dict[str, Any], tuple[Any, ...] | None]:
-        """Verify and parse one request. Returns the status, the response body, and the dispatch work when accepted."""
+                path_secret: str | None, *, public_url: str | None = None) -> tuple[int, dict[str, Any], str | None]:
         found = self._secrets(row)
         if not found:
             self._refuse(row, ip, "secret not set", 503)
@@ -613,16 +648,98 @@ class WebhookBlock(Block):
             return status, {"error": "unknown webhook" if status == 404 else "invalid signature"}, None
         try:
             data = self._parse(body, headers.get("content-type", ""))
-        except ValueError:
+            payload = dumps(data)
+        except (ValueError, RecursionError):
             self._refuse(row, ip, "invalid body", 400)
             return 400, {"error": "invalid body"}, None
-        if verified.replay_key and not self._first_seen(row["id"], verified.replay_key):
+        request_id = headers.get("idempotency-key") if row["verify"] in ("bearer", "path") else None
+        if request_id is not None and not v.DELIVERY_RE.fullmatch(request_id):
+            self._refuse(row, ip, "invalid request id", 400)
+            return 400, {"error": "invalid request id"}, None
+        digest = hashlib.sha256(body).hexdigest()
+        key = f"request:{request_id}" if request_id is not None else verified.replay_key
+        handle = self.core.inbox.new_handle()
+        fallback_id = digest[:16] if key is not None else handle.removeprefix("h_")
+        delivery = verified.delivery or request_id or f"d_{fallback_id}"
+        event = self._event(row, opts, data, headers)
+        hook_id, now = row["id"], self.core.clock()
+
+        def accept(db: sqlite3.Connection) -> str:
+            db.execute("DELETE FROM webhook_seen WHERE at <= ?", (now - SEEN_TTL_S,))
+            db.execute("DELETE FROM webhook_deliveries WHERE finished_at <= ?", (now - SEEN_TTL_S,))
+            if key is not None:
+                prior = db.execute("SELECT digest FROM webhook_deliveries WHERE hook = ? AND replay_key = ?", (hook_id, key)).fetchone()
+                if prior is not None:
+                    return "conflict" if request_id is not None and prior["digest"] != digest else "duplicate"
+                if db.execute("SELECT 1 FROM webhook_seen WHERE hook = ? AND key = ?", (hook_id, key)).fetchone():
+                    return "duplicate"
+            db.execute("INSERT INTO webhook_deliveries(handle, hook, replay_key, digest, delivery, client, event, payload) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (handle, hook_id, key, digest, delivery, ip, event, payload))
+            db.execute("UPDATE webhooks SET events = events + 1, last_event_at = ?, public_url = COALESCE(?, public_url) WHERE id = ?",
+                       (now, public_url, hook_id))
+            return "accepted"
+
+        acceptance = self.core.store.tx(accept)
+        if acceptance == "conflict":
+            self._refuse(row, ip, "request id already used", 409)
+            return 409, {"error": "request id already used"}, None
+        if acceptance == "duplicate":
             self._refuse(row, ip, "duplicate delivery", 200)
             return 200, {"ok": True, "duplicate": True}, None
-        self._count(row["id"])
-        digest = hashlib.sha256(body).hexdigest()
-        delivery = verified.delivery or f"d_{digest[:16]}"
-        return 200, {"ok": True}, (row, opts, data, headers, delivery, ip)
+        self._work_ready.set()
+        return 200, {"ok": True}, handle
+
+    async def _run_pending(self) -> None:
+        await self.core.updates.wait_until_live()
+        while True:
+            await self._work_ready.wait()
+            self._work_ready.clear()
+            try:
+                while (job := self.core.store.one("SELECT handle FROM webhook_deliveries WHERE finished_at IS NULL ORDER BY rowid LIMIT 1")):
+                    await self._process(job["handle"])
+            except sqlite3.Error as exc:
+                log.warning("webhook dispatch storage failed: %s", type(exc).__name__)
+                await asyncio.sleep(1)
+                self._work_ready.set()
+
+    def _notice_key(self, hook_id: str) -> str:
+        return f"{self.name}:{hook_id}:dispatch"
+
+    async def _process(self, handle: str) -> dict[str, Any]:
+        async with self._work_lock:
+            job = self.core.store.one("SELECT * FROM webhook_deliveries WHERE handle = ?", (handle,))
+            if job is None:
+                return {"outcome": "dropped", "reason": "delivery expired"}
+            if job["finished_at"] is not None:
+                return {key: job[key] for key in ("outcome", "reason", "delivery", "conversation") if job[key] is not None}
+            row = self.core.store.one("SELECT * FROM webhooks WHERE id = ?", (job["hook"],))
+            if row is None or row["revoked_at"] is not None:
+                result = {"outcome": "dropped", "reason": "webhook revoked"}
+            else:
+                try:
+                    result = await self._dispatch(dict(row), dict(job))
+                except sqlite3.OperationalError:
+                    raise
+                except Exception as exc:
+                    log.warning("webhook %s dispatch failed: %s", row["name"], type(exc).__name__)
+                    result = {"outcome": "failed", "reason": "dispatch failed"}
+            outcome, reason = result["outcome"], result.get("reason")
+            failed = outcome in ("failed", "not_woken")
+            if failed:
+                self.core.owner_notice(self._notice_key(job["hook"]), f"Webhook {row['name']} needs attention",
+                                       f"Webhook {row['name']} could not wake its target. Reason: {reason}.",
+                                       project=row["project"])
+            elif outcome == "woke":
+                self.core.owner_notice_clear(self._notice_key(job["hook"]))
+
+            def finish(db: sqlite3.Connection) -> None:
+                db.execute("UPDATE webhook_deliveries SET outcome = ?, reason = ?, conversation = ?, finished_at = ?, payload = NULL "
+                           "WHERE handle = ?", (outcome, reason, result.get("conversation"), self.core.clock(), handle))
+                if failed:
+                    db.execute("UPDATE webhooks SET refused = refused + 1, last_refusal = ? WHERE id = ?", (reason, job["hook"]))
+
+            self.core.store.tx(finish)
+            return {**result, "delivery": job["delivery"]}
 
     @staticmethod
     def _parse(body: bytes, content_type: str) -> Any:
@@ -665,14 +782,13 @@ class WebhookBlock(Block):
             parts["payload"] = {"text": raw if len(raw) <= PAYLOAD_LIMIT else raw[:PAYLOAD_LIMIT] + "...", "author_id": author, "owner": False}
         return parts
 
-    async def _dispatch(self, row: dict[str, Any], opts: dict[str, Any], data: Any, headers: dict[str, str], delivery: str,
-                        ip: str) -> dict[str, Any]:
+    async def _dispatch(self, row: dict[str, Any], job: dict[str, Any]) -> dict[str, Any]:
         from ...core import CoreError
 
         name, target, project = row["name"], row["target"], row["project"]
-        event = self._event(row, opts, data, headers)
+        event, delivery, ip, handle = job["event"], job["delivery"], job["client"], job["handle"]
         generated = {"webhook": name, "event": event, "delivery": neutralize(delivery)}
-        parts = self._parts(name, opts, data)
+        parts = self._parts(name, json.loads(row["settings"]), json.loads(job["payload"]))
         rendered = frame_parts(parts, f"in webhook {name}")
         details = FramedText(join_parts(rendered))
         title = subject(f"Webhook {name}", "", None, event or "Event", verb="", trust="external")
@@ -685,7 +801,7 @@ class WebhookBlock(Block):
             self.core.audit.record(origin=self.name, source=f"{self.name}:{name}", client=ip, destination=self.name, action=action,
                                    outcome=outcome, target=target, ref=delivery, title=title, detail=detail)
 
-        async def note_context(address: Address | None, reason: str) -> dict[str, Any]:
+        async def note_context(address: Address | None, reason: str, *, failed: bool = False) -> dict[str, Any]:
             item = {**generated, "subject": title, "text": text, "trust": "external", "target": target, "note": CONTEXT_NOTE,
                     "from": {"block": self.name, "space": f"{self.name}-{name}", "trust": "external"}}
             agents = self.core.target_agents(address) if address else set()
@@ -696,34 +812,44 @@ class WebhookBlock(Block):
                     owner=agent, destination=self.name, ref=name, project=project, title=display_title, meta={}, status="following")
                 await self.core.inbox.add(handle, "context", item)
             audit("context_noted", "ok", reason)
-            return {"outcome": "context", "reason": reason, "delivery": delivery}
+            return {"outcome": "failed" if failed else "context", "reason": reason}
 
         def drop(reason: str) -> dict[str, Any]:
             audit("webhook", "dropped", reason)
-            return {"outcome": "dropped", "reason": reason, "delivery": delivery}
+            return {"outcome": "dropped", "reason": reason}
 
         if not self.core.visibility.allows(who, f"channel:{self.name}/{name}"):
             return drop("channel access restricted")
         try:
             addr = await self.core.resolve_to(target)
         except (BlockError, CoreError, ValueError):
-            return await note_context(None, "target is unavailable")
+            return await note_context(None, "target is unavailable", failed=True)
         if addr.block == self.name or (addr.block == "agent" and addr.id not in self.core.known_agents()):
-            return await note_context(None, "target is unavailable")
+            return await note_context(None, "target is unavailable", failed=True)
         try:
             slugs = self.core.slug_map(await self.core.targets()) if addr.block != "agent" else {}
             resources = self.core.target_visibility_resources(target, addr, slugs=slugs)
             if not resources or not self.core.visibility.allows(who, *resources):
                 return await note_context(addr, "target access restricted")
             principal = Principal(self.name, ip, self.name, origin=self.name, trust="external", visibility_who=who)
-            out = await self.core.send(principal, to=target, task=text, project=project, title=title,
-                                       handle_meta={"display_subject": display_title, **({"boundary": project} if project else {})})
+            prior = self.core.inbox.handle(handle) if addr.block == "agent" and addr.id == "owner" else None
+            if prior is not None and prior["meta"].get("for_owner") and prior["ref"] == self.name:
+                out = {"conversation": handle, "delivered": prior["status"] == "delivered"}
+            else:
+                out = await self.core.send(principal, to=target, task=text, project=project, title=title, handle=handle,
+                                           handle_meta={"display_subject": display_title, **({"boundary": project} if project else {})})
         except (BlockError, CoreError, ValueError) as exc:
             log.warning("webhook %s wake failed: %s", name, type(exc).__name__)
             audit("webhook", "error", type(exc).__name__)
-            return await note_context(addr, "target delivery failed")
+            return await note_context(addr, "target delivery failed", failed=True)
+        conversation = out.get("conversation")
+        if (out.get("woke") is False or (out.get("fired") is False and not out.get("already_fired"))
+                or out.get("delivered") is False or out.get("ok") is False):
+            reason = "target did not wake"
+            audit("webhook", "error", reason)
+            return {"outcome": "not_woken", "reason": reason, "conversation": conversation}
         audit("webhook", "ok", "woke")
-        return {"outcome": "woke", "delivery": delivery, "conversation": out.get("conversation") if isinstance(out, dict) else None}
+        return {"outcome": "woke", "conversation": conversation}
 
     # Outbound -----------------------------------------------------------------------------------
 
@@ -779,10 +905,11 @@ class WebhookBlock(Block):
         body = _json({"id": msg_id, **message, "timestamp": _iso(self.core.clock())})
         if self.http is None:
             await self.start()
-        status, delivered = None, False
+        status, delivered, retry_after = None, False, 0.0
         for delay in RETRY_DELAYS:
-            if delay:
-                await asyncio.sleep(delay)
+            if delay or retry_after:
+                await asyncio.sleep(max(delay, retry_after))
+            retry_after = 0.0
             stamp = int(self.core.clock())
             try:
                 signature = " ".join(v.standard_signature(v.standard_key(k), msg_id, stamp, body) for k in keys)
@@ -793,9 +920,12 @@ class WebhookBlock(Block):
             try:
                 response = await self.http.post(pinned, content=body, headers=headers, extensions={"sni_hostname": host})
             except (httpx.TransportError, httpx.TimeoutException):
+                status = None
                 continue
             status = response.status_code
-            if status < 500:
+            if status == 429:
+                retry_after = _retry_after(response.headers.get("Retry-After", ""), self.core.clock())
+            elif status < 500:
                 delivered = 200 <= status < 300
                 break
         if delivered:
