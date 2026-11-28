@@ -61,3 +61,30 @@ test('the previous Cloudflare console bookmarks still resolve', async ({ page })
     await expect(page.locator('#cloudflare-access')).toBeInViewport({ ratio: 1 });
   }
 });
+
+test('long docs headings and their copy links fit at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 844 });
+
+  for (const [path, id] of [
+    ['/ja/docs/install', 'インストールして起動する'],
+    ['/ja/docs/setup/github', 'セットアップ用プロンプトをコピーする'],
+    ['/zh-Hans/docs', '每个智能体都在自己的应用里工作'],
+    ['/zh-Hant/docs/faq', '其他人可以使用我的代理嗎'],
+    ['/de/docs/memory', 'gedächtnissynchronisierung'],
+  ]) {
+    expect((await page.goto(path))?.ok(), path).toBe(true);
+    await page.evaluate(() => document.fonts.ready);
+    const heading = page.locator(`[id="${id}"]`);
+    await expect(heading).toHaveRole('heading');
+    await expect(heading).toHaveCSS('hyphens', 'manual');
+    await expect(heading.getByRole('button')).toHaveCount(1);
+    const layout = await heading.evaluate((node) => {
+      const { right } = node.getBoundingClientRect();
+      return {
+        headingFits: [...node.children].every((child) => child.getBoundingClientRect().right <= right),
+        documentWidth: document.documentElement.scrollWidth,
+      };
+    });
+    expect(layout, path).toEqual({ headingFits: true, documentWidth: 320 });
+  }
+});
