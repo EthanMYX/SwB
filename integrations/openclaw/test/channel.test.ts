@@ -463,6 +463,7 @@ test("uses HTTPS for public hosts and allows HTTP for private, shared and loopba
 async function exerciseGateway(t: TestContext, fallback: boolean) {
   const dir = await mkdtemp(join(tmpdir(), "swb-openclaw-gateway-"))
   const config = join(dir, "openclaw.json")
+  const logFile = join(dir, "gateway.log")
   let modelCalls = 0
   const swb = await fakeSwb((request, response) => {
     if (request.headers.authorization !== `Bearer ${key}`) {
@@ -490,6 +491,7 @@ async function exerciseGateway(t: TestContext, fallback: boolean) {
   const port = listener.port
   const pluginDir = fileURLToPath(new URL("../", import.meta.url))
   await writeFile(config, JSON.stringify({
+    logging: { file: logFile, level: "info" },
     gateway: { mode: "local", port, auth: { mode: "none" }, controlUi: { enabled: false } },
     agents: {
       defaults: {
@@ -551,6 +553,10 @@ async function exerciseGateway(t: TestContext, fallback: boolean) {
     { name: "reply", arguments: { conversation: followUp, text: "Gateway fixture reply" } },
     { name: "inbox_ack", arguments: { cursor: 42 } },
   ])
+  const gatewayOutput = await readFile(logFile, "utf8")
+  const drops = gatewayOutput.split("\n").filter((line) =>
+    line.includes("SwB skipped an inbox item from a sender outside the allowlist."))
+  assert.equal(drops.length, 1, "Gateway should log one generic allowlist drop")
 }
 
 test("OpenClaw loads the plugin, resolves its SecretRef and dispatches only an allowed sender", { timeout: 105_000 },

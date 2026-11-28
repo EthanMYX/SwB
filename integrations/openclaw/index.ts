@@ -82,7 +82,10 @@ const plugin: ChannelPlugin<Account> = {
             allowFrom,
             policy: { activation: { requireMention: false, allowTextCommands: false } },
           })
-          if (ingress.senderAccess.decision !== "allow") return
+          if (ingress.senderAccess.decision !== "allow") {
+            if (dmPolicy === "allowlist") ctx.log?.info("SwB skipped an inbox item from a sender outside the allowlist.")
+            return
+          }
           const ctxPayload = core.inbound.buildContext({
             channel: "swb",
             accountId,
