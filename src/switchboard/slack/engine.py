@@ -85,6 +85,7 @@ class SlackEngine:
         self.dynamic_personas: dict[str, Persona] = {}
         self.target_agents: Callable[[Target], set[str]] = lambda t: set()
         self.connect = True
+        self._active = False
         self._tasks: list[asyncio.Task] = []
 
     @property
@@ -169,6 +170,7 @@ class SlackEngine:
             self._tasks.append(asyncio.create_task(activate_when_live(), name="slack-start"))
 
     def _activate(self) -> None:
+        self._active = True
         for sinks in self.sinks.values():
             for sink in sinks:
                 sink.start()
@@ -179,12 +181,14 @@ class SlackEngine:
 
     async def reload_credentials(self, labels: list[str]) -> None:
         for label in labels:
-            if (rt := self.runtimes.get(label)) is None:
+            if (rt := self.runtimes.pop(label, None)) is None:
                 continue
             await rt.stop()
             replacement = WorkspaceRuntime(self, rt.cfg, self.client_factory)
-            await replacement.start(connect=self.connect)
+            await replacement.validate()
             self.runtimes[label] = replacement
+            if self.connect and self._active:
+                replacement.start_intake()
 
     async def _teardown(self) -> None:
         for rt in self.runtimes.values():
@@ -196,6 +200,7 @@ class SlackEngine:
         self.sinks.clear()
 
     async def stop(self) -> None:
+        self._active = False
         for task in self._tasks:
             task.cancel()
         await asyncio.gather(*self._tasks, return_exceptions=True)
