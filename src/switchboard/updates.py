@@ -18,6 +18,7 @@ from . import __version__
 from .api_about import release_version
 from .doc_links import doc_link
 from .env import env_value
+from .i18n import owner_locale, t
 from .owner_delivery import OWNER_ACTIVE_WINDOW_S
 from .update_images import image_action, image_target, resolve_image
 from .update_releases import STABLE, Release, UpdateError, compatible, releases, response_json, stage_wheel, version_key
@@ -34,15 +35,15 @@ COMPANION_RELEASE = "https://api.github.com/repos/ZhehanZhang/SwB/releases/lates
 log = logging.getLogger(__name__)
 
 REASONS = {
-    "apply_failed": "The automatic update failed.",
-    "apply_stalled": "The updater did not report a result.",
-    "rolled_back": "SwB restored the previous version after the new version failed to start or pass its health check.",
-    "disabled": "Automatic updates are off.",
-    "major": "A major update needs your approval.",
-    "manual": "This installation requires a manual update.",
-    "channel": "The release is outside your update channel.",
-    "python": "The release requires a different Python version.",
-    "verification_failed": "SwB could not verify the update.",
+    "apply_failed": "owner.update.reason.applyFailed",
+    "apply_stalled": "owner.update.reason.applyStalled",
+    "rolled_back": "owner.update.reason.rolledBack",
+    "disabled": "owner.update.reason.disabled",
+    "major": "owner.update.reason.major",
+    "manual": "owner.update.reason.manual",
+    "channel": "owner.update.reason.channel",
+    "python": "owner.update.reason.python",
+    "verification_failed": "owner.update.reason.verificationFailed",
 }
 
 
@@ -181,25 +182,31 @@ class Updates:
             self.core.store.tx(lambda _: self._record(version, "stalled", "supervisor_timeout"))
             self._prompt(version, "apply_stalled")
 
-    def _action(self, version: str) -> str:
+    def _action(self, version: str, *, locale: str = "en") -> str:
         if self.platform:
-            return image_action(self.platform, version, image=self.image_refs.get(version))
+            return image_action(self.platform, version, image=self.image_refs.get(version), locale=locale)
         prefix = Path(sys.prefix)
         if (prefix / "uv-receipt.toml").is_file():
-            return f"Run `uv tool install --force swb.one=={version}`."
-        if prefix.parent.name == "archive-v0" or any(part in ("uv", "uvx") for part in prefix.parts):
-            return f"Run `uvx swb.one=={version} up`."
-        if "pipx" in prefix.parts or (prefix / "pipx_metadata.json").is_file():
-            return f"Run `pipx install --force swb.one=={version}`."
-        return f"Run `python -m pip install swb.one=={version}`."
+            command = f"uv tool install --force swb.one=={version}"
+        elif prefix.parent.name == "archive-v0" or any(part in ("uv", "uvx") for part in prefix.parts):
+            command = f"uvx swb.one=={version} up"
+        elif "pipx" in prefix.parts or (prefix / "pipx_metadata.json").is_file():
+            command = f"pipx install --force swb.one=={version}"
+        else:
+            command = f"python -m pip install swb.one=={version}"
+        return t("owner.update.run", locale=locale, command=command)
 
     def _prompt(self, version: str, reason: str, *, companion: bool = False) -> None:
         now = self.core.clock()
+        locale = owner_locale(self.core)
         product = "SwB Companion" if companion else "SwB"
         key = f"companion:{version}" if companion else version
-        action = "On your Mac, run `uv tool upgrade swb.one && swb companion service install`." if companion else self._action(version)
-        text = f"For the owner. {product} {version} is available. {REASONS[reason]} {action}"
-        subject = f"Update {product} to {version}"
+        action = (t("owner.update.companionRun", locale=locale, device="Mac",
+                    command="uv tool upgrade swb.one && swb companion service install")
+                  if companion else self._action(version, locale=locale))
+        reason_text = t(REASONS[reason], locale=locale, product="SwB", runtime="Python")
+        text = t("owner.update.body", locale=locale, product=product, version=version, reason=reason_text, action=action)
+        subject = t("owner.update.subject", locale=locale, product=product, version=version)
         sender = {"kind": "system", "label": "SwB", "origin": "system"}
 
         def write(db):

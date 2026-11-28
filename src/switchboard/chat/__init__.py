@@ -25,6 +25,7 @@ import logging
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from ..auth import Principal
@@ -32,6 +33,7 @@ from ..blocks import Action, Address, Block, BlockError, Call
 from ..claims import CLAIM_TTL_S
 from ..deployment import OWNER_KEY
 from ..env import env_value
+from ..i18n import owner_locale, t as translate
 from ..inbox import CONTEXT_NOTE
 from ..modes import PROVIDERS, ChatDrop, chat_target_drop
 from ..slack.config import AVATAR_RE
@@ -137,7 +139,7 @@ class ChatBlock(Block):
         self.principal = Principal(source=self.platform, client_id=f"{self.platform}-block", kind=self.platform, origin=self.platform)
         self.claims = Claims(core, self.name)
         self.targets_by_slug: dict[str, dict[str, Any]] = {}
-        self.captain_error = "Connect a Captain or choose another target."
+        self.captain_error = partial(captain_selection_error, (), {})
         self.refresh_s = float(config.get("refresh_minutes", 30)) * 60
         self.refreshed_at: float | None = None
         self._senders: dict[str, list[float]] = {}
@@ -296,7 +298,7 @@ class ChatBlock(Block):
             aliases = {str(k).lower(): str(v).lower() for k, v in (self.config.get("target_aliases") or {}).items()}
             self.targets_by_slug = {s: t for s, t in self.core.slug_map(found, aliases).items() if t.get("block") != self.name}
             if CAPTAIN_SLUG not in self.targets_by_slug:
-                self.captain_error = captain_selection_error(found, self.targets_by_slug)
+                self.captain_error = partial(captain_selection_error, found, self.targets_by_slug)
             self.refreshed_at = self.core.clock()
 
     def persona_for(self, target: dict[str, Any] | None) -> Persona | None:
@@ -407,7 +409,7 @@ class ChatBlock(Block):
                 with contextlib.suppress(Exception):
                     dm = msg.channel if msg.dm else await self.open_dm(msg.space, msg.user)
                     if dm:
-                        await self.post(msg.space, dm, self.captain_error)
+                        await self.post(msg.space, dm, self.captain_error(locale=owner_locale(self.core)))
             return None
         routed = route is not None and not explicit and slug == str(route)
         target = self.targets_by_slug.get(slug or "") or next((t for t in self.targets_by_slug.values() if t["address"] == slug), None)
@@ -516,15 +518,15 @@ class ChatBlock(Block):
 
     def _count_turn(self, key: str) -> bool:
         """One more turn on a chat thread for the core's turn_cap. False (and the owner told once) when it is paused."""
-        from ..core import CoreError
+        from ..core import ConversationPaused
 
         before = self.core.store.one("SELECT paused_at FROM conversation_turns WHERE root = ?", (key,))
         try:
             self.core.turn(key, self.principal)
             return True
-        except CoreError as exc:
+        except ConversationPaused as exc:
             if before is None or before["paused_at"] is None:
-                task = asyncio.ensure_future(self.dm_owner(str(exc)))
+                task = asyncio.ensure_future(self.dm_owner(exc.message(owner_locale(self.core))))
                 task.add_done_callback(lambda t: t.exception())
             return False
 
@@ -677,7 +679,8 @@ class ChatBlock(Block):
         if mode and mode["mode"] == "assist":
             text = text[:self.core.modes.assist_max_chars]
         if to_dm:
-            text = f"Reply from {(target or {}).get('name') or r['target']} to a message in a shared channel:\n\n{text}"
+            text = translate("owner.chat.sharedChannelReply", locale=owner_locale(self.core),
+                             name=(target or {}).get("name") or r["target"], text=text)
         try:
             await self.send_text(r["space"], channel, text, root=root, reply_to=None if to_dm else r["reply_to"],
                                  persona=self.persona_for(target), strict=bool(mode))

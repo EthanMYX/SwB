@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import Manifest, TargetKind
 from ...bot_identity import DEFAULT_ICON, DEFAULT_NAME
+from ...i18n import owner_locale
 from ...slack.config import parse_config
 from ...slack.engine import SlackEngine
 from ...slack.slack import BotPostIdentity
@@ -66,7 +67,8 @@ class SlackBlock(SlackIntake, SlackActions):
                     if value := core.secret(name):
                         env[name] = value
             self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
-                                      credential_observer=self._observe_credential, **core.slack_options)
+                                      credential_observer=self._observe_credential, locale_for_owner=partial(owner_locale, core),
+                                      **core.slack_options)
         super().__init__(core, config)
 
     def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:

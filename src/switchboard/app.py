@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+import html
 import json
 import re
 from collections.abc import Callable
@@ -15,7 +16,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
 from starlette.routing import Mount, Route
 
-from . import pages
+from . import credentials, pages
 from .api_about import release_version
 from .api_display import SLACK_PROFILE_PREFIX, captain_avatar_url, local_avatar_url
 from .auth import COMPANION_KEY_PREFIX
@@ -26,6 +27,7 @@ from .deployment import OWNER_KEY
 from .env import env_value
 from .guard import Guard, RateLimiter, audit_client_ip, client_ip, reject
 from .hook_wake import routes as hook_wake_routes
+from .i18n import LocaleMiddleware, t, tn
 from .owner_login import OwnerLogin
 from .blocks.mcp import PRINCIPAL_SCOPE, principal_of
 from .sessions import Owner, login_redirect
@@ -34,7 +36,6 @@ from .web import web_routes
 if TYPE_CHECKING:
     from .core import Switchboard
 
-HOME_ACTION = '<div class="actions"><a class="button secondary" href="/">Home</a></div>'
 INBOX_FEEDS = ("/inbox/poll", "/inbox/events")
 HEARTBEAT_S = 15.0
 POLL_MAX_S = 55.0
@@ -45,6 +46,10 @@ ROUTINE_CLAIM_MESSAGES = {
     "this link has expired; ask the Claude session to call routine_register again": "Link expired",
     "that doesn't look like a routine token (sk-ant-oat01-…)": "Use a Claude routine token",
 }
+
+
+def home_action() -> str:
+    return f'<div class="actions"><a class="button secondary" href="/">{html.escape(t("pages.errors.home"))}</a></div>'
 
 
 class RequestBase:
@@ -224,7 +229,7 @@ def _wants_html(scope: Any) -> bool:
 async def page_failed(request: Request, error: Exception) -> Response:
     if _machine_path(request.scope["path"]):
         return JSONResponse({"error": "internal_server_error"}, 500)
-    response = (pages.page("Try again shortly", HOME_ACTION, 500) if _wants_html(request.scope)
+    response = (pages.page(t("pages.errors.tryAgain"), home_action(), 500) if _wants_html(request.scope)
                 else PlainTextResponse("Internal Server Error", 500))
     response.headers.add_vary_header("Accept")
     return response
@@ -246,7 +251,7 @@ class BrowserNotFound:
             if message["type"] == "http.response.start" and message["status"] == 404:
                 if Headers(raw=message["headers"]).get("content-type", "").startswith("text/plain"):
                     replaced = True
-                    return await pages.page("Page unavailable", HOME_ACTION, 404)(scope, receive, send)
+                    return await pages.page(t("pages.errors.unavailable"), home_action(), 404)(scope, receive, send)
             if not replaced:
                 await send(message)
 
@@ -286,7 +291,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         if refused is not None:
             return refused
         if core.slack is None:
-            return pages.page("Set up Slack approvals", status=403)
+            return pages.page(t("pages.errors.slackApprovals", product="Slack"), status=403)
         verb = request.path_params["verb"]
         if verb not in ("approve", "reject"):
             return Response(status_code=404)
@@ -332,7 +337,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
 
     async def claim_page_access(request: Request) -> tuple[str | None, Response | None]:
         if not core.cfg.owner_sign_in and claim_key_actor:
-            return None, pages.claim_page("Save a token", "", core.auth.csrf(f"claim:{request.path_params['code']}"), owner_key=True)
+            return None, pages.claim_page(t("pages.claim.title"), "", core.auth.csrf(f"claim:{request.path_params['code']}"), owner_key=True)
         owner, refused = await owner_page(request)
         return (None, refused) if refused is not None else (core.auth.csrf(owner.csrf_key), None)
 
@@ -340,7 +345,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         if request.headers.get("accept") == "application/json":
             return JSONResponse({"error": error, "message": message}, status_code=status,
                                 headers={"Cache-Control": "no-store"})
-        return pages.claim_message_page(message, status)
+        return pages.claim_message_page(credentials.validation_message(message), status)
 
     async def claim_submission(request: Request, *, unavailable: str = "", browser_only: bool = False) -> tuple[str | None, Any, str, Response | None]:
         if not core.auth.origin_ok(request):
@@ -372,8 +377,6 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
 
     async def group_claim(request: Request, code: str, group: dict[str, Any], actor: str, form: Any,
                           csrf: str, owner_key: bool) -> Response:
-        from . import credentials
-
         values = {f.name: v for f in group["fields"] if isinstance(v := form.get(f.name), str)}
         try:
             names = await core.claims.consume_group(code, values)
@@ -391,15 +394,12 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             if saved := getattr(block, "secret_saved", None):
                 for name in names:
                     await saved(name)
-        return pages.claim_message_page(f"{len(names)} credential{'s' if len(names) != 1 else ''} saved", 200)
+        return pages.claim_message_page(tn("pages.claim.credentialsSaved", len(names)), 200)
 
     async def claim_asset(request: Request) -> Response:
-        from . import credentials
-
         return credentials.asset(request.path_params["name"])
 
     async def token_claim(request: Request) -> Response:
-        from . import credentials
         from .chat import ChatBlock
 
         code = request.path_params["code"]
@@ -420,7 +420,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
 
         if request.method != "POST":
             if group is None and claim is None and not owner_key:
-                return pages.claim_message_page("Link expired" if core.claims.expired(code) else "Request a new link", 410)
+                return pages.claim_message_page(t("pages.claim.linkExpired" if core.claims.expired(code) else "pages.claim.newLink"), 410)
             form_csrf, refused = await claim_page_access(request)
             if refused is not None and not owner_key:
                 return refused
@@ -431,7 +431,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             if group is not None:
                 return credentials.page(group, form_csrf, owner_key=owner_key,
                                         host=request.url.hostname or "", now=core.clock())
-            return show_claim(form_csrf) if claim is not None else pages.claim_message_page("Request a new link", 410)
+            return show_claim(form_csrf) if claim is not None else pages.claim_message_page(t("pages.claim.newLink"), 410)
 
         unavailable = "Request a new link" if group is None and claim is None else ""
         actor, form, form_csrf, refused = await claim_submission(request, unavailable=unavailable)
@@ -453,7 +453,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             message = str(e) if isinstance(e, ClaimInputError) else "Check the value"
             if request.headers.get("accept") == "application/json":
                 return claim_error(request, 400, "claim_input", message)
-            return show_claim(form_csrf, message)
+            return show_claim(form_csrf, credentials.validation_message(message))
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="token_claim",
                           outcome="ok", target=name)
         if name == MEMORY_BACKUP_CREDENTIAL:
@@ -464,8 +464,13 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             for block in core.blocks.values():
                 if replaced := getattr(block, "credential_replaced", None):
                     await replaced(name)
-        label = claim["label"] or ("Webhook URL" if claim["kind"] == "url" or claim["require_https"] else "Token")
-        return pages.claim_message_page(f"{label} saved", 200)
+        if label := claim["label"]:
+            message = t("pages.claim.labelSaved", label=credentials.claim_label(label))
+        elif claim["kind"] == "url" or claim["require_https"]:
+            message = t("pages.claim.webhookSaved", term="URL")
+        else:
+            message = t("pages.claim.tokenSaved")
+        return pages.claim_message_page(message, 200)
 
     async def connect_code(request: Request) -> Response:
         """The owner mints a pairing code; the code is shown once."""
@@ -480,7 +485,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                 core.projects.get(project)
             code = core.connections.mint(agent=str(form.get("agent") or ""), project=project, client=None, by=f"admin:{owner.label}")
         except (ConnectError, ValueError):
-            return pages.message_page("Pairing code unavailable", "", 400)
+            return pages.message_page(t("pages.pairing.unavailable"), "", 400)
         core.audit.record(origin="http", source=f"admin:{owner.label}", client=client_ip(request.scope), destination="core", action="connect_code", outcome="ok", target=code["agent"])
         return pages.connect_code_page(code, core.cfg.public_url or "")
 
@@ -514,7 +519,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         if refused is not None:
             return refused
         if block is None:
-            return pages.message_page("Claude routine setup required", "", 400)
+            return pages.message_page(t("pages.routine.setupRequired", product="Claude"), "", 400)
         if unavailable:
             return claim_error(request, 410, "claim_unavailable", unavailable)
         if request.method != "POST":
@@ -528,13 +533,14 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             if message == "Use a Claude routine token":
                 if request.headers.get("accept") == "application/json":
                     return claim_error(request, 400, "claim_input", message)
-                return pages.routine_claim_page(claim, form_csrf, host=request.url.hostname or "", now=core.clock(), error=message)
+                return pages.routine_claim_page(claim, form_csrf, host=request.url.hostname or "", now=core.clock(),
+                                                error=credentials.validation_message(message))
             if message is not None:
                 return claim_error(request, 410, "claim_unavailable", message)
             return claim_error(request, 400, "claim_input", "Request a new link")
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination=block.name, action="routine_claim", outcome="ok",
                           target=out["name"], excerpt=f"{out['routine_id']} for {out['project']}" + (" (new project)" if out["created_project"] else ""))
-        return pages.claim_message_page("Routine and project saved" if out["created_project"] else "Routine saved", 200)
+        return pages.claim_message_page(t("pages.routine.projectSaved" if out["created_project"] else "pages.routine.saved"), 200)
 
     async def connect_redeem(request: Request) -> JSONResponse:
         """A client redeems a pairing code for its own bearer key (a machine path, outside Access). The key is shown once."""
@@ -673,7 +679,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                 core.audit.record_refusal(origin="companion", client=audit_client_ip(scope), destination="core",
                                           action=f"companion_{action}", target=companion_id, detail=detail)
 
-    protected = RequestBase(BearerGate(BrowserNotFound(app), core, limiter), core)
+    protected = RequestBase(BearerGate(LocaleMiddleware(BrowserNotFound(app), core), core, limiter), core)
 
     async def update_gate(scope, receive, send):
         await core.updates.dispatch(protected, scope, receive, send)

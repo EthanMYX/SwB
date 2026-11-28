@@ -6,6 +6,7 @@ import re
 
 import httpx
 
+from .i18n import t
 from .update_releases import response_bytes, response_json
 
 _REPOSITORY = "zhehanzhang/swb"
@@ -92,31 +93,31 @@ async def resolve_image(client: httpx.AsyncClient, version: str, *, target: str)
     return f"{_IMAGE}@{digest}"
 
 
-def image_action(platform: str, version: str, *, image: str | None = None) -> str:
+def image_action(platform: str, version: str, *, image: str | None = None, locale: str = "en") -> str:
     if not _VERSION.fullmatch(version):
         raise ImageUpdateError("Use a stable SwB release version.")
     if image is not None and not is_official_image(image):
         raise ImageUpdateError("Use a verified official SwB image digest.")
     if platform == "cloudflare":
-        return "Update SwB on the origin host. Cloudflare Tunnel only routes traffic."
-    release = f"SwB v{version} on GitHub"
+        return t("owner.update.image.cloudflare", locale=locale, product="SwB", tunnel="Cloudflare Tunnel")
+    release = t("owner.update.image.release", locale=locale, product="SwB", version=f"v{version}", host="GitHub")
     if platform == "render":
-        return f"On Render, choose **Deploy a specific commit** and select the commit for {release}."
+        return t("owner.update.image.render", locale=locale, provider="Render", button="Deploy a specific commit", release=release)
     if platform == "railway":
-        return f"Run `railway up --service SERVICE` from a clean checkout of {release} to update your existing service."
+        return t("owner.update.image.railway", locale=locale, command="railway up --service SERVICE", release=release)
     if platform == "koyeb":
-        return f"Run `koyeb services update APP/SERVICE --git-sha COMMIT` with the commit for {release}."
+        return t("owner.update.image.koyeb", locale=locale, command="koyeb services update APP/SERVICE --git-sha COMMIT", release=release)
     if platform not in _TARGETS:
-        return "Ask the deployment owner to back up SwB and update it through its deployment system."
+        return t("owner.update.image.unknownPlatform", locale=locale, product="SwB")
     if image is None:
-        return f"Wait for the official {image_target(platform)} image for SwB {version} to become available in GHCR."
+        return t("owner.update.image.wait", locale=locale, target=image_target(platform), product="SwB", version=version, registry="GHCR")
     if platform in {"docker", "ghcr"}:
-        return f"On the Docker host, recreate SwB with `{image}` and its existing data mount."
+        return t("owner.update.image.docker", locale=locale, provider="Docker", product="SwB", image=image)
     if platform in {"compose", "compose-runtime", "compose-paas"}:
         layout = "caddy" if image_target(platform) == "paas" else "root"
-        return (
-            "On the Docker Compose host, run `UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev "
-            f"python deploy/compose/update.py --layout {layout} "
-            f"--version {version} --image {image}`."
+        return t(
+            "owner.update.image.compose", locale=locale, provider="Docker Compose",
+            command="UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev "
+                    f"python deploy/compose/update.py --layout {layout} --version {version} --image {image}",
         )
-    return f"From your Fly.io app configuration, run `fly deploy --app APP --image {image}`."
+    return t("owner.update.image.fly", locale=locale, provider="Fly.io", command=f"fly deploy --app APP --image {image}")

@@ -29,6 +29,7 @@ from . import pages
 from .agents import PRESETS, Agents, host_allowed
 from .config import Config, LOOPBACK_HOSTS, REQUEST_BASE
 from .guard import audit_client_ip
+from .i18n import t
 from .refusals import CSRF_AUDIT_PATHS
 from .sessions import Owner, Sessions, SESSION_COOKIE, login_redirect
 from .store import Store, dumps
@@ -485,12 +486,18 @@ class Auth:
                                       action="auth_failure", detail="access_assertion_rejected")
 
     async def owner(self, request: Request) -> Owner | None:
+        if "swb.owner" in request.scope:
+            return request.scope["swb.owner"]
         email = await self.access_email(request)
         if email:
             if any(hmac.compare_digest(email.encode(), e.encode()) for e in self.cfg.owner_emails):
-                return Owner(email, "access")
+                owner = Owner(email, "access")
+                request.scope["swb.owner"] = owner
+                return owner
             self._audit_access_refusal(request)
-        return self.sessions.owner(request.cookies.get(SESSION_COOKIE))
+        owner = self.sessions.owner(request.cookies.get(SESSION_COOKIE))
+        request.scope["swb.owner"] = owner
+        return owner
 
     def origin_ok(self, request: Request) -> bool:
         origins = request.headers.getlist("origin")
@@ -690,7 +697,7 @@ class Auth:
                 params = self.unsign(str(form.get("req") or ""))
             except OAuthError as e:
                 self.failed(request, "/authorize", e)
-                return pages.page("Start the connection again", status=400)
+                return pages.page(t("pages.authorize.startAgain"), status=400)
         else:
             params = dict(request.query_params)
         try:
@@ -699,8 +706,8 @@ class Auth:
             self.failed(request, "/authorize", e, params.get("client_id"))
             status = e.status if e.status != 401 else 400
             if e.error == "invalid_request":
-                return pages.message_page("Check the redirect address", params.get("redirect_uri", ""), status)
-            return pages.page("Check the client registration", status=status)
+                return pages.message_page(t("pages.authorize.checkRedirect"), params.get("redirect_uri", ""), status)
+            return pages.page(t("pages.authorize.checkRegistration"), status=status)
         state = params.get("state")
         try:
             self.check_request(params)
@@ -722,11 +729,11 @@ class Auth:
                 return RedirectResponse(_append(params["redirect_uri"], q), status_code=302)
 
         source = source_for(params["redirect_uri"], c, self.cfg.source_names, self.agents)
-        name = (c.name or "").strip() or self.agents.label(source, "") or "OAuth client"
+        name = (c.name or "").strip() or self.agents.label(source, "") or t("pages.authorize.client", protocol="OAuth")
         host = urlparse(params["redirect_uri"]).hostname or ""
         agent = self.agents.match(host, c.client_id if c.kind == "cimd" else "") or ""
         owner_name = owner.label if owner.via == "access" else (
-            self.cfg.owner_emails[0] if len(self.cfg.owner_emails) == 1 else "owner"
+            self.cfg.owner_emails[0] if len(self.cfg.owner_emails) == 1 else t("pages.authorize.owner")
         )
         scopes = tuple(dict.fromkeys(params.get("scope", SCOPE).split()))
         return pages.authorize_page(name, host, owner_name, agent, self.sign(params), self.csrf(owner.csrf_key),

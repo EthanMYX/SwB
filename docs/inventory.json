@@ -2173,6 +2173,13 @@
     },
     {
       "icon": null,
+      "id": "config_key:locale",
+      "key": "locale",
+      "kind": "config_key",
+      "label": "locale"
+    },
+    {
+      "icon": null,
       "id": "config_key:memory",
       "key": "memory",
       "kind": "config_key",

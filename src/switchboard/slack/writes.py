@@ -4,6 +4,7 @@ import logging
 from dataclasses import asdict, dataclass
 from typing import TYPE_CHECKING, Any
 
+from ..i18n import t
 from .config import Grant
 from .personas import resolve_persona
 from .slack import slack_error
@@ -21,6 +22,15 @@ own Slack messages and his own agents), and only into a dot DM or group DM of hi
 
 class WriteError(RuntimeError):
     pass
+
+
+class WriteDecisionError(WriteError):
+    def __init__(self, key: str, **values: Any):
+        self.key, self.values = key, values
+        super().__init__(self.message("en"))
+
+    def message(self, locale: str) -> str:
+        return t(self.key, locale=locale, **self.values)
 
 
 @dataclass(frozen=True)
@@ -132,20 +142,20 @@ class WriteGate:
             raise WriteError("only the configured approver can decide write requests")
         req = store.get_request(request_id)
         if req is None:
-            raise WriteError(f"no write request {request_id}")
+            raise WriteDecisionError("owner.slack.approval.missing", id=request_id)
         if req["status"] == "pending" and self.core.clock() >= req["expires_at"]:
             await self.sweep()
             req = store.get_request(request_id)
         if req["status"] != "pending":  # type: ignore[index]
-            raise WriteError(f"request {request_id} is already {req['status']}")  # type: ignore[index]
+            raise WriteDecisionError("owner.slack.approval.alreadyDecided", id=request_id, status=req["status"])  # type: ignore[index]
         now = self.core.clock()
         if not approve:
             if not store.transition_request(request_id, "pending", "rejected", decided_at=now, decided_by=str(actor)):
-                raise WriteError(f"request {request_id} changed state; reload")
+                raise WriteDecisionError("owner.slack.approval.stateChanged", id=request_id)
             store.audit(str(actor), "write_rejected", req["workspace"], req["identity"], request_id=request_id)
         else:
             if not store.transition_request(request_id, "pending", "approved", decided_at=now, decided_by=str(actor)):
-                raise WriteError(f"request {request_id} changed state; reload")
+                raise WriteDecisionError("owner.slack.approval.stateChanged", id=request_id)
             store.audit(str(actor), "write_approved", req["workspace"], req["identity"], request_id=request_id)
             try:
                 result = await self._execute(req["workspace"], req["identity"], req["action"], req["params"], req["persona"], actor=str(actor), request_id=request_id)

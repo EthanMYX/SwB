@@ -136,7 +136,8 @@ class Claims:
         return self.core.store.tx(write)
 
     def routes(self, title: str, hint: Callable[[str], str], valid: Callable[[str], bool], saved: Callable[[str], Any]) -> list[Route]:
-        from .. import pages
+        from .. import credentials, pages
+        from ..i18n import t
         from ..sessions import login_redirect
 
         async def claim(request: Request) -> Response:
@@ -152,18 +153,18 @@ class Claims:
             try:
                 row = self.check(code)
             except ClaimError as e:
-                return pages.claim_message_page(str(e), 410)
+                return pages.claim_message_page(credentials.validation_message(str(e)), 410)
             if request.method in ("GET", "HEAD"):
-                return pages.claim_page(title, f"For {self.block}.",
+                return pages.claim_page(credentials.claim_label(title), t("pages.claim.forName", name=self.block),
                                         self.core.auth.csrf(owner.csrf_key), requester=title.removesuffix(" bot token"),
                                         host=request.url.hostname or "", expires_at=row["expires_at"], now=self.core.clock())
             form_data = await request.form()
             try:
                 name = self.complete(code, str(form_data.get("token") or ""), f"admin:{owner.label}", valid)
             except ClaimError as e:
-                return pages.claim_message_page(str(e), 400)
+                return pages.claim_message_page(credentials.validation_message(str(e)), 400)
             self.core.audit.record(origin="http", source=f"admin:{owner.label}", client="claim", destination=self.block, action="secret_claim", outcome="ok", target=name)
             await saved(name)
-            return pages.claim_message_page("Token saved", 200)
+            return pages.claim_message_page(t("pages.claim.tokenSaved"), 200)
 
         return [Route(f"/claims/{self.block}/{{code}}", claim, methods=["GET", "POST"])]
