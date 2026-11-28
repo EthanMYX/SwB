@@ -12,6 +12,7 @@ from conftest import CAPY_KEY, OWNER, PUBLIC, STATIC_KEY, base_config, call, def
 from switchboard.auth import Principal
 from switchboard.blocks.capy.api import CapyAPI
 from switchboard.core import Switchboard
+from switchboard.doc_links import docs_version
 
 
 def connect(client, what, **kw):
@@ -32,7 +33,7 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent", "discord",
-                            "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "slack", "telegram", "webhook"]
+                             "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "slack", "telegram", "webhook", "wechat"]
 
 
 @pytest.mark.parametrize(("kind", "block", "env_names"), [
@@ -184,7 +185,7 @@ def test_connect_hosted_clients_require_https_even_with_local_oauth(make, kind):
     [step] = out["next"]
     assert step["by"] == "person"
     assert "swb up --tunnel cloudflare" in step["do"]
-    assert "https://swb.one/docs/first-run#get-a-public-address" in step["do"]
+    assert f"https://swb.one/docs/v{docs_version()}/first-run#get-a-public-address" in step["do"]
     assert "owner sign-in" not in step["do"]
     assert step == connect(client, "grok-bot")["next"][0]
     assert "localhost" not in json.dumps(out)

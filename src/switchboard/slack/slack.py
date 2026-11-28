@@ -42,6 +42,8 @@ FORBIDDEN_METHODS = frozenset(
     }
 )
 CHANNEL_ID_RE = re.compile(r"^[CGD][A-Z0-9]{6,}$")
+AUTH_REJECTIONS = frozenset({"invalid_auth", "token_revoked", "token_expired", "account_inactive"})
+CredentialObserver = Callable[[str, str, str], Callable[[bool], None] | None]
 
 
 class ForbiddenSlackMethod(RuntimeError):
@@ -49,10 +51,34 @@ class ForbiddenSlackMethod(RuntimeError):
 
 
 class GuardedClient(AsyncWebClient):
+    credential_result: Callable[[bool], None] | None = None
+    app_credential = False
+
     async def api_call(self, api_method: str, **kwargs: Any) -> Any:  # type: ignore[override]
         if api_method in FORBIDDEN_METHODS:
             raise ForbiddenSlackMethod(f"switchboard never calls {api_method}")
-        return await super().api_call(api_method, **kwargs)
+        observe = self.credential_result
+        if observe and (
+            (api_method == "apps.connections.open") != self.app_credential
+            or kwargs.get("auth") is not None
+            or any(key.lower() == "authorization" for headers in (self.headers, kwargs.get("headers") or {}) for key in headers)
+            or self.default_params.get("token", self.token) != self.token
+            or any(isinstance(payload := kwargs.get(key), dict) and payload.get("token", self.token) != self.token
+                   for key in ("params", "json", "data"))
+        ):
+            observe = None
+        try:
+            response = await super().api_call(api_method, **kwargs)
+        except SlackApiError as exc:
+            data = getattr(exc.response, "data", None)
+            error = data.get("error") if isinstance(data, dict) else None
+            if (observe and getattr(exc.response, "status_code", None) in (200, 401)
+                    and isinstance(error, str) and error in AUTH_REJECTIONS):
+                observe(False)
+            raise
+        if observe and isinstance(response.data, dict) and response.data.get("ok") is True:
+            observe(True)
+        return response
 
 
 def make_client(token: str) -> GuardedClient:
@@ -76,7 +102,9 @@ class WorkspaceRuntime:
         for name, ident in cfg.identities.items():
             token = core.env.get(ident.token_env)
             if token:
-                self.clients[name] = client_factory(token)
+                client = self.clients[name] = client_factory(token)
+                if isinstance(client, GuardedClient) and core.credential_observer is not None:
+                    client.credential_result = core.credential_observer(ident.token_env, token, name)
             else:
                 self.missing.append(ident.token_env)
         self.app_token = core.env.get(cfg.app_token_env) if cfg.app_token_env else None
@@ -310,7 +338,11 @@ class WorkspaceRuntime:
             self.inflight.add(task)
             task.add_done_callback(self.inflight.discard)
 
-        self.socket = SocketModeClient(app_token=self.app_token, web_client=AsyncWebClient())
+        web_client = GuardedClient(token=self.app_token)
+        web_client.app_credential = True
+        if self.core.credential_observer is not None and self.cfg.app_token_env and self.app_token:
+            web_client.credential_result = self.core.credential_observer(self.cfg.app_token_env, self.app_token, "app")
+        self.socket = SocketModeClient(app_token=self.app_token, web_client=web_client)
         self.socket.socket_mode_request_listeners.append(on_request)
         try:
             await self.socket.connect()

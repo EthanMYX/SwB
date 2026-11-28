@@ -302,6 +302,14 @@ class EventsExtension(Extension):
             return self.core.auth.grant_active(source=p.source, kind=p.kind, client_id=p.client_id, credential=p.credential)
         return self.core.auth.grant_active(source=p["source"], kind=p["kind"], client_id=p["client_id"], credential=p["credential"])
 
+    def _subscription_id(self, p: Principal, url: str, arguments: str, raw: dict[str, str]) -> str:
+        existing = self.store.one(
+            """SELECT id FROM mcp_event_subscriptions WHERE source = ? AND kind = ? AND client_id = ?
+               AND url = ? AND name = ? AND arguments = ? ORDER BY created_at DESC LIMIT 1""",
+            (p.source, p.kind, p.client_id, url, EVENT, arguments),
+        )
+        return existing["id"] if existing else _subscription_id(p, url, EVENT, raw)
+
     async def subscribe(self, ctx: Any, params: SubscribeParams) -> dict[str, Any]:
         p = _principal(ctx)
         mailbox = params.arguments.get("mailbox_id") if isinstance(params.arguments, dict) else None
@@ -319,7 +327,7 @@ class EventsExtension(Extension):
         if ttl is not None and (type(ttl) is not int or ttl <= 0):
             raise MCPError(code=-32602, message="Invalid subscription lifetime")
         callback = _callback_url(url)
-        sid = _subscription_id(p, url, EVENT, params.arguments)
+        sid = self._subscription_id(p, url, arguments, params.arguments)
         verified = self.store.one("SELECT at FROM mcp_event_verifications WHERE source = ? AND client_id = ? AND url = ? AND at > ?",
                                   (p.source, p.client_id, url, self.store.clock() - DAY))
         if verified is None:
@@ -394,8 +402,8 @@ class EventsExtension(Extension):
             raise MCPError(code=-32024, message=str(e)) from e
         sid = params.id
         if any(v is not None for v in (params.name, params.arguments, params.delivery)):
-            _, url = _event_filter(params.name, params.arguments, params.delivery)
-            derived = _subscription_id(p, url, EVENT, params.arguments)
+            arguments, url = _event_filter(params.name, params.arguments, params.delivery)
+            derived = self._subscription_id(p, url, arguments, params.arguments)
             if sid is not None and sid != derived:
                 raise MCPError(code=-32602, message="Subscription selectors differ")
             sid = derived

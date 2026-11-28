@@ -18,7 +18,7 @@ import importlib
 from contextlib import AbstractAsyncContextManager
 from dataclasses import asdict, dataclass, field
 from importlib.metadata import entry_points
-from typing import TYPE_CHECKING, Any, Awaitable, Callable
+from typing import TYPE_CHECKING, Any, Awaitable, Callable, Literal
 
 from starlette.routing import BaseRoute
 
@@ -34,6 +34,7 @@ BLOCKS = {
     "slack": "switchboard.blocks.slack:SlackBlock",
     "discord": "switchboard.blocks.discord:DiscordBlock",
     "telegram": "switchboard.blocks.telegram:TelegramBlock",
+    "wechat": "switchboard.blocks.wechat:WeChatBlock",
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
     "claude-routine": "switchboard.blocks.claude_routine:ClaudeRoutineBlock",
@@ -106,6 +107,7 @@ class AgentSpec:
     cimd_hosts: tuple[str, ...] = ()
     link_key: str | None = None
     cimd_patterns: tuple[str, ...] = ()
+    guide_role: Literal["coding-agent", "captain"] | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return {k: list(v) if isinstance(v, tuple) else v for k, v in asdict(self).items() if v}
@@ -317,6 +319,12 @@ class Block:
 
     def problems(self) -> list[str]:
         return []
+
+    def credential_version(self, name: str) -> bytes | None:
+        return self.core.credential_tag(name)
+
+    def replacement_credential_claim(self, name: str, *, connection: Any) -> str:
+        raise BlockError("The block uses standard credential claims")
 
     def status(self) -> dict[str, Any]:
         return {}

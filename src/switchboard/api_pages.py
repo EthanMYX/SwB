@@ -10,10 +10,11 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .api_read import _agents, _audit_item
+from .api_read import _agents, _audit_item, setup_prompt_files
 from .api_write import _Body, _body, _error, _owner
 from .blocks.mcp.coding import GUIDES, coding_snippet
 from .blocks.mcp.setup import CHATGPT_PLUGINS_URL, hosted_client_instruction
+from .doc_links import docs_version, rewrite_doc_links
 from .memory import GENERAL, MemoryError_, MemoryNotFound
 
 _INVENTORY = {"routine": "routines", "captain": "captains", "dot": "dots", "key": "keys"}
@@ -95,8 +96,16 @@ async def agent_setup(request: Request) -> JSONResponse:
         'Follow the steps the tool returns. Keep credentials out of chat and tool arguments; if a token is needed, use the owner link the tool provides.'
     )
     public = urlsplit(_mcp_url(core.cfg.public_url) or "")
+    version = docs_version()
+    try:
+        prompts = {name: rewrite_doc_links(path.read_bytes().decode("utf-8"), core.cfg.public_url, version=version)
+                   for name, path in setup_prompt_files().items()}
+    except OSError:
+        return _error("prompt unavailable", 503)
     return JSONResponse({
         "public_origin": f"{public.scheme}://{public.netloc}" if public.netloc else None,
+        "docs_version": version,
+        "prompts": prompts,
         "chatgpt": {"connector_url": connector, "plugins_url": CHATGPT_PLUGINS_URL,
                     "instruction": hosted_client_instruction("chatgpt", connector)},
         "any": {"prompt": prompt},

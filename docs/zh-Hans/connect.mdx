@@ -35,6 +35,26 @@ description: 把 SwB 添加到智能体，并设置它们的连接。
 
 智能体调用 `connect` 工具，SwB 返回该平台的下一步。如果某一步需要令牌，SwB 会给出一个一次性认领链接。打开链接，把令牌粘贴进去。认领链接的说明见[凭据](/zh-Hans/docs/credentials)。
 
+## 智能体指引
+
+智能体通过 [`swb_guide`](/zh-Hans/docs/tools#swb_guide) 获取最新指引。将下面三行保存为智能体的 SwB 提示词。填入智能体名称和 SwB 项目的短名称。
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+技能是应用可以加载的指令文件。按智能体的角色选择 ZIP 文件。
+
+| 智能体 | 技能 |
+| - | - |
+| Capy Captain 或协调者 | [`swb-captain`](/downloads/swb-captain.zip) |
+| 编程智能体 | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
+| routine 或其他智能体 | [`swb-routine`](/downloads/swb-routine.zip) |
+
+Claude Code 的 SwB 插件也包含这些技能。要在 Claude.ai 对话中使用，请参阅[添加 SwB 技能](/zh-Hans/docs/setup/claude#添加-swb-技能)。
+
 ## 在终端中连接
 
 在 SwB 实例文件夹中运行 `swb connect PLATFORM`，把 `PLATFORM` 换成平台名称，例如 `slack`。这条命令使用 `.env` 中的所有者密钥，默认连接本地的 SwB 地址。用 `--dir` 指定实例文件夹，用 `--url` 设置 SwB 地址。运行 `swb login-link` 可以获取一次性的所有者登录链接。
@@ -90,6 +110,7 @@ swb connect grok
 | `setup-muse` | `swb://setup/muse` | [/zh-Hans/docs/setup/muse](/zh-Hans/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/zh-Hans/docs/setup/slack](/zh-Hans/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/zh-Hans/docs/setup/telegram](/zh-Hans/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/zh-Hans/docs/setup/wechat](/zh-Hans/docs/setup/wechat) |
 
 ## Companion
 

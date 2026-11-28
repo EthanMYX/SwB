@@ -96,6 +96,54 @@ swb restore ./swb-backup.tar.gz --dir ./new-swb
 swb up --dir ./new-swb
 ```
 
+## Change the address [#change-the-address]
+
+Start SwB 1.0.1 or later at the old address before you move. This records the address. Set `SWB_PUBLIC_URL` to the new address. If your config contains `public_url`, update it to match. Start SwB with the same data folder.
+
+If you move during the upgrade, add the old address to `public_url_aliases` while you control that address.
+
+SwB accepts OAuth credentials for addresses it recorded at startup. When an app renews an OAuth token from a retired address, SwB issues a token for the current address. SwB keeps its saved data, agent keys and companion keys.
+
+Run `swb status` to see which connections to check. You can also ask an agent with owner access to call `switchboard_status` at the new address.
+
+| Connection | What to change |
+| - | - |
+| Claude, ChatGPT, Grok and other MCP apps | Update the SwB connector address to the new address with `/mcp`. Approve a new sign-in if the app asks. |
+| Muse | Update the SwB connector. Ask Muse to [replace its wake link](/docs/setup/muse#revoke-or-replace-the-link). |
+| Incoming webhooks | Get the new URL from `webhook_list`. Paste it into the app that sends the webhook. Keep its existing secret. |
+| Claude and Grok routines | Update any old SwB address in the routine prompt. Check that each routine uses the updated connector. |
+| Companions | Stop the companion. Change only `url` in its private `companion.json` file. Start the companion again. |
+
+Find `companion.json` in `~/.config/swb` on Linux or macOS and in `%APPDATA%\swb` on Windows. If you set `SWB_COMPANION_HOME`, use that folder.
+
+Open the new SwB address to sign in. Register a new passkey if the old passkey belongs to a different host.
+
+## Start SwB at sign-in
+
+Install SwB with `uv tool install swb.one` or `pipx install swb-one`. Stop the SwB process for this instance. Run `swb service install` from the folder you use for `swb up`. Use `--dir DIR` if you use that option with `swb up`.
+
+Add `--tunnel cloudflare` or `--tunnel tailscale` to start the tunnel with SwB. The service reads `.env` from the instance folder.
+
+| Command | Use |
+| - | - |
+| `swb service status` | Check the service state |
+| `swb service logs` | Read recent service logs |
+| `swb service stop` | Stop SwB for this session |
+| `swb service start` | Start the installed service |
+| `swb service uninstall` | Stop the service and remove automatic start |
+
+## Trace a message
+
+Run `swb trace HANDLE` with the handle from a send or inbox item. Check the route and delivery results. Use the owner's key.
+
+## Rename a paired agent
+
+Run `swb rename-agent OLD NEW` with the owner's key. SwB keeps the agent's keys, routes, memory and mailbox.
+
+If an environment variable sets the agent name, rename its `SWB_KEY_<NAME>` variable instead.
+
+If the config sets access rules for the current name, copy those rules to the new name. Restart SwB before the rename.
+
 ## Export memory [#export-memory]
 
 Run the export inside the Compose container.

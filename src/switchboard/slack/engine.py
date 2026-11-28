@@ -21,7 +21,7 @@ from .config import Config, Persona
 from .events import build_event, classify, event_id
 from .push import WebhookSink
 from .routing import Target, near, split_slug
-from .slack import CHANNEL_ID_RE, BotPostIdentity, WorkspaceRuntime, make_client, slack_error
+from .slack import CHANNEL_ID_RE, BotPostIdentity, CredentialObserver, WorkspaceRuntime, make_client, slack_error
 from .store import Store
 from .writes import Actor, WriteError, WriteGate
 
@@ -51,6 +51,7 @@ class SlackEngine:
         own_post_grace: float = 3.0,
         config_error: str | None = None,
         bot_identity: Callable[[str], BotPostIdentity] | None = None,
+        credential_observer: CredentialObserver | None = None,
     ):
         self.env = dict(os.environ) if env is None else dict(env)
         self.data_dir = Path(data_dir)
@@ -63,6 +64,7 @@ class SlackEngine:
         self.config = config
         self.config_error = config_error
         self.bot_identity = bot_identity
+        self.credential_observer = credential_observer
         self.runtimes: dict[str, WorkspaceRuntime] = {}
         self.sinks: dict[str, list[WebhookSink]] = {}
         self.gate = WriteGate(self)
@@ -174,6 +176,15 @@ class SlackEngine:
             for rt in self.runtimes.values():
                 rt.start_intake()
             self._tasks.append(asyncio.create_task(self._maintenance(), name="maintenance"))
+
+    async def reload_credentials(self, labels: list[str]) -> None:
+        for label in labels:
+            if (rt := self.runtimes.get(label)) is None:
+                continue
+            await rt.stop()
+            replacement = WorkspaceRuntime(self, rt.cfg, self.client_factory)
+            await replacement.start(connect=self.connect)
+            self.runtimes[label] = replacement
 
     async def _teardown(self) -> None:
         for rt in self.runtimes.values():

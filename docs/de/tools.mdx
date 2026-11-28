@@ -119,6 +119,14 @@ Für ein privates Projekt brauchen Sie eine Freigabe, die dieses Projekt nennt, 
 | `visibility_list` | Zeigt die Standardregeln für den Zugriff und die Regeln für einzelne Ressourcen. Verwenden Sie die Anmeldung des Inhabers |
 | `visibility_set` | Setzt als Inhaber eine Ressource auf privat oder geteilt. Tools bleiben privat |
 
+### swb_guide
+
+Das Tool liefert die aktuelle Anleitung für den aufrufenden Agenten. SwB bestimmt die Rolle anhand der Anmeldung. Capy Captains und Koordinatoren erhalten `captain`. Coding-Agenten erhalten `coding-agent`. Alle anderen Agenten erhalten `routine`.
+
+Der optionale Parameter `trigger` erlaubt `wake`, `message`, `handoff` und `setup`. Vorgabe ist `wake`. Der optionale Parameter `include_docs` ist standardmäßig `false`. Mit `true` enthält `docs` die verlinkten Seiten dieser SwB-Version.
+
+Das Ergebnis enthält `role`, `trigger`, `version`, `project`, `text` und `docs_version`. `version` bezeichnet die Version der Anleitung. `docs_version` bezeichnet die Version der Dokumentation. `project` enthält den Kurznamen des Projekts, das die Anmeldung eindeutig bestimmt. Sonst steht dort `null`.
+
 ### Muse-Hook-Tools
 
 Diese Tools wirken auf das Postfach des aufrufenden Agenten. Siehe [Muse](/de/docs/setup/muse).
@@ -218,6 +226,8 @@ Diese Tools erscheinen, wenn der Block `claude-routine` aktiv ist. Eine Routine 
 | `telegram_status` | Zeigt die Telegram-Verbindung, die Räume und die offene Einrichtung |
 | `telegram_provision` | Holt als Inhaber die Einrichtungslinks und einen Einmal-Link zur Eingabe des Bot-Tokens |
 | `telegram_post` | Postet als Bot in einen Chat oder Thread, mit einer Freigabe des Inhabers |
+| `wechat_reply` | Antwortet auf eine aktuelle Direktnachricht des WeChat-Inhabers |
+| `wechat_status` | Prüft die Verbindung mit WeChat ClawBot |
 
 ### GitHub
 

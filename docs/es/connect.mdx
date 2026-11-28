@@ -35,6 +35,26 @@ El acceso de propietario necesita un inicio de sesión OAuth aprobado por el pro
 
 El agente llama a la herramienta `connect`. SwB responde con el siguiente paso para esa plataforma. Cuando un paso necesita un token, SwB da un enlace de entrega de un solo uso. Abre el enlace y pega allí el token. [Credenciales](/es/docs/credentials) explica los enlaces de entrega.
 
+## Instrucciones para el agente
+
+Pide al agente que lea las instrucciones vigentes con [`swb_guide`](/es/docs/tools#swb_guide). Guarda estas tres líneas como prompt de SwB del agente. Pon el nombre del agente y el nombre corto de su proyecto en SwB.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Una habilidad es un archivo de instrucciones que puede cargar una aplicación. Elige el ZIP de la función del agente.
+
+| Agente | Habilidad |
+| - | - |
+| Captain de Capy o coordinador | [`swb-captain`](/downloads/swb-captain.zip) |
+| Agente de programación | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
+| Rutina u otro agente | [`swb-routine`](/downloads/swb-routine.zip) |
+
+El complemento SwB para Claude Code incluye las habilidades. Para los chats de Claude.ai, consulta [Añadir la habilidad de SwB](/es/docs/setup/claude#añadir-la-habilidad-de-swb).
+
 ## Conectar desde la terminal
 
 Ejecuta `swb connect PLATFORM` en la carpeta de la instancia de SwB. Cambia `PLATFORM` por el nombre de la plataforma, como `slack`. El comando usa la clave de propietario de `.env`. Usa la dirección local de SwB de forma predeterminada. Usa `--dir` para elegir una carpeta de instancia. Usa `--url` para indicar la dirección de SwB. Ejecuta `swb login-link` para obtener un enlace de inicio de sesión de propietario de un solo uso.
@@ -90,6 +110,7 @@ Los agentes pueden leer el texto de configuración como prompt o como recurso MC
 | `setup-muse` | `swb://setup/muse` | [/es/docs/setup/muse](/es/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/es/docs/setup/slack](/es/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/es/docs/setup/telegram](/es/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/es/docs/setup/wechat](/es/docs/setup/wechat) |
 
 ## Companion
 

@@ -35,6 +35,26 @@ description: 把 SwB 加入你的代理，並設定它們的連線。
 
 代理會呼叫 `connect` 工具，SwB 則回覆該平台的下一步。某個步驟需要權杖時，SwB 會提供一次性的認領連結，開啟連結後把權杖貼上。認領連結的說明見[憑證](/zh-Hant/docs/credentials)。
 
+## 代理指引
+
+代理會透過 [`swb_guide`](/zh-Hant/docs/tools#swb_guide) 取得最新指引。將以下三行儲存為代理的 SwB 提示詞。填入代理的名稱及 SwB 專案的短名稱。
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+技能是應用程式可以載入的指示檔。依照代理的角色選擇 ZIP 檔。
+
+| 代理 | 技能 |
+| - | - |
+| Capy Captain 或協調者 | [`swb-captain`](/downloads/swb-captain.zip) |
+| 程式開發代理 | [`swb-coding-agent`](/downloads/swb-coding-agent.zip) |
+| routine 或其他代理 | [`swb-routine`](/downloads/swb-routine.zip) |
+
+Claude Code 的 SwB 外掛程式也包含這些技能。如要在 Claude.ai 對話中使用，請參閱[加入 SwB 技能](/zh-Hant/docs/setup/claude#加入-swb-技能)。
+
 ## 從終端機連接
 
 在 SwB 執行個體資料夾中執行 `swb connect PLATFORM`，並把 `PLATFORM` 換成平台名稱，例如 `slack`。這個指令使用 `.env` 中的擁有者金鑰，預設使用本機的 SwB 網址。用 `--dir` 指定執行個體資料夾，用 `--url` 設定 SwB 網址。執行 `swb login-link` 可取得一次性的擁有者登入連結。
@@ -90,6 +110,7 @@ swb connect grok
 | `setup-muse` | `swb://setup/muse` | [/zh-Hant/docs/setup/muse](/zh-Hant/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/zh-Hant/docs/setup/slack](/zh-Hant/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/zh-Hant/docs/setup/telegram](/zh-Hant/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/zh-Hant/docs/setup/wechat](/zh-Hant/docs/setup/wechat) |
 
 ## Companion
 

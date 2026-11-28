@@ -1,13 +1,46 @@
 import re
+import tomllib
+from functools import cache
+from importlib.resources import files
 from ipaddress import IPv6Address
+from pathlib import Path
 from urllib.parse import quote, urlsplit
 
-_DOCS = "https://swb.one/docs/"
+import switchboard
+
+_SITE = "https://swb.one"
+_LANG = r"[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*"
+_DOCS_LINK = re.compile(
+    rf"(?:https://swb\.one)?/(?:(?P<lang>{_LANG})/)?docs(?=[/#?]|$)"
+    r"(?:/v?[0-9]+\.[0-9]+(?:\.[0-9]+)?(?=[/#?]|$))?"
+)
 _HOST_LABEL = re.compile(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", re.IGNORECASE | re.ASCII)
 _URL = re.compile(
-    r"""(?<![\w./@%-])[a-z][a-z0-9+.-]*://(?:\[[0-9a-f:.]+\])?(?:[^\s<>()\[\]"'`“”‘’]|\([^\s<>()]*\))+""",
+    rf"(?<![\w./@%-])(?:[a-z][a-z0-9+.-]*://(?:\[[0-9a-f:.]+\])?|(?<!:)/(?:{_LANG}/)?docs(?![\w-]))"
+    r"""(?:[^\s<>()\[\]"'`“”‘’]|\([^\s<>()]*\))*""",
     re.IGNORECASE,
 )
+_VERSION = re.compile(r"[0-9]+\.[0-9]+")
+
+
+@cache
+def _project_version() -> str:
+    try:
+        return files("switchboard").joinpath("_project_version.txt").read_text(encoding="utf-8").strip()
+    except FileNotFoundError:
+        with Path(__file__).resolve().parents[2].joinpath("pyproject.toml").open("rb") as project:
+            return tomllib.load(project)["project"]["version"]
+
+
+def docs_version() -> str:
+    match = _VERSION.match(switchboard.__version__) or _VERSION.match(_project_version())
+    if not match:
+        raise ValueError("SwB version must start with major.minor")
+    return match[0]
+
+
+def _docs_root(version: str, lang: str) -> str:
+    return f"{_SITE}{'' if lang == 'en' else f'/{lang}'}/docs/v{version}"
 
 
 def public_origin(public_url: str | None) -> str | None:
@@ -33,23 +66,27 @@ def public_origin(public_url: str | None) -> str | None:
     return f"{url.scheme}://{url.netloc}"
 
 
-def doc_link(path: str, public_url: str | None) -> str:
-    link = _DOCS + path
+def doc_link(path: str, public_url: str | None = None, *, lang: str = "en") -> str:
+    link = _docs_root(docs_version(), lang)
+    if path := path.removeprefix("/"):
+        link += path if path.startswith(("?", "#")) else f"/{path}"
     origin = public_origin(public_url)
     separator = "&" if "#" in path else "#"
     return f'{link}{separator}swb={quote(origin, safe="")}' if origin else link
 
 
-def rewrite_doc_links(text: str, public_url: str | None) -> str:
-    suffix = doc_link("", public_url).removeprefix(_DOCS)
-    if not suffix:
-        return text
+def rewrite_doc_links(text: str, public_url: str | None = None, *, version: str | None = None) -> str:
+    origin = public_origin(public_url)
+    suffix = f'#swb={quote(origin, safe="")}' if origin else ""
+    version = docs_version() if version is None else version
 
     def rewrite(match: re.Match[str]) -> str:
         url = match[0]
-        if not url.startswith(_DOCS) or "#" in url:
-            return url
         link = url.rstrip(".,;:!?…。，、；：！？）】」』")
-        return link + suffix + url[len(link):]
+        docs = _DOCS_LINK.match(link)
+        if not docs:
+            return url
+        root = _docs_root(version, docs["lang"] or "en")
+        return root + link[docs.end():] + ("" if "#" in link else suffix) + url[len(link):]
 
     return _URL.sub(rewrite, text)

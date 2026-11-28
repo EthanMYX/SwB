@@ -119,6 +119,14 @@ description: SwB 为智能体提供的 MCP 工具。
 | `visibility_list` | 显示默认访问规则和各个资源的规则。使用所有者的登录身份 |
 | `visibility_set` | 以所有者身份把资源设为私有或共享。工具始终保持私有 |
 
+### swb_guide
+
+返回调用工具的智能体所需的最新指引。SwB 根据登录身份确定角色。Capy Captain 和协调者使用 `captain`。编程智能体使用 `coding-agent`。其他智能体使用 `routine`。
+
+可选参数 `trigger` 支持 `wake`、`message`、`handoff` 和 `setup`。默认值为 `wake`。可选参数 `include_docs` 的默认值为 `false`。设为 `true` 时，`docs` 会返回链接指向的页面，内容与当前 SwB 版本一致。
+
+结果包含 `role`、`trigger`、`version`、`project`、`text` 和 `docs_version`。`version` 是指引的版本。`docs_version` 是文档的版本。登录身份明确对应一个项目时，`project` 是该项目的短名称。其余情况返回 `null`。
+
 ### Muse 钩子工具
 
 这些工具作用于调用它们的智能体的邮箱。参阅 [Muse](/zh-Hans/docs/setup/muse)。
@@ -219,6 +227,8 @@ description: SwB 为智能体提供的 MCP 工具。
 | `telegram_status` | 显示 Telegram 连接、空间和尚待完成的设置 |
 | `telegram_provision` | 以所有者身份获取设置链接，以及一个用来填写机器人令牌的一次性链接 |
 | `telegram_post` | 获得所有者的授权后，以机器人身份向聊天或话题发布消息 |
+| `wechat_reply` | 回复微信所有者最近发送的单聊消息 |
+| `wechat_status` | 查看微信 ClawBot 的连接状态 |
 
 ### GitHub
 

@@ -4,6 +4,8 @@ workspace_projects and channel_projects for the intake."""
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
@@ -13,7 +15,7 @@ from ...slack.config import parse_config
 from ...slack.engine import SlackEngine
 from ...slack.slack import BotPostIdentity
 from .actions import SlackActions
-from .credentials import TOKEN_PREFIXES, check_slack_auth, slack_workspace, validate_token
+from .credentials import TOKEN_LABELS, TOKEN_PREFIXES, check_slack_auth, slack_workspace, validate_token
 from .intake import SlackIntake
 
 if TYPE_CHECKING:
@@ -48,6 +50,7 @@ class SlackBlock(SlackIntake, SlackActions):
     def __init__(self, core: "Switchboard", config: dict[str, Any]):
         self.token_names: dict[str, list[str]] = {}
         self.token_kinds: dict[str, dict[str, str]] = {}
+        self._credential_lock = asyncio.Lock()
         if config.get("engine", True):
             parsed = parse_config(config, core.cfg.env, secret_lookup=core.secret)
             env = dict(core.cfg.env)
@@ -62,8 +65,31 @@ class SlackBlock(SlackIntake, SlackActions):
                 for name in names:
                     if value := core.secret(name):
                         env[name] = value
-            self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity, **core.slack_options)
+            self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
+                                      credential_observer=self._observe_credential, **core.slack_options)
         super().__init__(core, config)
+
+    def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:
+        tag = self.core.credential_tag(name, token)
+        if tag is None:
+            return None
+
+        def result(accepted: bool) -> None:
+            if accepted:
+                self.core.credential_accepted(self, name, tag)
+            else:
+                self.core.credential_rejected(self, name, tag, kind=f"slack_{kind}", label=TOKEN_LABELS[kind])
+
+        return result
+
+    async def credential_replaced(self, name: str) -> None:
+        labels = [label for label, names in self.token_names.items() if name in names]
+        if self.engine is None or not labels:
+            return
+        async with self._credential_lock:
+            if value := self.core.secret(name):
+                self.engine.env[name] = value
+                await self.engine.reload_credentials(labels)
 
     def _bot_identity(self, space: str) -> BotPostIdentity:
         identities = self.core.bot_identities

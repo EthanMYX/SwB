@@ -369,7 +369,7 @@ class DotsBlock(Block):
                 self.core.store.one(
                     "SELECT 1 FROM oauth_tokens WHERE source = ? AND expires_at > ? AND revoked_at IS NULL "
                     "AND resource IN (SELECT value FROM json_each(?)) LIMIT 1",
-                    (mailbox, self.core.clock(), json.dumps(self.core.cfg.resources)),
+                    (mailbox, self.core.clock(), json.dumps(self.core.auth.token_resources)),
                 ) for mailbox in mailboxes
             ):
                 return None
