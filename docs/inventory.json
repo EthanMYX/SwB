@@ -2824,6 +2824,18 @@
       "name": "companion_code"
     },
     {
+      "description": "Grant selected pending capabilities on a paired device. Get the device ID and pending capability IDs from companion_list.",
+      "icon": null,
+      "id": "tool:companion_grant",
+      "input_properties": [
+        "capabilities",
+        "companion"
+      ],
+      "kind": "tool",
+      "label": "Grant companion capabilities",
+      "name": "companion_grant"
+    },
+    {
       "description": "Run an advertised capability action on a connected device. Use the device ID and action schema from companion_list.",
       "icon": null,
       "id": "tool:companion_invoke",
@@ -2839,7 +2851,7 @@
       "name": "companion_invoke"
     },
     {
-      "description": "List paired devices, their connection status, and their available actions.",
+      "description": "List paired devices, their connection status, their available actions and their pending capabilities.",
       "icon": null,
       "id": "tool:companion_list",
       "input_properties": [],

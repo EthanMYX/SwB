@@ -46,6 +46,10 @@ Add one `--mcp` option per MCP server. For a program, use `--mcp 'NAME=COMMAND'`
 
 Your agents use `companion_list` to see each paired device and its actions. They use `companion_invoke` to run an action.
 
+SwB keeps grants for the features the companion still offers. New features wait for the owner's approval.
+
+Use `companion_list` or `switchboard_status` to see pending features. Use `companion_grant` from the owner session to grant the selected IDs.
+
 Companion text results have a 1 MiB limit. Read Drop file data from `structuredContent.result.content_b64`.
 
 ## Local sessions

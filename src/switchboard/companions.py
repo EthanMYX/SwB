@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING, Any
 from .audit import Audit, iso
 from .auth import COMPANION_KEY_PREFIX, Principal, sha
 from .blocks import BlockError
-from .companion import COMPANION_ID, REPAIR_CAPABILITIES
+from .companion import COMPANION_ID, LEGACY_PROTOCOL, MIN_PROTOCOL, UPDATE_REQUIRED
 from .companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, memory_source_key
 from .connect import CODE_TTL_S, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
@@ -33,6 +33,7 @@ OFFLINE = "Companion offline."
 UNKNOWN_JOB = "Companion job expired or unavailable."
 DISCONNECTED = "Companion disconnected."
 FAILED = "Companion action failed."
+GRANT_CAPABILITIES_STEP = "Review pending capabilities. Use companion_grant to grant the selected IDs."
 DEVICE_OUTPUT_LIMIT = 1024 * 1024
 DEVICE_OUTPUT_ERROR = "Companion output exceeds 1 MiB. Request less data."
 ONLINE_S = 45
@@ -50,6 +51,7 @@ CREATE TABLE IF NOT EXISTS companions (
   version TEXT NOT NULL,
   capabilities TEXT NOT NULL,
   granted_capabilities TEXT,
+  pending_capabilities TEXT NOT NULL DEFAULT '[]',
   capabilities_changed INTEGER NOT NULL DEFAULT 0,
   created_at REAL NOT NULL,
   last_seen REAL,
@@ -198,6 +200,8 @@ class Companions:
             columns = {row[1] for row in store.db.execute("PRAGMA table_info(companions)")}
             if "granted_capabilities" not in columns:
                 store.db.execute("ALTER TABLE companions ADD COLUMN granted_capabilities TEXT")
+            if "pending_capabilities" not in columns:
+                store.db.execute("ALTER TABLE companions ADD COLUMN pending_capabilities TEXT NOT NULL DEFAULT '[]'")
             if "capabilities_changed" not in columns:
                 store.db.execute("ALTER TABLE companions ADD COLUMN capabilities_changed INTEGER NOT NULL DEFAULT 0")
             store.db.execute("UPDATE companions SET granted_capabilities = capabilities WHERE granted_capabilities IS NULL")
@@ -245,42 +249,67 @@ class Companions:
         return row["id"] if row else None
 
     def hello(self, companion_id: str, body: dict[str, Any], *, client: str) -> None:
+        protocol = body.get("protocol", LEGACY_PROTOCOL)
+        if type(protocol) is not int:
+            raise CompanionError("Send an integer companion protocol version.")
+        if protocol < MIN_PROTOCOL:
+            raise CompanionError(UPDATE_REQUIRED, 426)
         name, platform, version, declared = _declaration(body)
         caps = {cap["id"]: cap for cap in json.loads(declared)}
 
-        def update(db: sqlite3.Connection) -> tuple[bool, str | None]:
-            row = db.execute("SELECT capabilities, granted_capabilities FROM companions WHERE id = ? AND revoked_at IS NULL",
+        def update(db: sqlite3.Connection) -> str | None:
+            row = db.execute("SELECT capabilities, granted_capabilities, pending_capabilities FROM companions "
+                             "WHERE id = ? AND revoked_at IS NULL",
                              (companion_id,)).fetchone()
             if row is None:
                 raise CompanionError(DISCONNECTED, 401)
-            old = {cap["id"]: cap for cap in json.loads(row["capabilities"])}
+            old = {cap["id"]: cap for column in ("capabilities", "pending_capabilities") for cap in json.loads(row[column])}
             granted = {cap["id"] for cap in json.loads(row["granted_capabilities"])}
             changed = old != caps
-            ref = dumps({"old": sorted(old), "new": sorted(caps)}) if changed else None
-            if changed:
-                db.execute("UPDATE companions SET capabilities_changed = 1 WHERE id = ?", (companion_id,))
-            if caps.keys() - granted:
-                return False, ref
-            db.execute("UPDATE companions SET name = ?, platform = ?, version = ?, capabilities = ?, last_seen = ? WHERE id = ?",
-                       (name, platform, version, declared, self.store.clock(), companion_id))
-            return True, ref
+            active = [cap for ident, cap in caps.items() if ident in granted]
+            pending = [cap for ident, cap in caps.items() if ident not in granted]
+            db.execute("UPDATE companions SET name = ?, platform = ?, version = ?, capabilities = ?, pending_capabilities = ?, "
+                       "capabilities_changed = capabilities_changed OR ?, last_seen = ? WHERE id = ?",
+                       (name, platform, version, dumps(active), dumps(pending), changed, self.store.clock(), companion_id))
+            return dumps({"old": sorted(old), "new": sorted(caps)}) if changed else None
 
-        accepted, ref = self.store.tx(update)
-        if not accepted:
-            raise CompanionError(REPAIR_CAPABILITIES, 403, audit_ref=ref)
-        if ref is not None:
+        if (ref := self.store.tx(update)) is not None:
             self.audit.record(origin="companion", source=companion_id, client=client, destination="core",
                               action="companion_capabilities", outcome="ok", target=companion_id, ref=ref)
+
+    def grant(self, companion_id: str, capabilities: list[str], *, origin: str, source: str, client: str) -> list[str]:
+        requested = set(capabilities)
+
+        def grant_pending(db: sqlite3.Connection) -> list[str]:
+            row = db.execute("SELECT capabilities, granted_capabilities, pending_capabilities FROM companions "
+                             "WHERE id = ? AND revoked_at IS NULL", (companion_id,)).fetchone()
+            if row is None:
+                raise CompanionError("Select a paired device from companion_list.", 404)
+            pending = {cap["id"]: cap for cap in json.loads(row["pending_capabilities"])}
+            if not requested or not requested <= pending.keys():
+                raise CompanionError("Select pending capability IDs from companion_list.")
+            added = [pending.pop(ident) for ident in sorted(requested)]
+            db.execute("UPDATE companions SET capabilities = ?, granted_capabilities = ?, pending_capabilities = ? WHERE id = ?",
+                       (dumps(json.loads(row["capabilities"]) + added), dumps(json.loads(row["granted_capabilities"]) + added),
+                        dumps(list(pending.values())), companion_id))
+            return [cap["id"] for cap in added]
+
+        granted = self.store.tx(grant_pending)
+        self.audit.record(origin=origin, source=source, client=client, destination="core",
+                          action="companion_grant", outcome="ok", target=companion_id, ref=dumps(granted))
+        return granted
 
     def list(self, *, details: bool = False) -> list[dict[str, Any]]:
         now = self.store.clock()
         out = []
-        for row in self.store.q("SELECT id, name, platform, version, capabilities, last_seen, capabilities_changed FROM companions "
-                                "WHERE revoked_at IS NULL ORDER BY created_at, id"):
+        for row in self.store.q("SELECT id, name, platform, version, capabilities, last_seen, capabilities_changed, "
+                                "pending_capabilities FROM companions WHERE revoked_at IS NULL ORDER BY created_at, id"):
             caps, seen = json.loads(row["capabilities"]), row["last_seen"]
+            pending = [cap["id"] for cap in json.loads(row["pending_capabilities"])]
             out.append({"id": row["id"], "name": row["name"], "platform": row["platform"],
                         "online": row["id"] in self._streams or (seen is not None and now - seen < ONLINE_S),
                         "last_seen": iso(seen), "capabilities": caps if details else [cap["id"] for cap in caps],
+                        **({"pending_capabilities": pending} if pending else {}),
                         **({"version": row["version"], "capabilities_changed": bool(row["capabilities_changed"])} if details else {})})
         return out
 
