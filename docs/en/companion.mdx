@@ -41,6 +41,7 @@ Add one `--cap` option for each feature you want to enable.
 | `--cap opencode` | [OpenCode server](/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [Status hooks](/docs/blocks/local-sessions#status-hooks) |
+| `--cap webhook` | [Local webhook](#local-webhook) |
 
 On Linux, notifications use `notify-send`. On Debian and Ubuntu, install it with the `libnotify-bin` package.
 
@@ -49,6 +50,22 @@ Add one `--mcp` option per MCP server. For a program, use `--mcp 'NAME=COMMAND'`
 Your agents use `companion_list` to see each paired device and its actions. They use `companion_invoke` to run an action.
 
 Companion text results have a 1 MiB limit. Read Drop file data from `structuredContent.result.content_b64`.
+
+## Local webhook
+
+A webhook receives messages at a web address. Add `--cap webhook` when you pair the companion.
+
+Pair the tool as a SwB agent. Use the same agent name in `~/.config/swb/webhook/assistant.json`.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Use `$XDG_CONFIG_HOME/swb/webhook/` when you set `XDG_CONFIG_HOME`. Use a loopback or private address for the webhook.
+
+Give the receiver and the companion the same secret. Set the companion variable named in `secret_env`. Use `bearer` when the receiver expects a bearer token.
+
+Send to `agent:assistant`. Use the SwB `reply` tool with the handle from the message. A delivery failure leaves the message in the mailbox.
 
 ## Local sessions
 

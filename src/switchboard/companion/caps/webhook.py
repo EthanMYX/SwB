@@ -1,0 +1,100 @@
+from __future__ import annotations
+
+import asyncio
+import base64
+import hmac
+import json
+import logging
+import os
+import time
+from typing import Any
+
+from aiohttp import ClientError, ClientSession, TCPConnector
+from aiohttp.abc import AbstractResolver
+
+from .. import WEBHOOK_ROUTES_EVENT
+from ..harness import REPLY_MAX
+from ._webhook_manifest import Webhook, resolve, webhooks
+from .base import ActionSpec, Capability, CapabilityError, CompanionContext, JobContext
+
+log = logging.getLogger(__name__)
+TIMEOUT_S = 10
+_FAILED = "Check the local webhook and its secret."
+_PROPERTIES = {field: {"type": "string"} for field in ("agent", "conversation", "handle", "message_id", "subject", "text")}
+_PROPERTIES["from"] = {"type": "object"}
+
+
+class _PinnedResolver(AbstractResolver):
+    def __init__(self, addresses: list[dict[str, Any]]) -> None:
+        self.addresses = addresses
+
+    async def resolve(self, host: str, port: int = 0, family: int = 0) -> list[dict[str, Any]]:
+        return [address for address in self.addresses if address["hostname"] == host and address["port"] == port
+                and (not family or address["family"] == family)]
+
+    async def close(self) -> None:
+        pass
+
+
+def _headers(webhook: Webhook, message_id: str, body: bytes) -> dict[str, str]:
+    secret = os.environ.get(webhook.secret_env, "")
+    if not 0 < len(secret) <= 4096:
+        raise CapabilityError(_FAILED)
+    if webhook.auth == "bearer":
+        if any(not "!" <= char <= "~" for char in secret):
+            raise CapabilityError(_FAILED)
+        return {"Authorization": f"Bearer {secret}"}
+    key = (base64.b64decode(secret.removeprefix("whsec_"), validate=True)
+           if secret.startswith("whsec_") else secret.encode("utf-8"))
+    if not key:
+        raise CapabilityError(_FAILED)
+    timestamp = str(int(time.time()))
+    signed = f"{message_id}.{timestamp}.".encode("ascii") + body
+    signature = base64.b64encode(hmac.digest(key, signed, "sha256")).decode("ascii")
+    return {"webhook-id": message_id, "webhook-timestamp": timestamp, "webhook-signature": f"v1,{signature}"}
+
+
+class WebhookCapability(Capability):
+    id = "webhook"
+    version = "1"
+    title = "Local webhook"
+    actions = {"wake": ActionSpec("Send a message to a local webhook.", {
+        "type": "object", "properties": _PROPERTIES, "required": list(_PROPERTIES), "additionalProperties": False,
+    })}
+
+    def __init__(self) -> None:
+        self._webhooks: dict[str, Webhook] | None = None
+
+    def available(self) -> str | None:
+        if self._webhooks is None:
+            self._webhooks, errors = webhooks()
+            for file, reason in errors.items():
+                log.warning("Webhook manifest %s. %s", file, reason)
+        return None if self._webhooks else "Add a valid webhook manifest."
+
+    async def run(self, ctx: CompanionContext) -> None:
+        if self._webhooks:
+            await ctx.emit(WEBHOOK_ROUTES_EVENT, {"agents": list(self._webhooks)})
+
+    async def invoke(self, action: str, args: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
+        if (action != "wake" or args.keys() != _PROPERTIES.keys() or not isinstance(args["from"], dict)
+                or not all(isinstance(args[field], str) for field in _PROPERTIES if field != "from")):
+            raise CapabilityError("Use a SwB message for a webhook wake.")
+        if not (webhook := (self._webhooks or {}).get(args["agent"])):
+            raise CapabilityError("Add a webhook manifest for this agent.")
+        handle = args["handle"]
+        data = {"type": "swb.message", **args,
+                "reply": f"Call the SwB reply tool with conversation={json.dumps(handle)} and your answer."}
+        try:
+            body = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode("utf-8")
+            headers = {"Content-Type": "application/json", **_headers(webhook, args["message_id"], body)}
+            async with asyncio.timeout(TIMEOUT_S):
+                addresses = await asyncio.to_thread(resolve, webhook.url)
+                connector = TCPConnector(resolver=_PinnedResolver(addresses), use_dns_cache=False)
+                async with ClientSession(connector=connector, trust_env=False, auto_decompress=False, read_bufsize=REPLY_MAX) as client:
+                    async with client.post(webhook.url, data=body, headers=headers, allow_redirects=False) as response:
+                        if not 200 <= response.status < 300:
+                            raise CapabilityError(_FAILED)
+        except (ClientError, OSError, ValueError, RecursionError):
+            raise CapabilityError(_FAILED) from None
+        return {}

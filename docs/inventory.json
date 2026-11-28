@@ -361,6 +361,20 @@
         }
       ],
       "command": "swb companion",
+      "flag_choices": {
+        "--cap": [
+          "notify",
+          "drop",
+          "mcp",
+          "hooks",
+          "herdr",
+          "codex",
+          "opencode",
+          "dsh",
+          "ade",
+          "webhook"
+        ]
+      },
       "flags": [
         "--cap",
         "--code",
@@ -557,6 +571,12 @@
     {
       "arguments": [],
       "command": "swb up",
+      "flag_choices": {
+        "--tunnel": [
+          "cloudflare",
+          "tailscale"
+        ]
+      },
       "flags": [
         "--dir",
         "--help",

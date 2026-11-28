@@ -146,9 +146,11 @@ def command_items():
             for child in action.choices.values() for option in child._actions
         )]
         flags = sorted({flag for action in actions for flag in action.option_strings})
+        choices = {flag: list(action.choices) for action in actions if action.choices for flag in action.option_strings}
         positions = {action.dest: list(action.choices or ()) for action in actions if not action.option_strings}
         arguments = [{"name": dest, "choices": choices} for dest, choices in positions.items()]
-        yield item("command", name, command.prog, command=command.prog, flags=flags, arguments=arguments)
+        yield item("command", name, command.prog, command=command.prog, flags=flags, arguments=arguments,
+                   **({"flag_choices": choices} if choices else {}))
 
 
 async def generate():

@@ -26,6 +26,7 @@ async def test_generated_inventory(monkeypatch):
     assert {"task", "to"} <= set(items["tool:send"]["input_properties"])
     assert "ctx" not in items["tool:send"]["input_properties"]
     assert "--tunnel" in items["command:up"]["flags"]
+    assert "webhook" in items["command:companion"]["flag_choices"]["--cap"]
     slack = items["block:slack"]["credentials"]
     assert {"env": "SLACK_<WORKSPACE>_APP_TOKEN", "claim_label": "App-level token"} in slack
     avatar = items["avatar:claude.png"]
