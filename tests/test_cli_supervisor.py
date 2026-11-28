@@ -52,6 +52,8 @@ def test_only_supervises_installed_tool_prefixes(tmp_path, monkeypatch, tool):
 
     env = {"UV": "/fake/uv"}
     assert supervisor.installed_tool(env, "127.0.0.1") is (tool != "venv")
+    assert not supervisor.installed_tool({**env, "SWB_UPDATE_SUPERVISOR": "0"}, "127.0.0.1")
+    assert supervisor.installed_tool({**env, "SWB_UPDATE_SUPERVISOR": "0"}, "127.0.0.1", recovering=True) is (tool != "venv")
     assert not supervisor.installed_tool({**env, "SWB_DEPLOY_PLATFORM": "fly"}, "127.0.0.1")
     assert not supervisor.installed_tool(env, "192.0.2.12")
     monkeypatch.setattr(supervisor, "__file__", str(tmp_path / "editable" / "supervisor.py"))
@@ -62,7 +64,7 @@ def test_up_and_serve_pass_instance_options_to_supervisor(tmp_path, monkeypatch)
     calls = []
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
-    monkeypatch.setattr(supervisor, "installed_tool", lambda *_: True)
+    monkeypatch.setattr(supervisor, "installed_tool", lambda *_, **__: True)
     monkeypatch.setattr(supervisor, "supervise", lambda launch, listener=None: calls.append((launch, listener)))
     monkeypatch.setenv("PORT", "18872")
     key = "fixture-only-synthetic-owner-key"
@@ -305,7 +307,7 @@ def test_up_recovers_interrupted_transaction_before_parsing_broken_configuration
     config.write_text("data_dir: [")
     dotenv.write_text("malformed dotenv")
 
-    monkeypatch.setattr(supervisor, "installed_tool", lambda *_: True)
+    monkeypatch.setattr(supervisor, "installed_tool", lambda *_, **__: True)
     monkeypatch.setattr(supervisor, "supervise", lambda *_: assert_restored(db, config))
     cli.main(["up", "--dir", str(base)])
 

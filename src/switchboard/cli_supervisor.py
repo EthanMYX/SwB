@@ -41,6 +41,7 @@ _DATABASES = (INSTANCE_DB, "capy-bridge.db", "slack.db")
 _INSTANCE_KEYS = ("form-secret", "block-secrets-key", "claim-key", "mcp-events.key", "routine-key", "owner-key")
 _CHILD = "SWB_UPDATE_SUPERVISED"
 _CANDIDATE = "SWB_UPDATE_CANDIDATE"
+_SUPERVISOR = "SWB_UPDATE_SUPERVISOR"
 _log = logging.getLogger("switchboard.update")
 
 
@@ -69,9 +70,10 @@ class Release:
         return {"version": self.version, "wheel": self.wheel, "sha256": self.sha256}
 
 
-def installed_tool(env: dict[str, str], host: str) -> bool:
+def installed_tool(env: dict[str, str], host: str, *, recovering: bool = False) -> bool:
     if (os.name != "posix" or host not in _SERVE_HOSTS or sys.prefix == sys.base_prefix
-            or env_value(env, PLATFORM) or env_value(env, "SWB_RELEASE")):
+            or env_value(env, PLATFORM) or env_value(env, "SWB_RELEASE")
+            or not recovering and env_value(env, _SUPERVISOR) == "0"):
         return False
     prefix = Path(sys.prefix)
     try:
@@ -204,7 +206,7 @@ def _finish(root: Path, transaction: dict, *, reason: str) -> None:
 
 
 def recover_before_config(instance: Instance | None) -> None:
-    if not installed_tool(dict(os.environ), "127.0.0.1"):
+    if not installed_tool(dict(os.environ), "127.0.0.1", recovering=True):
         return
     directory = _location_directory(instance)
     if not os.path.lexists(directory):
