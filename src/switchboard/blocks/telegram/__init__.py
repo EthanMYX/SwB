@@ -28,6 +28,8 @@ COMMAND = re.compile(r"/([a-z0-9_]+)(?:@([a-z0-9_]+))?(?=\s|$)", re.I)
 USERNAME = re.compile(r"[A-Za-z0-9_]{1,32}")
 OFFSET_TTL_S = 6 * 86400
 MAX_TEXT = 4096
+POLL_CONFLICT_RETRY_S = 36
+POLL_CONFLICT_WINDOW_S = 70
 RECEIVER_CONFLICT = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS telegram_offsets (block TEXT NOT NULL, bot INTEGER NOT NULL, next_id INTEGER NOT NULL,
@@ -163,12 +165,15 @@ class TelegramBlock(ChatBlock):
         if (token := self.token()) and (row := self.core.store.one(
             "SELECT value FROM block_state WHERE block = ? AND key = 'receiver_conflict'", (self.name,),
         )) and row["value"] == sha256(token.encode()).hexdigest():
+            if env_value(self.core.cfg.env, self.token_env):
+                return f"{RECEIVER_CONFLICT} Replace {self.token_env} with the new token. Restart SwB."
             return RECEIVER_CONFLICT
         return None
 
     def status(self) -> dict[str, Any]:
         status = super().status()
-        if status["missing"] == [RECEIVER_CONFLICT]:
+        if self.next_step():
+            status["connected"] = False
             status["state"] = "in_use_elsewhere"
         return status
 
@@ -188,6 +193,8 @@ class TelegramBlock(ChatBlock):
 
     def _stop_for_receiver_conflict(self, token: str, receiver: str) -> None:
         self._online = False
+        if not self._running:
+            return
         self.core.store.x("INSERT OR REPLACE INTO block_state (block, key, value) VALUES (?, 'receiver_conflict', ?)",
                           (self.name, sha256(token.encode()).hexdigest()))
         self.core.audit.record(origin="system", source=self.name, client="telegram", destination=self.name,
@@ -246,7 +253,8 @@ class TelegramBlock(ChatBlock):
             return
         delay, next_check = 1, 0.0
         clock = asyncio.get_running_loop().time
-        while True:
+        conflicts, first_conflict = 0, 0.0
+        while self._running:
             try:
                 if self._bot is None:
                     me = await self._api.call(token, "getMe")
@@ -258,7 +266,6 @@ class TelegramBlock(ChatBlock):
                     if await self._has_webhook(token):
                         self._stop_for_receiver_conflict(token, "webhook")
                         return
-                    self.core.store.x("DELETE FROM block_state WHERE block = ? AND key = 'receiver_conflict'", (self.name,))
                     self._bot = {"id": me["id"], "username": username, "name": me.get("first_name")}
                     self._privacy = not me.get("can_read_all_group_messages", False)
                     identity = self.core.bot_identities.get(self.name)
@@ -279,16 +286,30 @@ class TelegramBlock(ChatBlock):
                     next_check = clock() + 60
                 if self.refreshed_at is None:
                     await self.refresh()
-                self._online = True
+                self._online = not conflicts and self.next_step() is None
                 count = await self._poll(token, self._bot["id"], self._bot["username"])
+                conflicts = 0
+                self._online = self._running
                 delay = 1
                 if not count:
                     await asyncio.sleep(0.1)
             except TelegramError as exc:
                 self._online = False
                 if exc.method == "getUpdates" and exc.code == 409:
-                    self._stop_for_receiver_conflict(token, "polling")
-                    return
+                    now = clock()
+                    if conflicts == 0:
+                        first_conflict = now
+                    conflicts += 1
+                    receiver = "polling"
+                    with contextlib.suppress(TelegramError):
+                        if await self._has_webhook(token):
+                            receiver = "webhook"
+                    if conflicts >= 3 and now - first_conflict > POLL_CONFLICT_WINDOW_S:
+                        self._stop_for_receiver_conflict(token, receiver)
+                        return
+                    await asyncio.sleep(POLL_CONFLICT_RETRY_S)
+                    continue
+                conflicts = 0
                 if exc.code in (401, 404):
                     self._bot, self._privacy = None, None
                 if exc.credential_rejected:
@@ -297,6 +318,7 @@ class TelegramBlock(ChatBlock):
                 await asyncio.sleep(max(delay, exc.retry_after or 0))
                 delay = min(2 * delay, 60)
             except Exception:
+                conflicts = 0
                 self._online = False
                 log.warning("%s connection: update processing failed", self.name)
                 await asyncio.sleep(delay)
@@ -331,6 +353,8 @@ class TelegramBlock(ChatBlock):
         updates = await self._api.call(token, "getUpdates", retry=False, offset=offset, timeout=50, allowed_updates=["message"])
         if not isinstance(updates, list):
             raise TelegramError("getUpdates", "invalid update list")
+        if self._running:
+            self.core.store.x("DELETE FROM block_state WHERE block = ? AND key = 'receiver_conflict'", (self.name,))
         batch = sorted((u for u in updates if isinstance(u, dict) and type(u.get("update_id")) is int), key=lambda u: u["update_id"])
         for update in batch:
             if update["update_id"] < offset:

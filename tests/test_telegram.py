@@ -23,6 +23,7 @@ from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, access_verifier, call, pa
 from switchboard import __main__
 from switchboard.app import create_app
 from switchboard.blocks import BlockError
+from switchboard.blocks import telegram
 from switchboard.blocks.telegram import RECEIVER_CONFLICT
 from switchboard.bot_identity import BotIdentity
 from switchboard.chat import Persona
@@ -34,6 +35,7 @@ TOKEN = f"{BOT}:" + "fake_" * 8
 REJECTED = f"{BOT}:" + "invalid_" * 5
 NEW_TOKEN = f"{BOT + 1}:" + "new_" * 10
 CLAIM_KEY = "fake-owner-key-" + "x" * 32
+ENV_CONFLICT = f"{RECEIVER_CONFLICT} Replace TELEGRAM_BOT_TOKEN with the new token. Restart SwB."
 GROUP, UNKNOWN = -1001111111111, -1002222222222
 BOT_NAME, ROUTINE_NAME = "ExampleSwbBot", 'Ops & <Build> "Desk"'
 
@@ -430,6 +432,7 @@ def test_telegram_post_signals_only_bot_auth_rejection(run, code):
 def test_telegram_start_leaves_a_foreign_webhook_in_place(run, tmp_path, monkeypatch, capsys, caplog, stored):
     bot = FakeBotAPI()
     bot.webhook_url = f"{PUBLIC}/another-program"
+    step = RECEIVER_CONFLICT if stored else ENV_CONFLICT
     with run(bot=bot, avatar="swb.png", token=None if stored else TOKEN) as (core, client, block, _, _):
         if stored:
             block.claims.put("bot_token", TOKEN, "test")
@@ -437,13 +440,13 @@ def test_telegram_start_leaves_a_foreign_webhook_in_place(run, tmp_path, monkeyp
         client.portal.call(until, lambda: block._connection.done())
         status = payload(call(client, STATIC_KEY, "telegram_status", {}))
         assert not status["connected"] and status["state"] == "in_use_elsewhere"
-        assert status["missing"] == [RECEIVER_CONFLICT]
-        assert core.status()["blocks"]["telegram"]["next_step"] == RECEIVER_CONFLICT
+        assert status["missing"] == [step]
+        assert core.status()["blocks"]["telegram"]["next_step"] == step
         setup = payload(call(client, STATIC_KEY, "connect", {"what": "telegram"}))
-        assert not setup["complete"] and setup["next"][0]["do"] == RECEIVER_CONFLICT
+        assert not setup["complete"] and setup["next"][0]["do"] == step
         connection = client.get("/api/connections/telegram", headers=OWNER)
         assert connection.json()["state"] == "in_use_elsewhere"
-        assert connection.json()["details"]["receiver_issue"] == RECEIVER_CONFLICT
+        assert connection.json()["details"]["receiver_issue"] == step
         assert set(bot.calls) == {"getMe", "getWebhookInfo"}
         assert bot.webhook_url not in json.dumps(status) + connection.text + caplog.text
 
@@ -453,11 +456,11 @@ def test_telegram_start_leaves_a_foreign_webhook_in_place(run, tmp_path, monkeyp
     if not stored:
         monkeypatch.setenv("TELEGRAM_BOT_TOKEN", TOKEN)
     __main__.cli_main(["blocks", "check", "telegram"])
-    assert RECEIVER_CONFLICT in capsys.readouterr().out
+    assert step in capsys.readouterr().out
 
     bot.webhook_url = ""
     with run(bot=bot) as (_, client, block, _, _):
-        client.portal.call(until, lambda: bot.calls["getUpdates"])
+        client.portal.call(bot.deliver)
         assert len(bot.calls["getWebhookInfo"]) == 2
         assert block.connected() and block.next_step() is None
         assert {"deleteWebhook", "setWebhook"}.isdisjoint(bot.calls)
@@ -493,22 +496,69 @@ def test_claim_leaves_foreign_webhook_and_accepts_a_new_bot(run, legacy):
         assert {"deleteWebhook", "setWebhook"}.isdisjoint(bot.calls)
 
 
-def test_telegram_stops_polling_once_on_conflict_until_a_reconnect(run, caplog):
+@pytest.fixture
+def fast_poll_conflicts(monkeypatch):
+    monkeypatch.setattr(telegram, "POLL_CONFLICT_WINDOW_S", 0.07)
+    monkeypatch.setattr(telegram, "POLL_CONFLICT_RETRY_S", 0.04)
+
+
+def conflict_response():
+    return httpx.Response(409, json={"ok": False, "description": TOKEN})
+
+
+@pytest.mark.parametrize("receiver", ["polling", "webhook"])
+def test_telegram_stops_and_audits_persistent_conflicts(run, caplog, fast_poll_conflicts, receiver):
     with run() as (core, client, block, bot, _):
         client.portal.call(until, lambda: bot.calls["getUpdates"])
-        client.portal.call(bot.updates.put_nowait, httpx.Response(409, json={"ok": False, "description": TOKEN}))
+        if receiver == "webhook":
+            bot.webhook_url = "https://another.example.test/telegram"
+        for count in (2, 3):
+            client.portal.call(bot.updates.put_nowait, conflict_response())
+            client.portal.call(until, lambda: len(bot.calls["getUpdates"]) == count)
+            assert block.next_step() is None
+        client.portal.call(bot.updates.put_nowait, conflict_response())
         client.portal.call(until, lambda: block._connection.done())
-        assert not block.connected() and block.missing() == [RECEIVER_CONFLICT]
-        assert len(bot.calls["getUpdates"]) == 1
+        assert not block.connected() and block.missing() == [ENV_CONFLICT]
+        assert len(bot.calls["getUpdates"]) == 3
+        assert len(bot.calls["getWebhookInfo"]) == 4
         [event] = core.audit.recent(destination="telegram", action="receiver_conflict")
-        assert event["outcome"] == "refused" and event["detail"] == "polling"
+        assert event["outcome"] == "refused" and event["detail"] == receiver
         assert TOKEN not in json.dumps(event) + caplog.text
-
-        client.portal.call(block.secret_saved, "bot_token")
-        client.portal.call(until, lambda: len(bot.calls["getUpdates"]) == 2)
-        assert block.connected() and block.next_step() is None
-        assert len(bot.calls["getWebhookInfo"]) == 2
         assert {"deleteWebhook", "setWebhook"}.isdisjoint(bot.calls)
+
+        bot.webhook_url = ""
+        client.portal.call(block.secret_saved, "bot_token")
+        client.portal.call(until, lambda: len(bot.calls["getUpdates"]) == 4)
+        assert block.next_step() == ENV_CONFLICT and not block.connected()
+        client.portal.call(bot.deliver)
+        assert block.next_step() is None and block.connected()
+
+
+def test_telegram_old_process_shuts_down_during_conflict_grace(run, fast_poll_conflicts):
+    with run() as (core, client, block, bot, _):
+        client.portal.call(until, lambda: bot.calls["getUpdates"])
+        client.portal.call(bot.updates.put_nowait, conflict_response())
+        client.portal.call(until, lambda: len(bot.calls["getWebhookInfo"]) == 2)
+        assert not block._connection.done() and block.next_step() is None
+        assert not core.audit.recent(destination="telegram", action="receiver_conflict")
+
+    with run(connect=False) as (core, _, block, _, _):
+        assert block.next_step() is None
+        assert not core.audit.recent(destination="telegram", action="receiver_conflict")
+
+
+def test_telegram_new_process_recovers_from_brief_restart_overlap(run, fast_poll_conflicts):
+    with run() as (core, client, block, bot, _):
+        client.portal.call(until, lambda: bot.calls["getUpdates"])
+        for count in (2, 3):
+            client.portal.call(bot.updates.put_nowait, conflict_response())
+            client.portal.call(until, lambda: len(bot.calls["getUpdates"]) == count)
+        client.portal.call(bot.deliver)
+        assert block.connected()
+        client.portal.call(bot.updates.put_nowait, conflict_response())
+        client.portal.call(until, lambda: len(bot.calls["getUpdates"]) == 5)
+        assert not block._connection.done() and block.next_step() is None
+        assert not core.audit.recent(destination="telegram", action="receiver_conflict")
 
 
 def test_telegram_poll_detects_revocation(run):
