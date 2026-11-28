@@ -512,7 +512,7 @@ def test_telegram_stops_after_three_conflicts_even_with_successful_polls(run, ca
     with run() as (core, client, block, bot, _):
         writes = []
         client.portal.call(core.store.db.set_trace_callback, lambda sql: writes.append(sql.split()[0])
-                           if "receiver_conflict" in sql and sql.startswith(("INSERT ", "DELETE ")) else None)
+                           if "receiver_conflict" in sql and sql.startswith(("INSERT OR REPLACE INTO block_state ", "DELETE FROM block_state ")) else None)
         client.portal.call(until, lambda: bot.calls["getUpdates"])
         for count in (2, 4):
             client.portal.call(bot.updates.put_nowait, conflict_response())
