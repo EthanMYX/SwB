@@ -149,20 +149,31 @@ class SlackEngine:
     def avatar_url(self, name: str) -> str | None:
         return self.avatars.avatar_url(name)
 
-    async def start(self, connect: bool = True) -> None:
+    async def start(self, connect: bool = True, *,
+                    wait_until_live: Callable[[], Awaitable[None]] | None = None) -> None:
         self.connect = connect
-        await self._build()
-        if connect:
-            self._tasks.append(asyncio.create_task(self._maintenance(), name="maintenance"))
-
-    async def _build(self) -> None:
         for label, ws in self.config.workspaces.items():
             rt = WorkspaceRuntime(self, ws, self.client_factory)
             self.runtimes[label] = rt
             self.sinks[label] = [WebhookSink(label, s, self.http) for s in ws.sinks]
-            for sink in self.sinks[label]:
+            await rt.validate()
+        if wait_until_live is None:
+            self._activate()
+        else:
+            async def activate_when_live() -> None:
+                await wait_until_live()
+                self._activate()
+
+            self._tasks.append(asyncio.create_task(activate_when_live(), name="slack-start"))
+
+    def _activate(self) -> None:
+        for sinks in self.sinks.values():
+            for sink in sinks:
                 sink.start()
-            await rt.start(connect=self.connect)
+        if self.connect:
+            for rt in self.runtimes.values():
+                rt.start_intake()
+            self._tasks.append(asyncio.create_task(self._maintenance(), name="maintenance"))
 
     async def _teardown(self) -> None:
         for rt in self.runtimes.values():
@@ -176,6 +187,8 @@ class SlackEngine:
     async def stop(self) -> None:
         for task in self._tasks:
             task.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        self._tasks.clear()
         await self._teardown()
         await self.http.aclose()
         self.store.db.close()

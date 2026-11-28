@@ -356,6 +356,10 @@ def main(argv: list[str] | None = None) -> None:
             companion_commands.run(args, _hidden_input)
             return
         base = (args.dir or Path.cwd()).resolve()
+        if args.command == "up":
+            from .cli_supervisor import recover_before_config
+
+            recover_before_config(Instance(base, explicit=args.dir is not None))
         env = {} if args.command == "init" else _read_env(base / ".env")
         logging.basicConfig(level=os.environ.get("LOG_LEVEL", env.get("LOG_LEVEL", "INFO")),
                             format="%(asctime)s %(levelname)s %(name)s %(message)s")

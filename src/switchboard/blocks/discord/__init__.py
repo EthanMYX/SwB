@@ -237,7 +237,11 @@ class DiscordBlock(ChatBlock):
 
     def _start_gateway(self) -> None:
         if self.connect and (token := self.token()):
-            self._gateway_task = asyncio.create_task(self._gateway.run(token), name=f"{self.name}-gateway")
+            self._gateway_task = asyncio.create_task(self._run_gateway(token), name=f"{self.name}-gateway")
+
+    async def _run_gateway(self, token: str) -> None:
+        await self.core.updates.wait_until_live()
+        await self._gateway.run(token)
 
     @contextlib.asynccontextmanager
     async def lifespan(self) -> AsyncIterator[None]:

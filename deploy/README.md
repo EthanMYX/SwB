@@ -65,3 +65,50 @@ sh deploy/compose/start.sh swb.example.com
 Copy `SWB_SETUP_CODE` from `deploy/compose/.env`. Caddy manages HTTPS. This setup also works on a DigitalOcean Droplet.
 
 For a public address through Cloudflare, see [Named tunnel](https://swb.one/docs/cloudflare#named-tunnel).
+
+### Update Docker Compose
+
+Run the update on the Docker host. Install [uv](https://docs.astral.sh/uv/). Replace the example version with the release you want.
+
+```sh
+UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev python deploy/compose/update.py --layout root --version 1.0.1
+```
+
+Use `--layout caddy` for the Caddy setup. The host checks the image digest and SwB version. It keeps the previous image and private backups. A failed update restores the previous image and data. Keep the backup paths shown by the command.
+
+For automatic updates, set `SWB_UPDATE_IMAGE_SUPERVISED=1` in the Compose `.env` file. Recreate the existing SwB service with this setting. Run the host watcher through your service manager.
+
+```sh
+UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev python deploy/compose/update.py --layout root --watch
+```
+
+The watcher uses the host Docker command. Keep the Docker socket on the host.
+
+After an update, include its active image file in Compose commands that recreate the service. Put the active image file after any other overrides.
+
+```sh
+docker compose -f compose.yaml -f deploy/local/image-updates/root/active.yaml up -d --no-build
+docker compose -f deploy/compose/compose.yaml -f deploy/local/image-updates/caddy/active.yaml up -d --no-build
+```
+
+### Update standalone Docker
+
+Stop SwB and copy its data and config. Keep the previous image. Recreate SwB with the new image digest and the existing mounts and settings.
+
+Open `/healthz`. Check for status `ok` and the selected version. Restore the previous image and data if the check fails.
+
+### Update a hosted service
+
+Back up the data on the host. Keep the last healthy deployment. Keep one SwB instance with the existing `/data` mount and `/healthz` check.
+
+On Fly.io, deploy the official SwB image digest from the existing app configuration. Keep the previous image digest. Redeploy it to roll back.
+
+On Render, use **Deploy a specific commit** with the commit from the official SwB release tag. Use **Rollback** from **Deploys** to restore the previous deployment. For an image-backed service, use the official SwB image digest as its source.
+
+On Railway, use `railway up --service SERVICE` from a clean checkout of the official SwB release tag. Use **Rollback** on the previous deployment.
+
+On Koyeb, use `koyeb services update APP/SERVICE --git-sha COMMIT` with the commit from the official SwB release tag. Keep the existing service and volume.
+
+Open `/healthz` after deployment. Check for status `ok` and the selected version. Restore the previous deployment if the check fails. Restore the data backup if the older deployment needs it.
+
+For Cloudflare Tunnel, update SwB on the origin host. Keep the tunnel settings. For a custom Cloudflare Container, use a tested data backup and restore process across image versions.

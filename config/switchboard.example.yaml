@@ -18,6 +18,11 @@ version: 2
 # A new send starts at zero. null switches it off.
 turn_cap: 200
 
+updates:
+  automatic: true
+  channel: stable
+  # owner_project: example
+
 modes:
   default: watch                             # without this setting, the default is off
   digest_minutes: 60                         # watch also sends a digest after 50 messages

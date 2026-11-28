@@ -170,7 +170,9 @@ class SlackBlock(SlackIntake, SlackActions):
 
     async def start(self) -> None:
         if self.engine is not None:
-            await self.engine.start(connect=self.core.slack_connect)
+            updates = self.core.updates
+            await self.engine.start(connect=self.core.slack_connect,
+                                    wait_until_live=updates.wait_until_live if updates.blocking_traffic() else None)
 
     async def aclose(self) -> None:
         if self.engine is not None:

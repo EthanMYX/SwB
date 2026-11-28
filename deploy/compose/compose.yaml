@@ -11,6 +11,7 @@ services:
       SWB_KEY_OWNER: "${SWB_KEY_OWNER-${SWITCHBOARD_KEY_OWNER-}}"
       SWB_TRUSTED_PROXIES:
       SWB_SETUP_CODE:
+      SWB_UPDATE_IMAGE_SUPERVISED: "${SWB_UPDATE_IMAGE_SUPERVISED:-0}"
     volumes:
       - switchboard_data:/data
     restart: unless-stopped
