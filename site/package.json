@@ -10,6 +10,7 @@
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview --env local --local",
     "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy --env= && node scripts/smoke-deploy.mjs",
     "smoke": "node scripts/smoke-deploy.mjs",
+    "readme:graphics": "node scripts/readme-graphics.mjs",
     "check:style": "node scripts/check-style.mjs",
     "check:cjk": "node scripts/check-cjk.mjs",
     "test:e2e": "playwright test",
