@@ -1,12 +1,15 @@
 import json
 import re
 import tomllib
+from contextlib import closing
 
 import pytest
 import yaml
 
 from conftest import CAPY_KEY, PUBLIC, STATIC_KEY, base_config, call, payload
 from switchboard.auth import Principal
+from switchboard.connect import LOCAL_TOOL_CLIENT, Connections
+from switchboard.store import Store
 
 AGENTS = ("claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other")
 
@@ -74,7 +77,7 @@ def test_coding_agent_snippet_uses_remote_url_and_oauth_where_supported(make, ag
 
 @pytest.mark.parametrize("agent", AGENTS)
 def test_coding_agent_bearer_configuration_without_oauth(make, agent):
-    _, client = make(base_config(auth={}, public_url=None))
+    core, client = make(base_config(auth={}, public_url=None))
     out = connect(client, agent)
     [snippet] = [s["snippet"] for s in out["next"] if "snippet" in s]
     assert "http://localhost:8000/mcp" in snippet and "Bearer <key>" in snippet
@@ -86,6 +89,7 @@ def test_coding_agent_bearer_configuration_without_oauth(make, agent):
     code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
     paired = client.post("/connect", json={"code": code}).json()
     assert paired["agent"] == agent and paired["key"] not in json.dumps(out)
+    assert not core.connections.has_local_key(agent)
     again = connect(client, agent)
     assert "already has a pairing key" in " ".join(again["done"])
     assert paired["key"] not in json.dumps(again)
@@ -137,6 +141,7 @@ def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, 
     code = re.search(r'"code":"([A-Z0-9-]+)"', out["next"][0]["do"])[1]
     paired = client.post("/connect", json={"code": code}).json()
     assert paired["agent"] == agent and paired["mcp_url"] == f"{PUBLIC}/mcp"
+    assert core.connections.has_local_key(agent) is (kind != "conductor")
     assert paired["key"] not in json.dumps(out)
     steps = out["next"]
     assert any("Bearer <key>" in step.get("snippet", "") for step in steps)
@@ -150,13 +155,14 @@ def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, 
         assert any(step.get("call") == {"tool": "webhook_create", "arguments": {"name": "orca-bot", "direction": "out"}}
                    and step["optional"] and "private claim link" in step["do"] for step in steps)
     elif kind == "amp":
-        assert any("~/.config/amp/plugins/swb.ts" in step["do"] for step in steps)
+        assert any(step.get("snippet") == "swb hook amp --install-plugin" for step in steps)
         assert any("amp mcp remote --personal" in step.get("snippet", "") for step in steps)
     elif kind == "conductor":
         assert any("coding-agent with claude-code or codex" in step["do"] for step in steps)
     elif kind == "agent-tool":
         assert any("swb hook <name>" in step["do"] for step in steps)
         assert any("~/.config/swb/ade/" in step["do"] for step in steps)
+        assert any("0700" in step["do"] and "0600" in step["do"] for step in steps)
     again = payload(call(client, STATIC_KEY, "connect", {"what": kind, "choose": choices}))
     assert "This agent already has a pairing key" in again["done"]
     assert again["complete"] and all(step.get("optional") for step in again["next"])
@@ -164,6 +170,41 @@ def test_agent_tools_pair_as_their_agent_and_explain_local_delivery(make, kind, 
     assert core.connections.agents() == [agent]
     assert paired["key"] not in json.dumps(again)
     assert core.store.one("SELECT COUNT(*) AS n FROM connect_codes")["n"] == 1
+
+
+def test_local_connect_uses_its_own_pairing_key_when_a_remote_key_exists(make):
+    core, client = make()
+    generic = {"agent": "amp", "client": LOCAL_TOOL_CLIENT}
+    assert call(client, STATIC_KEY, "connect_code", generic)["isError"]
+    assert not core.store.q("SELECT 1 FROM connect_codes")
+    remote = payload(call(client, STATIC_KEY, "connect_code", {**generic, "client": "remote"}))
+    client.post("/connect", json={"code": remote["code"]}).raise_for_status()
+    legacy = core.connections.mint(agent="amp", project=None, client=LOCAL_TOOL_CLIENT, by="owner")
+    client.post("/connect", json={"code": legacy["code"]}).raise_for_status()
+    assert not core.connections.has_local_key("amp")
+
+    setup = payload(call(client, STATIC_KEY, "connect", {"what": "amp"}))
+    code = re.search(r'"code":"([A-Z0-9-]+)"', setup["next"][0]["do"])[1]
+    assert not core.connections.has_local_key("amp")
+    client.post("/connect", json={"code": code}).raise_for_status()
+    assert core.connections.has_local_key("amp")
+    assert [key["client"] for key in core.connections.list(local_tool=True)] == [LOCAL_TOOL_CLIENT]
+
+
+def test_local_pairing_upgrade_does_not_trust_old_client_labels():
+    with closing(Store(":memory:")) as store:
+        connections = Connections(store)
+        args = {"project": None, "client": LOCAL_TOOL_CLIENT, "by": "owner"}
+        existing = connections.redeem(connections.mint(agent="amp", **args)["code"])
+        code = connections.mint(agent="orca", **args)["code"]
+        store.x("ALTER TABLE agent_keys DROP COLUMN local_tool")
+        store.x("ALTER TABLE connect_codes DROP COLUMN local_tool")
+
+        upgraded = Connections(store)
+        assert upgraded.verify(existing["key"])["agent"] == "amp"
+        assert upgraded.redeem(code)["agent"] == "orca"
+        assert upgraded.list(local_tool=True) == []
+        assert not upgraded.has_local_key("amp") and not upgraded.has_local_key("orca")
 
 
 def test_agent_tool_asks_for_an_agent_name_before_minting(make):

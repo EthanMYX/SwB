@@ -37,12 +37,11 @@
     }
   },
   "wait": {
-    "argv": ["paseo", "wait", "{session}", "--timeout", "110", "--json"],
-    "timeout": 115,
-    "expect": {"agentId": "{session}", "status": "idle"}
+    "argv": ["paseo", "inspect", "{session}", "--json"],
+    "expect": {"Id": "{session}", "Status": "idle"}
   },
   "read": {
-    "argv": ["paseo", "logs", "{session}", "--tail", "16", "--json"],
+    "argv": ["paseo", "logs", "{session}", "--tail", "200", "--json"],
     "expect": {"agentId": "{session}"},
     "reply": {
       "items": "items",
@@ -51,6 +50,5 @@
       "match": {"type": "assistant_message"},
       "text": "text"
     }
-  },
-  "read_for": 6
+  }
 }

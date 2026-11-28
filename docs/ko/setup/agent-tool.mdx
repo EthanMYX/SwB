@@ -40,6 +40,13 @@ SwB이 돌려준 설정을 앱에 추가하세요. 키는 앱의 비공개 설�
 
 드라이버 설정을 JSON 파일로 저장하세요. 저장 위치는 `$XDG_CONFIG_HOME/swb/ade/`입니다. 기본 위치는 `~/.config/swb/ade/`입니다.
 
+사용자 드라이버는 Linux나 macOS에서 사용하세요. 컴패니언을 실행하는 계정이 폴더와 파일을 소유해야 합니다. `example-agent`를 에이전트 이름으로 바꾸세요. 폴더의 권한은 `0700`입니다. 파일의 권한은 `0600`입니다. 기존 설정 파일에도 같은 권한을 적용하세요.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
 | 항목 | 용도 |
 | - | - |
 | `name` | SwB에서 쓰는 에이전트 이름 |

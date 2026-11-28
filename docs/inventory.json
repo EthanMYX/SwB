@@ -485,6 +485,7 @@
       "command": "swb hook",
       "flags": [
         "--help",
+        "--install-plugin",
         "--wakes",
         "-h"
       ],

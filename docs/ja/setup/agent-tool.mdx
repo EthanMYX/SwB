@@ -40,6 +40,13 @@ SwB が返す設定をアプリに追加してください。キーはアプリ�
 
 ドライバーの設定を JSON ファイルに保存してください。保存先は `$XDG_CONFIG_HOME/swb/ade/` です。標準の保存先は `~/.config/swb/ade/` です。
 
+カスタムドライバーは Linux または macOS で使ってください。フォルダーとファイルの所有者はコンパニオンを実行するアカウントです。`example-agent` をエージェント名に置き換えてください。フォルダーの権限は `0700` です。ファイルの権限は `0600` です。既存の設定ファイルにも同じ権限を設定してください。
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
 | 項目 | 用途 |
 | - | - |
 | `name` | SwB で使うエージェント名 |

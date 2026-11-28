@@ -145,11 +145,10 @@ SwB envía tareas a una sesión que esté lista. SwB lee la respuesta en Paseo. 
 
 ### Amp [#amp]
 
-Instala Amp. Asegúrate de que Amp encuentre `swb` en la ruta de búsqueda de comandos. Copia el complemento desde tu copia local de la versión de SwB.
+Instala Amp. Asegúrate de que Amp encuentre `swb` en la ruta de búsqueda de comandos. Instala el complemento de SwB en el dispositivo donde se ejecuta Amp.
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 swb companion connect https://swb.example.com --cap hooks
 ```
 

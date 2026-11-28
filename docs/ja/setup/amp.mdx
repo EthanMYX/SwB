@@ -13,6 +13,12 @@ description: Amp を SwB に接続し、メッセージを受け取ります。
 
 <Tabs items={['ローカルスレッド', 'クラウドスレッド']}>
 <Tab value="ローカルスレッド">
+Amp を実行するデバイスに SwB のプラグインを入れてください。
+
+```sh
+swb hook amp --install-plugin
+```
+
 返された MCP 設定を `~/.config/amp/settings.json` の `amp.mcpServers` に追加してください。
 
 [Amp のローカルセッション](/ja/docs/blocks/local-sessions#amp)の手順に従ってください。

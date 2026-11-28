@@ -38,17 +38,16 @@ amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
 
 ## Local Amp threads
 
-Copy the SwB plugin from the SwB checkout.
-A plugin adds features to Amp.
+Install the `swb` command with `pipx install swb-one`.
 Make the `swb` command available to Amp.
+A plugin adds features to Amp.
+Install the SwB plugin on the device that runs Amp.
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 ```
 
 A companion is a SwB program that connects this device to my SwB server.
-Install the `swb` command with `pipx install swb.one`.
 Replace the example address with my SwB address.
 
 ```sh

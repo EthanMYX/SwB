@@ -3,6 +3,7 @@ import hashlib
 import json
 import logging
 from collections import deque
+from email.utils import formatdate
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -189,7 +190,7 @@ async def test_untrusted_brief_is_framed(tmp_path):
 
 async def test_backoff_restart_and_last_assistant_from_new_messages(tmp_path):
     fake, clock = FakeConductor(), Clock()
-    fake.status.extend(["idle", "working", "working", "working", "working", "idle"])
+    fake.status.extend(["working", "working", "working", "working", "working", "idle"])
     fake.transcript = [
         entry(1, "assistant", {"text": "draft"}),
         entry(2, "tool", {"text": "tool output"}),
@@ -203,9 +204,8 @@ async def test_backoff_restart_and_last_assistant_from_new_messages(tmp_path):
         handle = sent["conversation"]
         block = core.blocks["conductor"]
         await step(block, clock, delay=120)
-        assert not any(path.endswith("/messages") for method, path, _ in fake.calls if method == "GET")
         await step(block, clock, delay=240)
-        assert block._next_follow()["working"] == 1
+        assert not any(path.endswith("/messages") for method, path, _ in fake.calls if method == "GET")
     finally:
         await core.aclose()
     restarted = build(tmp_path, fake, clock)
@@ -232,6 +232,50 @@ async def test_backoff_restart_and_last_assistant_from_new_messages(tmp_path):
         assert replies(restarted, handle) == [answer]
     finally:
         await restarted.aclose()
+
+
+@pytest.mark.parametrize("status", ["idle", "error"])
+async def test_first_nonworking_poll_delivers_answer_after_cursor(tmp_path, status):
+    fake, clock = FakeConductor(), Clock()
+    fake.status.append(status)
+    fake.transcript = [entry(1, "assistant", "Fast answer")]
+    core = build(tmp_path, fake, clock)
+    try:
+        handle = (await core.send(CALLER, to="conductor:sample-app", task="Review code"))["conversation"]
+        block = core.blocks["conductor"]
+        await step(block, clock, delay=FIRST_POLL)
+        (answer,) = replies(core, handle)
+        assert answer["final"] and "Fast answer" in answer["text"].splitlines()
+        assert block._next_follow() is None
+        assert [q["after"] for method, path, q in fake.calls if method == "GET" and path.endswith("/messages")] == ["m-sent"]
+    finally:
+        await core.aclose()
+
+
+async def test_nonworking_poll_without_an_answer_keeps_checking_status(tmp_path):
+    fake, clock = FakeConductor(), Clock()
+    fake.status.extend(["working", "idle", "working", "idle"])
+    core = build(tmp_path, fake, clock)
+    try:
+        handle = (await core.send(CALLER, to="conductor:sample-app", task="Review code"))["conversation"]
+        block = core.blocks["conductor"]
+        await step(block, clock, delay=FIRST_POLL)
+        await step(block, clock, delay=2 * FIRST_POLL)
+        assert not replies(core, handle)
+        method, path, query = fake.calls[-1]
+        assert method == "GET" and path.endswith("/messages") and query["after"] == "m-sent"
+
+        fake.transcript = [entry(1, "assistant", "Draft answer")]
+        await step(block, clock, delay=4 * FIRST_POLL)
+        assert not replies(core, handle) and fake.calls[-1][1].endswith("/status")
+
+        fake.transcript.append(entry(2, "assistant", "Final answer"))
+        await step(block, clock, delay=8 * FIRST_POLL)
+        (answer,) = replies(core, handle)
+        assert answer["final"] and "Final answer" in answer["text"].splitlines()
+        assert block._next_follow() is None
+    finally:
+        await core.aclose()
 
 
 def test_mcp_reply_wins_before_fallback(tmp_path):
@@ -290,6 +334,64 @@ async def test_rate_limit_defers_follow_until_retry_after_and_expires(tmp_path):
         clock.t = start + FOLLOW_LIMIT
         await block._poll(row)
         assert block._next_follow() is None and core.inbox.handle(h)["status"] == "expired" and not replies(core, h)
+    finally:
+        await core.aclose()
+
+
+@pytest.mark.parametrize("status_code", [429, 503])
+async def test_large_retry_after_is_capped(tmp_path, status_code):
+    fake, clock = FakeConductor(), Clock()
+    delay = 30 * FOLLOW_LIMIT
+    retry_after = str(delay) if status_code == 429 else formatdate(clock.t + FIRST_POLL + delay, usegmt=True)
+    fake.status.append(httpx.Response(status_code, json={"userMessage": "Slow down"}, headers={"Retry-After": retry_after}))
+    core = build(tmp_path, fake, clock)
+    try:
+        await core.send(CALLER, to="conductor:sample-app", task="Review code")
+        block = core.blocks["conductor"]
+        await step(block, clock, delay=FIRST_POLL)
+        assert block.api.retry_at == block._next_follow()["next_at"] == clock.t + 3600
+    finally:
+        await core.aclose()
+
+
+@pytest.mark.parametrize("failure", ["poll", "handle"])
+async def test_unexpected_poll_failure_does_not_stop_next_row(tmp_path, monkeypatch, caplog, failure):
+    fake, clock = FakeConductor(), Clock()
+    fake.status.append("idle")
+    fake.transcript = [entry(1, "assistant", "Second answer")]
+    core = build(tmp_path, fake, clock)
+    try:
+        first = (await core.send(CALLER, to="conductor:sample-app", task="First task"))["conversation"]
+        clock.t += 1
+        second = (await core.send(CALLER, to="conductor:other-app", task="Second task"))["conversation"]
+        block = core.blocks["conductor"]
+        poll = block._poll
+        delivered = asyncio.Event()
+
+        async def poll_with_failure(row):
+            if row["conversation"] == first:
+                await asyncio.sleep(0)
+                if failure == "poll":
+                    raise RuntimeError(f"Unexpected response with {TEST_KEY}")
+            await poll(row)
+            if row["conversation"] == second:
+                delivered.set()
+
+        monkeypatch.setattr(block, "_poll", poll_with_failure)
+        if failure == "handle":
+            core.store.x("UPDATE handles SET state = ? WHERE handle = ?", (TEST_KEY, first))
+        clock.t += FIRST_POLL
+        await block.start()
+        await asyncio.wait_for(delivered.wait(), timeout=1)
+        if failure == "poll":
+            assert core.inbox.handle(first)["status"] == "failed"
+            assert "Conductor follow failed: RuntimeError" in caplog.text
+        else:
+            assert "Conductor follow status could not be updated: JSONDecodeError" in caplog.text
+        assert not replies(core, first)
+        (answer,) = replies(core, second)
+        assert "Second answer" in answer["text"].splitlines() and block._next_follow() is None
+        assert "Conductor follow failed" in caplog.text and TEST_KEY not in caplog.text
     finally:
         await core.aclose()
 

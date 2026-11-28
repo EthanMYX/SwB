@@ -30,6 +30,13 @@ Geben Sie beim Koppeln des Geräts den Einmalcode ein. Bitten Sie den Inhaber-Ag
 
 Eine Treiberdatei ist eine JSON-Datei mit den Befehlen für den Companion. Speichern Sie sie als `~/.config/swb/ade/<name>.json`. Wenn Sie `XDG_CONFIG_HOME` setzen, verwenden Sie darin den Ordner `swb/ade`.
 
+Verwenden Sie Linux oder macOS für eigene Treiber. Der Ordner und die Datei müssen dem Benutzerkonto des Companion gehören. Ersetzen Sie `example-agent` durch den Namen Ihres Agenten. Der Ordner braucht den Modus `0700`. Die Datei braucht den Modus `0600`. Setzen Sie diese Rechte auch für vorhandene Treiberdateien.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
 Setzen Sie `name` auf den Namen Ihres Agenten. Hinterlegen Sie unter `available` einen Befehl, der bei einem betriebsbereiten Werkzeug erfolgreich ist. Hinterlegen Sie unter `list` einen Befehl, der Sitzungen als JSON ausgibt. Geben Sie unter `sessions` den Pfad zum Sitzungsarray an. Verwenden Sie einen leeren Text, wenn das Array auf der obersten Ebene steht. Ordnen Sie `id`, `name`, `dir` und `state` den Sitzungsfeldern zu. Ordnen Sie unter `states` die Zustände des Werkzeugs den Zuständen in SwB zu.
 
 Jeder Befehl verwendet ein Array namens `argv`. Der erste Eintrag ist das ausführbare Programm. Jeder weitere Eintrag ist ein Argument. Wählen Sie die offene Sitzung in `send` mit `{session}` aus. Setzen Sie `{text}` direkt hinter das Argument `--` oder übergeben Sie den Text mit `"stdin": "text"` über die Standardeingabe.

@@ -4,9 +4,12 @@ import { accessSync, constants, statSync } from 'node:fs'
 import { delimiter, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
+const WAKE_TTL_S = 1800
+
 type Wake = { text: string; conversation: string }
 type Session = {
   child?: ChildProcess
+  idleTimer?: ReturnType<typeof setTimeout>
   pending?: Wake
   dispatched?: Wake
   turn?: { id: ThreadMessageID; wake?: Wake }
@@ -62,7 +65,8 @@ export default function (amp: PluginAPI) {
     try {
       const thread = amp.threads.get(id)
       if (await thread.state.get() !== 'idle') return
-      if (state.pending !== wake || state.turn || state.ending || state.dispatched || disposed) return
+      if (sessions.get(id) !== state || state.pending !== wake ||
+          state.turn || state.ending || state.dispatched || disposed) return
       state.pending = undefined
       state.dispatched = wake
       await thread.appendUserMessage({ type: 'user-message', content: wake.text })
@@ -72,6 +76,22 @@ export default function (amp: PluginAPI) {
         state.pending ??= wake
       }
     }
+  }
+
+  function stopSession(id: ThreadID, state: Session) {
+    clearTimeout(state.idleTimer)
+    sessions.delete(id)
+    state.child?.kill()
+  }
+
+  function expireWhenIdle(id: ThreadID, state: Session) {
+    if (state.turn || state.ending || disposed) return
+    clearTimeout(state.idleTimer)
+    state.idleTimer = setTimeout(() => {
+      stopSession(id, state)
+      void report(id, 'ended')
+    }, WAKE_TTL_S * 1000)
+    state.idleTimer.unref()
   }
 
   function session(id: ThreadID): Session {
@@ -92,7 +112,8 @@ export default function (amp: PluginAPI) {
         lines.on('line', (line) => {
           try {
             const wake: Wake = JSON.parse(line)
-            if (disposed || typeof wake?.text !== 'string' || !wake.text.trim() ||
+            if (disposed || sessions.get(id) !== state || state.child !== child ||
+                typeof wake?.text !== 'string' || !wake.text.trim() ||
                 typeof wake.conversation !== 'string' || !wake.conversation || state.pending) return
             state.pending = wake
             void appendIfIdle(id, state, wake)
@@ -105,12 +126,14 @@ export default function (amp: PluginAPI) {
 
   amp.on('session.start', async ({ thread }) => {
     if (disposed) return
-    session(thread.id)
+    expireWhenIdle(thread.id, session(thread.id))
     await report(thread.id, 'start')
   })
   amp.on('agent.start', async ({ thread, id, message }) => {
     if (disposed) return {}
     const state = session(thread.id)
+    clearTimeout(state.idleTimer)
+    state.idleTimer = undefined
     const wake = state.dispatched?.text === message ? state.dispatched : undefined
     if (wake) state.dispatched = undefined
     state.turn = { id, wake }
@@ -119,7 +142,8 @@ export default function (amp: PluginAPI) {
   })
   amp.on('agent.end', async ({ thread, id, messages, status }) => {
     if (disposed) return
-    const state = session(thread.id)
+    const state = sessions.get(thread.id)
+    if (!state) return
     const wake = state.turn?.id === id ? state.turn.wake : undefined
     state.ending = true
     state.turn = undefined
@@ -140,14 +164,14 @@ export default function (amp: PluginAPI) {
       return
     } finally {
       state.ending = false
+      expireWhenIdle(thread.id, state)
     }
   })
   amp.onDispose(async () => {
     disposed = true
     await Promise.allSettled([...sessions].map(async ([id, state]) => {
-      state.child?.kill()
+      stopSession(id, state)
       await report(id, 'ended')
     }))
-    sessions.clear()
   })
 }

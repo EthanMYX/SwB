@@ -13,6 +13,12 @@ description: 把 Amp 连接到 SwB，接收并回复消息。
 
 <Tabs items={['本地线程', '云端线程']}>
 <Tab value="本地线程">
+在运行 Amp 的设备上安装 SwB 插件。
+
+```sh
+swb hook amp --install-plugin
+```
+
 把返回的 MCP 设置添加到 `~/.config/amp/settings.json` 的 `amp.mcpServers` 中。
 
 按[Amp 本地会话](/zh-Hans/docs/blocks/local-sessions#amp)中的说明操作。

@@ -15,6 +15,12 @@ Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-cl
 
 <Tabs items={['Lokaler Thread', 'MCP']}>
 <Tab value="Lokaler Thread">
+Installieren Sie das SwB-Plugin auf dem Gerät, auf dem Amp läuft.
+
+```sh
+swb hook amp --install-plugin
+```
+
 Folgen Sie der Anleitung für [lokale Amp-Sitzungen](/de/docs/blocks/local-sessions#amp). Geben Sie den Einmalcode ein, um das Gerät mit Amp zu koppeln.
 
 Bitten Sie den Inhaber-Agenten, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an einen Amp-Thread aus dem Ergebnis. Lesen Sie die Antwort mit `result`.

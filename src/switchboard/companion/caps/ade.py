@@ -6,8 +6,10 @@ import os
 import shutil
 import subprocess
 import sys
+from asyncio import sleep
 from contextlib import suppress
 from dataclasses import replace
+from time import monotonic
 from typing import Any
 
 from ..harness import REPLY_MAX, LOCAL_SESSION_ID, Session, Wake, harness
@@ -21,6 +23,8 @@ _UNAVAILABLE = "No ADE drivers are available."
 _FAILED = "The ADE driver could not complete the request."
 _BLOCKED = "The ADE session is not ready for a prompt."
 _ACTIVE_LIMIT = 8
+_POLL_MAX_S = 30
+_READ_OUTPUT_MAX = 2 * 1024 * 1024
 
 
 def _env(driver: Driver) -> dict[str, str]:
@@ -61,6 +65,7 @@ async def _run(driver: Driver, command: Command, bindings: dict[str, str]) -> An
     if not (program := _executable(driver, command)):
         raise CapabilityError(_FAILED)
     argv = (program, *(expand(arg, bindings) for arg in command.argv[1:]))
+    output_max = _READ_OUTPUT_MAX if command is driver.read else REPLY_MAX
     process = None
     try:
         async with asyncio.timeout(command.timeout):
@@ -79,9 +84,9 @@ async def _run(driver: Driver, command: Command, bindings: dict[str, str]) -> An
             async def output() -> bytes:
                 assert process.stdout is not None
                 data = bytearray()
-                while chunk := await process.stdout.read(min(4096, REPLY_MAX + 1 - len(data))):
+                while chunk := await process.stdout.read(min(4096, output_max + 1 - len(data))):
                     data.extend(chunk)
-                    if len(data) > REPLY_MAX:
+                    if len(data) > output_max:
                         raise CapabilityError("The ADE driver output is too large.")
                 return bytes(data)
 
@@ -233,7 +238,7 @@ class AdeCapability(Capability):
                 raise CapabilityError(driver.caller_error or "Start the companion in its own ADE session.")
         monitor = harness()
         key, bindings = (name, ident), {"session": ident, "text": text, "caller": caller}
-        keys = [f"{name}:{ident}"]
+        keys = (f"{self.id}:{name}:{ident}",)
         if len(self._active) >= _ACTIVE_LIMIT or key in self._active or monitor.pending(keys):
             raise CapabilityError("An ADE wake is already pending.")
         self._active.add(key)
@@ -250,6 +255,7 @@ class AdeCapability(Capability):
                     raise CapabilityError(_BLOCKED) from None
             monitor.expect(keys, ident, conversation, agent)
             wake = monitor.pending(keys)
+            assert wake is not None
             if driver.send.reply:
                 group.create_task(self._complete(context, driver, key, keys, bindings, wake))
                 handing_off = True
@@ -268,8 +274,8 @@ class AdeCapability(Capability):
                 self._active.discard(key)
 
     async def _complete(
-        self, ctx: CompanionContext, driver: Driver, key: tuple[str, str], keys: list[str],
-        bindings: dict[str, str], wake: Wake | None, sent: Any = MISSING,
+        self, ctx: CompanionContext, driver: Driver, key: tuple[str, str], keys: tuple[str, ...],
+        bindings: dict[str, str], wake: Wake, sent: Any = MISSING,
     ) -> None:
         monitor = harness()
         try:
@@ -280,26 +286,26 @@ class AdeCapability(Capability):
                 if not isinstance(receipt, str) or not LOCAL_SESSION_ID.fullmatch(receipt) or receipt.startswith("-"):
                     raise CapabilityError(_FAILED)
                 bindings["receipt"] = receipt
-            if driver.wait:
-                await _run(driver, driver.wait, bindings)
             answer = driver.send.reply.select(sent, bindings) if driver.send.reply else MISSING
             if driver.read:
                 assert driver.read.reply is not None
-                loop = asyncio.get_running_loop()
-                deadline = loop.time() + driver.read_for
-                while monitor.pending(keys) is wake:
-                    data = await _run(driver, driver.read, bindings)
-                    answer = driver.read.reply.select(data, bindings)
-                    if (isinstance(answer, str) and answer.strip()) or loop.time() >= deadline:
+                delay = 1
+                while monitor.pending(keys) is wake and (remaining := wake.expires - monotonic()) > 0:
+                    with suppress(CapabilityError, TimeoutError):
+                        async with asyncio.timeout(remaining):
+                            if driver.wait:
+                                await _run(driver, driver.wait, bindings)
+                            data = await _run(driver, driver.read, bindings)
+                            answer = driver.read.reply.select(data, bindings)
+                    if isinstance(answer, str) and answer.strip():
                         break
-                    await asyncio.sleep(min(2, max(0, deadline - loop.time())))
-            if isinstance(answer, str) and monitor.pending(keys) is wake:
+                    await sleep(min(delay, max(0, wake.expires - monotonic())))
+                    delay = min(delay * 2, _POLL_MAX_S)
+            if monitor.pending(keys) is wake and isinstance(answer, str):
                 await monitor.reply(ctx, self.id, keys, answer)
         except CapabilityError:
             pass
         finally:
-            if wake and monitor.pending(keys) is wake and not monitor.replying(wake) and (driver.read or driver.send.reply):
-                monitor.take(keys)
             self._active.discard(key)
         with suppress(CapabilityError):
             await self._list(driver, ctx)

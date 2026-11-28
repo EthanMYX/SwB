@@ -19,6 +19,7 @@ from ...companion.caps.base import CapabilityError
 from ...companion.caps.drop import decode_file_content, valid_name
 from ...companion.mcp_config import NAME as LOCAL_MCP_NAME
 from ...companions import COMPANION_ID, DEVICE_OUTPUT_ERROR, DEVICE_OUTPUT_LIMIT, SLUG
+from ...connect import LOCAL_TOOL_CLIENT
 from ...refusals import OWNER_REQUIRED, SCOPE_REQUIRED, PolicyRefusal
 from ...trust import neutralize, wrap
 
@@ -186,7 +187,8 @@ class Kit:
     def deprecated(self, new: str, text: str) -> str:
         return DEPRECATED.format(new=new) + text
 
-    def mint_pairing(self, p: "Principal", agent: str, project: str | None, client: str | None) -> dict[str, Any]:
+    def mint_pairing(self, p: "Principal", agent: str, project: str | None, client: str | None,
+                     *, local_tool: bool = False) -> dict[str, Any]:
         from ...connect import ConnectError
 
         if not p.is_unrestricted_owner:
@@ -194,7 +196,7 @@ class Kit:
         if project:
             self.core.project(project)
         try:
-            out = self.core.connections.mint(agent=agent, project=project, client=client, by=p.source)
+            out = self.core.connections.mint(agent=agent, project=project, client=client, by=p.source, local_tool=local_tool)
         except ConnectError as e:
             raise ToolError(str(e)) from e
         self.core.audit.record(origin=p.origin, source=p.source, client=p.client_id, destination="core", action="connect_code", outcome="ok", target=out["agent"])
@@ -397,6 +399,8 @@ class Kit:
         async def connect_code(ctx: Context, agent: Annotated[str, Field(description="Agent name it signs in as, lowercase-dashed, e.g. codex")], project: ProjectArg = None,
                                client: Annotated[str | None, Field(description="What it is, e.g. codex-cli on the laptop")] = None) -> dict[str, Any]:
             p = kit.who(ctx)
+            if client == LOCAL_TOOL_CLIENT:
+                raise ToolError('Use connect(what="agent-tool") to pair for local delivery.')
             out = kit.mint_pairing(p, agent, project, client)
             base = core.cfg.public_url or ""
             return {**out, "redeem": f"POST {base}/connect with {{\"code\": \"{out['code']}\"}}",

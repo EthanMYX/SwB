@@ -42,6 +42,5 @@
       "match": {"from_handle": "{session}", "to_handle": "{caller}", "thread_id": "{receipt}"},
       "text": "body"
     }
-  },
-  "read_for": 120
+  }
 }

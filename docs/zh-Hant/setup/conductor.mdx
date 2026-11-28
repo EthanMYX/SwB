@@ -1,29 +1,29 @@
 ---
 title: Conductor
-description: 透過 SwB 將工作傳送到 Conductor Cloud 專案或工作階段。
+description: 將 Conductor 的本機代理或 Conductor Cloud 連接到 SwB。
 ---
+
+Conductor 會在各自的工作區執行程式開發代理。透過本機應用程式連接程式開發代理。透過 Conductor Cloud 將工作傳送到專案或已開啟的工作階段。
 
 ## 複製設定提示詞 [#setup-prompt]
 
 <SetupPrompt name="conductor" lang="zh-Hant" />
 
-把提示詞貼給以 SwB 擁有者身分登入的代理。
+將提示詞貼到以 SwB 擁有者身分登入的代理。代理會呼叫 `connect(what="conductor")` 取得連線設定。選擇你要使用的連線方式。
 
-<Tabs items={['Conductor Cloud', 'Mac 應用程式']}>
-<Tab value="Conductor Cloud">
-依照[設定參照](/zh-Hant/docs/config#conductor)的說明操作。
+<Tabs items={['本機應用程式', 'Conductor Cloud']}>
+<Tab value="本機應用程式">
+依照[程式開發代理](/zh-Hant/docs/setup/coding-agent)的說明，連接你在 Conductor 中使用的代理。代理可透過 MCP 使用自己的 SwB 信箱與你分享的記憶。
 
-準備一把 Conductor Pro API 金鑰。開啟設定代理提供的認領連結。把金鑰儲存在連結中的私密表單。
-
-用 `targets(block="conductor")` 選擇目標。傳送給專案時，SwB 會建立新的工作區。傳送給工作階段時，SwB 會使用既有的工作區。
-
-將 SwB 的 MCP 設定加入雲端代理。請代理用 `reply` 在原本的對話中回覆。若工作階段由 SwB 啟動，SwB 也能直接讀取其中的回覆。
+依照連線設定登入或配對。SwB 要求存取權時，核准要求。依照[狀態掛鉤](/zh-Hant/docs/blocks/local-sessions#狀態掛鉤)的說明顯示支援的代理工作階段狀態。
 </Tab>
-<Tab value="Mac 應用程式">
-依照[程式開發代理](/zh-Hant/docs/setup/coding-agent)的說明操作。
+<Tab value="Conductor Cloud">
+使用支援 API 存取的 Conductor 方案。加入 [Conductor Cloud 模組](/zh-Hant/docs/config#conductor)。重新啟動 SwB。請擁有者代理再次呼叫 `connect(what="conductor")`。開啟代理提供的私密認領連結。在連結頁面儲存你的 Conductor API 金鑰。
 
-將 SwB 加入在工作區中使用的代理。支援狀態掛鉤的代理可以向 SwB 回報工作階段狀態。
+請擁有者代理呼叫 `targets(block="conductor")`。將工作傳送到專案時，Conductor 會開啟新的工作區。將工作傳送到工作階段時，Conductor 會在該工作階段加入工作。
 
-依照[狀態掛鉤](/zh-Hant/docs/blocks/local-sessions#狀態掛鉤)的說明操作。
+授權雲端代理使用 SwB 工具。代理就能在原本的對話中回覆。如果工作由 SwB 發起，SwB 也能從工作階段讀取最後的回覆。
+
+將測試訊息傳送給結果中的一個目標。用 `result` 讀取回覆。
 </Tab>
 </Tabs>

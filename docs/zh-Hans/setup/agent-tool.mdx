@@ -40,6 +40,13 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 把驱动设置保存为 JSON 文件。保存目录是 `$XDG_CONFIG_HOME/swb/ade/`。默认目录是 `~/.config/swb/ade/`。
 
+在 Linux 或 macOS 上使用自定义驱动。目录和文件必须归运行 Companion 的账户所有。把 `example-agent` 换成你的智能体名称。目录权限设为 `0700`。文件权限设为 `0600`。已有配置也使用这些权限。
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
 | 字段 | 用途 |
 | - | - |
 | `name` | SwB 使用的智能体名称 |

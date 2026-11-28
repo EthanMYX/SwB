@@ -30,6 +30,13 @@ Saisissez le code à usage unique lors de l'appairage de l'appareil. Demandez à
 
 Un fichier de pilote indique au compagnon les commandes à exécuter. Enregistrez-le au format JSON sous `~/.config/swb/ade/<name>.json`. Si vous définissez `XDG_CONFIG_HOME`, utilisez son dossier `swb/ade`.
 
+Utilisez Linux ou macOS pour un pilote personnalisé. Le compte qui exécute le compagnon doit être propriétaire du dossier et du fichier. Remplacez `example-agent` par le nom de votre agent. Utilisez le mode `0700` pour le dossier. Utilisez le mode `0600` pour le fichier. Appliquez aussi ces droits aux fichiers de pilote existants.
+
+```sh
+chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
+chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
+```
+
 Indiquez le nom de l'agent dans `name`. Dans `available`, indiquez une commande qui réussit quand l'outil est prêt. Dans `list`, indiquez une commande qui renvoie les sessions en JSON. Indiquez dans `sessions` le chemin du tableau des sessions. Utilisez une chaîne vide pour un tableau au premier niveau. Associez `id`, `name`, `dir` et `state` aux champs de la session. Faites correspondre les états de l'outil à ceux de SwB dans `states`.
 
 Chaque commande utilise un tableau `argv`. Le premier élément est le programme à exécuter. Chaque élément suivant est un argument. Dans `send`, utilisez `{session}` pour choisir la session ouverte. Placez `{text}` juste après l'argument littéral `--` ou envoyez le texte sur l'entrée standard avec `"stdin": "text"`.

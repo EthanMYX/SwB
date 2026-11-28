@@ -13,6 +13,12 @@ description: 把 Amp 連接到 SwB，以接收及回覆訊息。
 
 <Tabs items={['本機討論串', '雲端討論串']}>
 <Tab value="本機討論串">
+在執行 Amp 的裝置上安裝 SwB 外掛程式。
+
+```sh
+swb hook amp --install-plugin
+```
+
 將回傳的 MCP 設定加入 `~/.config/amp/settings.json` 的 `amp.mcpServers`。
 
 依照[Amp 本機工作階段](/zh-Hant/docs/blocks/local-sessions#amp)的說明操作。

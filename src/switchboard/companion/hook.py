@@ -9,7 +9,9 @@ import stat
 import sys
 import time
 from contextlib import ExitStack
+from importlib.resources import files
 from pathlib import Path
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from ..connect import AGENT_RE
@@ -18,6 +20,7 @@ from .memory import MEMORY_CONTENT_LIMIT, memory_filename, memory_source_key
 from .state import CompanionState, state_path
 
 STDIN_LIMIT = 1024 * 1024
+STDIN_IDLE_TIMEOUT = 2.0
 LINE_LIMIT = 64 * 1024
 SOCKET_TIMEOUT = 0.5
 
@@ -220,25 +223,55 @@ def event_payload(
     return result
 
 
-def _read_stdin() -> bytes:
+def _read_stdin() -> dict[str, Any] | None:
     fd = sys.stdin.fileno()
-    deadline = time.monotonic() + 0.4
     raw = bytearray()
-    while len(raw) <= STDIN_LIMIT:
-        remaining = deadline - time.monotonic()
-        if remaining <= 0 or not select.select([fd], [], [], remaining)[0]:
-            return b""
-        if not (chunk := os.read(fd, min(65536, STDIN_LIMIT + 1 - len(raw)))):
-            break
+    while select.select([fd], [], [], STDIN_IDLE_TIMEOUT)[0]:
+        chunk = os.read(fd, min(65536, STDIN_LIMIT + 1 - len(raw)))
         raw.extend(chunk)
-    return bytes(raw)
+        if len(raw) > STDIN_LIMIT:
+            return None
+        if chunk and select.select([fd], [], [], 0)[0]:
+            continue
+        if raw.rstrip(b" \t\r\n").endswith(b"}"):
+            try:
+                value = json.loads(raw.decode("utf-8"))
+            except ValueError:
+                pass
+            else:
+                return value if isinstance(value, dict) else None
+        if not chunk:
+            break
+    return None
+
+
+def _install_amp_plugin() -> None:
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or "")
+    if not config.is_absolute():
+        config = Path.home() / ".config"
+    directory = config / "amp" / "plugins"
+    destination = directory / "swb.ts"
+    try:
+        plugin = files("switchboard").joinpath("companion", "amp", "swb.ts").read_bytes()
+        directory.mkdir(parents=True, exist_ok=True)
+        with NamedTemporaryFile(dir=directory, prefix=".swb-", delete_on_close=False) as stream:
+            stream.write(plugin)
+            stream.close()
+            Path(stream.name).replace(destination)
+    except OSError:
+        raise SystemExit("Unable to install the Amp plugin.") from None
+    print(f"Installed the Amp plugin at {destination}")
 
 
 def run(args: list[str]) -> None:
     if args in (["-h"], ["--help"]):
         print("Usage\n  swb hook {" + ",".join(EVENT_STATES) + "}")
         print("  swb hook <name>\n  swb hook <name> --wakes <session>")
+        print("  swb hook amp --install-plugin")
         print("Forward a local agent event from standard input or stream wakes for a session.")
+        return
+    if args == ["amp", "--install-plugin"]:
+        _install_amp_plugin()
         return
     stream = len(args) == 3 and args[1] == "--wakes" and wake_subscription(args[0], args[2])
     if not supported() or not (stream or len(args) == 1 and AGENT_RE.fullmatch(args[0])):
@@ -254,10 +287,7 @@ def run(args: list[str]) -> None:
         if stream:
             payload = {"harness": stream[0], "wakes": stream[1]}
         else:
-            raw = _read_stdin()
-            if not raw or len(raw) > STDIN_LIMIT:
-                return
-            value = json.loads(raw.decode("utf-8"))
+            value = _read_stdin()
             payload = event_payload(args[0], value, from_stdin=True, pane_id=os.environ.get("HERDR_PANE_ID"))
             if payload is None:
                 return

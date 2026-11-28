@@ -5,14 +5,16 @@ import json
 import sys
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from switchboard.companion.caps import registry
+from switchboard.companion import harness as harness_module
+from switchboard.companion.caps import ade, registry
 from switchboard.companion.caps._ade_manifest import at, manifest
 from switchboard.companion.caps.ade import AdeCapability
 from switchboard.companion.caps.base import CapabilityError, CompanionContext
-from switchboard.companion.harness import Harness
+from switchboard.companion.harness import WAKE_TTL_S, Harness
 
 
 def sample():
@@ -29,8 +31,10 @@ def sample():
 
 def write_manifest(root: Path, value: dict, name: str = "sample.json"):
     path = root / "swb" / "ade" / name
-    path.parent.mkdir(parents=True, exist_ok=True)
+    path.parent.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    path.parent.mkdir(mode=0o700, exist_ok=True)
     path.write_text(json.dumps(value))
+    path.chmod(0o600)
 
 
 def executable(root: Path, name: str, code: str):
@@ -48,6 +52,23 @@ def isolated(tmp_path, monkeypatch):
     monitor = Harness()
     monkeypatch.setattr("switchboard.companion.caps.ade.harness", lambda: monitor)
     return tmp_path, monitor
+
+
+@pytest.fixture
+def poll_clock(monkeypatch):
+    clock = SimpleNamespace(now=0)
+
+    def monotonic():
+        return clock.now
+
+    async def sleep(delay):
+        clock.now += delay
+        await asyncio.sleep(0)
+
+    monkeypatch.setattr(ade, "monotonic", monotonic)
+    monkeypatch.setattr(ade, "sleep", sleep)
+    monkeypatch.setattr(harness_module, "time", SimpleNamespace(monotonic=monotonic))
+    return clock
 
 
 @asynccontextmanager
@@ -129,6 +150,15 @@ def test_json_pointers_and_manifest_duplicates():
         manifest(b'{"value":NaN}')
 
 
+def test_manifest_limits_wait_probe_timeout():
+    data = sample()
+    data["send"].pop("reply")
+    data["read"] = {"argv": ["sample-cli", "{session}", "--json"], "reply": "/text"}
+    data["wait"] = {"argv": ["sample-cli", "{session}", "--json"], "timeout": 6}
+    with pytest.raises(ValueError, match="Timeout"):
+        manifest(json.dumps(data).encode())
+
+
 def test_unavailable_registry_checks_only_enabled_drivers(isolated, monkeypatch):
     root, _ = isolated
     write_manifest(root, {"name": "owner"})
@@ -200,7 +230,12 @@ else:
             await cap.invoke("prompt", wake("sample-ade", "s_2"), None)
         message = "hello; $(touch shouldn’t-exist)\n--literal"
         assert await cap.invoke("prompt", wake("sample-ade", "s_1", message), None) == {"queued": True}
-        key = ["sample-ade:s_1"]
+        key = ["ade:sample-ade:s_1"]
+        assert monitor.pending(key).conversation == "h_wake"
+        assert not await monitor.reply(
+            cap._context, "hooks", ["hooks:sample-ade:s_1", "sample-ade:s_1"], "Unrelated hook answer",
+            expected_agent="sample-ade",
+        )
         assert monitor.pending(key).conversation == "h_wake"
         with pytest.raises(CapabilityError, match="already pending"):
             await cap.invoke("prompt", wake("sample-ade", "s_1", conversation="h_later"), None)
@@ -208,6 +243,50 @@ else:
             {"session": "s_1", "conversation": "h_wake", "agent": "sample-ade", "text": "ANSWER: " + message}
         ]
         assert monitor.pending(key) is None
+
+
+@pytest.mark.parametrize("late_reply", [True, False], ids=["late-reply", "expires"])
+async def test_reply_polling_backs_off_and_survives_failed_reads(isolated, monkeypatch, poll_clock, late_reply):
+    _, monitor = isolated
+    data = sample()
+    data["send"] = {"argv": ["sample-cli", "{session}", "--", "{text}"]}
+    data["read"] = {"argv": ["sample-cli", "{session}", "--json"], "reply": "/text"}
+    driver = manifest(json.dumps(data).encode())
+    key = ["ade:sample-ade:s_1"]
+    polls = []
+
+    async def run(_, command, bindings):
+        if command is driver.list:
+            return {"threads": [{"id": "s_1", "status": "open"}]}
+        if command is driver.send:
+            return {}
+        assert command is driver.read and command.timeout <= 5
+        assert monitor.pending(key).conversation == "h_wake"
+        polls.append(poll_clock.now)
+        if len(polls) == 1:
+            raise CapabilityError("The ADE driver timed out.")
+        return {"text": "Late answer."} if late_reply and poll_clock.now > 120 else {}
+
+    monkeypatch.setattr(ade, "_run", run)
+    cap = AdeCapability()
+    cap._loaded = True
+    cap._drivers[driver.name] = driver
+    async with connected(cap) as events:
+        assert await cap.invoke("prompt", wake("sample-ade", "s_1"), None) == {"delivered": True}
+        assert polls == []
+        assert monitor.pending(key).expires == WAKE_TTL_S
+        with pytest.raises(CapabilityError, match="already pending"):
+            await cap.invoke("prompt", wake("sample-ade", "s_1", conversation="h_later"), None)
+        async with asyncio.timeout(2):
+            while cap._active:
+                await asyncio.sleep(0)
+        assert polls[:6] == [0, 1, 3, 7, 15, 31]
+        assert all(0 < second - first <= 30 for first, second in zip(polls, polls[1:]))
+        assert 120 < polls[-1] < WAKE_TTL_S
+        assert monitor.pending(key) is None
+        replies = [event["text"] for kind, event in events if kind == "ade.reply"]
+        assert replies == (["Late answer."] if late_reply else [])
+        assert poll_clock.now == (polls[-1] if late_reply else WAKE_TTL_S)
 
 
 @pytest.mark.parametrize(("script", "message"), [
@@ -274,14 +353,16 @@ print(json.dumps({"ok":True, "result":result}))
 
 
 @pytest.mark.parametrize("has_caller", [False, True], ids=["standalone", "queue"])
-async def test_paseo_preset_sends_and_reads_only_its_turn(isolated, monkeypatch, has_caller):
+async def test_paseo_preset_sends_and_reads_only_its_turn(isolated, monkeypatch, poll_clock, has_caller):
     root, _ = isolated
     if has_caller:
         monkeypatch.setenv("PASEO_AGENT_ID", "agent_caller")
     executable(root, "orca-ide" if sys.platform == "linux" else "orca", "raise SystemExit(2)")
     executable(root, "paseo", '''
 import json, os, sys
+from pathlib import Path
 a = sys.argv[1:]
+running = Path(__file__).with_name("running")
 text = "--config=/tmp/x"
 assert a[-1] == "--json" or a[-2:] == ["--", text]
 caller = os.environ.get("PASEO_AGENT_ID")
@@ -293,22 +374,23 @@ elif a == ["ls", "--global", "--json"]:
         for ident, state in [("agent_target","idle"), ("agent_blocked","idle"), ("agent_active","running"),
                              ("agent_closed","closed"), ("agent_caller","idle")]]
 elif a[:1] == ["inspect"]:
-    result = {"Id":a[1], "Status":"idle", "Archived":False,
+    status = "running" if running.exists() else "idle"
+    running.unlink(missing_ok=True)
+    result = {"Id":a[1], "Status":status, "Archived":False,
               "PendingPermissions":[] if a[1] == "agent_target" else ["approval"]}
 elif a[:2] == ["send", "agent_target"]:
     assert a[2:] == (["--behavior", "queue"] if caller else []) + ["--no-wait", "--json", "--", text]
+    running.touch()
     result = {"agentId":"agent_target","status":"queued","activeTurnBehavior":"queue"} if caller else {
         "agentId":"agent_target","status":"sent"}
-elif a == ["wait", "agent_target", "--timeout", "110", "--json"]:
-    result = {"agentId":"agent_target","status":"idle"}
-elif a == ["logs", "agent_target", "--tail", "16", "--json"]:
+elif a == ["logs", "agent_target", "--tail", "200", "--json"]:
     queued = {"type":"tool_call","agentMessage":{"event":"message","sender":{"id":"agent_caller"},"text":text}}
     direct = {"type":"user_message","text":text}
     result = {"agentId":"agent_target","items":[
         {"type":"user_message","text":text + ", not exact"},
         {"type":"assistant_message","text":"old answer"},
         queued if caller else direct,
-        {"type":"reasoning","text":"Not a reply"},
+        *[{"type":"reasoning","text":"Not a reply" * 16} for _ in range(100)],
         {"type":"assistant_message","text":"Paseo first answer"},
         {"type":"assistant_message","text":"Paseo second answer"},
     ]}
@@ -330,6 +412,7 @@ print(json.dumps(result))
                 await cap.invoke("prompt", wake("paseo", ident), None)
         assert await cap.invoke("prompt", wake("paseo", "agent_target", "--config=/tmp/x"), None) == {"delivered": True}
         assert (await until_reply(events))[0]["text"] == ("Paseo second answer" if has_caller else "Paseo first answer")
+        assert poll_clock.now == 1
 
 
 @pytest.mark.parametrize("has_caller", [False, True], ids=["standalone", "queue"])

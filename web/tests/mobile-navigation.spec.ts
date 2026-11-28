@@ -103,6 +103,31 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
   await region.screenshot({ path: testInfo.outputPath("local-agent-tools.png"), animations: "disabled" })
 })
 
+test("Agents lists setup tools only after registration", async ({ page }) => {
+  const tools = ["Orca", "Paseo", "Amp", "Conductor"]
+  let keys: { id: string; agent: string }[] = []
+  await page.route("**/api/agents", route => route.fulfill({
+    json: { keys, routines: [], captains: [], dots: [], pending_claims: [] },
+  }))
+  await page.route("**/api/agents/setup", route => route.fulfill({ json: { public_origin: null } }))
+  await page.goto("/agents")
+  const setup = page.getByRole("region", { name: "Connect an agent" })
+  const registered = page.getByRole("region", { name: "Registered" })
+  await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
+  for (const name of tools) {
+    await expect(setup.getByRole("listitem").filter({ hasText: name })).toHaveCount(0)
+  }
+
+  keys = [{ id: "orca-key", agent: "orca" }]
+  await page.reload()
+  const orca = setup.getByRole("listitem").filter({ hasText: "Orca" })
+  await expect(orca.getByRole("img", { name: "Registered" })).toBeVisible()
+  await expect(orca.getByRole("button", { name: "Copy Orca setup prompt" })).toBeVisible()
+  for (const name of tools.slice(1)) {
+    await expect(setup.getByRole("listitem").filter({ hasText: name })).toHaveCount(0)
+  }
+})
+
 test("desktop rail uses smaller one-line labels within unchanged hit targets", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await page.goto("/settings")

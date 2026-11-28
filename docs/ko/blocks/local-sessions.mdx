@@ -147,11 +147,10 @@ SwB은 대기 중인 세션에 메시지를 전달합니다. Paseo 에이전트 
 
 ### Amp [#amp]
 
-SwB Amp 플러그인을 추가하세요. 예시 경로를 SwB 소스가 있는 경로로 바꾸세요.
+Amp를 실행하는 기기에 SwB 플러그인을 설치하세요.
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 ```
 
 Amp가 `swb` 명령을 실행할 수 있게 설정하세요. Amp와 같은 기기에서 컴패니언을 시작하세요.

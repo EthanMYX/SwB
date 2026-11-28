@@ -145,11 +145,10 @@ SwB sends work to a session that is ready. It reads the reply from Paseo. See [P
 
 ### Amp [#amp]
 
-Install Amp and make `swb` available on Amp's command search path. Copy the plugin from your SwB release checkout.
+Install Amp. Make `swb` available on Amp's command search path. Install the SwB plugin on the device that runs Amp.
 
 ```sh
-mkdir -p ~/.config/amp/plugins
-cp /path/to/SwB/integrations/amp/swb.ts ~/.config/amp/plugins/swb.ts
+swb hook amp --install-plugin
 swb companion connect https://swb.example.com --cap hooks
 ```
 
