@@ -17,10 +17,19 @@ from typing import TYPE_CHECKING, Any
 from .audit import Audit, iso
 from .auth import COMPANION_KEY_PREFIX, Principal, sha
 from .blocks import BlockError
-from .companion import COMPANION_ID, LEGACY_PROTOCOL, MIN_PROTOCOL, UPDATE_REQUIRED, WEBHOOK_ROUTE_LIMIT, WEBHOOK_ROUTES_EVENT, webhook_agent
+from .companion import (
+    COMPANION_ID,
+    DEVICE_PROBLEMS,
+    LEGACY_PROTOCOL,
+    MIN_PROTOCOL,
+    UPDATE_REQUIRED,
+    WEBHOOK_ROUTE_LIMIT,
+    WEBHOOK_ROUTES_EVENT,
+    webhook_agent,
+)
 from .companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, memory_source_key
 from .config import REQUEST_BASE
-from .connect import CODE_TTL_S, KEY_PREFIX, new_code, normalize_code
+from .connect import AGENT_RE, CODE_TTL_S, KEY_PREFIX, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
 from .memory import MemoryRefused
 from .store import Store, dumps
@@ -39,6 +48,9 @@ DEVICE_OUTPUT_LIMIT = 1024 * 1024
 DEVICE_OUTPUT_ERROR = "Companion output exceeds 1 MiB. Request less data."
 ONLINE_S = 45
 MAX_TIMEOUT_S = 900
+RESULT_RECEIPT_S = 900
+RESULT_RECEIPT_LIMIT = 1024
+NOTICE_COOLDOWN_S = 1800
 WEBHOOK_WAKE_TIMEOUT_S = 40
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS companion_codes (
@@ -220,6 +232,7 @@ class Companions:
         self.core = core
         self._streams: dict[str, Stream] = {}
         self._jobs: dict[str, Job] = {}
+        self._receipts: dict[tuple[str, str], tuple[float, str]] = {}
         self._claims: dict[str, tuple[Claim, str | None, str | None]] = {}
         self._events: dict[str, tuple[str, Event]] = {}
         self.register_event(MEMORY_SYNC_EVENT, partial(_sync_memory, core), capability="hooks")
@@ -269,6 +282,12 @@ class Companions:
         out = self.store.tx(redeem)
         self.audit.record(origin="http", source="-", client=client, destination="core", action="companion_pair", outcome="ok", target=out["companion_id"])
         return out
+
+    def problems(self, companion_id: str) -> list[str]:
+        prefix = f"companion:{companion_id}:"
+        return [problem for row in self.store.q("SELECT key FROM owner_notices WHERE active = 1 AND key LIKE ?",
+                                               (prefix + "%",))
+                if (problem := row["key"].removeprefix(prefix)) in DEVICE_PROBLEMS]
 
     def authenticate(self, token: str) -> Principal | None:
         if not token.startswith(COMPANION_KEY_PREFIX):
@@ -341,6 +360,11 @@ class Companions:
         now = self.store.clock()
         out = []
         routes: dict[str, list[str]] = {}
+        problems: dict[str, list[str]] = {}
+        for notice in self.store.q("SELECT key FROM owner_notices WHERE active = 1 AND key GLOB 'companion:cmp_*:*' ORDER BY key"):
+            _, companion, problem = notice["key"].split(":", 2)
+            if problem in DEVICE_PROBLEMS:
+                problems.setdefault(companion, []).append(problem)
         if details:
             for route in self.store.q("SELECT companion, agent FROM companion_webhook_routes ORDER BY agent"):
                 routes.setdefault(route["companion"], []).append(route["agent"])
@@ -351,10 +375,41 @@ class Companions:
             out.append({"id": row["id"], "name": row["name"], "platform": row["platform"],
                         "online": row["id"] in self._streams or (seen is not None and now - seen < ONLINE_S),
                         "last_seen": iso(seen), "capabilities": caps if details else [cap["id"] for cap in caps],
+                        **({"problems": problems[row["id"]]} if row["id"] in problems else {}),
                         **({"pending_capabilities": pending} if pending else {}),
                         **({"version": row["version"], "capabilities_changed": bool(row["capabilities_changed"]),
                             "webhook_routes": routes.get(row["id"], [])} if details else {})})
         return out
+
+    def problem(self, companion_id: str, problem: str, failed: bool, *, agent: str | None = None,
+                handle: str | None = None) -> None:
+        key = f"companion:{companion_id}:{problem}"
+        if not failed:
+            self.core.owner_notice_clear(key)
+            return
+        if not self.paired(companion_id):
+            return
+        subject = f"{DEVICE_PROBLEMS[problem]} Device {companion_id}."
+        h = self.core.inbox.handle(handle) if handle else None
+        detail = subject
+        if agent and AGENT_RE.fullmatch(agent):
+            detail += f" Agent {agent}."
+        if handle and re.fullmatch(r"h_[a-zA-Z0-9_-]{1,64}", handle):
+            detail += f" Conversation {handle}."
+        self.core.owner_notice(key, subject, detail, project=h["project"] if h else None, cooldown_s=NOTICE_COOLDOWN_S)
+
+    def mailbox_result(self, result: dict[str, Any], agent: str, *, fallback: bool = False) -> dict[str, Any]:
+        if not result.get("mailbox") or not result.get("delivered") or result.get("fired") or result.get("woke"):
+            return result
+        local = next((block for block in self.core.blocks.values() if block.manifest.id == "local"), None)
+        route = self._webhook_route(agent)
+        if not (fallback or route or self.core.connections.has_agent(agent) or (local and local.recognizes_agent(agent))):
+            return result
+        if route and (stream := self._streams.get(route[0])) and agent in stream.webhook_agents:
+            return result
+        if not self.core.mailbox_offline(agent, recipient_only=True, local_sessions=not fallback):
+            return result
+        return {**result, "mailbox_only": True}
 
     def _close(self, companion_id: str, stream: Stream, event: str) -> None:
         stream.close(event)
@@ -368,6 +423,9 @@ class Companions:
 
     def connected(self, companion_id: str) -> bool:
         return companion_id in self._streams
+
+    def paired(self, companion_id: str) -> bool:
+        return self.store.one("SELECT 1 FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,)) is not None
 
     async def _webhook_routes(self, principal: Principal, payload: dict[str, Any]) -> dict[str, Any]:
         companion = principal.client_id.removeprefix("companion:")
@@ -432,6 +490,8 @@ class Companions:
         if route is None:
             return
         companion, key_id = route
+        if (row := self.core.inbox.handle(handle)) and row["meta"].get("local_wake_companion") == companion:
+            return
 
         def dropped(detail: str) -> None:
             self.audit.record(origin="core", source=agent, client="core", destination="core",
@@ -518,6 +578,8 @@ class Companions:
             return False
         if (stream := self._streams.get(companion_id)) is not None:
             self._close(companion_id, stream, "revoked")
+        for problem in self.problems(companion_id):
+            self.problem(companion_id, problem, False)
         self.audit.record(origin=origin, source=source, client=client, destination="core", action="companion_revoke",
                           outcome="ok", target=companion_id)
         return True
@@ -612,7 +674,7 @@ class Companions:
                               outcome=outcome, target=target, ref=ref)
 
     def _job(self, companion_id: str, body: dict[str, Any]) -> Job:
-        if self.store.one("SELECT 1 FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,)) is None:
+        if not self.paired(companion_id):
             raise CompanionError(DISCONNECTED, 401)
         job_id = body.get("job_id")
         job = self._jobs.get(job_id) if isinstance(job_id, str) else None
@@ -621,6 +683,19 @@ class Companions:
         return job
 
     async def result(self, companion_id: str, body: dict[str, Any]) -> None:
+        now = self.store.clock()
+        ident = body.get("job_id")
+        final = ("progress" not in body and type(body.get("ok")) is bool
+                 and (body["ok"] is False or isinstance(body.get("result"), dict)))
+        receipt = (companion_id, ident) if isinstance(ident, str) and final else None
+        while self._receipts and next(iter(self._receipts.values()))[0] <= now:
+            del self._receipts[next(iter(self._receipts))]
+        if receipt is not None and (stored := self._receipts.get(receipt)):
+            if not self.paired(companion_id):
+                raise CompanionError(DISCONNECTED, 401)
+            if sha(dumps(body)) != stored[1]:
+                raise CompanionError("Companion result already recorded.", 409)
+            return
         job = self._job(companion_id, body)
         if "progress" in body:
             if not isinstance(data := body["progress"], dict) or "ok" in body:
@@ -648,6 +723,10 @@ class Companions:
             job.future.set_exception(DeviceActionError(error, companion_id) if safe else CompanionError(FAILED))
         else:
             raise CompanionError("Invalid companion result.")
+        if receipt is not None:
+            if len(self._receipts) >= RESULT_RECEIPT_LIMIT:
+                del self._receipts[next(iter(self._receipts))]
+            self._receipts[receipt] = (now + RESULT_RECEIPT_S, sha(dumps(body)))
 
     def register_claim(self, kind: str, handler: Claim, *, capability: str | None = None, action: str | None = None) -> None:
         if kind in self._claims:

@@ -19,7 +19,7 @@ from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database,
 from .config import ConfigError
 
 log = logging.getLogger(__name__)
-SCHEMA_GENERATION = 1
+SCHEMA_GENERATION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
@@ -225,6 +225,15 @@ CREATE TABLE IF NOT EXISTS handles (
 );
 CREATE INDEX IF NOT EXISTS handles_open ON handles(destination, open);
 CREATE INDEX IF NOT EXISTS handles_ref ON handles(destination, ref);
+CREATE INDEX IF NOT EXISTS handles_delivery_unpicked ON handles(created_at, handle)
+    WHERE destination = 'mailbox' AND status = 'delivered'
+        AND CASE WHEN json_valid(meta) AND json_valid(state) THEN
+        json_extract(meta, '$.owner_archived') IS NOT 1
+        AND json_extract(meta, '$.notice') IS NULL
+        AND json_extract(state, '$.routine') IS NULL
+        AND json_extract(state, '$.routine_wake') IS NOT 'fired'
+        AND json_extract(state, '$.delivery_picked_up') IS NOT 1
+        ELSE 0 END;
 CREATE TABLE IF NOT EXISTS inbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner TEXT NOT NULL,
@@ -236,6 +245,12 @@ CREATE TABLE IF NOT EXISTS inbox (
 );
 CREATE INDEX IF NOT EXISTS inbox_owner ON inbox(owner, id);
 CREATE INDEX IF NOT EXISTS inbox_handle ON inbox(handle, id);
+CREATE TABLE IF NOT EXISTS inbox_push_receipts (
+  item_id INTEGER NOT NULL REFERENCES inbox(id) ON DELETE CASCADE,
+  transport TEXT NOT NULL CHECK (transport IN ('sse', 'poll', 'mcp_events')),
+  at REAL NOT NULL,
+  PRIMARY KEY (item_id, transport)
+);
 CREATE INDEX IF NOT EXISTS inbox_reply_to ON inbox(json_extract(data, '$.in_reply_to'));
 CREATE INDEX IF NOT EXISTS inbox_watch_group ON inbox(owner, json_extract(data, '$.block'),
     json_extract(data, '$.space'), json_extract(data, '$.dm'), id) WHERE kind = 'watch_digest';
@@ -246,6 +261,13 @@ CREATE TABLE IF NOT EXISTS owner_delivery_pending (
   handle TEXT PRIMARY KEY REFERENCES handles(handle),
   kind TEXT NOT NULL,
   data TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS owner_notices (
+  key TEXT PRIMARY KEY,
+  subject TEXT NOT NULL,
+  handle TEXT NOT NULL,
+  at REAL NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS credential_rejections (
   block TEXT NOT NULL,
@@ -311,6 +333,8 @@ def _migrate(db: sqlite3.Connection) -> int:
     db.execute("CREATE INDEX IF NOT EXISTS memories_scope ON memories(scope, updated_at)")
     _migrate_memory_provenance(db)
     db.execute("DROP TABLE IF EXISTS login_failures")
+    db.execute("DROP INDEX IF EXISTS handles_delivered_mailbox")
+    db.execute("DROP INDEX IF EXISTS handles_delivery_candidates")
     if "target" not in {r[1] for r in db.execute("PRAGMA table_info(handles)")}:
         db.execute("ALTER TABLE handles ADD COLUMN target TEXT")
     if "rp_id" not in {r[1] for r in db.execute("PRAGMA table_info(owner_passkeys)")}:

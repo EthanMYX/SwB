@@ -211,11 +211,15 @@ def test_only_owner_text_routes_and_only_its_context_can_reply(run):
         assert a["trust"] == b["trust"] == "owner"
         assert a["raw_text"] == "hello 6" and b["raw_text"] == "hello 7"
         assert "fake-context" not in json.dumps([a, b])
+        [hint] = claw.calls["sendmessage"]
+        assert hint[1]["msg"]["to_user_id"] == ACCOUNT
+        assert hint[1]["msg"]["context_token"] == "fake-context-4"
+        assert hint[1]["msg"]["item_list"] == [{"type": 1, "text_item": {"text": wechat.TEXT_ONLY_HINT}}]
         ref = rows[0]["handle"]
         assert "your own inbox" in error_text(call(client, SECOND_KEY, "wechat_reply", {"ref": ref, "text": "wrong agent"}))
         result = payload(call(client, STATIC_KEY, "wechat_reply", {"ref": ref, "text": "reply to 6"}))
         assert result["message"].startswith("swb-")
-        outbound = claw.calls["sendmessage"][0][1]["msg"]
+        outbound = claw.calls["sendmessage"][1][1]["msg"]
         assert outbound["to_user_id"] == ACCOUNT
         assert outbound["context_token"] == "fake-context-6"
         assert outbound["item_list"] == [{"type": 1, "text_item": {"text": "reply to 6"}}]
@@ -225,7 +229,7 @@ def test_only_owner_text_routes_and_only_its_context_can_reply(run):
             client.portal.call(block.post, "owner", STRANGER, "refused")
         with pytest.raises(BlockError, match="recent message"):
             client.portal.call(block.post, "owner", ACCOUNT, "unsolicited")
-        assert len(claw.calls["sendmessage"]) == 2
+        assert len(claw.calls["sendmessage"]) == 3
 
 
 def test_stale_session_reconnect_keeps_owner_and_survives_restart(run):
