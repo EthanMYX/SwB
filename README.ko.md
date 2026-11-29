@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="PyPI 버전"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="지원하는 Python 버전"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="최신 릴리스"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="main 브랜치 CI 상태"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Apache 라이선스 2.0"></a>
@@ -47,7 +47,7 @@ pipx install swb.one
 swb up
 ~~~
 
-로컬 MCP 주소는 `http://localhost:8870/mcp`입니다. 서버나 클라우드에서 SwB을 실행하고 공개 HTTPS 주소를 사용하려면 [설치](https://swb.one/ko/docs/install), [배포](https://swb.one/ko/docs/deploy), [Cloudflare](https://swb.one/ko/docs/cloudflare) 문서를 참고하세요. [v1.0.0 릴리스](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)에서 macOS용 컴패니언을 다운로드하세요.
+로컬 MCP 주소는 `http://localhost:8870/mcp`입니다. 서버나 클라우드에서 SwB을 실행하고 공개 HTTPS 주소를 사용하려면 [설치](https://swb.one/ko/docs/install), [배포](https://swb.one/ko/docs/deploy), [Cloudflare](https://swb.one/ko/docs/cloudflare) 문서를 참고하세요. [v1.1.0 릴리스](https://github.com/ZhehanZhang/SwB/releases/tag/v1.1.0)에서 macOS용 컴패니언을 다운로드하세요.
 
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render에 배포" height="40"></a>
