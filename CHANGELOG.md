@@ -26,7 +26,7 @@ Use the published package name `swb.one` in install commands. The docs, prompts,
 
 Switch docs versions from every site page and open docs at a versioned address. Ask your own agent for help in place of the site's Ask AI feature. [#74](https://github.com/ZhehanZhang/SwB/pull/74), [#97](https://github.com/ZhehanZhang/SwB/pull/97), [#125](https://github.com/ZhehanZhang/SwB/pull/125)
 
-Install SwB skills through the plugin marketplace or the Skills CLI. GitHub Release assets provide ZIPs for Claude.ai workspaces that use file uploads. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
+Install SwB skills through the plugin marketplace or the Skills CLI. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
 
 The README restores its graphics and adds badges, deployment links, setup buttons, and versions in eight languages. The site replaces its board preview with the launch preview card and tightens the card margins. Desktop header controls have even spacing. All console pages use the SwB favicon. [#70](https://github.com/ZhehanZhang/SwB/pull/70), [#72](https://github.com/ZhehanZhang/SwB/pull/72), [#93](https://github.com/ZhehanZhang/SwB/pull/93), [#96](https://github.com/ZhehanZhang/SwB/pull/96), [#100](https://github.com/ZhehanZhang/SwB/pull/100), [#105](https://github.com/ZhehanZhang/SwB/pull/105)
 
