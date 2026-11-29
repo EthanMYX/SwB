@@ -64,6 +64,12 @@ class Inbox:
     def participant(handle: dict[str, Any], source: str) -> bool:
         return handle["owner"] == source or (handle["destination"] == "mailbox" and handle["ref"] == source)
 
+    def has_final_reply(self, handle: dict[str, Any]) -> bool:
+        return handle["status"] == "answered" or (handle["ref"] == "owner" and self.store.one(
+            "SELECT 1 FROM handles WHERE ref = ? AND json_extract(meta, '$.in_reply_to') = ? "
+            "AND json_extract(meta, '$.final') = 1 LIMIT 1", (handle["owner"], handle["handle"]),
+        ) is not None)
+
     @staticmethod
     def scope_filter(column: str, scopes: tuple[str, ...] | None) -> tuple[str, tuple[str, ...]]:
         if scopes is None or "*" in scopes:

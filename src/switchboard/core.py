@@ -717,7 +717,7 @@ class Switchboard:
         A block that fails keeps its last good list, and the error shows in target_errors."""
         out: list[dict[str, Any]] = []
         now = self.clock()
-        for name, b in self.blocks.items():
+        for name, b in (self._on_demand | self.blocks).items():
             if type(b).targets is Block.targets or (block and block != name):
                 continue
             if kind == tgt.CAPTAIN_SLUG and all(t.kind != kind for t in b.manifest.targets):
@@ -734,7 +734,7 @@ class Switchboard:
             if principal is not None:
                 got = b.filter_targets(principal, got)
             for t in got:
-                out.append({**t, "address": str(Address(name, t["kind"], t["id"])), "block": name, "level": b.manifest.level_out,
+                out.append({**t, "address": b.target_address(t["kind"], t["id"]), "block": name, "level": b.manifest.level_out,
                             "slugs": [s for s in t.get("slugs") or [] if s]})
         if not block or block == "agent":
             for a in self.known_agents():
@@ -1092,6 +1092,9 @@ class Switchboard:
                 return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
                         "delivered": False, "status": "cancelled",
                         **({"to_owner": True} if to_owner else {"to": f"agent:{h['ref']}", "mailbox": True})}
+            if h["meta"].get("single_final_reply") and self.inbox.has_final_reply(h):
+                return {"conversation": h["handle"], "in_reply_to": h["handle"], "final": final is not False,
+                        "delivered": False, "status": "answered"}
         channel_mode = None
         if verb in ("reply", "cancel"):
             try:
