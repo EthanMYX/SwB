@@ -23,7 +23,7 @@ const groups = [
     ['Amp', 'amp', 'amp.png'],
     ['Orca', 'orca', 'orca.png'],
     ['Paseo', 'paseo', 'paseo.png'],
-    ['Conductor', 'conductor', '.lucide-bot'],
+    ['Conductor', 'conductor', 'conductor.png'],
     ['OpenClaw', 'openclaw', 'openclaw.png'],
   ],
   [
