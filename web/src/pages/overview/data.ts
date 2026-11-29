@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import { agentToolKind, agentToolLabel, sessionIdentity } from "@/lib/agent-identity"
 import { requestJson, requestMarkdown } from "@/lib/api"
+import { isIdentityInput, type IdentityInput } from "@/lib/console-identity"
 
 export type LampState = "on" | "off" | "fault"
 
@@ -11,6 +12,7 @@ export type Endpoint = {
   short_label: string | null
   detail: string | null
   avatar_url?: string | null
+  identity?: IdentityInput | null
   session?: { harness: string | null; detail: string | null }
 }
 
@@ -97,6 +99,7 @@ function state(value: unknown): value is LampState {
 function endpoint(value: unknown): value is Endpoint {
   return object(value) && text(value.id) && text(value.label) && text(value.kind)
     && nullable(value.short_label, text) && nullable(value.detail, text) && (value.avatar_url == null || text(value.avatar_url))
+    && isIdentityInput(value.identity)
     && (value.session === undefined || object(value.session)
       && nullable(value.session.harness, text) && nullable(value.session.detail, text))
 }
