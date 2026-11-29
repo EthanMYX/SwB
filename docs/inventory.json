@@ -60,7 +60,7 @@
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "avatar:dsh.png",
       "kind": "avatar",
-      "label": "DeepSeek Harness",
+      "label": "DeepSeek",
       "sha256": "df94e255c16abe6ded5c3d312aa5e17fa8b01522038266a6d4f4e44a5ae83961"
     },
     {
@@ -2990,7 +2990,7 @@
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "provider:dsh",
       "kind": "provider",
-      "label": "DeepSeek Harness"
+      "label": "DeepSeek"
     },
     {
       "icon": "src/switchboard/slack/avatars/gemini.png",
