@@ -72,8 +72,6 @@ export const banner = {
     title: { size: 42.6, cjkSize: 38, weight: 700, tracking: -0.045, lineHeight: 44.5, gap: 7.5 },
     between: { size: 12.8, lineHeight: 20, gap: 13.5 },
     chips: { height: 23, size: 11.5, mark: 13, gap: 4.5, kinds: ['github', 'muse'] },
-    cta: { height: 34, size: 11.75, gap: 14.5, radius: 6 },
-    command: { text: 'uvx swb.one up', size: 10.5 },
     footnote: { size: 10.5, lineHeight: 16, gap: 13 },
   },
   plugs: {

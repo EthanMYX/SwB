@@ -156,15 +156,11 @@ export function banner(locale, theme) {
   const chip = (kind, height, size, markSize) => '<span style="display:inline-flex;align-items:center;gap:' + Math.round(markSize * 0.5) + 'px;height:' + height + 'px;box-sizing:border-box;padding:0 ' + Math.round(height * 0.4) + 'px 0 ' + Math.round(height * 0.3) + 'px;border:1px solid var(--border);border-radius:9999px;font-size:' + size + 'px;font-weight:500;white-space:nowrap">' + mark(kind, markSize, theme, { shape: 'circle', bare: kind === 'github' }) + copy.names[kind] + '</span>';
   const [lead, mid, tail] = c.between;
   const word = (text) => text ? '<span style="color:var(--muted)">' + text + '</span>' : '';
-  const button = (label, primary, kind) => '<span style="display:inline-flex;align-items:center;gap:7px;height:' + x.cta.height + 'px;box-sizing:border-box;padding:0 13px;border-radius:' + x.cta.radius + 'px;font-size:' + x.cta.size + 'px;font-weight:500;white-space:nowrap;' +
-    (primary ? 'background:' + p.foreground + ';color:' + config.background[theme] : 'border:1px solid var(--border)') + '">' + (kind ? mark(kind, 12, theme, { bare: true }) : '') + label + '</span>';
   const text = '<div style="position:absolute;left:0;top:0;height:' + b.height + 'px;width:' + x.width + 'px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start">' +
     (c.eyebrow ? '<div style="font-size:' + x.eyebrow.size + 'px;line-height:' + x.eyebrow.lineHeight + 'px;color:var(--muted)' + (cjk ? ';font-family:&quot;' + config.type.cjk[locale] + '&quot;,&quot;' + config.type.latin + '&quot;,sans-serif' : '') + '">' + c.eyebrow + '</div>' : '') +
     '<div style="margin-top:' + (c.eyebrow ? x.title.gap : 0) + 'px;font-size:' + (cjk ? x.title.cjkSize : x.title.size) + 'px;line-height:' + x.title.lineHeight + 'px;font-weight:' + x.title.weight + ';letter-spacing:' + (cjk ? 0 : x.title.tracking) + 'em">' + c.title + '</div>' +
     (lead ? '<div style="margin-top:' + x.between.gap + 'px;font-size:' + x.between.size + 'px;line-height:' + x.between.lineHeight + 'px;color:var(--muted)">' + lead + '</div>' : '') +
     '<div style="margin-top:' + (lead ? x.chips.gap : x.between.gap) + 'px;display:flex;align-items:center;gap:7px;font-size:' + x.between.size + 'px">' + chip(x.chips.kinds[0], x.chips.height, x.chips.size, x.chips.mark) + word(mid) + chip(x.chips.kinds[1], x.chips.height, x.chips.size, x.chips.mark) + word(tail) + '</div>' +
-    '<div style="margin-top:' + x.cta.gap + 'px;display:flex;align-items:center;gap:6px">' + button(c.setup, true) + button('GitHub', false, 'github') +
-    '<span class="mono" style="font-size:' + x.command.size + 'px;white-space:nowrap">$ ' + x.command.text + '</span></div>' +
     '<div style="margin-top:' + x.footnote.gap + 'px;font-size:' + x.footnote.size + 'px;line-height:' + x.footnote.lineHeight + 'px;color:var(--muted)">' + c.footnote + '</div></div>';
   const g = b.plugs;
   const plugs = g.items.map(({ kind, y }) => '<div style="position:absolute;right:' + (config.canvas.width - g.right) + 'px;top:' + (y - g.height / 2) + 'px">' + chip(kind, g.height, g.size, g.mark) + '</div>').join('');
@@ -429,7 +425,7 @@ export function visibleCopy() {
   return [
     ...Object.values(copy.heroLines).flat(2).filter((t) => typeof t === 'string'),
     ...Object.values(copy.heroAlt),
-    ...Object.values(copy.banner).flatMap((b) => [b.eyebrow, b.title, ...b.between, b.setup, b.footnote].filter(Boolean)),
+    ...Object.values(copy.banner).flatMap((b) => [b.eyebrow, b.title, ...b.between, b.footnote].filter(Boolean)),
     ...Object.values(copy.seeItWork).flatMap(Object.values),
     ...Object.values(copy.hostDetails).flatMap(Object.values),
     ...Object.values(copy.howItWorks).flatMap((h) => [h.agents, h.channels, h.in, h.out, ...h.features]),
