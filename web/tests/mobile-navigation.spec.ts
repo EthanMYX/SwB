@@ -259,6 +259,27 @@ test("Audit shows a webhook refusal reason as plain text", async ({ page }, test
   await expect(row.getByRole("cell", { name: "invalid signature", exact: true })).toBeVisible()
 })
 
+test("Audit wraps the complete actor identifier on desktop and mobile", async ({ page }, testInfo) => {
+  const source = "northwind-procurement-assistant-staging-release-review"
+  await page.route("**/api/audit?**", route => route.fulfill({ json: { next_cursor: null, items: [{
+    id: 1, at: "2026-01-01T12:00:00Z", origin: "github", source, destination: "github", action: "webhook",
+    outcome: "ok", target: null, ref: null,
+  }] } }))
+  await page.goto("/audit")
+  const label = page.getByRole("cell", { name: source, exact: true }).getByText(source, { exact: true })
+  for (const width of [1024, 390]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(label).toBeVisible()
+    expect(await label.evaluate((el) => {
+      const range = document.createRange()
+      range.selectNodeContents(el)
+      return range.getClientRects().length
+    })).toBeGreaterThan(1)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+    await label.screenshot({ path: testInfo.outputPath(`audit-actor-${width}.png`) })
+  }
+})
+
 test("Connections shows companion devices and supports pairing and disconnecting", async ({ page }, testInfo) => {
   const csrf = "fixture-csrf"
   const code = "fixture-pairing-code"

@@ -11,6 +11,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .api_display import captain_avatar_url, captain_target, capy_label, local_avatar_url
+from .api_identity import registrant
 from .slack.avatar_files import agent_avatar_url
 from .api_read import _REPO, _error, _reference
 from .api_runtime import runtime_info
@@ -52,16 +53,17 @@ def _session_item(core: Switchboard, ident: str, target: dict[str, Any], kind: s
     }
 
 
-def _actor(core: Switchboard, source: str | None) -> dict[str, Any] | None:
+def _actor(core: Switchboard, source: str | None, *, legacy_delegate: bool = False) -> dict[str, Any] | None:
     if not source or source == "-":
         return None
+    identity = registrant(core, source, legacy_delegate=legacy_delegate)
     if source == "config":
-        return _item("config", "Config", "config")
+        return {**_item("config", "Config", "config"), "identity": identity}
     if source == "owner" or source.startswith(("admin:", "owner:")):
-        return _item("owner", "Owner", "owner")
+        return {**_item("owner", "Owner", "owner"), "identity": identity}
     _, sep, name = source.partition(":")
     source = name if sep and SLUG_RE.fullmatch(name) else source if not sep else source.split(":", 1)[0]
-    return _agent(core, source) if SLUG_RE.fullmatch(source) else None
+    return {**_agent(core, source), "identity": identity} if SLUG_RE.fullmatch(source) else None
 
 
 def _channel(block: str, workspace: str, channel: str, name: str | None = None) -> dict[str, Any]:
@@ -170,7 +172,7 @@ def _placements(core: Switchboard, targets: dict[str, dict[str, Any]]) -> tuple[
         ident = str(addr) if addr else route.destination
         target = targets.get(ident, {})
         use = block.manifest.id if block else route.destination
-        by = _actor(core, route.updated_by)
+        by = _actor(core, route.updated_by, legacy_delegate=route.agent is None)
         state = ("on" if target else "off") if route.destination == "agent" else "off" if not block or not block.online else "on" if target else None
         if ident in routines:
             item = routines[ident][0]
@@ -191,7 +193,7 @@ def _placements(core: Switchboard, targets: dict[str, dict[str, Any]]) -> tuple[
     for key in core.connections.list():
         item = _agent(core, key["agent"])
         agents[key["project"]].setdefault(item["id"], {
-            **item, "role": "MCP client", "state": None, "by": _actor(core, key["created_by"]), "at": iso(key["created_at"]),
+            **item, "role": "MCP client", "state": None, "by": _actor(core, key["created_by"], legacy_delegate=True), "at": iso(key["created_at"]),
         })
     for address, target in targets.items():
         kind = target.get("kind")
