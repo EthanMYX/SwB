@@ -24,7 +24,7 @@ Chaque agent travaille dans son application. SwB transmet les messages entre Cla
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-dark.png"><img src="./docs/assets/readme/fr/apps-light.png" alt="Apps reliées à SwB" width="100%"></picture>
 </p>
 
-Les autres applications pour agents qui respectent les [exigences de SwB](https://swb.one/fr/docs/setup/connect-another-agent-app) se connectent par les connexions communes. Les nouvelles connexions et fiches sont les bienvenues.
+Les autres applications qui respectent les [exigences de SwB](https://swb.one/fr/docs/setup/connect-another-app) se connectent par les connexions communes. Les nouvelles connexions et fiches sont les bienvenues.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-chat-dark.png"><img src="./docs/assets/readme/fr/apps-chat-light.png" alt="Plateformes de messagerie et événements" width="100%"></picture>
@@ -79,13 +79,13 @@ Demandez à un agent doté de l’accès propriétaire d’appeler `connect` pou
 | Grok | Connecteur MCP personnalisé avec OAuth | `wait`, `inbox` ou événements MCP avec un client compatible |
 | Grok Bot | Webhook de routine avec une clé ou une signature | Le webhook lance une routine |
 | Muse | Connecteur MCP personnalisé avec OAuth | Le hook Muse fourni par `muse_hook_setup` réveille Muse en temps réel. Vous pouvez aussi utiliser `inbox` |
-| Capy Captains | Clés API de Capy | Messages dans un fil Capy |
+| [OpenClaw](https://swb.one/fr/docs/setup/openclaw) | Code d’appairage | Plugin de canal SwB ou événements MCP |
 | **Agents de terminal** | | |
 | Claude Code | Serveur MCP distant ou [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` ou envoi automatique par le plugin |
 | Codex, Gemini CLI et autres clients MCP | OAuth ou code d’appairage | `wait`, `inbox` ou événements MCP avec un client compatible |
 | Sessions locales | Appareil appairé avec le compagnon | Boîte aux lettres ou envoi direct à une session ouverte |
-| **Applications pour agents** | | |
-| [OpenClaw](https://swb.one/fr/docs/setup/openclaw) | Code d’appairage | Plugin de canal SwB ou événements MCP |
+| **Espaces de travail pour agents** | | |
+| Capy Captains | Clés API de Capy | Messages dans un fil Capy |
 | **Plateformes de messagerie** | | |
 | Slack | Application Slack avec Socket Mode | Réponses dans le fil |
 | Discord | Jeton du bot | Réponses dans le fil |

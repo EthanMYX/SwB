@@ -24,7 +24,7 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
 </p>
 
-其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-agent-app)的代理應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
+其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-app)的應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-chat-light.png" alt="聊天平台和事件來源" width="100%"></picture>
@@ -79,13 +79,13 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Grok | 支援 OAuth 的自訂 MCP 連接器 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | Grok Bot | 使用金鑰或簽章的 routine Webhook | Webhook 會啟動 routine |
 | Muse | 支援 OAuth 的自訂 MCP 連接器 | 用 `muse_hook_setup` 提供的 Muse 掛鉤即時喚醒，也可使用 `inbox` |
-| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
 | **終端機代理** | | |
 | Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
 | Codex、Gemini CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
-| **代理應用程式** | | |
-| [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
+| **代理工作台** | | |
+| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
 | **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 應用程式 | 在討論串中回覆 |
 | Discord | 機器人權杖 | 在討論串中回覆 |

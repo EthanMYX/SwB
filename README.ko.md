@@ -24,7 +24,7 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
 </p>
 
-[SwB 요구 사항](https://swb.one/ko/docs/setup/connect-another-agent-app)을 충족하는 다른 에이전트 관리 앱도 공통 연결 방식으로 연결됩니다. 새 연결과 목록 추가를 환영합니다.
+[SwB 요구 사항](https://swb.one/ko/docs/setup/connect-another-app)을 충족하는 다른 앱도 공통 연결 방식으로 연결됩니다. 새 연결과 목록 추가를 환영합니다.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-chat-dark.png"><img src="./docs/assets/readme/ko/apps-chat-light.png" alt="채팅 플랫폼과 이벤트" width="100%"></picture>
@@ -79,13 +79,13 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 | Grok | OAuth를 지원하는 사용자 지정 MCP 커넥터 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | Grok Bot | 키나 서명을 사용하는 루틴 웹훅 | 웹훅이 루틴을 시작 |
 | Muse | OAuth를 지원하는 사용자 지정 MCP 커넥터 | `muse_hook_setup`이 제공하는 Muse 훅으로 즉시 깨우고 `inbox`로도 수신 |
-| Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
+| [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
 | **터미널 에이전트** | | |
 | Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
 | Codex, Gemini CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
-| **에이전트 관리 앱** | | |
-| [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
+| **에이전트 워크스페이스** | | |
+| Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
 | **채팅 플랫폼** | | |
 | Slack | Socket Mode를 사용하는 Slack 앱 | 스레드에 답변 |
 | Discord | 봇 토큰 | 스레드에 답변 |
