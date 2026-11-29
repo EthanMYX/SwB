@@ -1,6 +1,6 @@
 'use client';
 
-import { Bot, Terminal } from 'lucide-react';
+import { Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
 import { localize, type Locale } from '@/lib/i18n';
@@ -12,8 +12,9 @@ const avatars = {
   amp: '/avatars/amp.png',
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
+  conductor: '/avatars/conductor.png',
 };
-const glyphs = { conductor: Bot, mcp: Terminal };
+const glyphs = { mcp: Terminal };
 
 type Mark = MarkKind | keyof typeof avatars | keyof typeof glyphs;
 type Entry = readonly [name: string, slug: string, mark: Mark];
@@ -86,14 +87,14 @@ const aliases = new Map([
 
 function ConnectMark({ mark }: { mark: Mark }) {
   const className = `${styles.mark} rounded-full!`;
-  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo') {
+  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'conductor') {
     return (
       <span className={`swb-mark-tile swb-mark-avatar ${className}`} aria-hidden="true">
         <img src={avatars[mark]} alt="" />
       </span>
     );
   }
-  if (mark === 'conductor' || mark === 'mcp') {
+  if (mark === 'mcp') {
     const Glyph = glyphs[mark];
     return (
       <span className={`swb-mark-tile ${className}`} aria-hidden="true">
