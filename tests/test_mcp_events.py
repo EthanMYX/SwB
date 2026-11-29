@@ -142,7 +142,7 @@ async def test_subscribe_delivery_get_message_and_reply(amake, caplog):
     event_data = {"mailbox_id": "second", "message_id": f"msg_{inbox_row['id']}", "conversation": sent["conversation"], "kind": "message"}
     assert event == {"eventId": event["eventId"], "name": EVENT,
                      "timestamp": datetime.fromtimestamp(clock.t, timezone.utc).isoformat().replace("+00:00", "Z"),
-                     "data": event_data, "cursor": None}
+                     "data": event_data, "cursor": event_data["message_id"]}
     assert "private inbox body" not in request.content.decode()
     assert request.headers["X-MCP-Subscription-Id"] == sid
     message = {"name": "get_message", "arguments": {"message_id": event_data["message_id"]}}
@@ -325,6 +325,13 @@ async def test_retry_keeps_event_bytes_across_restart_and_resigns(amake, status)
     assert len({r.headers["webhook-signature"] for r in requests}) == 5
     assert subscription(core)["consecutive_failures"] == (0 if status == 204 else 5)
     assert subscription(core)["last_status"] == str(status)
+    dead = core.store.q("SELECT * FROM mcp_event_dead_letters")
+    if status == 503:
+        assert len(dead) == 1 and dead[0]["reason"] == "http_503" and dead[0]["attempts"] == 5
+        assert dead[0]["event_id"] == requests[0].headers["webhook-id"]
+        assert len(core.owner_notices()) == 1
+    else:
+        assert not dead and not core.owner_notices()
 
 
 @pytest.mark.parametrize("status, active", [(410, False), (413, True), (400, True)])
@@ -338,6 +345,9 @@ async def test_terminal_delivery_response(amake, status, active):
     await eventually(lambda: len(receiver.calls) == 2 and not pending(core))
     assert subscription(core)["last_status"] == str(status)
     assert bool(subscription(core)["active"]) == active
+    [dead] = core.store.q("SELECT * FROM mcp_event_dead_letters")
+    assert dead["event_id"] == receiver.calls[-1][1]["eventId"] and dead["reason"] == f"http_{status}"
+    assert len(core.owner_notices()) == 1
     refreshed = (await subscribe(client))["result"]["deliveryStatus"]
     assert refreshed["active"] == active and refreshed["lastError"] == "http_4xx"
     assert len(receiver.calls) == 2 and subscription(core)["active"] == 1
@@ -388,6 +398,75 @@ async def test_pending_delivery_stops_on_expiry_revocation_or_rebinding(amake, c
     else:
         assert subscription(core)["active"] == 0
         assert core.audit.recent(action="events_deactivate")[0]["ref"] == subscription(core)["id"]
+        assert not core.owner_notices()
+        assert not core.store.q("SELECT 1 FROM mcp_event_dead_letters")
+
+
+async def test_cursor_replays_only_authorized_backlog_in_bounded_pages(amake, monkeypatch):
+    from switchboard.blocks.mcp import events
+
+    monkeypatch.setattr(events, "REPLAY_LIMIT", 1)
+    core, client = await amake()
+    receiver = Receiver()
+    receiver.bind(core)
+    first = await send(core)
+
+    def position(out):
+        return core.store.one("SELECT id FROM inbox WHERE handle = ?", (out["handle"],))["id"]
+
+    await send(core, sender="second", allow_self=True)
+    await send(core, mailbox="gemini")
+    denied_handle = core.inbox.open_handle(owner="second", destination="mailbox", ref="capy", project="private", title=None, meta={})
+    await core.inbox.add(denied_handle, "message", {"text": "private body", "from": {"agent": "capy"}})
+    core.cfg.key_scopes["second"] = ("general",)
+    remaining = [await send(core), await send(core)]
+    response = (await subscribe(client, params(cursor=str(position(first)))))["result"]
+    assert response["truncated"] is True and response["cursor"] == f"msg_{position(remaining[0])}"
+    await eventually(lambda: len(receiver.calls) == 2)
+    response = (await subscribe(client, params(cursor=response["cursor"])))["result"]
+    assert response["truncated"] is False and response["cursor"] == f"msg_{position(remaining[1])}"
+    await eventually(lambda: len(receiver.calls) == 3)
+    assert [call[1]["data"]["conversation"] for call in receiver.calls[1:]] == [reply["handle"] for reply in remaining]
+
+
+async def test_worker_restarts_and_records_unconfirmed_final_attempt(amake, monkeypatch):
+    clock = Clock()
+    core, client = await amake(clock=clock)
+    receiver = Receiver()
+    worker = receiver.bind(core)
+    await subscribe(client)
+    original = worker.deliver
+    interrupted = False
+
+    async def deliver(job):
+        nonlocal interrupted
+        if not interrupted:
+            interrupted = True
+            core.store.x("UPDATE mcp_event_deliveries SET attempts = 5 WHERE event_id = ?", (job["event_id"],))
+            raise RuntimeError("fixture worker crash")
+        await original(job)
+
+    monkeypatch.setattr(worker, "deliver", deliver)
+    await send(core)
+    await eventually(lambda: interrupted)
+    await eventually(lambda: not pending(core), timeout=3)
+    [dead] = core.store.q("SELECT * FROM mcp_event_dead_letters")
+    assert dead["reason"] == "attempt_unconfirmed"
+    assert len(receiver.calls) == 1 and len(core.owner_notices()) == 1
+
+
+async def test_terminal_failures_keep_each_event_but_one_owner_notice(amake):
+    core, client = await amake()
+    receiver = Receiver()
+    receiver.answers = [400, 413]
+    receiver.bind(core)
+    await subscribe(client)
+    await send(core)
+    await send(core)
+    await eventually(lambda: len(receiver.calls) == 3 and not pending(core))
+    dead = core.store.q("SELECT reason FROM mcp_event_dead_letters ORDER BY rowid")
+    assert [row["reason"] for row in dead] == ["http_400", "http_413"]
+    assert len(core.owner_notices()) == 1
 
 
 async def test_unsubscribe_is_idempotent_and_scoped_to_the_client(amake):

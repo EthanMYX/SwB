@@ -43,6 +43,7 @@ EVENT = "switchboard.message.created"
 OWNER_KINDS = frozenset({"oauth", "key", "connect"})
 DAY = 86_400
 RETRY = (15, 60, 240, 540)
+REPLAY_LIMIT = 200
 MAX_BODY = 256 * 1024
 MAX_RESPONSE = 64 * 1024
 TIMEOUT = 10.0
@@ -70,6 +71,10 @@ CREATE TABLE IF NOT EXISTS mcp_event_deliveries (
 );
 CREATE INDEX IF NOT EXISTS mcp_event_due ON mcp_event_deliveries(next_at);
 CREATE INDEX IF NOT EXISTS mcp_event_pending ON mcp_event_deliveries(subscription_id);
+CREATE TABLE IF NOT EXISTS mcp_event_dead_letters (
+    event_id TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, body BLOB NOT NULL,
+    attempts INTEGER NOT NULL, failed_at REAL NOT NULL, reason TEXT NOT NULL
+);
 """
 
 
@@ -312,8 +317,14 @@ class EventsExtension(Extension):
             key = signing_key(params.delivery.get("secret"))
         except ValueError as exc:
             raise MCPError(code=-32602, message=str(exc)) from None
-        if params.cursor is not None and not isinstance(params.cursor, str):
-            raise MCPError(code=-32602, message="Invalid cursor")
+        cursor = None
+        if params.cursor is not None:
+            if not isinstance(params.cursor, str):
+                raise MCPError(code=-32602, message="Invalid cursor")
+            value = f"msg_{params.cursor}" if params.cursor.isascii() and params.cursor.isdecimal() else params.cursor
+            cursor = 0 if params.cursor == "0" else self.core.inbox.message_cursor(value)
+            if cursor is None:
+                raise MCPError(code=-32602, message="Invalid cursor")
         ttl = params.ttlMs
         if ttl is not None and (type(ttl) is not int or ttl <= 0):
             raise MCPError(code=-32602, message="Invalid subscription lifetime")
@@ -340,7 +351,7 @@ class EventsExtension(Extension):
         expiry = now + (DAY if ttl is None else min(ttl, 7 * DAY * 1000) / 1000)
         verified_at = now if verified is None else verified["at"]
 
-        def save(db: Connection) -> Row | None:
+        def save(db: Connection) -> tuple[Row | None, str | None, bool]:
             old = db.execute("SELECT * FROM mcp_event_subscriptions WHERE id = ?", (sid,)).fetchone()
             if old is None:
                 db.execute(
@@ -367,14 +378,29 @@ class EventsExtension(Extension):
                     "INSERT INTO mcp_event_verifications VALUES (?,?,?,?) ON CONFLICT(source, client_id, url) DO UPDATE SET at = excluded.at",
                     (p.source, p.client_id, url, verified_at),
                 )
-            return old
+            if cursor is None:
+                return old, None, False
+            scope, scopes = self.core.inbox.scope_filter("h.project", p.scopes)
+            backlog = db.execute(
+                f"SELECT i.* FROM inbox i JOIN handles h ON i.handle = h.handle "
+                f"WHERE i.owner = ? AND i.id > ? AND {scope} AND i.kind NOT IN ('context', 'watch_digest') "
+                "AND json_extract(i.data, '$.from.agent') IS NOT ? AND json_extract(h.meta, '$.owner_archived') IS NOT 1 "
+                "AND COALESCE(json_extract(h.meta, '$.notice'), '') NOT LIKE 'mcp:event:%' "
+                "ORDER BY i.id LIMIT ?", (mailbox, cursor, *scopes, mailbox, REPLAY_LIMIT + 1),
+            ).fetchall()
+            for item in backlog[:REPLAY_LIMIT]:
+                if can_read_conversation(self.core, p, self.core.inbox.handle(item["handle"])):
+                    self._queue(db, sid, mailbox, item["id"], item["handle"], item["kind"], item["at"], now)
+            last = self.core.inbox.message_id(backlog[min(len(backlog), REPLAY_LIMIT) - 1]["id"]) if backlog else params.cursor
+            return old, last, len(backlog) > REPLAY_LIMIT
 
         try:
-            old = self.store.tx(save)
+            old, next_cursor, truncated = self.store.tx(save)
         except InvalidTag:
             raise MCPError(code=-32603, message="Stored webhook signing key is unreadable") from None
         self._audit("subscribe" if old is None else "refresh", sid, mailbox)
-        result: dict[str, Any] = {"id": sid, "refreshBefore": _iso(expiry), "cursor": None, "truncated": False}
+        self.wake.set()
+        result: dict[str, Any] = {"id": sid, "refreshBefore": _iso(expiry), "cursor": next_cursor, "truncated": truncated}
         if old is not None:
             result["deliveryStatus"] = {"active": bool(old["active"]),
                                         "lastDeliveryAt": _iso(old["last_delivery_at"]) if old["last_delivery_at"] is not None else None,
@@ -410,6 +436,7 @@ class EventsExtension(Extension):
 
         if (removed := self.store.tx(delete)) is not None:
             self._audit("unsubscribe", sid, removed["mailbox"])
+            self.core.owner_notice_clear(f"mcp:event:{sid}")
             self.wake.set()
         return {}
 
@@ -426,54 +453,90 @@ class EventsExtension(Extension):
         for sub in subs:
             if not can_read_conversation(self.core, self._saved_principal(sub), handle):
                 continue
-            sid = sub["id"]
-            event_id = "swb_evt_" + hashlib.sha256(f"{sid}{item}".encode()).hexdigest()[:24]
-            body = _json({"eventId": event_id, "name": EVENT, "timestamp": _iso(at), "cursor": None, "data": {
-                "mailbox_id": mailbox, "message_id": self.core.inbox.message_id(item), "conversation": conversation, "kind": kind,
-            }})
-            if len(body) <= MAX_BODY:
-                self.store.x("INSERT OR IGNORE INTO mcp_event_deliveries (event_id, subscription_id, body, next_at) VALUES (?,?,?,?)",
-                             (event_id, sid, body, at))
-                self.wake.set()
+            if str(handle["meta"].get("notice", "")).startswith("mcp:event:"):
+                continue
+            self._queue(self.store.db, sub["id"], mailbox, item, conversation, kind, at, at)
+            self.wake.set()
+
+    def _queue(self, db: Connection, sid: str, mailbox: str, item: int, conversation: str, kind: str, at: float, due: float) -> None:
+        event_id = "swb_evt_" + hashlib.sha256(f"{sid}{item}".encode()).hexdigest()[:24]
+        message_id = self.core.inbox.message_id(item)
+        body = _json({"eventId": event_id, "name": EVENT, "timestamp": _iso(at), "cursor": message_id, "data": {
+            "mailbox_id": mailbox, "message_id": message_id, "conversation": conversation, "kind": kind,
+        }})
+        if len(body) <= MAX_BODY:
+            db.execute("INSERT OR IGNORE INTO mcp_event_deliveries (event_id, subscription_id, body, next_at) VALUES (?,?,?,?)",
+                       (event_id, sid, body, due))
 
     async def run(self) -> None:
         await self.core.updates.wait_until_live()
+        delay = 1.0
         while True:
-            self.wake.clear()
-            job = self.store.one("SELECT * FROM mcp_event_deliveries ORDER BY next_at LIMIT 1")
-            wait = job["next_at"] - self.store.clock() if job is not None else None
-            if wait is not None and wait <= 0:
-                await self.deliver(job)
-                continue
             try:
-                async with asyncio.timeout(wait):
-                    await self.wake.wait()
-            except TimeoutError:
-                pass
+                self.wake.clear()
+                job = self.store.one("SELECT * FROM mcp_event_deliveries ORDER BY next_at, rowid LIMIT 1")
+                wait = job["next_at"] - self.store.clock() if job is not None else None
+                if wait is not None and wait <= 0:
+                    await self.deliver(job)
+                else:
+                    try:
+                        async with asyncio.timeout(wait):
+                            await self.wake.wait()
+                    except TimeoutError:
+                        pass
+                delay = 1.0
+            except Exception as e:
+                logging.getLogger(__name__).warning("MCP event worker will restart after %s", type(e).__name__)
+                await asyncio.sleep(delay)
+                delay = min(2 * delay, 30.0)
 
     def _active(self, row: Row) -> bool:
         return (bool(row["active"]) and row["refresh_before"] > self.store.clock() and self._grant(row)
                 and self._visible(self._saved_principal(row), row["mailbox"]))
 
-    def _deactivate(self, row: Row, status: str, error: str | None = None) -> None:
+    def _notice(self, row: Row, reason: str) -> None:
+        sid = row["id"]
+        self.core.owner_notice(f"mcp:event:{sid}", "MCP webhook delivery stopped",
+                               f"MCP subscription {sid} for {row['mailbox']} has an undelivered event. Reason: {reason}.")
+
+    def _dead_letter(self, db: Connection, job: Row, reason: str) -> None:
+        db.execute(
+            "INSERT INTO mcp_event_dead_letters (event_id, subscription_id, body, attempts, failed_at, reason) "
+            "VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(event_id) DO UPDATE SET attempts = excluded.attempts, "
+            "failed_at = excluded.failed_at, reason = excluded.reason",
+            (job["event_id"], job["subscription_id"], job["body"], job["attempts"], self.store.clock(), reason),
+        )
+        db.execute("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (job["event_id"],))
+
+    def _can_deliver(self, row: Row, job: Row) -> bool:
+        conversation = json.loads(job["body"])["data"]["conversation"]
+        return can_read_conversation(self.core, self._saved_principal(row), self.core.inbox.handle(conversation))
+
+    def _deactivate(self, row: Row, status: str, error: str | None = None, *, reason: str | None = None) -> None:
         sid = row["id"]
 
-        def write(db: Connection) -> bool:
+        def write(db: Connection) -> tuple[bool, bool]:
             changed = db.execute("UPDATE mcp_event_subscriptions SET active = 0, last_status = ?, last_error = ?, "
                                  "consecutive_failures = consecutive_failures + ?, failed_since = COALESCE(failed_since, ?) "
                                  "WHERE id = ? AND active = 1",
                                  (status, error, int(error is not None), self.store.clock() if error else None, sid)).rowcount
+            dead_lettered = False
+            if reason:
+                for job in db.execute("SELECT * FROM mcp_event_deliveries WHERE subscription_id = ?", (sid,)).fetchall():
+                    if self._can_deliver(row, job):
+                        self._dead_letter(db, job, reason)
+                        dead_lettered = True
             db.execute("DELETE FROM mcp_event_deliveries WHERE subscription_id = ?", (sid,))
-            return bool(changed)
+            return bool(changed), dead_lettered
 
-        if self.store.tx(write):
+        changed, dead_lettered = self.store.tx(write)
+        if changed:
             self._audit("deactivate", sid, row["mailbox"])
+        if reason and dead_lettered:
+            self._notice(row, reason)
 
     async def deliver(self, job: Row) -> None:
         event_id, sid = job["event_id"], job["subscription_id"]
-        if job["attempts"] > len(RETRY):
-            self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
-            return
         row = self.store.one("SELECT * FROM mcp_event_subscriptions WHERE id = ?", (sid,))
         if row is None:
             self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
@@ -481,9 +544,12 @@ class EventsExtension(Extension):
         if not self._active(row):
             self._deactivate(row, "inactive")
             return
-        conversation = json.loads(job["body"])["data"]["conversation"]
-        if not can_read_conversation(self.core, self._saved_principal(row), self.core.inbox.handle(conversation)):
+        if not self._can_deliver(row, job):
             self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
+            return
+        if job["attempts"] > len(RETRY):
+            self.store.tx(lambda db: self._dead_letter(db, job, "attempt_unconfirmed"))
+            self._notice(row, "attempt_unconfirmed")
             return
         attempts = job["attempts"] + 1
         delay = RETRY[attempts - 1] if attempts <= len(RETRY) else TIMEOUT
@@ -492,18 +558,21 @@ class EventsExtension(Extension):
             return
         keys = ()
 
-        def allowed() -> bool:
-            nonlocal keys
-            pending = self.store.one(
+        def subscription() -> Row | None:
+            return self.store.one(
                 "SELECT s.* FROM mcp_event_subscriptions s JOIN mcp_event_deliveries d ON s.id = d.subscription_id WHERE d.event_id = ?",
                 (event_id,),
             )
+
+        def allowed() -> bool:
+            nonlocal keys
+            pending = subscription()
             if pending is None:
                 return False
             if not self._active(pending):
                 self._deactivate(pending, "inactive")
                 return False
-            if not can_read_conversation(self.core, self._saved_principal(pending), self.core.inbox.handle(conversation)):
+            if not self._can_deliver(pending, job):
                 self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
                 return False
             keys = (self._open(sid, pending["secret"]),)
@@ -514,17 +583,31 @@ class EventsExtension(Extension):
         try:
             outcome = await self._callback(_callback_url(row["url"]), sid, event_id, job["body"], lambda: keys, allowed=allowed)
         except (InvalidTag, MCPError):
-            self._deactivate(row, "unreadable")
+            if (current := subscription()) is not None:
+                if self._active(current):
+                    self._deactivate(current, "unreadable", "callback_unreadable", reason="callback_unreadable")
+                else:
+                    self._deactivate(current, "inactive")
             return
-        if self.store.one("SELECT 1 FROM mcp_event_deliveries WHERE event_id = ?", (event_id,)) is None:
+        if ((row := subscription()) is None
+                or (job := self.store.one("SELECT * FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))) is None):
+            return
+        if not self._active(row):
+            self._deactivate(row, "inactive")
+            return
+        if not self._can_deliver(row, job):
+            self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
             return
         status = outcome.status
         if status == 410:
-            self._deactivate(row, "410", outcome.last_error)
+            self._deactivate(row, "410", outcome.last_error, reason="http_410")
             return
         now = self.store.clock()
         success = status is not None and 200 <= status < 300
         transient = outcome.reason in ("timeout", "unreachable") or status in (408, 429) or (status is not None and 500 <= status < 600)
+        terminal = not success and (not transient or attempts > len(RETRY))
+        reason = f"http_{status}" if status is not None else outcome.last_error or "callback_failed"
+
         def finish(db: Connection) -> None:
             if success:
                 db.execute("UPDATE mcp_event_subscriptions SET consecutive_failures = 0, last_status = ?, last_delivery_at = ?, "
@@ -533,10 +616,14 @@ class EventsExtension(Extension):
                 db.execute("UPDATE mcp_event_subscriptions SET consecutive_failures = consecutive_failures + 1, last_status = ?, "
                            "last_error = ?, failed_since = COALESCE(failed_since, ?) WHERE id = ?",
                            (str(status) if status is not None else outcome.reason, outcome.last_error, now, sid))
-            if not transient or attempts > len(RETRY):
+            if terminal:
+                self._dead_letter(db, job, reason)
+            elif success:
                 db.execute("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
 
         self.store.tx(finish)
+        if terminal:
+            self._notice(row, reason)
 
     async def _callback(self, url: httpx.URL, sid: str, event_id: str | None = None, body: bytes = b"",
                         keys: tuple[bytes, ...] | Callable[[], tuple[bytes, ...]] = (), *, challenge: str | None = None,
