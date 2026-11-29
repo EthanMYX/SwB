@@ -2,6 +2,7 @@ import asyncio
 from collections import defaultdict
 
 import httpx
+import pytest
 import yaml
 from aiohttp import web
 from aiohttp.test_utils import TestServer
@@ -228,6 +229,78 @@ def test_wechat_direct_agent_wakes_the_configured_routine_on_the_rolling_handle(
         assert len(anthropic.fired) == 2 and "hello 3" in anthropic.fired[-1][1] and handle in anthropic.fired[-1][1]
 
 
+def test_wechat_addressed_routine_retries_without_a_second_inbox_item(run, monkeypatch):
+    from switchboard.blocks._routine_retry import POST_ATTEMPTS
+
+    anthropic = Anthropic()
+    handler = anthropic.handler
+    attempts = []
+
+    def exhaust_provider_retries(request):
+        attempts.append(request)
+        return httpx.Response(503) if len(attempts) <= POST_ATTEMPTS else handler(request)
+
+    monkeypatch.setattr(anthropic, "handler", exhaust_provider_retries)
+    with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
+        clock = Clock(core.clock())
+        monkeypatch.setattr(core, "clock", clock)
+        monkeypatch.setattr(core.store, "clock", clock)
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1), message(1))
+        assert len(attempts) == POST_ATTEMPTS and not anthropic.fired
+        [item] = core.inbox.read(owner="claude", advance=False)["items"]
+        assert core.audit.recent(action="routed", outcome="queued")[0]["ref"] == item["handle"]
+        clock.t += 61
+        client.portal.call(block._retry_pending)
+        assert len(attempts) == POST_ATTEMPTS + 1 and len(anthropic.fired) == 1
+        assert item["handle"] in anthropic.fired[0][1]
+        _wechat_messages(client, claw, message(1))
+        clock.t += 61
+        client.portal.call(block._retry_pending)
+        assert len(attempts) == POST_ATTEMPTS + 1
+        assert core.inbox.read(owner="claude", advance=False)["items"] == [item]
+        assert not core.owner_notices()
+
+
+@pytest.mark.parametrize("deferred", [False, True], ids=["direct", "deferred"])
+def test_wechat_ambiguous_routine_wake_is_visible_and_never_retried(run, monkeypatch, deferred):
+    anthropic = Anthropic()
+    handler = anthropic.handler
+    attempts = []
+
+    def unconfirmed(request):
+        if b"hello " not in request.content:
+            return handler(request)
+        attempts.append(request)
+        return handler(request) if deferred and len(attempts) == 1 else httpx.Response(502)
+
+    monkeypatch.setattr(anthropic, "handler", unconfirmed)
+    with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
+        clock = Clock(core.clock())
+        monkeypatch.setattr(core, "clock", clock)
+        monkeypatch.setattr(core.store, "clock", clock)
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1), message(2 if deferred else 1))
+        items = core.inbox.read(owner="claude", advance=False)["items"]
+        assert len(items) == (2 if deferred else 1)
+        handle = items[0]["handle"]
+        if deferred:
+            assert len(attempts) == 1
+            payload(call(client, STATIC_KEY, "reply", {"conversation": handle, "text": "First answer"}))
+        count = 2 if deferred else 1
+        assert len(attempts) == count
+        assert core.audit.recent(outcome="ambiguous")
+        [notice] = core.owner_notices()
+        assert notice["key"] == "chat:wechat:owner:wake_ambiguous"
+        assert notice["subject"] in core.status()["problems"]
+        assert not core.store.one("SELECT 1 FROM chat_wake_retries WHERE handle=?", (handle,))
+        clock.t += 61
+        client.portal.call(block._retry_pending)
+        _wechat_messages(client, claw, message(2 if deferred else 1))
+        assert len(attempts) == count
+        assert [item for item in core.inbox.read(owner="claude", advance=False)["items"] if item.get("event_id")] == items
+
+
 def test_wechat_final_reply_wakes_the_deferred_message(run):
     anthropic = Anthropic()
     with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
@@ -360,11 +433,11 @@ def test_mailbox_offline_notice_resets_after_poll(run, monkeypatch):
 
 
 def test_wechat_expired_reply_context_does_not_block_a_later_reply(run):
-    with run() as (_, client, block, claw):
+    with run() as (core, client, block, claw):
         _bind_wechat(client, block, claw)
         _wechat_messages(client, claw, message(1))
         [first] = payload(call(client, STATIC_KEY, "inbox"))["items"]
-        client.portal.call(block._contexts.clear)
+        core.store.x("UPDATE wechat_reply_contexts SET expires_at = 0")
         _wechat_messages(client, claw, message(2))
         [second] = payload(call(client, STATIC_KEY, "inbox"))["items"]
         assert first["handle"] == second["handle"]

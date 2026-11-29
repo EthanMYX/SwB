@@ -117,7 +117,7 @@ class WeChatAPI:
 
     async def send(self, session: Session, context_token: str, text: str) -> str:
         client_id = f"swb-{uuid4().hex}"
-        await self._bot_post(session, "sendmessage", 15, {
+        body = {
             "msg": {
                 "from_user_id": "",
                 "to_user_id": session.owner_id,
@@ -127,7 +127,16 @@ class WeChatAPI:
                 "context_token": context_token,
                 "item_list": [{"type": 1, "text_item": {"text": text}}],
             },
-        })
+        }
+        try:
+            await self._bot_post(session, "sendmessage", 15, body)
+        except WeChatError as exc:
+            if exc.status_code != 429:
+                raise
+        else:
+            return client_id
+        await asyncio.sleep(1)
+        await self._bot_post(session, "sendmessage", 15, body)
         return client_id
 
     async def notify(self, session: Session, *, start: bool) -> None:
@@ -162,9 +171,10 @@ class WeChatAPI:
         marker = _PRIVATE_IO.set(True)
         try:
             async with asyncio.timeout(timeout):
+                limits = httpx.Timeout(timeout, connect=min(10, 0.8 * timeout)) if path == "getupdates" else httpx.Timeout(timeout)
                 request = httpx.Request(
                     method, f"{base_url.rstrip('/')}/ilink/bot/{path}", headers=headers,
-                    params=params, json=body, extensions={"timeout": httpx.Timeout(timeout).as_dict()},
+                    params=params, json=body, extensions={"timeout": limits.as_dict()},
                 )
                 response = await self._transport.handle_async_request(request)
                 try:
@@ -172,7 +182,7 @@ class WeChatAPI:
                         await response.aread()
                 finally:
                     await response.aclose()
-        except (TimeoutError, httpx.TimeoutException):
+        except (TimeoutError, httpx.ReadTimeout):
             error = WeChatTimeout("WeChat request timed out")
         except Exception:
             error = WeChatError()

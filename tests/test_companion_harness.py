@@ -159,17 +159,24 @@ async def test_reply_retry_stops_at_wake_expiry_or_replacement(monkeypatch, repl
     monkeypatch.setattr("switchboard.companion.harness.time", SimpleNamespace(monotonic=lambda: now))
     monkeypatch.setattr("switchboard.companion.harness.asyncio.sleep", sleep)
     emit = AsyncMock(side_effect=CapabilityError("Temporarily unavailable."))
+    health = []
+    ctx = CompanionContext("device", emit, lambda *report: health.append(report))
     relay.expect(keys, "pane", "initial", "claude")
     wake = relay.pending(keys)
-    assert not await relay.reply(CompanionContext("device", emit), "hooks", keys, "answer")
+    assert not await relay.reply(ctx, "hooks", keys, "answer")
     await asyncio.gather(*relay._retries)
 
     assert not relay.replying(wake)
     assert emit.await_count == 1
+    assert health == [("reply_retry", True)]
     if replace:
         assert relay.pending(keys).conversation == "replacement"
     else:
         assert relay.pending(keys) is None
+        relay.expect(keys, "pane", "replacement", "claude")
+    emit.side_effect = None
+    assert await relay.reply(ctx, "hooks", keys, "answer")
+    assert health[-1] == ("reply_retry", False)
 
 
 @pytest.mark.parametrize("text", ["🦉" * REPLY_MAX, "\n" * REPLY_MAX + "text", "a" * (REPLY_MAX + 1)])

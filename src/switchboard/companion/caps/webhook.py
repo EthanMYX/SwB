@@ -89,7 +89,7 @@ class WebhookCapability(Capability):
             except CapabilityError:
                 if delay is None:
                     log.warning("Check the paired agent keys for the local webhook routes.")
-                    return
+                    raise
                 await asyncio.sleep(delay)
 
     async def invoke(self, action: str, args: dict[str, Any], ctx: JobContext) -> dict[str, Any]:

@@ -159,6 +159,9 @@ def _updates(raw: Any) -> UpdateConfig:
     return UpdateConfig(automatic, channel, owner_project)
 
 
+DEFAULT_STUCK_HANDLE_S = 900
+
+
 @dataclass
 class Config:
     """Core settings plus the raw section each block reads for itself (blocks.<name>, with use: <block type>).
@@ -190,6 +193,7 @@ class Config:
     inbox_keys: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_INBOX_KEYS))
     timezone: str = "UTC"
     turn_cap: int | None = 200
+    stuck_handle_s: int = DEFAULT_STUCK_HANDLE_S
     mirror_dir: str | None = None
     mirror_debounce_s: float = 2.0
     memory_sync: bool = True
@@ -469,6 +473,9 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     max_delay = backup.get("max_delay_s", 300)
     if any(type(delay) not in (float, int) or not 0 <= delay <= 86400 for delay in (debounce, max_delay)):
         raise ConfigError("Set memory.backup delays to seconds between 0 and 86400.")
+    stuck_handle_s = raw.get("stuck_handle_s", DEFAULT_STUCK_HANDLE_S)
+    if type(stuck_handle_s) is not int or not 0 < stuck_handle_s < 2**63:
+        raise ConfigError("Set stuck_handle_s to a positive whole number of seconds.")
     proxies = raw["trusted_proxies"] if "trusted_proxies" in raw else [
         entry for entry in (env_value(env, "SWB_TRUSTED_PROXIES") or "").split(",") if entry.strip()
     ]
@@ -561,6 +568,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         inbox_keys={**DEFAULT_INBOX_KEYS, **{agent_name(k): str(v).lower() for k, v in (auth.get("inbox_keys") or {}).items()}},
         timezone=str(raw.get("timezone", "UTC")),
         turn_cap=int(raw.get("turn_cap", 200)) if raw.get("turn_cap", 200) else None,
+        stuck_handle_s=stuck_handle_s,
         mirror_dir=(memory.get("mirror_dir") or None) if memory.get("mirror", True) else None,
         mirror_debounce_s=float(memory.get("mirror_debounce_s", 2.0)),
         memory_sync=bool(memory.get("sync", True)),
