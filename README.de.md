@@ -92,6 +92,7 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
 | Telegram | Bot-Token | Antworten im Thread |
 | Matrix | Bot-Zugriffstoken | Antworten im Raum oder Thread |
 | WeChat ClawBot | QR-Code in WeChat | Textantworten im Einzelchat des Inhabers |
+| iMessage | SwB Companion auf dem Mac | Textantworten im Einzelchat |
 | **Ereignisse** | | |
 | GitHub | Webhook-Secret | Signierte Webhooks |
 | Webhooks | Signatur-Secret oder gemeinsames Secret | Empfang von Ereignissen und Versand signierter Nachrichten |

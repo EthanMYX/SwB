@@ -92,6 +92,7 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 | Telegram | Token del bot | Respuestas en el hilo |
 | Matrix | Token de acceso del bot | Respuestas en la sala o el hilo |
 | WeChat ClawBot | Código QR en WeChat | Respuestas de texto en el chat privado del propietario |
+| iMessage | SwB Companion en el Mac | Respuestas de texto en el chat privado |
 | **Eventos** | | |
 | GitHub | Secreto del webhook | Webhooks firmados |
 | Webhooks | Secreto de firma o secreto compartido | Recibe eventos y envía mensajes firmados |

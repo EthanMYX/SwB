@@ -16,6 +16,7 @@ export const setupChoices = [
   { id: 'telegram', prompt: 'telegram', name: 'Telegram', mark: 'telegram' },
   { id: 'matrix', prompt: 'matrix', name: 'Matrix', mark: 'matrix' },
   { id: 'wechat', prompt: 'wechat', name: 'WeChat ClawBot', mark: 'wechat' },
+  { id: 'imessage', prompt: 'imessage', name: 'iMessage', mark: 'imessage' },
   { id: 'github', prompt: 'github', name: 'GitHub', mark: 'github' },
   { id: 'webhook', prompt: 'webhook', name: 'Webhooks', mark: 'webhook' },
 ] as const;

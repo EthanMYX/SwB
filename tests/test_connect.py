@@ -36,8 +36,8 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["agent-tool", "amp", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
-                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "matrix", "mcp-client", "muse", "openclaw", "orca", "paseo",
-                            "slack", "telegram", "webhook", "wechat"]
+                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "matrix", "mcp-client", "muse", "openclaw",
+                            "orca", "paseo", "slack", "telegram", "webhook", "wechat"]
 
 
 def test_conductor_connect_offers_config_and_private_cloud_claim(make):
@@ -83,6 +83,7 @@ def test_conductor_connect_offers_config_and_private_cloud_claim(make):
     ("discord", "discord", ("DISCORD_BOT_TOKEN",)),
     ("dots", "dots", ()),
     ("github", "github", ("GITHUB_WEBHOOK_SECRET",)),
+    ("imessage", "imessage", ()),
     ("grok-bot", "grok-routine", ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET")),
     ("slack", "slack", ("SLACK_A2A_APP_TOKEN", "SLACK_A2A_BOT_TOKEN")),
     ("telegram", "telegram", ("TELEGRAM_BOT_TOKEN",)),

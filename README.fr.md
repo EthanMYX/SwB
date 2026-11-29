@@ -92,6 +92,7 @@ Demandez à un agent doté de l’accès propriétaire d’appeler `connect` pou
 | Telegram | Jeton du bot | Réponses dans le fil |
 | Matrix | Jeton d’accès du bot | Réponses dans le salon ou le fil |
 | WeChat ClawBot | Code QR dans WeChat | Réponses en texte dans la conversation privée du propriétaire |
+| iMessage | SwB Companion sur le Mac | Réponses texte dans la conversation privée |
 | **Événements** | | |
 | GitHub | Secret du webhook | Webhooks signés |
 | Webhooks | Secret de signature ou secret partagé | Réception d’événements et envoi de messages signés |

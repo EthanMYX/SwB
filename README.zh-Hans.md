@@ -92,6 +92,7 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 | Telegram | 机器人令牌 | 在消息列中回复 |
 | Matrix | 机器人访问令牌 | 在房间或消息列中回复 |
 | 微信 ClawBot | 微信扫码 | 在所有者的单聊中发送文字回复 |
+| iMessage | Mac 上的 SwB Companion | 在单聊中接收文字回复 |
 | **事件来源** | | |
 | GitHub | Webhook 密钥 | 带签名的 Webhook |
 | Webhooks | 签名密钥或共享密钥 | 接收事件并发送带签名的消息 |

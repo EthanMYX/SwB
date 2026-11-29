@@ -34,6 +34,7 @@
     "setup/telegram",
     "setup/matrix",
     "setup/wechat",
+    "setup/imessage",
     "---Ereignisse---",
     "setup/github",
     "setup/webhooks",

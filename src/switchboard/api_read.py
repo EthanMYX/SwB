@@ -49,10 +49,10 @@ _PROMPT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _PROJECT = r"[a-z0-9][a-z0-9-]{0,47}"
 _SCOPE = rf"(?:general|project:{_PROJECT})"
 _CAPY_SENDERS = ("capy_thread", "capy", "captain")
-_RELAY_SENDERS = ("discord", "telegram", "wechat", "matrix")
+_RELAY_SENDERS = ("discord", "telegram", "wechat", "imessage", "matrix")
 _CHAT_SENDERS = ("slack", *_RELAY_SENDERS)
 _SOURCE_NAMES = {"github": "GitHub", "slack": "Slack", "discord": "Discord", "telegram": "Telegram",
-                 "webhook": "Webhook", "wechat": "WeChat ClawBot", "matrix": "Matrix"}
+                 "webhook": "Webhook", "wechat": "WeChat ClawBot", "imessage": "iMessage", "matrix": "Matrix"}
 _AGENT_NAMES = {"grok-bot": "Grok Bot", "grok-routine": "Grok Bot", "dots": "ChatGPT dots", "dot": "ChatGPT dots"}
 _WEBHOOK_DETAILS = frozenset({
     "webhook secret unavailable", "missing signature", "invalid signature", "invalid JSON", "expected a JSON object", "invalid delivery id",

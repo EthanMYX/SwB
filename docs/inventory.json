@@ -248,6 +248,16 @@
       "use": "grok-routine"
     },
     {
+      "block_kind": "both",
+      "connect_target": "imessage",
+      "credentials": [],
+      "icon": "web/src/assets/imessage.svg",
+      "id": "block:imessage",
+      "kind": "block",
+      "label": "iMessage",
+      "use": "imessage"
+    },
+    {
       "block_kind": "sink",
       "connect_target": null,
       "credentials": [],
@@ -441,7 +451,8 @@
           "opencode",
           "dsh",
           "ade",
-          "webhook"
+          "webhook",
+          "imessage"
         ]
       },
       "flags": [
@@ -1576,6 +1587,55 @@
       "key": "blocks.grok-routine.use",
       "kind": "config_key",
       "label": "blocks.grok-routine.use"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage",
+      "key": "blocks.imessage",
+      "kind": "config_key",
+      "label": "blocks.imessage"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage.companion",
+      "key": "blocks.imessage.companion",
+      "kind": "config_key",
+      "label": "blocks.imessage.companion"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage.default_target",
+      "key": "blocks.imessage.default_target",
+      "kind": "config_key",
+      "label": "blocks.imessage.default_target"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage.enabled",
+      "key": "blocks.imessage.enabled",
+      "kind": "config_key",
+      "label": "blocks.imessage.enabled"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage.handles",
+      "key": "blocks.imessage.handles",
+      "kind": "config_key",
+      "label": "blocks.imessage.handles"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage.project",
+      "key": "blocks.imessage.project",
+      "kind": "config_key",
+      "label": "blocks.imessage.project"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.imessage.use",
+      "key": "blocks.imessage.use",
+      "kind": "config_key",
+      "label": "blocks.imessage.use"
     },
     {
       "icon": null,
@@ -2787,6 +2847,7 @@
       "platform_titles": {
         "discord": "Discord",
         "github": "GitHub",
+        "imessage": "iMessage",
         "matrix": "Matrix",
         "slack": "Slack",
         "telegram": "Telegram",
@@ -3010,6 +3071,13 @@
       "kind": "prompt",
       "label": "Set up Grok Bot",
       "name": "setup-grok-bot"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-imessage",
+      "kind": "prompt",
+      "label": "Set up iMessage",
+      "name": "setup-imessage"
     },
     {
       "icon": null,
@@ -3412,7 +3480,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
@@ -3611,6 +3679,27 @@
       "kind": "tool",
       "label": "GitHub status",
       "name": "github_status"
+    },
+    {
+      "description": "Reply to an iMessage inbox conversation.",
+      "icon": null,
+      "id": "tool:imessage_reply",
+      "input_properties": [
+        "ref",
+        "text"
+      ],
+      "kind": "tool",
+      "label": "Reply in iMessage",
+      "name": "imessage_reply"
+    },
+    {
+      "description": "Check the iMessage connection.",
+      "icon": null,
+      "id": "tool:imessage_status",
+      "input_properties": [],
+      "kind": "tool",
+      "label": "iMessage status",
+      "name": "imessage_status"
     },
     {
       "description": "Read SwB messages, Watch digests and open conversations for your agent. Omit since_cursor to read from your last position. Set peek to true to read without moving your position, then call inbox_ack. Messages give their sender and trust. Replies give the original conversation in in_reply_to. Filter by conversation, project or block. Use reply with the message handle.",
