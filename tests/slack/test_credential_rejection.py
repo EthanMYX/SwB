@@ -24,8 +24,9 @@ OWNER_KEY = "fixture-slack-owner-key-value"
 @pytest.fixture
 def slack(tmp_path, monkeypatch):
     @asynccontextmanager
-    async def open_app(errors, *, env=None, connect=False):
+    async def open_app(errors, *, env=None, connect=False, socket_failures=None):
         socket_opened = defaultdict(asyncio.Event)
+        socket_failures = [] if socket_failures is None else socket_failures
 
         async def provider(client, *, http_verb, api_url, req_args):
             method = api_url.rsplit("/", 1)[1]
@@ -42,13 +43,16 @@ def slack(tmp_path, monkeypatch):
             return {"status_code": status, "headers": {}, "data": data}
 
         class FakeSocket:
-            def __init__(self, *, app_token, web_client):
+            def __init__(self, *, app_token, web_client, logger):
                 self.app_token = app_token
-                self.web_client = web_client
                 self.socket_mode_request_listeners = []
 
             async def connect(self):
-                await self.web_client.apps_connections_open(app_token=self.app_token)
+                if self.app_token == "xapp-a" and socket_failures:
+                    raise socket_failures.pop(0)
+
+            async def is_connected(self):
+                return True
 
             async def close(self):
                 pass
@@ -142,3 +146,56 @@ async def test_slack_socket_replaces_only_app_token_and_reconnects_live(slack):
             name: ENV[name] for name in ("A_BOT", "A_USER", "B_APP")
         }
         assert not core._credential_rejections()
+
+
+async def test_socket_retries_transient_auth_test_and_connect(slack):
+    errors = {("xoxb-a", "auth.test"): (503, "invalid_auth")}
+    failures = [ConnectionError("fixture socket handshake failure")]
+    async with slack(errors, connect=True, socket_failures=failures) as (core, _, opened):
+        runtime = core.slack.runtime("a2a")
+        assert set(runtime.clients) == {"user"}
+        assert runtime.status()["intake_health"] == "retrying"
+        assert not opened["xapp-a"].is_set()
+        assert not core._credential_rejections()
+        del errors["xoxb-a", "auth.test"]
+        async with asyncio.timeout(4):
+            await opened["xapp-a"].wait()
+            assert not failures
+            assert not runtime.connected and runtime.status()["intake_health"] == "retrying"
+            while not runtime.connected:
+                await asyncio.sleep(0.01)
+        assert set(runtime.clients) == {"user", "bot"}
+        assert runtime.status()["intake_health"] == "connected"
+        assert runtime.status()["errors"] == []
+
+
+async def test_socket_refusal_is_terminal_but_transient_open_is_retried(slack):
+    errors = {("xapp-a", "apps.connections.open"): (503, "invalid_auth"),
+              ("xapp-b", "apps.connections.open"): (200, "invalid_auth")}
+    async with slack(errors, connect=True) as (core, _, opened):
+        await asyncio.wait_for(opened["xapp-a"].wait(), timeout=2)
+        await asyncio.wait_for(opened["xapp-b"].wait(), timeout=2)
+        transient, terminal = core.slack.runtime("a2a"), core.slack.runtime("private")
+        assert transient.status()["intake_health"] == "retrying"
+        assert terminal.status()["intake_health"] == "unavailable"
+        del errors["xapp-a", "apps.connections.open"]
+        del errors["xapp-b", "apps.connections.open"]
+        async with asyncio.timeout(3):
+            while not transient.connected:
+                await asyncio.sleep(0.01)
+        assert not terminal.connected
+        assert terminal.tasks[0].done()
+
+
+async def test_optional_user_auth_does_not_gate_socket_with_valid_bot(slack):
+    errors = {("xoxp-a", "auth.test"): (503, "temporarily_unavailable")}
+    async with slack(errors, connect=True) as (core, _, opened):
+        await asyncio.wait_for(opened["xapp-a"].wait(), timeout=2)
+        runtime = core.slack.runtime("a2a")
+        assert runtime.connected and set(runtime.clients) == {"bot"}
+        assert runtime.status()["errors"] == ["user token: Slack authentication is temporarily unavailable"]
+        del errors["xoxp-a", "auth.test"]
+        async with asyncio.timeout(3):
+            while "user" not in runtime.clients:
+                await asyncio.sleep(0.01)
+        assert runtime.connected and runtime.status()["errors"] == []
