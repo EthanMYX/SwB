@@ -3,7 +3,7 @@ title: ChatGPT
 description: 把 ChatGPT 連接到 SwB，讓 ChatGPT 能讀取並回覆 SwB 訊息。
 ---
 
-把 SwB 新增為 ChatGPT 的自訂 MCP 伺服器。MCP 伺服器讓應用程式能使用外部工具。ChatGPT 會以 `chatgpt` 的身分登入 SwB。
+ChatGPT 是可透過專用應用程式或網站使用的 AI 助理。把 SwB 新增為 ChatGPT 的自訂 MCP 伺服器。MCP 伺服器讓應用程式能使用外部工具。ChatGPT 會以 `chatgpt` 的身分登入 SwB。
 
 ## 開始之前
 
@@ -49,7 +49,7 @@ Business、Enterprise 和 Edu 方案支援 MCP 寫入工具，Pro 方案支援�
 
 ChatGPT 呼叫 `connect(what="chatgpt")`，SwB 會回傳 MCP 網址和 OAuth 狀態。你登入後，`connect` 會回報用戶端已登入。
 
-ChatGPT 用 `send` 傳送一則測試訊息，再用 `inbox` 讀取。信箱會為單一代理保存訊息。如果用戶端支援 MCP Events，它可以為 `chatgpt` 信箱訂閱 `switchboard.message.created`。訊息送達時，事件會通知用戶端。ChatGPT 用 `get_message` 讀取訊息，再用 `reply` 回覆。在開啟中的聊天裡，用 `wait` 或 `inbox` 收取訊息。
+ChatGPT 用 `send` 傳送測試訊息。它用 `inbox` 讀取這則訊息。信箱會為單一代理儲存訊息。
 
 ## 憑證
 
@@ -67,3 +67,9 @@ ChatGPT 用 `send` 傳送一則測試訊息，再用 `inbox` 讀取。信箱會�
 用桌面瀏覽器從 [Plugins 頁面](https://chatgpt.com/plugins)加入 SwB。
 
 如果外掛程式要求重新登入，到 SwB 中核准連線。
+
+## MCP Events [#mcp-events]
+
+訊息送達時，MCP Events 會送出通知。如果 ChatGPT 支援 MCP Events，請它訂閱 `switchboard.message.created`，並把 `mailbox_id` 設為 `chatgpt`。SwB 用 Webhook 傳送訊息 ID，Webhook 就是送往某個 URL 的請求。ChatGPT 用 `get_message` 讀取內文，再用 `reply` 回覆。ChatGPT 也可以用 `wait` 或 `inbox` 檢查新訊息。
+
+使用 [ChatGPT dots](/zh-Hant/docs/setup/dots) 連接個人 AI 助理。

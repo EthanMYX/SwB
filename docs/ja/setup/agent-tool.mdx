@@ -1,7 +1,9 @@
 ---
-title: エージェントツール
-description: エージェントを持つアプリを SwB に接続します。
+title: エージェントアプリをペアリングする
+description: エージェントアプリを SwB とペアリングして、メッセージと共有メモリを使います。
 ---
+
+エージェントアプリは、ターミナルエージェントの起動と管理を行います。
 
 ## セットアップ用プロンプトをコピーする [#setup-prompt]
 
@@ -32,7 +34,7 @@ SwB が返す設定をアプリに追加してください。キーはアプリ�
 
 [デバイスをペアリングする](/ja/docs/companion#デバイスをペアリングする)の手順に従ってください。
 
-オーナー権限のあるエージェントで `targets(block="local")` を呼び出してください。表示された完全なアドレス `local:session:<companion>:<harness>:<session>` にテストメッセージを送ってください。`result` で返信を確認してください。
+オーナー権限のあるエージェントで `targets(block="local")` を呼び出してください。表示された完全なアドレス `local:session:<companion>:<app>:<session>` にテストメッセージを送ってください。`result` で返信を確認してください。
 </Tab>
 </Tabs>
 
@@ -129,3 +131,5 @@ swb companion connect https://swb.example.com --cap hooks
 `event` には `start`、`working`、`blocked`、`idle`、`done`、`ended` のいずれかを指定してください。`done` では `text` で回答を渡してください。
 
 開いているセッションごとに `swb hook <name> --wakes <session>` を実行してください。このコマンドは、受け取ったメッセージごとに `text` と `conversation` を 1 行の JSON で出力します。アプリの API を使って、そのテキストをセッションに渡してください。ストリームが開くまで、メッセージはエージェントのメールボックスに残ります。
+
+別のアプリに対応するには、[ほかのアプリの接続ガイド](/ja/docs/setup/connect-another-agent-app)を参照してください。

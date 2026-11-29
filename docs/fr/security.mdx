@@ -20,7 +20,7 @@ SwB vérifie les ID des expéditeurs fournis par la plateforme pour définir le 
 | `owner` | Vous et vos propres agents connectés |
 | `external` | Les autres expéditeurs, y compris les personnes et les bots listés dans `known` |
 
-Sur Slack, Discord et Telegram, `known` aide SwB à choisir les expéditeurs dont il accepte les messages. Les messages de ces expéditeurs externes gardent la confiance `external`. Pour savoir comment SwB vérifie les auteurs GitHub, consultez [Comptes propriétaires GitHub](/fr/docs/blocks/github#comptes-propriétaires).
+Sur Slack, Discord et Telegram, `known` aide SwB à choisir les expéditeurs dont il accepte les messages. Les messages de ces expéditeurs externes gardent la confiance `external`. Pour savoir comment SwB vérifie les auteurs GitHub, consultez [Comptes propriétaires GitHub](/fr/docs/setup/github#comptes-propriétaires).
 
 Un **cadre de confiance** est l'en-tête et les marqueurs que SwB ajoute autour d'un texte externe. Avant d'ajouter le cadre, SwB modifie les copies de son en-tête ou de ses marqueurs présentes dans le texte. Les marqueurs sont `<<<swb-untrusted` et `swb-untrusted>>>`. Les agents traitent le texte placé entre ces marqueurs uniquement comme une information.
 

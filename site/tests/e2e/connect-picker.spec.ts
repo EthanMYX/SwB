@@ -1,0 +1,181 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from '@playwright/test';
+
+const groups = [
+  [
+    ['Claude Projects', 'claude-project', 'claude.png'],
+    ['Claude', 'claude', 'claude.png'],
+    ['ChatGPT', 'chatgpt', 'chatgpt.png'],
+    ['ChatGPT dots', 'dots', 'dots.png'],
+    ['Muse', 'muse', 'muse.png'],
+    ['Grok', 'grok', 'grok.png'],
+    ['Grok Bot', 'grok-bot', 'grok-bot.png'],
+    ['Capy Captains', 'capy-captain', 'capy.png'],
+  ],
+  [
+    ['Claude Code', 'claude-code', 'claude-code.png'],
+    ['Codex', 'codex', 'codex.png'],
+    ['Gemini CLI', 'gemini-cli', 'gemini.png'],
+    ['MCP client', 'mcp-client', '.lucide-terminal'],
+  ],
+  [
+    ['Amp', 'amp', 'amp.png'],
+    ['Orca', 'orca', 'orca.png'],
+    ['Paseo', 'paseo', 'paseo.png'],
+    ['Conductor', 'conductor', '.lucide-bot'],
+    ['OpenClaw', 'openclaw', 'openclaw.png'],
+  ],
+  [
+    ['Slack', 'slack', 'marks/slack.svg'],
+    ['Discord', 'discord', 'marks/discord.svg'],
+    ['Telegram', 'telegram', 'marks/telegram.svg'],
+    ['WeChat ClawBot', 'wechat', 'assets/wechat.svg'],
+  ],
+  [
+    ['GitHub', 'github', 'marks/github.svg'],
+    ['Webhooks', 'webhooks', '.lucide-webhook'],
+  ],
+] as const;
+
+const locales = {
+  en: {
+    definition: 'An agent is an AI that can read and send SwB messages.',
+    groups: ['Assistants', 'Terminal agents', 'Agent apps', 'Chat platforms', 'Events'],
+    another: 'Connect another agent app',
+    anchors: ['agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream'],
+  },
+  de: {
+    definition: 'Ein Agent ist eine KI, die SwB-Nachrichten lesen und senden kann.',
+    groups: ['Assistenten', 'Terminal-Agenten', 'Apps für Agenten', 'Chatplattformen', 'Ereignisse'],
+    another: 'Weitere Agenten-App verbinden',
+    anchors: ['anleitung-für-agenten', 'mit-einem-kopplungscode-verbinden', 'ereignisstrom-des-posteingangs'],
+  },
+  es: {
+    definition: 'Un agente es una IA que puede leer y enviar mensajes de SwB.',
+    groups: ['Asistentes', 'Agentes de terminal', 'Aplicaciones para agentes', 'Plataformas de chat', 'Eventos'],
+    another: 'Conectar otra aplicación para agentes',
+    anchors: ['instrucciones-para-el-agente', 'conectar-con-un-código-de-emparejamiento', 'flujo-de-eventos-de-la-bandeja-de-entrada'],
+  },
+  fr: {
+    definition: 'Un agent est une IA qui peut lire et envoyer des messages SwB.',
+    groups: ['Assistants', 'Agents de terminal', 'Applications pour agents', 'Plateformes de messagerie', 'Événements'],
+    another: 'Connecter une autre application pour agents',
+    anchors: ['instructions-pour-les-agents', 'connecter-un-agent-avec-un-code-dappairage', 'flux-des-événements-de-la-boîte-de-réception'],
+  },
+  ja: {
+    definition: 'エージェントは、SwB のメッセージを読み取って送信できる AI です。',
+    groups: ['AI アシスタント', 'ターミナルエージェント', 'エージェント管理アプリ', 'チャットサービス', 'イベント'],
+    another: '別のエージェント管理アプリを接続',
+    anchors: ['エージェント向けの指示', 'ペアリングコードで接続する', 'インボックスのイベントストリーム'],
+  },
+  ko: {
+    definition: '에이전트는 SwB 메시지를 읽고 보낼 수 있는 AI입니다.',
+    groups: ['AI 어시스턴트', '터미널 에이전트', '에이전트 관리 앱', '채팅 플랫폼', '이벤트'],
+    another: '다른 에이전트 관리 앱 연결',
+    anchors: ['에이전트-지침', '페어링-코드로-연결', '받은편지함-이벤트-스트림'],
+  },
+  'zh-Hans': {
+    definition: '智能体是能读取和发送 SwB 消息的 AI。',
+    groups: ['AI 助手', '终端智能体', '智能体应用', '聊天平台', '事件来源'],
+    another: '连接其他智能体应用',
+    anchors: ['智能体指引', '用配对码连接', '收件箱事件流'],
+  },
+  'zh-Hant': {
+    definition: '代理是能讀取和傳送 SwB 訊息的 AI。',
+    groups: ['AI 助理', '終端機代理', '代理應用程式', '聊天平台', '事件來源'],
+    another: '連接其他代理應用程式',
+    anchors: ['代理指引', '用配對碼連接', '收件匣事件串流'],
+  },
+};
+
+for (const [lang, copy] of Object.entries(locales)) {
+  test(`${lang} Connect shows direct links to every app and keeps its guide anchors`, async ({ page, request }) => {
+    const docs = lang === 'en' ? '/docs' : `/${lang}/docs`;
+    expect((await page.goto(`${docs}/connect`))?.status()).toBe(200);
+    const article = page.locator('.swb-mdx');
+    const picker = article.locator('[data-connect-picker]');
+    await expect(picker.getByRole('heading', { level: 2 })).toHaveText(copy.groups);
+    await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
+    await expect(picker.getByRole('link')).toHaveCount(24);
+
+    const urls = [];
+    for (const [index, entries] of groups.entries()) {
+      const group = picker.getByRole('region', { name: copy.groups[index], exact: true });
+      await expect(group.getByRole('link')).toHaveText([
+        ...entries.map(([name]) => name),
+        ...(index === 2 ? [copy.another] : []),
+      ]);
+      for (const [name, slug] of entries) {
+        const href = `${docs}/setup/${slug}`;
+        await expect(group.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
+        urls.push(href);
+      }
+    }
+
+    const anotherHref = `${docs}/setup/connect-another-agent-app`;
+    await expect(picker.getByRole('link', { name: copy.another, exact: true })).toHaveAttribute('href', anotherHref);
+    urls.push(anotherHref);
+    for (const anchor of copy.anchors) {
+      await expect(article.locator(`h2[id="${anchor}"]`)).toBeVisible();
+    }
+
+    await Promise.all(urls.map(async (href) => {
+      const response = await request.get(href, { maxRedirects: 0 });
+      expect(response.status(), href).toBe(200);
+    }));
+
+    expect((await page.goto(`${docs}/get-started`))?.status()).toBe(200);
+    await expect(article.getByRole('link')).toHaveCount(3);
+    for (const slug of ['install', 'first-run', 'connect']) {
+      await expect(article.locator(`a[href="${docs}/${slug}"]`)).toBeVisible();
+    }
+    await expect(article.locator('[data-get-started], [data-connect-picker]')).toHaveCount(0);
+  });
+}
+
+test('a shared Connect URL highlights its app aliases and slugs', async ({ page }) => {
+  await page.goto('/docs/connect?agents=chatgpt-dots,capy,gemini,claude,unknown');
+  const picker = page.locator('[data-connect-picker]');
+  await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Capy Captains', 'Gemini CLI']);
+  await expect(picker.getByRole('link', { name: 'Gemini CLI', exact: true })).toHaveAttribute('href', '/docs/setup/gemini-cli');
+  await expect(picker.getByRole('link')).toHaveCount(24);
+
+  await page.goto('/docs/connect');
+  await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);
+});
+
+test('Connect marks use the bundled avatars and app glyphs with round clipping', async ({ page, request }) => {
+  await page.goto('/docs/connect');
+  const picker = page.locator('[data-connect-picker]');
+  for (const [name, , asset] of groups.flat()) {
+    const link = picker.getByRole('link', { name, exact: true });
+    const mark = link.locator('.swb-mark-tile');
+    const fits = await link.evaluate((node) => {
+      const label = node.lastElementChild!;
+      return label.scrollWidth <= label.clientWidth + 1;
+    });
+    expect(fits, name).toBe(true);
+    await expect(mark).toBeVisible();
+    const geometry = await mark.evaluate((node) => {
+      const { width, height } = node.getBoundingClientRect();
+      const { borderTopLeftRadius, overflow } = getComputedStyle(node);
+      const radius = borderTopLeftRadius.endsWith('%') ? width * parseFloat(borderTopLeftRadius) / 100 : parseFloat(borderTopLeftRadius);
+      return { square: width === height, round: radius >= width / 2, overflow };
+    });
+    expect(geometry, name).toEqual({ square: true, round: true, overflow: 'hidden' });
+
+    if (asset.startsWith('.')) {
+      await expect(mark.locator(asset)).toBeVisible();
+      continue;
+    }
+    const image = await mark.locator('img').count()
+      ? (await mark.locator('img').getAttribute('src'))!
+      : (await mark.locator('.swb-mark-glyph').evaluate((node) => getComputedStyle(node).maskImage)).slice(5, -2);
+    const response = await request.get(image);
+    expect(response.status(), name).toBe(200);
+    const path = asset.endsWith('.png') ? `src/switchboard/slack/avatars/${asset}`
+      : asset.startsWith('marks/') ? `src/switchboard/${asset}` : `web/src/${asset}`;
+    expect(await response.body(), name).toEqual(readFileSync(resolve(__dirname, '../../..', path)));
+  }
+});

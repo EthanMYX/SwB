@@ -30,7 +30,7 @@ for (const scheme of ['light', 'dark'] as const) {
       if (width < 640) return;
       await page.goto('/');
       await page.evaluate(() => document.fonts.ready);
-      for (const [item, url] of [['docs', /\/docs$/], ['about', /\/about$/], ['setup', /\/docs\/setup$/]] as const) {
+      for (const [item, url] of [['docs', /\/docs$/], ['about', /\/about$/], ['setup', /\/docs\/connect$/]] as const) {
         await page.locator(`#nd-nav [data-header-item="${item}"]`).click();
         await expect(page).toHaveURL(url);
         await page.waitForTimeout(300);

@@ -3,11 +3,15 @@ title: Amp
 description: Amp を SwB に接続し、メッセージを受け取ります。
 ---
 
+Amp は、ターミナルエージェントの起動と管理を行うアプリです。
+
+Amp のスレッドは、Amp 内の会話です。
+
 ## セットアップ用プロンプトをコピーする [#setup-prompt]
 
 <SetupPrompt name="amp" lang="ja" />
 
-プロンプトを SwB のオーナー用エージェントに貼り付けてください。
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。設定を取得するために `connect(what="amp")` が実行されます。
 
 ペアリングコードを受け取ったら、[エージェントキー](/ja/docs/setup/mcp-client#キーを取得する)を取得してください。同じ名前のセッションにメッセージを送れるようになります。
 
@@ -19,9 +23,19 @@ Amp を実行するデバイスに SwB のプラグインを入れてくださ�
 swb hook amp --install-plugin
 ```
 
+Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスでコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
+
 返された MCP 設定を `~/.config/amp/settings.json` の `amp.mcpServers` に追加してください。
 
-[Amp のローカルセッション](/ja/docs/blocks/local-sessions#amp)の手順に従ってください。
+Amp で新しいローカルスレッドを開いてください。
+
+オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。結果にあるセッションにテストメッセージを送ってください。`result` で返信を確認してください。
 </Tab>
 <Tab value="クラウドスレッド">
 例のアドレスを自分の SwB の公開 HTTPS の MCP アドレスに置き換えてください。
@@ -35,3 +49,7 @@ amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
 `inbox` でメッセージを読み、`reply` で返信してください。
 </Tab>
 </Tabs>
+
+## リファレンス [#reference]
+
+プラグインがメッセージを届け、回答を元の会話に返します。

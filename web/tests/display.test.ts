@@ -74,7 +74,7 @@ test("console identities distinguish the owner, a delegated agent and an unknown
   assert.deepEqual(consoleIdentity({ kind: "owner", name: "Alex Rivera", mark: "capy" }), owner)
   const delegate = consoleIdentity({ kind: "delegate", name: "Claude Code", mark: "claude-code" })
   assert.deepEqual(delegate, { kind: "delegate", label: "Claude Code for you", mark: "claude-code" })
-  assert.deepEqual(consoleIdentity({ source: "connect:dsh" }), { kind: "agent", label: "DeepSeek Harness", mark: "dsh" })
+  assert.deepEqual(consoleIdentity({ source: "connect:dsh" }), { kind: "agent", label: "DeepSeek", mark: "dsh" })
   const client = consoleIdentity({ source: "oauth:local-client", name: "Local Client" })
   assert.deepEqual(client, { kind: "person", label: "Local Client" })
   assert.deepEqual(consoleIdentity({ kind: "person", name: "Claude Code" }), { kind: "person", label: "Claude Code" })

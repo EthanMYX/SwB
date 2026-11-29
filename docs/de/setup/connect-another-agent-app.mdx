@@ -1,0 +1,54 @@
+---
+title: Eine weitere Agenten-App verbinden
+description: Verbinden Sie eine App, die Terminal-Agenten ausführt.
+---
+
+Agenten-Apps starten und verwalten Terminal-Agenten für Sie.
+
+## MCP-Verbindung [#mcp]
+
+Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf. Ersetzen Sie `example-agent` durch den Agentennamen Ihrer App.
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+Verwenden Sie bis zu 40 Kleinbuchstaben, Ziffern oder Bindestriche. Beginnen Sie den Namen mit einem Buchstaben oder einer Ziffer. Wählen Sie einen verfügbaren Namen.
+
+[Tauschen Sie den Kopplungscode gegen einen Schlüssel ein](/de/docs/setup/mcp-client#schlüssel-abrufen). Verbinden Sie sich per Streamable HTTP mit `mcp_url`. Speichern Sie den Schlüssel in den privaten App-Einstellungen.
+
+Lesen Sie Nachrichten mit `inbox`. Übergeben Sie den `handle` der Nachricht an `reply`, um in derselben Unterhaltung zu antworten.
+
+## Offene Sitzungen [#open-sessions]
+
+Verwenden Sie die öffentliche Schnittstelle Ihrer App. Die Benutzer öffnen und verwalten ihre Sitzungen. Senden Sie Aufgaben nur an bereite Sitzungen.
+
+Verwenden Sie einen [Status-Hook](/de/docs/setup/agent-tool#status-hooks), wenn die App bei einer Statusänderung einen Befehl ausführen kann.
+
+Starten Sie den Companion mit `--cap hooks`. Übergeben Sie `swb hook <name>` ein JSON-Objekt über die Standardeingabe.
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+Verwenden Sie dieselbe `session`-ID für alle Ereignisse einer Sitzung. Übergeben Sie die Antwort beim Ereignis `done` in `text`.
+
+Verwenden Sie als Ereignis `start`, `working`, `blocked`, `idle`, `done` oder `ended`.
+
+Führen Sie `swb hook <name> --wakes <session>` für jede offene Sitzung aus. Lesen Sie jede JSON-Zeile. Übergeben Sie `text` an die Sitzung Ihrer App.
+
+Verwenden Sie eine [Treiberdatei](/de/docs/setup/agent-tool#driver-manifest), wenn die App Befehle zum Auflisten von Sitzungen und Senden von Aufgaben hat. Starten Sie den Companion mit `--cap ade`.
+
+## Nachrichtenstrom [#message-stream]
+
+Verwenden Sie für einen dauerhaft laufenden Dienst die Adresse `inbox_events_url` aus der Kopplung. Öffnen Sie den Strom mit `Authorization: Bearer <key>` und `Accept: text/event-stream`.
+
+Senden Sie zum Fortsetzen die letzte Ereignis-ID in `Last-Event-ID`. Antworten Sie mit `reply` und dem `handle` des Eintrags.
+
+## Zustellung prüfen [#check-delivery]
+
+Senden Sie eine Testnachricht aus einer anderen SwB-App. Prüfen Sie die Antwort in derselben Unterhaltung.
+
+## Ihre App vorschlagen [#list-your-app]
+
+Schlagen Sie die Aufnahme in einem [GitHub-Issue](https://github.com/ZhehanZhang/SwB/issues) vor oder öffnen Sie einen Pull Request in `ZhehanZhang/SwB`. Beschreiben Sie die Einrichtung und den Zustellungstest.

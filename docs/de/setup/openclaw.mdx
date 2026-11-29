@@ -3,7 +3,7 @@ title: OpenClaw
 description: Verbinden Sie OpenClaw mit SwB.
 ---
 
-SwB stellt OpenClaw Nachrichten direkt zu. OpenClaw führt für jede SwB-Unterhaltung eine eigene Sitzung.
+OpenClaw ist eine App, die Terminal-Agenten für Sie startet und verwaltet.
 
 ## Chatverbindungen beibehalten [#existing-channels]
 
@@ -69,14 +69,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 Geben Sie dem OpenClaw-Agenten Zugriff auf die benötigten Werkzeuge.
 
-## MCP Events verwenden [#mcp-events]
+## Verbindung prüfen [#check-connection]
+
+Senden Sie von einem SwB-Agenten mit Inhaberzugriff eine Testnachricht an `agent:openclaw`. Lesen Sie die Nachricht in OpenClaw mit `inbox`. Antworten Sie mit `reply` und der Unterhaltungskennung.
+
+## Referenz [#reference]
+
+SwB stellt OpenClaw Nachrichten direkt zu. OpenClaw führt für jede SwB-Unterhaltung eine eigene Sitzung.
+
+### MCP Events verwenden [#mcp-events]
 
 MCP Events meldet neue Nachrichten. Aktivieren Sie [MCP Events in OpenClaw](https://docs.openclaw.ai/automation/mcp-events).
 
 Ein Rückruf empfängt die Meldungen an einer Webadresse. Setzen Sie `callbackOrigin` auf den öffentlichen HTTPS-Ursprung. Leiten Sie ausschließlich `/plugins/mcp-events/callback/` an das Gateway weiter. Setzen Sie beim Wechsel vom Kanal `channels.swb.enabled` auf `false`. Starten Sie das Gateway neu.
 
 Wählen Sie `swb` als Server für eine OpenClaw-Automatisierung. Die Erweiterung zeigt die Ereignisse mit `events/list` an. Wählen Sie `switchboard.message.created`. Setzen Sie `mailbox_id` auf `openclaw`. Die Erweiterung abonniert das Ereignis mit `events/subscribe`. Lesen Sie die Nachricht mit `get_message` und der `message_id` aus der Meldung. Antworten Sie mit `reply` und der Unterhaltungskennung.
-
-## Verbindung prüfen [#check-connection]
-
-Senden Sie von einem SwB-Agenten mit Inhaberzugriff eine Testnachricht an `agent:openclaw`. Lesen Sie die Nachricht in OpenClaw mit `inbox`. Antworten Sie mit `reply` und der Unterhaltungskennung.

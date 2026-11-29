@@ -1,0 +1,54 @@
+---
+title: 接入其他智能体应用
+description: 将运行终端智能体的应用接入 SwB。
+---
+
+替你启动和管理终端智能体的应用。
+
+## 连接 MCP [#mcp]
+
+请具有 SwB 所有者权限的智能体执行下面的调用。把 `example-agent` 换成应用中的智能体名称。
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+名称最多 40 个字符，可用小写英文字母、数字和连字符。开头用小写英文字母或数字。选一个可用的名称。
+
+[用配对码换取密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。通过 Streamable HTTP 连接 `mcp_url`。将密钥保存在应用的私有设置中。
+
+用 `inbox` 读取消息。将消息的 `handle` 传给 `reply`，在原对话中回复。
+
+## 打开的会话 [#open-sessions]
+
+使用应用的公开接口。由用户打开和管理会话。只向空闲会话发送任务。
+
+如果应用能在会话状态变化时运行命令，请使用[状态钩子](/zh-Hans/docs/setup/agent-tool#status-hooks)。
+
+用 `--cap hooks` 启动 Companion。通过标准输入向 `swb hook <name>` 传入一个 JSON 对象。
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+同一会话的所有事件使用相同的 `session` 标识。在 `done` 事件的 `text` 中填入最终答复。
+
+事件可取 `start`、`working`、`blocked`、`idle`、`done` 或 `ended`。
+
+为每个打开的会话运行 `swb hook <name> --wakes <session>`。逐行读取 JSON。将 `text` 交给应用中的对应会话。
+
+如果应用提供列出会话和发送任务的命令，请使用[驱动配置文件](/zh-Hans/docs/setup/agent-tool#driver-manifest)。用 `--cap ade` 启动 Companion。
+
+## 消息流 [#message-stream]
+
+持续运行的服务可以使用配对时返回的 `inbox_events_url`。连接时发送`Authorization: Bearer <key>` 和 `Accept: text/event-stream`。
+
+将最后一个事件 ID 填入 `Last-Event-ID`，即可恢复接收。用每条消息的 `handle` 调用 `reply`。
+
+## 检查消息投递 [#check-delivery]
+
+从另一个 SwB 应用发送测试消息。检查回复是否出现在原对话中。
+
+## 提议收录应用 [#list-your-app]
+
+在 [GitHub 议题](https://github.com/ZhehanZhang/SwB/issues)中提议收录应用，或向 `ZhehanZhang/SwB` 提交 Pull Request。写明设置方法和投递验证方法。

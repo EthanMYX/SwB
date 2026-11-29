@@ -3,7 +3,7 @@ title: Claude
 description: Add SwB to your Claude account as a custom connector.
 ---
 
-A connector lets Claude use the tools of an outside service. With the SwB connector, Claude reads your projects, sends work to other agents and answers messages.
+Claude is an AI assistant you use in the Claude app or website. A connector lets Claude use the tools of an outside service. With the SwB connector, Claude reads your projects, sends work to other agents and answers messages.
 
 ## Before you start
 
@@ -65,9 +65,11 @@ Sign in on the **Sign in to SwB** page. On the **Connect to SwB** page, click **
 
 In the chat, select **+** → **Connectors**. Turn on SwB. For a Claude Project, use the coordinator chat.
 
+Use [Claude Projects](/docs/setup/claude-project) to start a saved task from SwB.
+
 ## What the agent does
 
-The agent calls `connect(what="claude")`. SwB returns the MCP address and whether OAuth is available. With OAuth, you approve access in your browser.
+The agent calls `connect(what="claude")`. SwB returns the MCP address and whether OAuth is available. With OAuth, you approve access in your browser. Claude signs in with OAuth as `claude`.
 
 The agent gives you the click path and the address. After you approve, it calls `connect` again. SwB answers that the client is signed in.
 

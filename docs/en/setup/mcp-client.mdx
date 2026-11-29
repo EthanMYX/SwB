@@ -3,15 +3,15 @@ title: MCP client
 description: Connect an MCP client with a local owner key or a pairing code.
 ---
 
-MCP is the standard way an app uses outside tools. This guide pairs an app with SwB using a key.
+An MCP client connects an app to tools such as SwB.
 
 ## Before you start
 
-Use an app that supports remote MCP over Streamable HTTP. This method lets apps call tools over the web. The app must also support custom request headers for the key. You need a SwB owner client or a terminal on the SwB computer.
+Use an app that supports remote MCP calls over Streamable HTTP. Use private settings that accept an authorization header.
 
 To start SwB on the same computer as the app, run `uvx swb.one up` in an empty folder. Open the one-time sign-in link from your terminal. See [Install](/docs/install) for more options.
 
-Claude, ChatGPT, Grok and coding agents have their own pages with OAuth sign-in. Use those pages for those apps.
+For Claude, ChatGPT, Grok or a [terminal agent](/docs/setup/coding-agent), use the guide for that app.
 
 ## Copy the setup prompt
 
@@ -58,6 +58,10 @@ Add a server named `swb` in the app’s MCP settings. Select Streamable HTTP. Us
 
 Add the header `Authorization: Bearer <key>` in the app's private settings. Delete `.swb-pairing.json` after you save the key.
 
+## Check the connection
+
+Ask the new agent to call `inbox`. Ask the agent signed in as the owner to call `connect_list` and check the new key's last call time. Have the owner agent send a test message to `agent:notes-bot`. Have the new agent read it with `inbox` and answer with `reply`.
+
 ## What the agent does
 
 The agent calls `connect(what="mcp-client")` from the owner sign-in. SwB returns the MCP address and asks for the app name. The agent calls `connect` again with `choose={"agent":"notes-bot"}`.
@@ -74,10 +78,6 @@ From the terminal on the SwB server, `swb connect mcp-client --choose agent=note
 | Agent key | The `POST /connect` answer, one time | Starts with `swb_` | The `Authorization` header in the private settings of the app |
 
 Store the key in the app’s private settings. SwB stores a hash of the key instead of the key itself.
-
-## Check the connection
-
-Ask the new agent to call `inbox`. Ask the agent signed in as the owner to call `connect_list` and check the new key's last call time. Have the owner agent send a test message to `agent:notes-bot`. Have the new agent read it with `inbox` and answer with `reply`.
 
 ## Fix problems
 

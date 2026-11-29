@@ -31,7 +31,7 @@ function DocsSidebar(props: SidebarProps) {
   const { full } = useTreeContext();
   const [, prefix] = usePathname().split('/');
   const lang = isLocale(prefix) ? prefix : 'en';
-  const overview = localize(lang, '/docs/blocks');
+  const overview = localize(lang, '/docs/v1.1/blocks');
   const tree = useMemo(() => ({
     ...full,
     children: full.children.map((item) => item.type === 'page' && item.url === overview

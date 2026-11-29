@@ -35,7 +35,7 @@ export function DocsSiteHeader({ lang, repository, versions }: {
 
   const root = localize(lang, docsRoot(version));
   const slug = path.slice(root.length + 1);
-  const links = headerLinks(lang).map((link) => ({
+  const links = headerLinks(lang, version !== latestDocsKey).map((link) => ({
     ...link,
     href: link.id === 'docs' ? root : link.id === 'setup' ? current.pages.setup ?? link.href : link.href,
   }));

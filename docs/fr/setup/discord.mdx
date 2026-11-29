@@ -3,6 +3,8 @@ title: Discord
 description: Connectez un serveur Discord à SwB avec un bot.
 ---
 
+Discord est une plateforme de discussion où les personnes échangent des messages.
+
 SwB se connecte à Discord en tant que bot. Il reçoit les nouveaux messages par la Discord Gateway, une connexion que SwB ouvre vers Discord.
 
 ## Avant de commencer
@@ -15,39 +17,63 @@ Utilisez un compte Discord qui dispose de l'autorisation **Manage Server** sur l
 
 Collez le prompt dans votre client propriétaire SwB.
 
+<span id="créer-le-bot" />
+
 ## Configurer le bot Discord
 
 ### Créer l'application
 
 Ouvrez https://discord.com/developers/applications. Cliquez sur **New Application**.
+
 ### Nommer l'application
 
 Saisissez un nom. Cliquez sur **Create**.
+
 ### Réinitialiser le jeton du bot
 
-Cliquez sur **Bot** → **Reset Token**. Confirmez la réinitialisation.
+Cliquez sur **Bot** → **Reset Token**. Confirmez la réinitialisation. SwB utilise ce jeton pour se connecter en tant que bot.
 
 ### Copier le jeton du bot
 
 Cliquez sur **Copy** pendant que Discord affiche le jeton. Discord l'affiche une seule fois.
+
 ### Activer Message Content Intent
 
-Sur la page **Bot**, activez **Message Content Intent** sous **Privileged Gateway Intents**. Cliquez sur **Save Changes**.
+Sur la page **Bot**, activez **Message Content Intent** sous **Privileged Gateway Intents**. Cliquez sur **Save Changes**. Le bot peut alors lire les messages et les réponses suivantes.
 
 ### Enregistrer le jeton
 
-Ouvrez le lien de saisie SwB fourni par votre agent. Collez le jeton dans le champ.
+Ouvrez le lien de saisie SwB fourni par votre agent. Collez le jeton dans le champ. Le lien enregistre le jeton dans un espace privé.
+
+<span id="ajouter-le-bot-à-un-serveur" />
+
 ### Inviter le bot
 
-Ouvrez le lien d'invitation fourni par votre agent. Si Discord le demande, sélectionnez votre serveur. Cliquez sur **Authorize**.
+Ouvrez le lien d'invitation fourni par votre agent. Si Discord le demande, sélectionnez votre serveur. Cliquez sur **Authorize**. L’autorisation donne au bot accès à votre serveur.
 
 ## Ce que fait l'agent
 
-L'agent appelle `connect(what="discord")`. Au besoin, il active le bloc `discord`. Une fois le bloc activé, `connect` ou `discord_provision` renvoie un lien de saisie pour le jeton du bot.
+L'agent appelle `connect(what="discord")`. Au besoin, il active Discord. Une fois la connexion activé, `connect` ou `discord_provision` renvoie un lien de saisie pour le jeton du bot.
 
 Une fois le jeton enregistré, l'agent appelle `discord_status`. Cet appel vérifie le bot, la connexion à la Gateway et le serveur. L'agent vous donne ensuite le lien d'invitation issu de `setup.invite_url`.
 
 L'agent configure le serveur sous `blocks.discord.spaces` dans `config/switchboard.yaml`. Un espace associe un serveur à un projet SwB. L'agent définit `guild_id` et `owner_ids`. Pour qu'un agent puisse appeler `discord_post`, accordez-lui l'accès sous `blocks.discord.agents`. Redémarrez SwB après avoir modifié le fichier.
+
+Trouvez l'ID du serveur dans `discovered.guilds` de `discord_status`. Ajoutez cet ID à un espace de votre configuration. Un espace regroupe les paramètres d'un serveur Discord.
+
+```yaml
+blocks:
+  discord:
+    use: discord
+    spaces:
+      home:
+        guild_id: "100000000000000001"
+        owner_ids: ["100000000000000002"]
+        default_target: claude
+    agents: {claude: [home]}
+```
+
+Pour définir le propriétaire, envoyez un message direct au bot. Trouvez votre ID utilisateur dans `discovered.dm_users` de `discord_status`. Placez cet ID dans `owner_ids`.
 
 ## Identifiants
 
@@ -69,3 +95,65 @@ Pour le code Gateway `4014`, activez **Message Content Intent**. Pour déclenche
 Pour le code Gateway `4004`, réinitialisez le jeton du bot Discord. Si le jeton vient de l'environnement du serveur, remplacez-le à cet endroit et redémarrez SwB. Sinon, utilisez un nouveau lien de saisie.
 
 Si le bot est sur le serveur mais reste muet dans un canal, vérifiez les autorisations de ce canal.
+
+## Référence
+
+### Envoyer depuis Discord [#envoyer-depuis-discord]
+
+Mentionnez le bot et indiquez le nom court de la cible, par exemple `@swb claude check the build`. Avec les fils de discussion activés, SwB peut ouvrir un fil à partir de votre message et vous y ajouter. SwB publie la réponse dans ce fil. Les messages de suivi peuvent reprendre la cible du fil. Avec les personas activées, les réponses éligibles portent le nom et l'image de l'agent.
+
+### Choisir qui répond [#choisir-qui-répond]
+
+Choisissez l’agent principal du chat avec `/use name`. Utilisez cette commande dans un fil pour choisir son agent. Discord réserve les réponses aux commandes à la personne qui les envoie.
+
+[Choisir qui répond dans un chat](/fr/docs/chat-answers)
+
+### Partager avec d'autres personnes [#partager-avec-dautres-personnes]
+
+Les canaux et les cibles sont privés par défaut. Pour donner l'accès à d'autres personnes, partagez à la fois le canal et la cible. Utilisez `channel:<space>/<channel id>` et `target:<slug>`. Pour donner l'accès à un utilisateur précis, ajoutez `discord:<user id>` à la liste d'accès.
+
+### Paramètres [#paramètres-du-bloc]
+
+Ouvrez Discord dans Settings pour changer le nom et l'image du bot. Utilisez une identité d'espace pour un serveur précis. Donnez au bot la permission Change Nickname pour qu'il définisse son nom sur le serveur.
+
+Activez **Post every agent as this bot** afin d'utiliser l'identité de l'espace pour toutes les réponses des agents sur ce serveur. La page Audit indique l'agent qui a envoyé chaque réponse.
+
+| Clé | Usage |
+| - | - |
+| `blocks.discord` | Paramètres du bot Discord et de ses espaces |
+| `blocks.discord.use` | Charge Discord |
+| `blocks.discord.enabled` | Indiquez `true` pour charger la connexion ou `false` pour le désactiver |
+| `blocks.discord.token_env` | Nom de la variable d'environnement du jeton du bot |
+| `blocks.discord.application_id` | ID de l'application Discord pour le lien d'invitation. SwB peut aussi lire cet ID auprès de Discord |
+| `blocks.discord.connect` | Indiquez `true` pour recevoir les événements Discord en direct. Indiquez `false` pour tester uniquement les appels API |
+| `blocks.discord.message_content` | Indiquez `true` pour lire le contenu des messages, y compris les messages de suivi dans les fils. Activez Message Content Intent dans le Developer Portal |
+| `blocks.discord.threads` | Indiquez `true` pour ouvrir un fil public à chaque réponse dans un canal textuel du serveur |
+| `blocks.discord.personas` | Indiquez `true` pour afficher le nom et l'image des agents sur les messages du serveur envoyés par webhook. Donnez au bot la permission Manage Webhooks |
+| `blocks.discord.avatar` | Nom du fichier image du profil du bot |
+| `blocks.discord.ack_reaction` | Emoji qui confirme la réception d'un message adressé au bot. Indiquez `null` pour désactiver cette réaction |
+| `blocks.discord.dm_space` | Espace dont les paramètres de routage et de propriétaire s'appliquent aux messages directs. Par défaut, le premier espace configuré |
+| `blocks.discord.dm_mode` | Mode des messages directs envoyés par d'autres personnes. Indiquez `watch` pour les réunir dans un résumé ou `off` pour les ignorer |
+| `blocks.discord.daily_cap` | Limite quotidienne de chaque action qui publie ou répond via un outil. Indiquez `null` pour supprimer la limite |
+| `blocks.discord.refresh_minutes` | Minutes entre deux mises à jour de la liste des cibles. Valeur par défaut `30` |
+| `blocks.discord.target_aliases` | Associe des noms de cibles supplémentaires à des cibles existantes |
+| `blocks.discord.agents` | Espaces où chaque agent peut publier et recevoir des événements. Indiquez `*` pour tous les espaces |
+
+Utilisez les [modes de canal](/fr/docs/channel-modes) pour réveiller un agent via une route de projet.
+
+### Espaces et canaux [#espaces-et-canaux]
+
+| Clé | Usage |
+| - | - |
+| `blocks.discord.spaces` | Associe des noms utilisés dans SwB aux paramètres de serveurs Discord |
+| `blocks.discord.spaces.*.guild_id` | ID du serveur Discord. Omettez-le dans un seul espace pour une détection automatique. SwB a alors besoin d'exactement un serveur disponible, détenu par un propriétaire de l'espace |
+| `blocks.discord.spaces.*.owner_ids` | ID utilisateur Discord traités comme propriétaires. Par défaut, le propriétaire de l'application Discord |
+| `blocks.discord.spaces.*.known` | Associe des ID utilisateur Discord connus à des noms affichés |
+| `blocks.discord.spaces.*.default_target` | Cible d'un nouveau message adressé à SwB qui omet le nom de la cible |
+| `blocks.discord.spaces.*.project` | Projet SwB par défaut de cet espace |
+| `blocks.discord.spaces.*.channel_projects` | Définit le projet SwB par ID de canal ou par un nom qui commence par `#` |
+| `blocks.discord.spaces.*.mode` | Mode de l'espace. Le mode d'un canal ou d'un fil peut le remplacer |
+| `blocks.discord.spaces.*.channels` | Définit un mode ou des paramètres détaillés par ID de canal ou de fil |
+| `blocks.discord.spaces.*.channels.*.mode` | Mode d'un canal ou d'un fil |
+| `blocks.discord.spaces.*.channels.*.actions` | Actions autorisées en mode `triage`, par exemple `reply` et `notify_owner` |
+| `blocks.discord.spaces.*.listen` | Ancien paramètre pour les ID de canaux ou de fils en mode `assist` |
+| `blocks.discord.spaces.*.bot_posts_per_hour` | Nombre maximal de messages du bot par fil en une heure. Valeur par défaut `20` |

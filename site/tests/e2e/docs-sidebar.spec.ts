@@ -13,34 +13,36 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
   const items = sidebar.locator('[data-radix-scroll-area-viewport]').locator('p, hr, a, button');
   const navigation = items.filter({ visible: true });
   await expect(navigation).toHaveText([
-    'Get started',
-    'Run SwB', 'Install', 'Deploy', 'Updating', 'Cloudflare', 'First run', 'Owner sign-in', 'Operate SwB',
-    'Connect agents', 'Connect your agents', 'Set up your apps', 'Companion',
-    'Blocks', 'Overview', 'Claude', 'ChatGPT', 'Capy', 'Grok', 'Coding agents', 'Local sessions',
-    'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub App', 'Webhooks',
-    'Concepts', 'SwB', 'How it works', 'Memory', 'Channel modes', 'Choose who answers in a chat',
-    'Reference', 'Tools', 'Config', 'Credentials', 'Security',
+    'Get started', 'Install', 'First run', 'Connect',
+    'Apps',
+    'Assistants', 'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captains',
+    'Terminal agents', 'Claude Code', 'Codex', 'Gemini CLI', 'MCP client',
+    'Agent apps', 'Amp', 'Orca', 'Paseo', 'Conductor', 'OpenClaw', 'Connect another agent app',
+    'Chat platforms', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot',
+    'Events', 'GitHub', 'Webhooks',
+    'Concepts', 'How it works', 'Channel modes', 'Chat answers and routing', 'Security', 'Memory', 'Companion', 'Local sessions', 'SwB',
+    'Deploy', 'Deploy', 'Self-hosting', 'Cloudflare',
+    'Reference', 'Tools', 'Config', 'Credentials', 'Owner sign-in', 'Operate SwB', 'Updating', 'SwB 1.1 release notes',
     '', 'FAQ', 'About',
   ]);
   await expect(sidebar.getByRole('link', { name: 'Deploy', exact: true })).toHaveAttribute('aria-current', 'page');
   await expect(sidebar.getByRole('link', { name: 'Updating', exact: true })).toHaveAttribute('href', '/docs/updating');
   await expect(sidebar.getByRole('link', { name: 'Cloudflare', exact: true })).toHaveAttribute('href', '/docs/cloudflare');
   await expect(sidebar.getByRole('link', { name: 'Operate SwB', exact: true })).toHaveAttribute('href', '/docs/operate');
-  await expect(sidebar.getByRole('link', { name: 'Choose who answers in a chat', exact: true })).toHaveAttribute('href', '/docs/chat-answers');
+  await expect(sidebar.getByRole('link', { name: 'Chat answers and routing', exact: true })).toHaveAttribute('href', '/docs/chat-answers');
   await expect(sidebar.getByRole('button', { name: 'Blocks', exact: true })).toHaveCount(0);
-  await expect(sidebar.getByRole('link', { name: 'Local sessions', exact: true })).toHaveAttribute('href', '/docs/blocks/local-sessions');
-  await sidebar.getByRole('button', { name: 'Set up your apps', exact: true }).click();
+  await expect(sidebar.getByRole('link', { name: 'Local sessions', exact: true })).toHaveAttribute('href', '/docs/local-sessions');
   await expect(sidebar.getByRole('link', { name: 'Muse', exact: true })).toHaveAttribute('href', '/docs/setup/muse');
   await expect(sidebar.locator('a[href="/docs/setup/wechat"]')).toHaveText('WeChat ClawBot');
 });
 
-test('localizes the Blocks overview label only in the sidebar', async ({ page }) => {
+test('the 1.1 snapshot still localizes the Blocks overview label only in its sidebar', async ({ page }) => {
   const labels = [
     ['en', 'Overview'], ['zh-Hans', '概览'], ['zh-Hant', '總覽'], ['es', 'Vista general'],
     ['fr', 'Vue d’ensemble'], ['de', 'Übersicht'], ['ko', '개요'], ['ja', '概要'],
   ] as const satisfies ReadonlyArray<readonly [Locale, string]>;
   for (const [lang, label] of labels) {
-    const path = localize(lang, '/docs/blocks');
+    const path = localize(lang, '/docs/v1.1/blocks');
     await page.goto(path);
     const heading = page.locator('#nd-page h1');
     const sidebar = await openSidebar(page);

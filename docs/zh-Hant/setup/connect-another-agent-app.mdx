@@ -1,0 +1,54 @@
+---
+title: 連接其他代理應用程式
+description: 將執行終端機代理的應用程式連接到 SwB。
+---
+
+替你啟動和管理終端機代理的應用程式。
+
+## 連接 MCP [#mcp]
+
+請具有 SwB 擁有者權限的代理執行下列呼叫。將 `example-agent` 換成應用程式中的代理名稱。
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+名稱最多 40 個字元，可用小寫英文字母、數字和連字號。開頭請用小寫英文字母或數字。選擇可用的名稱。
+
+[用配對碼換取金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。透過 Streamable HTTP 連線至 `mcp_url`。將金鑰儲存在應用程式的私有設定中。
+
+用 `inbox` 讀取訊息。將訊息的 `handle` 傳給 `reply`，在原本的對話中回覆。
+
+## 開啟的工作階段 [#open-sessions]
+
+使用應用程式的公開介面。由使用者開啟和管理工作階段。只將工作傳給閒置的工作階段。
+
+如果應用程式能在工作階段變更狀態時執行指令，請使用[狀態掛鉤](/zh-Hant/docs/setup/agent-tool#status-hooks)。
+
+用 `--cap hooks` 啟動 Companion。透過標準輸入將一個 JSON 物件傳給 `swb hook <name>`。
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+同一工作階段的事件使用相同的 `session` 識別碼。在 `done` 事件的 `text` 欄位填入最終回覆。
+
+事件可使用 `start`、`working`、`blocked`、`idle`、`done` 或 `ended`。
+
+為每個開啟的工作階段執行 `swb hook <name> --wakes <session>`。逐行讀取 JSON。將 `text` 傳給應用程式中的對應工作階段。
+
+如果應用程式提供列出工作階段和傳送工作的指令，請使用[驅動程式設定檔](/zh-Hant/docs/setup/agent-tool#driver-manifest)。用 `--cap ade` 啟動 Companion。
+
+## 訊息串流 [#message-stream]
+
+持續執行的服務可使用配對時傳回的 `inbox_events_url`。連線時傳送`Authorization: Bearer <key>` 和 `Accept: text/event-stream`。
+
+將最後一個事件 ID 填入 `Last-Event-ID`，即可繼續接收。用每則訊息的 `handle` 呼叫 `reply`。
+
+## 檢查訊息傳送 [#check-delivery]
+
+從另一個 SwB 應用程式傳送測試訊息。檢查回覆是否出現在原本的對話。
+
+## 提議收錄應用程式 [#list-your-app]
+
+在 [GitHub 議題](https://github.com/ZhehanZhang/SwB/issues)提議收錄應用程式，或向 `ZhehanZhang/SwB` 提出 Pull Request。寫下設定方法和傳送測試方式。

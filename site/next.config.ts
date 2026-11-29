@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { createMDX } from 'fumadocs-mdx/next';
 import { i18n } from './lib/i18n';
+import { oldDocRedirects } from './lib/docs-legacy';
 import { promptSourceFiles, readPromptFile } from './lib/prompt-source';
 
 const locales = i18n.languages.filter((lang) => lang !== i18n.defaultLanguage).join('|');
@@ -43,6 +44,7 @@ const config: NextConfig = {
       { source: '/llms.mdx/docs/trademarks', destination: '/llms.mdx/about', permanent: true },
       { source: `/llms.mdx${nonEnglish}/docs/trademarks`, destination: '/llms.mdx/:lang/about', permanent: true },
       ...[
+        ...oldDocRedirects,
         ['/docs/self-hosting', '/docs/deploy'],
         ['/docs/setup/cloudflare', '/docs/cloudflare'],
       ].flatMap(([from, to]) => [
@@ -66,6 +68,7 @@ export default function nextConfig(phase: string) {
     const target = new URL('prompts.json', directory);
     const bundle = JSON.stringify({
       prompts: Object.fromEntries(promptSourceFiles().map((file) => [file, readPromptFile(file)])),
+      frozenPrompts: Object.fromEntries(promptSourceFiles(true).map((file) => [file, readPromptFile(file, true)])),
       wakePrompt: readFileSync(new URL('../guides/routine-stub.txt', import.meta.url), 'utf8').trimEnd(),
     });
     if (!existsSync(target) || readFileSync(target, 'utf8') !== bundle) {

@@ -12,8 +12,8 @@ const labels = {
   ja: { copy: 'プロンプトをコピー', copied: 'コピーしました', open: '{app} で開く' },
 };
 
-export function SetupPrompt({ name, lang = 'en' }: { name: string; lang?: keyof typeof labels }) {
-  const text = readPrompt(name);
+export function SetupPrompt({ name, lang = 'en', frozen = false }: { name: string; lang?: keyof typeof labels; frozen?: boolean }) {
+  const text = readPrompt(name, frozen);
   return (
     <figure className="swb-prompt not-prose my-6 overflow-hidden rounded-lg border bg-fd-card">
       <SetupPromptContent text={text} labels={labels[lang]} targets={name === 'muse' ? [] : ['claude', 'chatgpt']} />

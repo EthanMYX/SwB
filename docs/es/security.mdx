@@ -20,7 +20,7 @@ SwB comprueba los IDs de remitente que da la plataforma para asignar el nivel de
 | `owner` | Tú y tus propios agentes con sesión iniciada |
 | `external` | Los demás remitentes, incluidos las personas y los bots que figuran en `known` |
 
-En Slack, Discord y Telegram, `known` ayuda a SwB a elegir de quién acepta mensajes. Los mensajes de estos remitentes externos conservan el nivel de confianza `external`. Consulta [Cuentas de propietario de GitHub](/es/docs/blocks/github#cuentas-de-propietario) para ver cómo comprueba SwB a los autores de GitHub.
+En Slack, Discord y Telegram, `known` ayuda a SwB a elegir de quién acepta mensajes. Los mensajes de estos remitentes externos conservan el nivel de confianza `external`. Consulta [Cuentas de propietario de GitHub](/es/docs/setup/github#cuentas-de-propietario) para ver cómo comprueba SwB a los autores de GitHub.
 
 Un **marco de confianza** es la cabecera y los marcadores que SwB añade al texto externo. SwB modifica las copias de su cabecera o de sus marcadores en el texto antes de añadir el marco. Los marcadores son `<<<swb-untrusted` y `swb-untrusted>>>`. Los agentes tratan el texto entre ellos solo como información.
 

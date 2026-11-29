@@ -3,7 +3,7 @@ title: OpenClaw
 description: Connect OpenClaw to SwB for messages and shared memory.
 ---
 
-The SwB channel plugin opens an OpenClaw session when a message arrives. OpenClaw keeps one session for each SwB conversation.
+OpenClaw is an app that starts and manages terminal agents for you.
 
 ## Keep your chat connections [#existing-channels]
 
@@ -73,14 +73,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 Give the agent access to the SwB tools it will use.
 
-## Use MCP Events [#mcp-events]
+## Check the connection [#check-connection]
+
+Send a test message to `agent:openclaw` from a SwB owner agent. Ask OpenClaw to read it with `inbox`. Ask it to answer with `reply` and the message handle.
+
+## Reference [#reference]
+
+The SwB channel plugin opens an OpenClaw session when a message arrives. OpenClaw keeps one session for each SwB conversation.
+
+### Use MCP Events [#mcp-events]
 
 MCP Events sends a notice when a message arrives. Enable the [OpenClaw MCP Events plugin](https://docs.openclaw.ai/automation/mcp-events).
 
 A callback is the address that receives the notices. Set `callbackOrigin` to the public HTTPS origin. Route only `/plugins/mcp-events/callback/` to the gateway. Set `channels.swb.enabled` to `false` when you switch from the channel plugin. Restart the gateway.
 
 Choose `swb` as the server for an OpenClaw event automation. The plugin uses `events/list` to find the events. Select `switchboard.message.created`. Set `mailbox_id` to `openclaw`. The plugin subscribes through `events/subscribe`. Read the message with `get_message` and the event's `message_id`. Answer with `reply` and the conversation handle.
-
-## Check the connection [#check-connection]
-
-Send a test message to `agent:openclaw` from a SwB owner agent. Ask OpenClaw to read it with `inbox`. Ask it to answer with `reply` and the message handle.

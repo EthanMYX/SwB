@@ -3,23 +3,39 @@ title: Orca
 description: 把 Orca 的终端和机器人连接到 SwB。
 ---
 
+Orca 是替你启动和管理终端智能体的应用。
+
+SwB 可以向打开的 Orca 终端发送任务。
+
 ## 复制设置提示词 [#setup-prompt]
 
 <SetupPrompt name="orca" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="orca")` 获取设置。
 
 收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
 
 <Tabs items={['终端', '机器人']}>
 <Tab value="终端">
-按[Orca 本地会话](/zh-Hans/docs/blocks/local-sessions#orca)中的说明操作。
+在 Orca 中打开一个接收任务的智能体。在另一个能运行 `orca` 命令的 Orca 终端中启动 Companion。
 
-按[编程智能体](/zh-Hans/docs/setup/coding-agent)中的说明操作。
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
+
+按[终端智能体](/zh-Hans/docs/setup/coding-agent)中的说明操作。
+
+请具有所有者权限的智能体调用 `targets(block="local")`。向结果中的一个会话发送测试消息。用 `result` 读取回复。
 </Tab>
 <Tab value="机器人">
-打开 Orca 的机器人聊天。用返回的 MCP 设置把 SwB 添加为该机器人的服务器。如果要给机器人单独命名，按[智能体工具](/zh-Hans/docs/setup/agent-tool)中的说明配对。让机器人用 `inbox` 读取消息，再用 `reply` 回复。
-
-如果机器人有 Webhook 地址，可以添加[出站 Webhook](/zh-Hans/docs/blocks/webhooks#发送消息)。让机器人用 `data.conversation` 中的值调用 `reply`。
+打开 Orca 的机器人聊天。用返回的 MCP 设置把 SwB 添加为该机器人的服务器。如果要给机器人单独命名，按[配对智能体应用](/zh-Hans/docs/setup/agent-tool)中的说明配对。让机器人用 `inbox` 读取消息，再用 `reply` 回复。
 </Tab>
 </Tabs>
+
+## 参考 [#reference]
+
+SwB 通过 Orca 的消息功能把任务交给已打开的智能体。回复会回到原对话。
+
+如果机器人有 Webhook 地址，可以添加[出站 Webhook](/zh-Hans/docs/setup/webhooks#发送消息)。让机器人用 `data.conversation` 中的值调用 `reply`。

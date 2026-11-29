@@ -7,7 +7,7 @@ const bookmarks = {
   '/docs/cloudflare': ['quick-tunnel', 'named-tunnel', 'trusted-proxies', 'cloudflare-access'],
   '/docs/operate': ['backups-and-upgrades', 'export-memory'],
 };
-const movedPaths = Object.keys(bookmarks);
+const movedPaths = [...Object.keys(bookmarks), '/docs/connect', '/docs/local-sessions', '/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/gemini-cli', '/docs/setup/webhooks', '/docs/setup/connect-another-agent-app'];
 const retiredPath = /\/docs\/(?:self-hosting|setup\/cloudflare)(?=[#?)\s<]|\.mdx?\b|$)/;
 
 test('the sitemap and llms index advertise the new routes in every locale', async ({ request }) => {
@@ -23,7 +23,9 @@ test('the sitemap and llms index advertise the new routes in every locale', asyn
     }
   }
   expect(xml).not.toMatch(retiredPath);
+  expect(xml).not.toMatch(/<loc>https:\/\/swb\.one(?:\/[^/<]+)?\/docs\/blocks(?:\/|<)/);
   expect(text).not.toMatch(retiredPath);
+  expect(text).not.toMatch(/\]\(https:\/\/swb\.one(?:\/[^/]+)?\/docs\/blocks(?:\/|\))/);
 });
 
 for (const locale of locales) {

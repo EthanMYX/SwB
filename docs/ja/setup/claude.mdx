@@ -3,7 +3,7 @@ title: Claude
 description: Claude のアカウントに、SwB をカスタムコネクターとして追加します。
 ---
 
-コネクターを使うと、Claude は外部のサービスのツールを使えます。SwB のコネクターがあれば、Claude は SwB のプロジェクトを読み、ほかのエージェントに作業を送り、メッセージに回答します。
+Claude は、専用アプリや Web サイトで使う AI アシスタントです。コネクターを使うと、Claude は外部のサービスのツールを使えます。SwB のコネクターがあれば、Claude は SwB のプロジェクトを読み、ほかのエージェントに作業を送り、メッセージに回答します。
 
 ## 始める前に
 
@@ -65,9 +65,11 @@ https://swb.example.com/mcp
 
 チャットで **+** → **Connectors** を選択してください。SwB を有効にしてください。Claude Project では、コーディネーターのチャットを使ってください。
 
+SwB から保存済みのタスクを起動するには、[Claude Projects](/ja/docs/setup/claude-project) を使います。
+
 ## エージェントの動作
 
-エージェントは `connect(what="claude")` を呼び出します。SwB は、MCP アドレスと、OAuth を使えるかどうかを返します。OAuth では、ブラウザーでアクセスを承認します。
+エージェントは `connect(what="claude")` を呼び出します。SwB は、MCP アドレスと、OAuth を使えるかどうかを返します。OAuth では、ブラウザーでアクセスを承認します。Claude は OAuth を使い、`claude` としてサインインします。
 
 エージェントは、クリックする場所の順番とアドレスを伝えます。承認すると、エージェントはもう一度 `connect` を呼び出します。SwB は、クライアントがサインイン済みであることを返します。
 

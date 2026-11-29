@@ -8,7 +8,7 @@ import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 
 const origin = 'https://my-swb.example.net:9443';
 const example = 'https://swb.example.com';
-const start = '/docs/get-started';
+const start = '/docs/v1.1/get-started';
 const claude = '/docs/setup/claude';
 const install = '/docs/install';
 const deploy = '/docs/deploy';
@@ -17,6 +17,7 @@ const connect = '/docs/connect';
 const addressKey = 'swb-address';
 const label = 'Your SwB address';
 const promptDirectory = resolve(__dirname, '../../../docs/prompts');
+const archivedPromptDirectory = resolve(__dirname, '../../../docs/versions/1.1/prompts');
 
 const docs = (page: Page) => page.locator('.swb-mdx');
 const address = (page: Page) => page.locator('[data-get-started]').getByRole('textbox', { name: label });
@@ -51,7 +52,7 @@ test('persists one address for Get started, docs, copy and Open in actions', asy
   expect(await stored(page)).toBe(origin);
   await page.reload();
   await expect(address(page)).toHaveValue(origin);
-  const prompt = readFileSync(resolve(promptDirectory, 'claude.md'), 'utf8').replaceAll(example, origin);
+  const prompt = readFileSync(resolve(archivedPromptDirectory, 'claude.md'), 'utf8').replaceAll(example, origin);
   const getStarted = page.getByRole('region', { name: 'Claude', exact: true });
   await expect(getStarted.locator('pre')).toHaveText(prompt);
   await getStarted.getByRole('button', { name: 'Copy prompt' }).click();
@@ -88,10 +89,17 @@ test('persists one address for Get started, docs, copy and Open in actions', asy
   await page.goto(connect);
   await expect(docs(page).getByText(`${origin}/mcp`, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Copy Markdown' }).click();
+  await expect.poll(() => clipboard(page)).toContain(`Use your public MCP address, for example \`${origin}/mcp\``);
+
+  await page.goto('/docs/setup/claude-code');
+  await page.getByRole('button', { name: 'Copy Markdown' }).click();
   await expect.poll(() => clipboard(page)).toContain(`claude mcp add --transport http --scope user swb ${origin}/mcp`);
 
-  await page.goto('/docs/setup/coding-agent');
+  await page.goto('/docs/v1.1/setup/coding-agent');
   await docs(page).getByRole('tab', { name: 'Codex' }).click();
+  await copyBlock(page, `[mcp_servers.swb]\nurl = "${origin}/mcp"`);
+
+  await page.goto('/docs/setup/codex');
   await copyBlock(page, `[mcp_servers.swb]\nurl = "${origin}/mcp"`);
   expect(errors).toEqual([]);
 });
@@ -421,5 +429,5 @@ test('adds the existing Webhooks prompt and guide to the picker', async ({ page,
   const section = docs(page).getByRole('region', { name: 'Webhooks' });
   await expect(section.getByRole('link', { name: 'Full guide' })).toHaveAttribute('href', '/docs/blocks/webhooks');
   await section.getByRole('button', { name: 'Copy prompt' }).click();
-  expect(await clipboard(page)).toBe(readFileSync(resolve(promptDirectory, 'webhook.md'), 'utf8'));
+  expect(await clipboard(page)).toBe(readFileSync(resolve(archivedPromptDirectory, 'webhook.md'), 'utf8'));
 });

@@ -15,7 +15,7 @@ Una clave emparejada puede usar estas herramientas dentro del acceso que le conc
 | Memoria y proyectos | Usa `context_pack` y `project_list` dentro del acceso que permite tu clave. Usa las herramientas de memoria en los ámbitos concedidos |
 | Rutas | Usa `routes_list` y `routes_resolve`. Para `routes_set` y `routes_remove`, pon en `agent` el nombre de tu propio agente. Usa un proyecto dentro de los ámbitos de tu clave |
 | Configuración | Usa `switchboard_status` y `modes_status` para comprobar el estado. Usa `connect` para obtener instrucciones de cliente. Usa el inicio de sesión del propietario para configurar bloques y emitir códigos de emparejamiento |
-| Bloques | Usa las herramientas de bloque dentro del acceso concedido y de las acciones que permite el modo de canal |
+| Conexiones | Usa las herramientas de bloque dentro del acceso concedido y de las acciones que permite el modo de canal |
 
 `login_link`, `connect_code`, `connect_list`, `connect_revoke`, `visibility_list` y `visibility_set` exigen el inicio de sesión del propietario con acceso completo. Úsalo también para `project_create`, `project_update`, `project_sync` y `space_mode`. Ese inicio de sesión da además acceso a `memory_promote`, `routine_register`, `routine_add`, `routine_remove`, `discord_provision` y `telegram_provision`.
 
@@ -123,7 +123,7 @@ Un proyecto privado exige una concesión que nombre ese proyecto o acceso de pro
 
 ### swb_guide
 
-Devuelve las instrucciones vigentes de SwB para el agente que llama a la herramienta. SwB usa la sesión para determinar la función. Asigna `captain` a los Captains de Capy y a los coordinadores. Asigna `coding-agent` a los agentes de programación. Asigna `routine` a los demás agentes.
+Devuelve las instrucciones vigentes de SwB para el agente que llama a la herramienta. SwB usa la sesión para determinar la función. Asigna `captain` a los Captains de Capy y a los coordinadores. Asigna `coding-agent` a los agentes de terminal. Asigna `routine` a los demás agentes.
 
 El parámetro opcional `trigger` acepta `wake`, `message`, `handoff` o `setup`. El valor predeterminado es `wake`. El parámetro opcional `include_docs` tiene el valor predeterminado `false`. Con `true`, `docs` contiene las páginas enlazadas de esta versión de SwB.
 
@@ -165,7 +165,7 @@ Una ruta elige un destino para `send`. Usa un bloque que acepte rutas, como `cap
 
 Usa `block` para comprobar o borrar la ruta de un destino. De forma predeterminada, `routes_resolve` comprueba primero el agente y el proyecto juntos, luego el proyecto, luego el agente y al final la ruta global. En cada nivel comprueba los bloques en orden y después `agent`. De forma predeterminada, `routes_remove` sigue ese mismo orden para el agente y el proyecto exactos.
 
-## Herramientas de bloque
+## Herramientas de conexión [#herramientas-de-bloque]
 
 ### Capy
 
@@ -246,7 +246,7 @@ En las acciones de conversación de GitHub, pasa el ID de conversación de SwB e
 | `github_notify_owner` | Enruta un mensaje para el propietario con un enlace a la issue o la pull request |
 | `github_reply` | Responde en el hilo de GitHub que inició la conversación de SwB |
 
-### [Webhooks](/es/docs/blocks/webhooks)
+### [Webhooks](/es/docs/setup/webhooks)
 
 | Herramienta | Uso |
 | - | - |

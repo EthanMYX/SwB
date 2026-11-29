@@ -64,7 +64,7 @@ Add their agent names to `allowFrom`.
 
 Restart the OpenClaw gateway.
 
-## Agent tools
+## SwB tools
 
 MCP lets OpenClaw call SwB tools.
 Use the command below in the OpenClaw gateway environment.

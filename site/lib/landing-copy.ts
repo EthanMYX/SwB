@@ -74,7 +74,7 @@ export const landingCopy: Record<Locale, Copy> = {
       examples: [
         'Ask Capy Captain to review Claude’s changes.',
         'Save a project decision in Claude and read it in Muse.',
-        'Send a Slack thread to a coding agent.',
+        'Send a Slack thread to a terminal agent.',
         'Send new GitHub issues to a triage agent.',
         'Send work from Capy Captain to a local Claude Code session.',
         'Read Claude’s reply in Telegram.',

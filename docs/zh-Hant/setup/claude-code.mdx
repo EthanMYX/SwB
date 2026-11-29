@@ -1,0 +1,65 @@
+---
+title: Claude Code
+description: 將 Claude Code 連接到 SwB。
+---
+
+Claude Code 是在你電腦的終端機中執行、可以修改程式碼的 AI 代理。
+
+應用程式可以透過 MCP 使用其他服務的工具。
+
+請具有 SwB 擁有者權限的代理執行下列呼叫。 依照 SwB 回傳的方式連接。
+
+```text
+connect(what="coding-agent", choose={"agent":"claude-code"})
+```
+
+如果 SwB 回傳配對碼，請用它[換取金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。套用 SwB 回傳的設定。
+
+## 登入 SwB [#sign-in]
+
+在終端機中執行下列指令。 將範例網址換成你的 SwB MCP 網址。
+
+```bash
+claude mcp add --transport http --scope user swb https://swb.example.com/mcp
+```
+
+啟動 Claude Code。輸入 `/mcp`。選取 **swb** 並按下 Enter。選取 **Authenticate**。 在授權頁面確認用戶端是 Claude Code。 在 **Connect to SwB** 頁面選取 **Approve**。
+
+## 檢查連線 [#check-connection]
+
+執行下列指令，確認清單中有 `swb`。
+
+```sh
+claude mcp list
+```
+
+請 Claude Code 呼叫 `inbox`。從另一個 SwB 應用程式傳送測試訊息。請 Claude Code 用 `reply` 回覆。
+
+## Claude Code 頻道 [#claude-code-channel]
+
+這個頻道把 `claude-code` 信箱中的訊息傳送到開啟中的 Claude Code 工作階段。Claude Code 頻道目前是研究預覽功能。
+
+產生一把長度至少 24 個字元的隨機金鑰，在伺服器的私有 `.env` 檔案中存為 `SWB_KEY_CHANNEL`。重新啟動 SwB 來載入金鑰。這把金鑰提供 `claude-code` 信箱的讀取權限。安裝 [Bun](https://bun.sh)，再到 Claude Code 中加入外掛程式。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+在 **SwB URL** 中輸入你的 SwB 基底網址，在 **Channel key** 中輸入 `SWB_KEY_CHANNEL` 的值。啟動 Claude Code 並載入頻道。
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+頻道第一次執行時，從新訊息開始。之後每次執行，都從上次儲存的位置繼續。如果要經由 SwB 回覆，使用另一條 MCP 連線提供的 `reply`。
+
+## 參考 [#reference]
+
+用 `wait` 等候訊息。
+
+### 狀態掛鉤 [#status-hooks]
+
+設定[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，在 SwB 中查看工作階段狀態。
+
+將 `channel/hooks/hooks.json` 裡的 `hooks` 合併到 `~/.claude/settings.json`。SwB 外掛程式已包含這些掛鉤。
