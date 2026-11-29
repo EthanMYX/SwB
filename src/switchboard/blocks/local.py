@@ -25,7 +25,8 @@ from . import Action, Address, Block, BlockError, BlockRefused, Call, Manifest, 
 if TYPE_CHECKING:
     from ..core import Switchboard
 
-CAPS = ("hooks", "herdr", "codex", "opencode", "dsh", "ade")
+CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade")
+PANE_CAPS = ("herdr", "rex")
 AGENTS = {
     "claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "gemini": "gemini", "opencode": "opencode",
     "dsh": "dsh",
@@ -178,9 +179,9 @@ class LocalBlock(Block):
         self.offline.pop(key, None)
         carrier = previous.cap if cap == "hooks" and previous else cap
         agent = harness
-        if cap == "herdr":
+        if cap in PANE_CAPS:
             agent = _label(payload.get("agent"), 32).lower()
-        elif carrier == "herdr" and previous:
+        elif carrier in PANE_CAPS and previous:
             agent = previous.value.agent
         value = Session(harness, session, agent, _label(payload.get("name"), 64), _label(payload.get("dir"), 64), state,
                         _label(payload.get("detail"), 120), reader=payload.get("reader") is True if cap == "hooks" else None)
@@ -191,14 +192,14 @@ class LocalBlock(Block):
             self.core.changed()
 
     def _agent(self, harness: str, row: Reported | None) -> str | None:
-        herdr = row is not None and row.cap == "herdr"
-        agent = row.value.agent if herdr else harness
+        pane = row is not None and row.cap in PANE_CAPS
+        agent = row.value.agent if pane else harness
         builtin = AGENTS.get(agent)
         if builtin:
             return builtin if builtin in self.core.known_agents() else None
         if not SLUG_RE.fullmatch(agent) or agent in NOT_TARGETS or agent == "owner":
             return None
-        if herdr:
+        if pane:
             return agent if agent in self.core.known_agents() else None
         return agent if driver_name(agent) and self.core.connections.has_local_key(agent) else None
 
@@ -497,7 +498,7 @@ class LocalBlock(Block):
         if (handle is None or handle["owner"] != pending.agent or handle["status"] == "cancelled"
                 or not self.core.companions.paired(pending.companion) or self.core.clock() - pending.at >= WAKE_TTL_S):
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DELIVERY)
-        if (pending.cap != "herdr" and pending.agent not in AGENTS.values()
+        if (pending.cap not in PANE_CAPS and pending.agent not in AGENTS.values()
                 and not self.core.connections.has_local_key(pending.agent)):
             raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=REPLY_SESSION)
         if self.core.inbox.has_final_reply(handle):

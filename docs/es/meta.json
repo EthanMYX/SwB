@@ -27,6 +27,7 @@
     "setup/conductor",
     "setup/paseo",
     "setup/herdr",
+    "setup/rex",
     "---Plataformas de chat---",
     "setup/slack",
     "setup/discord",
