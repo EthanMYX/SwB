@@ -35,6 +35,45 @@ SwB 컴퓨터에 있는 앱이면 [소유자 권한이나 페어링](/ko/docs/se
 
 에이전트는 `connect` 도구를 호출합니다. SwB은 그 플랫폼의 다음 단계로 답합니다. 단계에 토큰이 필요하면 SwB이 일회용 등록 링크를 줍니다. 링크를 열고 그곳에 토큰을 붙여 넣으세요. 등록 링크는 [자격 증명](/ko/docs/credentials)에서 설명합니다.
 
+## 에이전트 지침
+
+에이전트는 [`swb_guide`](/ko/docs/tools#swb_guide)로 최신 지침을 읽습니다. 아래 세 줄을 에이전트의 SwB 프롬프트로 저장하세요. 에이전트 이름과 SwB 프로젝트의 짧은 이름을 넣으세요.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+스킬은 앱이 읽는 지침 파일입니다. 에이전트 역할에 맞는 스킬을 고르세요.
+
+| 에이전트 | 스킬 |
+| - | - |
+| Capy Captain 또는 코디네이터 | `swb-captain` |
+| 코딩 에이전트 | `swb-coding-agent` |
+| 루틴이나 그 밖의 에이전트 | `swb-routine` |
+
+에이전트에게 `swb_guide(trigger="setup")`를 호출해 현재 SwB 버전에 맞는 설치 방법을 확인해 달라고 하세요.
+
+Claude Code에서 스킬을 쓰려면 SwB 플러그인을 추가하세요.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Codex, Gemini CLI, Cursor를 쓰는 경우 터미널에서 앱에 맞는 명령을 실행하세요.
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+다른 역할에는 `swb-coding-agent` 대신 표에서 해당 스킬을 골라 쓰세요. Claude Code에서 이 명령을 쓰려면 `-a claude-code`를 지정하세요.
+
+Claude.ai 채팅에 추가하려면 [SwB 스킬 추가](/ko/docs/setup/claude#swb-스킬-추가)를 참고하세요.
+
 ## 터미널에서 연결
 
 SwB 인스턴스 폴더에서 `swb connect PLATFORM`을 실행하세요. `PLATFORM`을 `slack` 같은 플랫폼 이름으로 바꾸세요. 이 명령은 `.env`의 소유자 키를 사용합니다. 기본적으로 로컬 SwB 주소를 사용합니다. 인스턴스 폴더를 고르려면 `--dir`를 사용하세요. SwB 주소를 지정하려면 `--url`을 사용하세요. 일회용 소유자 로그인 링크는 `swb login-link`로 받으세요.
@@ -78,6 +117,11 @@ swb connect grok
 | `setup-claude` | `swb://setup/claude` | [/ko/docs/setup/claude](/ko/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/ko/docs/setup/claude-project](/ko/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/ko/docs/setup/coding-agent](/ko/docs/setup/coding-agent) |
+| `setup-orca` | `swb://setup/orca` | [/ko/docs/setup/orca](/ko/docs/setup/orca) |
+| `setup-paseo` | `swb://setup/paseo` | [/ko/docs/setup/paseo](/ko/docs/setup/paseo) |
+| `setup-amp` | `swb://setup/amp` | [/ko/docs/setup/amp](/ko/docs/setup/amp) |
+| `setup-conductor` | `swb://setup/conductor` | [/ko/docs/setup/conductor](/ko/docs/setup/conductor) |
+| `setup-agent-tool` | `swb://setup/agent-tool` | [/ko/docs/setup/agent-tool](/ko/docs/setup/agent-tool) |
 | `setup-companion` | `swb://setup/companion` | [/ko/docs/companion](/ko/docs/companion) |
 | `setup-coordinator` | `swb://setup/coordinator` | [/ko/docs/connect](/ko/docs/connect) |
 | `setup-deploy` | `swb://setup/deploy` | [/ko/docs/deploy](/ko/docs/deploy) |
@@ -90,6 +134,7 @@ swb connect grok
 | `setup-muse` | `swb://setup/muse` | [/ko/docs/setup/muse](/ko/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/ko/docs/setup/slack](/ko/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/ko/docs/setup/telegram](/ko/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/ko/docs/setup/wechat](/ko/docs/setup/wechat) |
 
 ## 컴패니언
 

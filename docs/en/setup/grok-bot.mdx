@@ -53,7 +53,7 @@ Say done in the Bot chat. Grok Bot then tests the routine.
 
 ## What the agent does
 
-Use an agent with owner access to call `connect(what="grok-bot")`. SwB returns the MCP address, the OAuth state and a routine prompt. The prompt uses the webhook `trust` field to tell the routine which requests it can act on. The routine answers with `reply`.
+Use an agent with owner access to call `connect(what="grok-bot")`. SwB returns the MCP address, the OAuth state and a short routine prompt. The routine calls `swb_guide` through the SwB connector each time it starts.
 
 Ask Grok Bot to create the routine with the prompt. In your owner client, register it with `connect(what="grok-bot", choose={"name":"<routine>","project":"<project>","auth":"key"})`. SwB makes separate claim links for the address and key. After you save both, run the `send` call that `connect` returns.
 

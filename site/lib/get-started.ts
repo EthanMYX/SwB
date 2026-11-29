@@ -20,6 +20,25 @@ export type GetStartedAgent = (typeof getStartedAgents)[number]['id'];
 export const getStartedAgentIds = getStartedAgents.map(({ id }) => id);
 export const getStartedStyleId = 'swb-get-started-initial';
 
+type GuideSetup = {
+  wake?: 'routine' | 'codingAgent' | 'captain';
+  skillGuide?: 'pluginGuide' | 'captainGuide';
+  installCommands?: readonly string[];
+};
+const codingSkillCommand = 'npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a';
+export const guideSetup: Partial<Record<GetStartedAgent, GuideSetup>> = {
+  'claude-project': { wake: 'routine', skillGuide: 'pluginGuide' },
+  claude: { skillGuide: 'pluginGuide' },
+  'grok-bot': { wake: 'routine' },
+  'claude-code': {
+    wake: 'codingAgent',
+    installCommands: ['/plugin marketplace add ZhehanZhang/SwB', '/plugin install swb@swb'],
+  },
+  codex: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} codex`] },
+  gemini: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} gemini-cli`] },
+  capy: { wake: 'captain', skillGuide: 'captainGuide' },
+};
+
 function parseSelection<Id extends string>(
   search: string, ids: readonly Id[], replacements: Readonly<Record<string, string | undefined>>,
 ): { run: RunLocation; agents: Id[] } {
@@ -50,8 +69,8 @@ export function initialGetStartedScript() {
   })();`;
 }
 
-export const computerCommand = 'uvx swb-one up';
-export const pipxCommand = 'pipx install swb-one\nswb up';
+export const computerCommand = 'uvx swb.one up';
+export const pipxCommand = 'pipx install swb.one\nswb up';
 export const serverCommand = String.raw`git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)

@@ -33,7 +33,7 @@ test('latest docs show a compact version control with a working current entry', 
   expect(dimension.left).toBeGreaterThanOrEqual(20);
   expect(dimension.right).toBeLessThanOrEqual(dimension.viewport - 20);
   expect(dimension.height).toBe(dimension.addressHeight);
-  expect(dimension.searchGap).toBe(dimension.viewport < 640 ? 4 : 8);
+  expect(dimension.searchGap).toBe(dimension.viewport < 640 ? 0 : 8);
   expect(dimension.addressGap).toBe(dimension.searchGap);
   expect(dimension.glyphOffset).toBeLessThanOrEqual(1);
   await button.click();
@@ -84,7 +84,7 @@ test.describe('archived docs fixture', () => {
     const negotiated = await request.get(archive, { maxRedirects: 0, headers: { 'Accept-Language': 'zh-TW', 'User-Agent': 'Mozilla/5.0' } });
     expect(negotiated.status()).toBe(307);
     expect(new URL(negotiated.headers().location, negotiated.url()).pathname).toBe(`/zh-Hant${archive}`);
-    for (const path of [`${archive}/missing`, `/docs/v${latestDocsVersion}`, `${archive}/install.mdx`, '/docs/v8.6.4',
+    for (const path of [`${archive}/missing`, `${archive}/install.mdx`, '/docs/v8.6.4',
       `${archive}/self-hosting`, `${archive}/setup/cloudflare`]) {
       expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(404);
     }
@@ -120,7 +120,7 @@ test.describe('archived docs fixture', () => {
     await expect(page).toHaveURL(`/zh-Hant${archive}/install`);
   });
 
-  test('search and Ask AI use the viewed version while search defaults to latest', async ({ page, request }) => {
+  test('search uses the viewed version and defaults to latest', async ({ page, request }) => {
     const query = 'amber rhomboid';
     const latest = await request.get('/api/search', { params: { query } });
     const snapshot = await request.get('/api/search', { params: { query, version: fixture } });
@@ -142,18 +142,18 @@ test.describe('archived docs fixture', () => {
       await page.keyboard.press('Escape');
       await expect(searchDialog).toBeHidden();
     }
-
-    await page.route('**/api/chat', (route) => route.fulfill({ status: 503, body: 'Test response' }));
-    for (const [path, version] of [[`${archive}/install`, fixture], ['/docs/install', latestDocsVersion]]) {
-      await page.goto(path);
-      await page.getByRole('button', { name: 'Ask AI', exact: true }).click();
-      const question = page.getByRole('textbox', { name: 'Message' });
-      await question.fill(query);
-      const outbound = page.waitForRequest((candidate) => candidate.url().endsWith('/api/chat') && candidate.method() === 'POST');
-      await question.press('Enter');
-      expect((await outbound).postDataJSON()).toMatchObject({
-        lang: 'en', version, messages: [{ role: 'user', text: query, location: { location: path } }],
-      });
-    }
   });
+});
+
+test('pinned latest paths serve the latest docs in every locale', async ({ page, request }) => {
+  for (const lang of ['', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
+    for (const slug of ['', '/install', '/deploy', '/setup/muse']) {
+      const pinned = `${lang}/docs/v${latestDocsVersion}${slug}`;
+      const response = await request.get(pinned, { maxRedirects: 0, headers: { 'User-Agent': 'Python-urllib/3.12' } });
+      expect(response.status(), pinned).toBe(200);
+    }
+    await page.goto(`${lang}/docs/v${latestDocsVersion}/install`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${lang}/docs/install`);
+    await expect(trigger(page)).toHaveText(latestDocsVersion);
+  }
 });

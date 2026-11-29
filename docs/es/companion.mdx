@@ -3,7 +3,9 @@ title: Companion
 description: Conecta un dispositivo para que tus agentes usen sus funciones locales.
 ---
 
-Un **companion** es un dispositivo que se conecta a tu servidor SwB. Así los agentes pueden usar funciones de ese dispositivo.
+Un **companion** es un programa de SwB que se ejecuta en tu propio dispositivo. Se conecta a tu servidor SwB. Así los agentes pueden usar funciones de ese dispositivo.
+
+Consulta cómo [actualizar el companion en macOS](/es/docs/updating#macos-companion).
 
 ## Copiar el prompt de configuración
 
@@ -18,7 +20,7 @@ Para obtener un código en la consola, [inicia sesión con una llave de acceso](
 Ejecuta este comando en el dispositivo. Cambia la dirección de ejemplo por tu dirección HTTPS de SwB. Para un SwB en este mismo dispositivo, puedes usar `http://127.0.0.1:8870`.
 
 ```sh
-uvx swb-one companion connect https://swb.example.com --cap notify
+uvx swb.one companion connect https://swb.example.com --cap notify
 ```
 
 Escribe el código de emparejamiento cuando el comando lo pida. Lo que escribes queda oculto. El código funciona una sola vez y caduca a los 10 minutos. El registro de auditoría anota quién lo creó.
@@ -39,6 +41,7 @@ Añade una opción `--cap` por cada función que quieras activar.
 | `--cap opencode` | [Servidor OpenCode](/es/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/es/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [Hooks de estado](/es/docs/blocks/local-sessions#hooks-de-estado) |
+| `--cap webhook` | [Webhook local](#local-webhook) |
 
 En Linux, las notificaciones usan `notify-send`. En Debian y Ubuntu, instálalo con el paquete `libnotify-bin`.
 
@@ -46,7 +49,31 @@ Añade una opción `--mcp` por cada servidor MCP. Para un programa, usa `--mcp '
 
 Tus agentes usan `companion_list` para ver cada dispositivo emparejado y sus acciones. Usan `companion_invoke` para ejecutar una acción.
 
+SwB conserva los permisos de las funciones que el companion sigue ofreciendo. El propietario debe aprobar las funciones nuevas.
+
+Usa `companion_list` o `switchboard_status` para ver las funciones pendientes. Llama a `companion_grant` desde la sesión del propietario para autorizar los ID seleccionados.
+
 Los resultados de texto del companion tienen un límite de 1 MiB. Lee los datos de los archivos de Drop en `structuredContent.result.content_b64`.
+
+## Configurar un webhook local [#local-webhook]
+
+Un webhook recibe mensajes en una dirección web.
+
+[Empareja la herramienta como agente de SwB](/es/docs/setup/agent-tool#setup-prompt). Usa el nombre del agente en el nombre del archivo y en el campo `name`. Guarda la configuración en `~/.config/swb/webhook/assistant.json` en el dispositivo del companion. Si defines `XDG_CONFIG_HOME`, guarda el archivo en `$XDG_CONFIG_HOME/swb/webhook/`.
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+Usa una dirección de bucle local o de una red privada o compartida. Una dirección de bucle local apunta al mismo dispositivo. Una dirección compartida está en el rango `100.64.0.0/10`.
+
+Pon una variable `SWB_KEY_<NAME>` en el campo obligatorio `key_env`. Guarda la clave de SwB del agente emparejado en esa variable en el dispositivo. El companion usa la clave para registrar la ruta de entrega en SwB.
+
+Usa un secreto independiente del receptor para firmar los mensajes o enviar un token Bearer. Guarda ese mismo secreto en el receptor y en el companion. En el dispositivo, guárdalo en la variable indicada en `secret_env`. Para `standard-webhooks`, usa `whsec_` seguido de un valor base64. El valor debe dar entre 24 y 64 bytes al decodificarlo. Si el receptor espera un token de tipo Bearer, pon `bearer` en `auth`. Usa una dirección HTTP de bucle local o una dirección HTTPS para los tokens Bearer.
+
+[Empareja el dispositivo](#emparejar-un-dispositivo) con `--cap webhook`.
+
+Lee el buzón con `inbox` al iniciar el agente. Si falla la entrega por webhook, el mensaje queda en el buzón. Envía un mensaje de prueba a `agent:assistant`. Responde con `reply` y el `handle` del mensaje.
 
 ## Sesiones locales
 
@@ -64,13 +91,13 @@ Para los comandos y los agentes compatibles, consulta [Sesiones locales](/es/doc
 
 El emparejamiento inicia el companion. Usa `swb companion run` para iniciarlo de nuevo. Usa `swb companion status` para ver el ID local del dispositivo y sus funciones.
 
-Si emparejaste el dispositivo con `uvx`, usa `uvx swb-one` en lugar de `swb`. En primer plano, el companion se ejecuta directamente en Python.
+Si emparejaste el dispositivo con `uvx`, usa `uvx swb.one` en lugar de `swb`. En primer plano, el companion se ejecuta directamente en Python.
 
 El dispositivo inicia cada conexión con SwB.
 
 ## Ejecutar en segundo plano
 
-Instala un servicio en segundo plano para que el companion se inicie de forma automática. Instala SwB con `uv tool install swb-one`.
+Instala un servicio en segundo plano para que el companion se inicie de forma automática. Instala SwB con `uv tool install swb.one`.
 
 Para un nuevo emparejamiento, añade `--no-run` a tus opciones de emparejamiento. Ejecuta `swb companion connect` con esas opciones. El comando termina tras el emparejamiento. Si el companion está activo en el terminal, detenlo antes de instalar el servicio. Usa el comando `swb` instalado para gestionar el servicio.
 

@@ -27,7 +27,11 @@ Claude で [Customize → Connectors](https://claude.ai/customize/connectors) �
 **+ Add** を選択してください。**Add custom connector** を選択してください。
 ### アドレスを入力する
 
-名前に `SwB` と入力してください。`https://swb.example.com/mcp` のような SwB の MCP アドレスを入力してください。
+名前に `SwB` と入力してください。SwB の MCP アドレスを入力してください。
+
+```text
+https://swb.example.com/mcp
+```
 ### 既定のサインイン設定のまま進む
 
 **Continue** を選択して、サインインの設定を確認してください。**Authentication** で **Sign in now** を選択してください。**OAuth client** で **Use Claude’s published identity (Recommended)** を選択してください。**Request headers** は空のままにしてください。
@@ -66,6 +70,14 @@ Claude で [Customize → Connectors](https://claude.ai/customize/connectors) �
 エージェントは `connect(what="claude")` を呼び出します。SwB は、MCP アドレスと、OAuth を使えるかどうかを返します。OAuth では、ブラウザーでアクセスを承認します。
 
 エージェントは、クリックする場所の順番とアドレスを伝えます。承認すると、エージェントはもう一度 `connect` を呼び出します。SwB は、クライアントがサインイン済みであることを返します。
+
+## SwB スキルを追加する
+
+Claude.ai で **Plugins** を開いてください。以前の画面では **Customize** → **Plugins** を開いてください。**Add** → **Add marketplace** を選んでください。`ZhehanZhang/SwB` を入力してください。**SwB** を選び、**Add** を押してください。
+
+Claude.ai はプラグインのスキルを読み込みます。Claude Projects の新しいクラウドスレッドも、同じアカウントからスキルを読み込みます。チャットで MCP ツールを使うには、上で説明した SwB のカスタムコネクターを使ってください。
+
+特定のバージョンを使う場合や、ワークスペースでスキルをアップロードする場合は、リリースの ZIP ファイルを使ってください。[GitHub Releases](https://github.com/ZhehanZhang/SwB/releases) で該当するバージョンを開いてください。**Assets** から `swb-routine.zip` をダウンロードしてください。**Customize** → **Skills** を開いてください。**+** → **Create skill** → **Upload a skill** を選んでください。ZIP ファイルをアップロードしてください。スキルを有効にしてください。
 
 ## 認証情報
 

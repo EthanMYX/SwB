@@ -110,7 +110,7 @@ class CapyBlock(Block):
         targets=(TargetKind("captain", slug_from="name", persona=True), TargetKind("project", ref_prefix="project_"),
                  TargetKind("thread", ref_prefix="jam_")),
         agents=(AgentSpec("capy", "Capy", redirect_uris=("https://capy.ai/web/callbacks/mcp",), redirect_hosts=("capy.ai",), cimd_hosts=("capy.ai",),
-                          link_key="capy_project"),),
+                          link_key="capy_project", guide_role="captain"),),
         personas="dynamic",
         link_keys=("capy_project",),
         secrets=(CAPY_KEY, CAPY_SEND_KEY, f"{AS_PREFIX}*"),
@@ -153,7 +153,16 @@ class CapyBlock(Block):
         self.backoff_base = float(config.get("reconnect_base_s", 1.0))
         self.followers: dict[str, ThreadStream] = {}
         self._follow_tasks: dict[str, asyncio.Task[Any]] = {}
-        self._seed_route(config.get("default_route"))
+        self._resume_task: asyncio.Task[Any] | None = None
+        raw = config.get("default_route")
+        self._configured_route: tuple[dict[str, Any], dict[str, Any]] | None = None
+        if raw and core.routes.resolve(destination=self.name, agent="", project=None)[0] is None:
+            values = {} if isinstance(raw, str) else dict(raw)
+            target = parse_target(raw) if isinstance(raw, str) else {k: v for k, v in values.items() if k in TARGET_KINDS}
+            defaults = {k: v for k, v in values.items() if k in DEFAULT_KEYS}
+            self._configured_route = target, defaults
+        if not core.updates.blocking_traffic():
+            self._seed_route()
 
     def bind(self) -> None:
         self.core.claims.register_name(CAPY_KEY, validate_api_key)
@@ -161,15 +170,15 @@ class CapyBlock(Block):
 
     # Lifecycle and health ----------------------------------------------------------------
 
-    def _seed_route(self, raw: Any) -> None:
+    def _seed_route(self) -> None:
         """destinations.capy.default_route seeds the global route once, so a fresh deploy can delegate before anyone calls routes_set."""
-        if not raw:
+        if self._configured_route is None:
             return
+        target, defaults = self._configured_route
+        self._configured_route = None
         routes = self.core.routes
         if routes.resolve(destination=self.name, agent="", project=None)[0] is not None:
             return
-        target = parse_target(raw) if isinstance(raw, str) else {k: v for k, v in dict(raw).items() if k in TARGET_KINDS}
-        defaults = {} if isinstance(raw, str) else {k: v for k, v in dict(raw).items() if k in DEFAULT_KEYS}
         routes.set(destination=self.name, agent=None, project=None, target=target, defaults=defaults, allow_override=True,
                    note="seeded from destinations.capy.default_route", by="config")
 
@@ -390,6 +399,16 @@ class CapyBlock(Block):
         return {"done": done, "next": []}
 
     async def start(self) -> None:
+        if self.api is None and self._configured_route is None:
+            return
+        if self.core.updates.blocking_traffic():
+            self._resume_task = self.core.spawn(self._resume(), name="capy-resume")
+        else:
+            await self._resume()
+
+    async def _resume(self) -> None:
+        await self.core.updates.wait_until_live()
+        self._seed_route()
         if self.api is None:
             return
         self._follow_tasks["_keys"] = self.core.spawn(self._check_loop(), name="capy-key-check")
@@ -400,6 +419,9 @@ class CapyBlock(Block):
             self.follow(h["ref"])
 
     async def aclose(self) -> None:
+        if self._resume_task is not None:
+            self._resume_task.cancel()
+            await asyncio.gather(self._resume_task, return_exceptions=True)
         for t in list(self._follow_tasks.values()):
             t.cancel()
         if self._follow_tasks:
@@ -460,7 +482,7 @@ class CapyBlock(Block):
 
     def plan(self, principal: "Principal", project: "Project | None", target: str | None) -> tuple[dict[str, Any], dict[str, Any], str]:
         """Which target this caller's delegation goes to: (target, defaults, how it was chosen). Explicit targets need a route that allows it."""
-        route, _ = self.core.routes.resolve(destination=self.name, agent=principal.source, project=project.slug if project else None)
+        route, _ = self.core.routes.resolve(destination=self.name, agent=principal.routing_identity, project=project.slug if project else None)
         if target:
             if route is not None and not route.allow_override:
                 raise BlockRefused(TARGET_REQUIRED, f"the {route.level} route sends this to {describe(route.target)} and does not allow overriding; "
@@ -1006,20 +1028,6 @@ class CapyBlock(Block):
             return []
         out = []
         captains = [c for c in await self.api.list_captains() if not c.get("archived")]
-        authors = {c["authorId"] for c in captains if isinstance(c.get("authorId"), str)}
-        registrants = {}
-        if authors:
-            try:
-                async with asyncio.timeout(4):
-                    registrants = {
-                        user["id"]: " ".join(
-                            user[key].strip() for key in ("firstName", "lastName")
-                            if isinstance(user.get(key), str) and user[key].strip()
-                        )
-                        for user in await self.api.list_users() if user.get("id") in authors
-                    }
-            except (CapyError, TimeoutError, httpx.HTTPError):
-                pass
         persona_ids = set(self.core.known_agents())
         for c in captains:
             name = c.get("name") or c.get("title") or c["id"]
@@ -1030,7 +1038,7 @@ class CapyBlock(Block):
                 pid = f"{pid[:29]}-{hashlib.sha256(c['id'].encode()).hexdigest()[:10]}"
             persona_ids.add(pid)
             out.append({"kind": "captain", "id": c["id"], "name": name, "slugs": [slug, code],
-                        "created_by": registrants.get(c["authorId"]) or None if isinstance(c.get("authorId"), str) else None,
+                        "has_author": isinstance(c.get("authorId"), str) and bool(c["authorId"]),
                         "created_at": _api_timestamp(c.get("createdAt")),
                         "last_seen_at": _api_timestamp(c.get("lastActivityAt")) or _api_timestamp(c.get("updatedAt")),
                         "persona": {"id": pid, "name": name, "avatar": c.get("avatar")}})

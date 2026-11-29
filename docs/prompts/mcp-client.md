@@ -20,7 +20,7 @@ Ask me to pick a short name for the app, such as `notes-bot`. From an app with S
 swb connect mcp-client --choose agent=notes-bot
 ```
 
-Use `uvx swb-one connect mcp-client --choose agent=notes-bot` if I run SwB with uvx. The result gives me a pairing code. It works once within 10 minutes.
+Use `uvx swb.one connect mcp-client --choose agent=notes-bot` if I run SwB with uvx. The result gives me a pairing code. It works once within 10 minutes.
 
 A scope is a group of memory entries. The key gets `agent:<name>` and any scope I grant to that agent. It also gets the scope of a project named in the pairing. Read `general` if the key has access to it.
 
@@ -52,8 +52,6 @@ Call `send(to="agent:notes-bot", task="SwB setup test. Reply pong.")`. Replace `
 
 For the first shared memory check, use a scope both agents can read. Ask the new agent to call `memory_list` with the scope in `scopes`.
 
-Ask me to paste the coordinator prompt from https://swb.one/prompts/coordinator.md into the new app. The client can subscribe to `switchboard.message.created` if it supports MCP events. It can also use `wait` or `inbox` to read messages.
+Call `swb_guide(trigger="setup")` in the new app. Subscribe to `switchboard.message.created` if it supports MCP events.
 
 For each owner-only connection, give me its matching `swb connect` command. For example, give me `swb connect slack`.
-
-Set up memory sync. Call `memory_summary` to load shared memory. Look at what you already remember about me in your own memory. Choose the facts that every agent should know. Leave out passwords, keys and sensitive personal details. Send the facts in one `memory_sync` call. Set `source` to your memory system, such as `gemini-memory` or `codex-memory`. Use `other` for any other system. Give each fact a stable `source_key`. Show me what you sent. After that, call `memory_sync` in the same turn each time you save a new memory. See https://swb.one/docs/memory.

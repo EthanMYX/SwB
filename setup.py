@@ -2,6 +2,7 @@ from pathlib import Path
 
 from setuptools import setup
 from setuptools.command.bdist_wheel import bdist_wheel
+from setuptools.command.build_py import build_py
 from setuptools.command.sdist import sdist
 
 
@@ -16,10 +17,17 @@ class Wheel(bdist_wheel):
         super().run()
 
 
+class BuildPy(build_py):
+    def run(self) -> None:
+        super().run()
+        version = self.distribution.metadata.version
+        Path(self.build_lib, "switchboard", "_project_version.txt").write_text(f"{version}\n", encoding="utf-8")
+
+
 class SourceDist(sdist):
     def run(self) -> None:
         require_web_build()
         super().run()
 
 
-setup(cmdclass={"bdist_wheel": Wheel, "sdist": SourceDist})
+setup(cmdclass={"bdist_wheel": Wheel, "build_py": BuildPy, "sdist": SourceDist})

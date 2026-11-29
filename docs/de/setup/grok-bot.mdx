@@ -53,7 +53,7 @@ Schreiben Sie im Bot-Chat, dass Sie fertig sind. Grok Bot testet danach die Rout
 
 ## Das macht der Agent
 
-Lassen Sie einen Agenten mit Inhaberzugriff `connect(what="grok-bot")` aufrufen. SwB gibt die MCP-Adresse, den OAuth-Status und einen Prompt für die Routine zurück. Über das Webhook-Feld `trust` sagt der Prompt der Routine, auf welche Anfragen sie reagieren darf. Die Routine antwortet mit `reply`.
+Rufen Sie `connect(what="grok-bot")` über einen Agenten mit Inhaberzugriff auf. SwB liefert die MCP-Adresse, den OAuth-Status und einen kurzen Prompt für die Routine. Bei jedem Start ruft die Routine über den SwB-Connector `swb_guide` auf.
 
 Bitten Sie Grok Bot, die Routine mit dem Prompt zu erstellen. Registrieren Sie sie in Ihrem Inhaber-Client mit `connect(what="grok-bot", choose={"name":"<routine>","project":"<project>","auth":"key"})`. SwB erstellt getrennte Claim-Links für die Adresse und den Schlüssel. Wenn Sie beide gespeichert haben, führen Sie den Aufruf `send` aus, den `connect` zurückgibt.
 

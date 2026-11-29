@@ -9,18 +9,27 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 from .blocks.mcp import principal_of
-from .companions import DISCONNECTED, CompanionError
+from .companion import MIN_PROTOCOL, PROTOCOL
+from .companions import DISCONNECTED, CompanionError, WebhookRoutesRefused
 from .guard import RateLimiter, audit_client_ip, client_ip
+from .update_releases import STABLE, version_key
 
 if TYPE_CHECKING:
     from .core import Switchboard
 
 NO_STORE = {"Cache-Control": "no-store"}
-COMPANION_ACTIONS = {"hello": "hello", "results": "result", "claims": "claim", "emit": "emit", "revoke": "revoke"}
+COMPANION_ACTIONS = {"hello": "hello", "results": "result", "claims": "claim", "emit": "emit",
+                     "revoke": "revoke", "update-status": "update"}
+UPDATE_OUTCOMES = ("updated", "failed", "rolled_back", "unavailable", "major", "disabled")
 
 
 def _error(exc: CompanionError) -> JSONResponse:
-    return JSONResponse({"error": str(exc)}, status_code=exc.status, headers=NO_STORE)
+    body: dict[str, Any] = {"error": str(exc)}
+    if exc.status == 426:
+        body.update(protocol=PROTOCOL, min_protocol=MIN_PROTOCOL)
+    if isinstance(exc, WebhookRoutesRefused):
+        body["refused"] = exc.agents
+    return JSONResponse(body, status_code=exc.status, headers=NO_STORE)
 
 
 async def _body(request: Request) -> dict[str, Any]:
@@ -85,10 +94,27 @@ def companion_routes(core: Switchboard, limiter: RateLimiter, heartbeat_s: float
                 body = await _body(request)
                 if verb == "hello":
                     companions.hello(companion_id, body, client=audit_client_ip(request.scope))
+                    return JSONResponse({"ok": True, "protocol": PROTOCOL, "min_protocol": MIN_PROTOCOL}, headers=NO_STORE)
                 elif verb == "results":
                     await companions.result(companion_id, body)
                 elif verb == "claims":
                     return JSONResponse(await companions.claim(principal, body), headers=NO_STORE)
+                elif verb == "update-status":
+                    if (wait := limiter.blocked("companion_update", companion_id)) is not None:
+                        return JSONResponse({"error": "Try again later."}, status_code=429,
+                                            headers={**NO_STORE, "Retry-After": str(int(wait + 0.999))})
+                    limiter.hit("companion_update", companion_id)
+                    current, target, outcome = body.get("current"), body.get("target"), body.get("outcome")
+                    if (set(body) != {"current", "target", "outcome"}
+                            or not all(isinstance(v, str) and STABLE.fullmatch(v) for v in (current, target))
+                            or outcome not in UPDATE_OUTCOMES or version_key(current) >= version_key(target)
+                            or (outcome == "major") != (version_key(current)[0] != version_key(target)[0])):
+                        raise CompanionError("Send a valid update status.")
+                    row = core.store.one("SELECT platform FROM companions WHERE id = ? AND revoked_at IS NULL", (companion_id,))
+                    if row is None or row["platform"].lower() not in ("darwin", "macos"):
+                        raise CompanionError("Use a Mac companion key.", 403)
+                    if not await core.updates.report_companion(companion_id, current, target, outcome):
+                        raise CompanionError("SwB could not verify this release.", 409)
                 else:
                     return JSONResponse(await companions.emit(principal, body), headers=NO_STORE)
         except CompanionError as exc:

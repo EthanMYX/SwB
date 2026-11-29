@@ -62,11 +62,21 @@
   opacity: 0;
 }
 
-@media (max-width: 1099px) {
+@media (max-width: 1199px) {
   .tile {
-    gap: .3125rem;
-    padding-inline: .375rem;
+    gap: .25rem;
+    padding-inline: .25rem;
     font-size: .8125rem;
+  }
+
+  .mark:global(.swb-mark-tile) {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+
+  .check {
+    width: .75rem;
+    height: .75rem;
   }
 }
 

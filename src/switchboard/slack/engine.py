@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import logging
 import os
+import re
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlsplit
 
 import httpx
 
@@ -21,7 +24,7 @@ from .config import Config, Persona
 from .events import build_event, classify, event_id
 from .push import WebhookSink
 from .routing import Target, near, split_slug
-from .slack import CHANNEL_ID_RE, BotPostIdentity, WorkspaceRuntime, make_client, slack_error
+from .slack import CHANNEL_ID_RE, BotPostIdentity, CredentialObserver, WorkspaceRuntime, make_client, slack_error
 from .store import Store
 from .writes import Actor, WriteError, WriteGate
 
@@ -51,6 +54,7 @@ class SlackEngine:
         own_post_grace: float = 3.0,
         config_error: str | None = None,
         bot_identity: Callable[[str], BotPostIdentity] | None = None,
+        credential_observer: CredentialObserver | None = None,
     ):
         self.env = dict(os.environ) if env is None else dict(env)
         self.data_dir = Path(data_dir)
@@ -63,6 +67,7 @@ class SlackEngine:
         self.config = config
         self.config_error = config_error
         self.bot_identity = bot_identity
+        self.credential_observer = credential_observer
         self.runtimes: dict[str, WorkspaceRuntime] = {}
         self.sinks: dict[str, list[WebhookSink]] = {}
         self.gate = WriteGate(self)
@@ -73,6 +78,7 @@ class SlackEngine:
         self.context_limited: Callable[[dict[str, Any]], None] | None = None
         self.listen: Callable[[WorkspaceRuntime, dict[str, Any], dict[str, Any]], Awaitable[bool]] | None = None
         self.mode_intake: Callable[[WorkspaceRuntime, dict[str, Any]], Awaitable[tuple[bool, dict[str, Any] | None]]] | None = None
+        self.command_intake: Callable[[WorkspaceRuntime, dict[str, Any], str], Awaitable[str | None]] | None = None
         self.mode_poll_channels: Callable[[WorkspaceRuntime], set[str]] | None = None
         self.relays: dict[tuple[str, str], Callable[[WorkspaceRuntime, dict[str, Any]], Awaitable[bool]]] = {}
         self.owner_channels: set[tuple[str, str]] = set()
@@ -83,6 +89,7 @@ class SlackEngine:
         self.dynamic_personas: dict[str, Persona] = {}
         self.target_agents: Callable[[Target], set[str]] = lambda t: set()
         self.connect = True
+        self._active = False
         self._tasks: list[asyncio.Task] = []
 
     @property
@@ -149,20 +156,43 @@ class SlackEngine:
     def avatar_url(self, name: str) -> str | None:
         return self.avatars.avatar_url(name)
 
-    async def start(self, connect: bool = True) -> None:
+    async def start(self, connect: bool = True, *,
+                    wait_until_live: Callable[[], Awaitable[None]] | None = None) -> None:
         self.connect = connect
-        await self._build()
-        if connect:
-            self._tasks.append(asyncio.create_task(self._maintenance(), name="maintenance"))
-
-    async def _build(self) -> None:
         for label, ws in self.config.workspaces.items():
             rt = WorkspaceRuntime(self, ws, self.client_factory)
             self.runtimes[label] = rt
             self.sinks[label] = [WebhookSink(label, s, self.http) for s in ws.sinks]
-            for sink in self.sinks[label]:
+            await rt.validate()
+        if wait_until_live is None:
+            self._activate()
+        else:
+            async def activate_when_live() -> None:
+                await wait_until_live()
+                self._activate()
+
+            self._tasks.append(asyncio.create_task(activate_when_live(), name="slack-start"))
+
+    def _activate(self) -> None:
+        self._active = True
+        for sinks in self.sinks.values():
+            for sink in sinks:
                 sink.start()
-            await rt.start(connect=self.connect)
+        if self.connect:
+            for rt in self.runtimes.values():
+                rt.start_intake()
+            self._tasks.append(asyncio.create_task(self._maintenance(), name="maintenance"))
+
+    async def reload_credentials(self, labels: list[str]) -> None:
+        for label in labels:
+            if (rt := self.runtimes.pop(label, None)) is None:
+                continue
+            await rt.stop()
+            replacement = WorkspaceRuntime(self, rt.cfg, self.client_factory)
+            await replacement.validate()
+            self.runtimes[label] = replacement
+            if self.connect and self._active:
+                replacement.start_intake()
 
     async def _teardown(self) -> None:
         for rt in self.runtimes.values():
@@ -174,8 +204,11 @@ class SlackEngine:
         self.sinks.clear()
 
     async def stop(self) -> None:
+        self._active = False
         for task in self._tasks:
             task.cancel()
+        await asyncio.gather(*self._tasks, return_exceptions=True)
+        self._tasks.clear()
         await self._teardown()
         await self.http.aclose()
         self.store.db.close()
@@ -217,8 +250,28 @@ class SlackEngine:
                 await self.ingest(label, event)
             elif req_type == "interactive" and payload.get("type") == "block_actions":
                 await self.handle_block_actions(label, payload)
+            elif req_type == "slash_commands" and payload.get("command") == "/swb":
+                await self.handle_command(rt, payload)
         except Exception:
             log.exception("workspace %s: failed to handle %s", label, req_type)
+
+    async def handle_command(self, rt: WorkspaceRuntime, payload: dict[str, Any]) -> None:
+        channel, user = payload.get("channel_id"), payload.get("user_id")
+        trigger, text = payload.get("trigger_id"), payload.get("text", "")
+        if (self.command_intake is None or "bot" not in rt.clients or payload.get("team_id") != rt.team_id
+                or (rt.bot_app_id and payload.get("api_app_id") != rt.bot_app_id)
+                or not isinstance(channel, str) or not CHANNEL_ID_RE.fullmatch(channel)
+                or not isinstance(user, str) or not re.fullmatch(r"[UW][A-Z0-9]{2,}", user)
+                or not isinstance(trigger, str) or not trigger or not isinstance(text, str)):
+            return
+        push = build_event(workspace=rt.label, team=rt.team_id, event={"channel": channel, "user": user, "ts": ""},
+                           kind="dm" if channel.startswith("D") else "mention", channel_name=rt.channel_names.get(channel),
+                           user_name=None, team_url=None, max_text_chars=self.config.max_text_chars, addressed_to_us=True)
+        push["id"] = f"{rt.team_id}:{channel}:slash:{hashlib.sha256(trigger.encode()).hexdigest()}"
+        if not self.store.claim_event(push):
+            return
+        if (answer := await self.command_intake(rt, push, text)) is not None:
+            await self._respond(payload, answer, team_url=rt.team_url)
 
     async def ingest(self, label: str, event: dict[str, Any]) -> dict[str, Any] | None:
         """Let a relay consume the event; otherwise classify, dedupe, ack and fan it out."""
@@ -250,7 +303,10 @@ class SlackEngine:
         channel_name = await rt.channel_name(channel)
         listening = channel in listen_channels or channel_name in listen_channels
         thread_ts = event.get("thread_ts")
-        in_our_thread = bool(thread_ts and thread_ts != ts and ((rt.bot_user_id and event.get("parent_user_id") == rt.bot_user_id) or self.store.is_sent(rt.team_id, channel, thread_ts)))
+        in_our_thread = bool(thread_ts and thread_ts != ts and (
+            (rt.bot_user_id and event.get("parent_user_id") == rt.bot_user_id) or self.store.is_sent(rt.team_id, channel, thread_ts)
+            or (self.command_intake is not None and rt.cfg.commands_allowed(event.get("user"))
+                and self.store.thread_target(label, channel, thread_ts))))
         push = build_event(
             workspace=label,
             team=rt.team_id,
@@ -263,9 +319,12 @@ class SlackEngine:
             addressed_to_us=kind in ("mention", "dm") or in_our_thread,
         )
         candidate = {**push, "is_bot": bool(push["is_bot"] or event.get("is_bot") or event.get("subtype") == "bot_message")}
+        if thread_ts and thread_ts != ts:
+            candidate["_reply_target"] = self.store.sent_target(rt.team_id, channel, thread_ts)
         if candidate["is_bot"] and event.get("bot_id") in rt.cfg.known and rt.cfg.trust_of(candidate["user"]) == "external":
             candidate["user"] = event["bot_id"]
-        if push["addressed_to_us"] and CAPTAIN_SLUG not in self.targets and split_slug(push["text"], rt.bot_user_id)[0] == CAPTAIN_SLUG:
+        if ((self.mode_intake is None or not rt.cfg.commands_allowed(push["user"])) and push["addressed_to_us"]
+                and CAPTAIN_SLUG not in self.targets and split_slug(push["text"], rt.bot_user_id)[0] == CAPTAIN_SLUG):
             if self.store.claim_event(push):
                 await self.tell_captain_choice(rt, push)
             return None
@@ -291,11 +350,8 @@ class SlackEngine:
         self.stamp(rt, push)
         if not self.store.add_event(push):
             return None
-        if kind in ("mention", "dm") and rt.cfg.ack_reaction and "bot" in rt.clients:
-            try:
-                await rt.clients["bot"].reactions_add(channel=channel, timestamp=ts, name=rt.cfg.ack_reaction)
-            except Exception as exc:
-                log.info("ack reaction on %s failed: %s", event_id(rt.team_id, channel, ts), slack_error(exc))
+        if kind in ("mention", "dm"):
+            await self.ack(rt, push)
         if hint and "bot" in rt.clients and push.get("user") and push["trust"] == "owner":
             try:
                 await rt.clients["bot"].chat_postEphemeral(channel=channel, user=push["user"], thread_ts=push["thread_ts"] or ts,
@@ -308,6 +364,13 @@ class SlackEngine:
         else:
             await self.note_context(rt, push)
         return push
+
+    async def ack(self, rt: WorkspaceRuntime, push: dict[str, Any]) -> None:
+        if rt.cfg.ack_reaction and "bot" in rt.clients and push["ts"]:
+            try:
+                await rt.clients["bot"].reactions_add(channel=push["channel"], timestamp=push["ts"], name=rt.cfg.ack_reaction)
+            except Exception as exc:
+                log.info("ack reaction on %s failed: %s", push["id"], slack_error(exc))
 
     def stamp(self, rt: WorkspaceRuntime, push: dict[str, Any]) -> None:
         """Set sender and trust from the Slack ids, and wrap a non-owner's text."""
@@ -397,7 +460,9 @@ class SlackEngine:
         if rt is None or "bot" not in rt.clients or not push.get("user") or push.get("is_bot"):
             return
         try:
-            await rt.clients["bot"].chat_postEphemeral(channel=push["channel"], user=push["user"], thread_ts=push["thread_ts"] or push["ts"], text=text)
+            thread_ts = push["thread_ts"] or push["ts"]
+            await rt.clients["bot"].chat_postEphemeral(channel=push["channel"], user=push["user"], text=text,
+                                                      **({"thread_ts": thread_ts} if thread_ts else {}))
         except Exception as exc:
             log.info("note to sender on %s failed: %s", push["id"], slack_error(exc))
 
@@ -432,13 +497,19 @@ class SlackEngine:
             except WriteError as exc:
                 await self._respond(payload, f"Not done: {exc}")
 
-    async def _respond(self, payload: dict[str, Any], text: str) -> None:
+    async def _respond(self, payload: dict[str, Any], text: str, *, team_url: str | None = None) -> None:
         url = payload.get("response_url")
-        if not url or not url.startswith("https://hooks.slack.com/"):
+        if not isinstance(url, str):
             return
         try:
+            parts = urlsplit(url)
+            team_host = urlsplit(team_url).netloc if team_url else None
+            if parts.scheme != "https" or (parts.netloc != "hooks.slack.com" and not (
+                team_host and parts.netloc == team_host and team_host.endswith(".slack.com") and parts.path.startswith("/commands/")
+            )):
+                return
             await self.http.post(url, json={"response_type": "ephemeral", "replace_original": False, "text": text}, timeout=10)
-        except httpx.HTTPError:
+        except (httpx.HTTPError, ValueError):
             pass
 
     async def _approval_target(self, workspace: str | None = None) -> tuple[WorkspaceRuntime, str] | None:

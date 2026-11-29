@@ -16,6 +16,7 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from .doc_links import doc_link
 from .store import Store
 
 AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
@@ -23,14 +24,13 @@ RESERVED = frozenset({"slack", "local", "mailbox", "agent", "auto", "admin", "co
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_TTL_S = 600
 KEY_PREFIX = "swb_"
-PUBLIC_HTTPS_PREREQUISITE = (
-    "Run swb up --tunnel cloudflare to get a public HTTPS address. "
-    "See https://swb.one/docs/first-run#get-a-public-address for setup."
-)
+LOCAL_TOOL_CLIENT = "local-tool"
 
 
 def public_https_prerequisite(owner_sign_in: bool) -> str:
-    return PUBLIC_HTTPS_PREREQUISITE if owner_sign_in else f"{PUBLIC_HTTPS_PREREQUISITE} Set up owner sign-in for OAuth."
+    instructions = ("Run swb up --tunnel cloudflare to get a public HTTPS address. "
+                    f"See {doc_link('first-run#get-a-public-address')} for setup.")
+    return instructions if owner_sign_in else f"{instructions} Set up owner sign-in for OAuth."
 
 
 SCHEMA = """
@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS agent_keys (
   key_hash TEXT NOT NULL UNIQUE,
   project TEXT,
   client TEXT,
+  local_tool INTEGER NOT NULL DEFAULT 0,
   created_by TEXT NOT NULL,
   created_at REAL NOT NULL,
   last_used_at REAL,
@@ -72,6 +73,9 @@ class Connections:
         self.key_scopes = key_scopes if key_scopes is not None else {}
         with store._lock:
             store.db.executescript(SCHEMA)
+            for table in ("connect_codes", "agent_keys"):
+                if "local_tool" not in {row[1] for row in store.db.execute(f"PRAGMA table_info({table})")}:
+                    store.db.execute(f"ALTER TABLE {table} ADD COLUMN local_tool INTEGER NOT NULL DEFAULT 0")
 
     def migrate_memory_grants(self, timezone: ZoneInfo) -> tuple[int, int] | None:
         now = self.store.clock()
@@ -113,14 +117,19 @@ class Connections:
 
         return self.store.tx(run)
 
-    def mint(self, *, agent: str, project: str | None, client: str | None, by: str, ttl_s: float = CODE_TTL_S) -> dict[str, Any]:
+    def mint(self, *, agent: str, project: str | None, client: str | None, by: str, ttl_s: float = CODE_TTL_S,
+             local_tool: bool = False) -> dict[str, Any]:
         agent = (agent or "").strip().lower()
         if not AGENT_RE.match(agent) or agent in RESERVED:
             raise ConnectError(f"agent must be lowercase letters, digits and dashes (not {', '.join(sorted(RESERVED - {'-'}))})")
         code, code_hash = new_code()
         now = self.store.clock()
-        self.store.x("INSERT INTO connect_codes(code_hash, agent, project, client, created_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?)",
-                     (code_hash, agent, project, client, by, now, now + ttl_s))
+        if local_tool:
+            client = LOCAL_TOOL_CLIENT
+        self.store.x(
+            "INSERT INTO connect_codes(code_hash, agent, project, client, local_tool, created_by, created_at, expires_at) VALUES (?,?,?,?,?,?,?,?)",
+            (code_hash, agent, project, client, local_tool, by, now, now + ttl_s),
+        )
         return {"code": code, "agent": agent, "project": project, "client": client, "expires_in_s": int(ttl_s)}
 
     def redeem(self, code: str) -> dict[str, Any]:
@@ -134,8 +143,8 @@ class Connections:
             key = KEY_PREFIX + secrets.token_urlsafe(32)
             kid = "ak_" + secrets.token_hex(6)
             db.execute("UPDATE connect_codes SET used_at = ? WHERE code_hash = ?", (now, row["code_hash"]))
-            db.execute("INSERT INTO agent_keys(id, agent, key_hash, project, client, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
-                       (kid, row["agent"], _sha(key), row["project"], row["client"], row["created_by"], now))
+            db.execute("INSERT INTO agent_keys(id, agent, key_hash, project, client, local_tool, created_by, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                       (kid, row["agent"], _sha(key), row["project"], row["client"], row["local_tool"], row["created_by"], now))
             scopes = {f"agent:{row['agent']}", *self.key_scopes.get(row["agent"], ())}
             if row["project"]:
                 scopes.add("project:" + row["project"].strip().lower().removeprefix("project:"))
@@ -162,9 +171,16 @@ class Connections:
     def agents(self) -> list[str]:
         return [r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM agent_keys WHERE revoked_at IS NULL")]
 
-    def list(self, include_revoked: bool = False) -> list[dict[str, Any]]:
+    def has_local_key(self, agent: str) -> bool:
+        return self.store.one("SELECT 1 FROM agent_keys WHERE agent = ? AND local_tool = 1 AND revoked_at IS NULL LIMIT 1",
+                              (agent,)) is not None
+
+    def list(self, include_revoked: bool = False, *, local_tool: bool = False) -> list[dict[str, Any]]:
+        conditions = [] if include_revoked else ["revoked_at IS NULL"]
+        if local_tool:
+            conditions.append("local_tool = 1")
         rows = self.store.q("SELECT id, agent, project, client, created_by, created_at, last_used_at, revoked_at FROM agent_keys"
-                            + ("" if include_revoked else " WHERE revoked_at IS NULL") + " ORDER BY created_at DESC")
+                            + (" WHERE " + " AND ".join(conditions) if conditions else "") + " ORDER BY created_at DESC")
         return [dict(r) for r in rows]
 
     def revoke(self, *, key_id: str | None = None, agent: str | None = None) -> int | None:

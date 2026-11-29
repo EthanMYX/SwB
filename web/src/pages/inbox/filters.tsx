@@ -3,12 +3,15 @@ import { Search, SlidersHorizontal } from "lucide-react"
 import { Popover } from "radix-ui"
 import { useSearchParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 
+const sortOptions = [{ value: "", label: "Newest first" }, { value: "oldest", label: "Oldest first" }]
 const textFilters = [["sender", "Sender"], ["recipient", "Recipient"], ["block", "Block"], ["channel", "Channel"], ["project", "Project"]] as const
 const valueFilters = [
   ["kind", "Kind", {
     message: "Message", reply: "Reply", final: "Result", watch_digest: "Watch digest", triage_note: "Triage note",
-    slack_event: "Slack event", telegram_event: "Telegram event", discord_event: "Discord event", context: "Context", conversation: "Conversation",
+    slack_event: "Slack event", telegram_event: "Telegram event", discord_event: "Discord event", wechat_event: "WeChat event",
+    context: "Context", conversation: "Conversation",
   }],
   ["status", "Status", {
     sent: "Sent", delivered: "Delivered", answered: "Answered", completed: "Completed", cancelled: "Cancelled",
@@ -56,11 +59,8 @@ export function InboxFilters() {
           key={search} defaultValue={search} maxLength={500} />
         <Button type="submit" variant="ghost" size="icon" aria-label="Search"><Search aria-hidden /></Button>
       </form>
-      <select aria-label="Sort conversations" className={control} value={params.get("sort") === "oldest" ? "oldest" : ""}
-        onChange={(event) => update(new URLSearchParams({ sort: event.currentTarget.value }), ["sort"])}>
-        <option value="">Newest first</option>
-        <option value="oldest">Oldest first</option>
-      </select>
+      <Select label="Sort conversations" value={params.get("sort") ?? ""} options={sortOptions}
+        onValueChange={(sort) => update(new URLSearchParams({ sort }), ["sort"])} />
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <Button variant={active ? "secondary" : "outline"} size="sm" className="min-h-9">
@@ -83,10 +83,8 @@ export function InboxFilters() {
               {valueFilters.map(([key, label, choices]) => (
                 <label key={key} className="grid min-w-0 gap-1 text-label-sm">
                   {label}
-                  <select name={key} className={control} defaultValue={params.get(key) || ""}>
-                    <option value="">Any</option>
-                    {Object.entries(choices).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-                  </select>
+                  <Select label={label} name={key} defaultValue={params.get(key) ?? ""} className="w-full"
+                    options={[{ value: "", label: "Any" }, ...Object.entries(choices).map(([value, label]) => ({ value, label }))]} />
                 </label>
               ))}
               <div className="col-span-2 mt-1 flex justify-end gap-2">

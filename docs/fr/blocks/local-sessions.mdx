@@ -13,7 +13,7 @@ Depuis un agent propriétaire, appelez `targets(block="local")` pour vérifier c
 
 ## Envoyer un message
 
-Passez l'adresse de la session dans le paramètre `to` de `send`. SwB essaie de livrer le message à la session ouverte. Pour une session liée à un agent, la livraison en boîte aux lettres nécessite l'accès à la boîte aux lettres de cet agent. Dans les autres sessions, un message du propriétaire arrive dans sa propre boîte aux lettres. Passez l'ID de conversation renvoyé à `result` pour lire la réponse.
+Passez l'adresse de la session dans le paramètre `to` de `send`. SwB essaie de livrer le message à la session ouverte. Pour une session liée à un agent, la livraison en boîte aux lettres nécessite l'accès à la boîte aux lettres de cet agent. Passez l'ID de conversation renvoyé à `result` pour lire la réponse.
 
 | État | Signification |
 | --- | --- |
@@ -43,7 +43,7 @@ Installez la commande `swb` avec [pipx](/fr/docs/install). Placez `swb` dans le 
 | Gemini CLI | `swb hook gemini` | Installez l'extension SwB depuis le clone local, comme indiqué ci-dessous |
 | Codex | `swb hook codex` | Fusionnez les `hooks` de `integrations/codex/hooks.json` dans `~/.codex/hooks.json` |
 
-Utilisez les fichiers de la [clone local de la version publiée de SwB](/fr/docs/deploy#docker-compose). Le plugin SwB pour Claude Code inclut aussi ces hooks. Pour un dossier de paramètres Codex personnalisé, utilisez le `hooks.json` de ce dossier.
+Utilisez les fichiers du [clone local de la version publiée de SwB](/fr/docs/deploy#docker-compose). Le plugin SwB pour Claude Code inclut aussi ces hooks. Pour un dossier de paramètres Codex personnalisé, utilisez le `hooks.json` de ce dossier.
 
 ```sh
 gemini extensions install /path/to/SwB/integrations/gemini
@@ -118,3 +118,38 @@ swb companion connect https://swb.example.com --cap dsh
 ```
 
 Vérifiez la présence d'une cible `local:session:<companion>:dsh:<session>`. Envoyez un court message de test à cette cible. Vérifiez la réponse avec `result`.
+
+## Outils pour agents [#agent-tools]
+
+Orca et Paseo utilisent un pilote. Un pilote indique au compagnon comment trouver les sessions ouvertes et leur envoyer des messages. Amp utilise un plugin qui ajoute des fonctions à Amp. Les sessions ouvertes apparaissent dans `targets(block="local")`. Utilisez l'adresse complète dans le résultat.
+
+### Orca [#orca]
+
+Installez la [commande Orca](https://orca.dev/docs/cli/overview). Lancez le compagnon dans un terminal Orca. Lancez l'agent dans un deuxième terminal Orca.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB utilise la messagerie d'Orca pour envoyer des tâches et lire les réponses. Demandez à l'agent de répondre dans le même fil Orca. Consultez [Configurer Orca](/fr/docs/setup/orca) pour connecter les outils de l'agent.
+
+### Paseo [#paseo]
+
+Lancez le service Paseo en arrière-plan sur l'appareil. Ouvrez une session d'agent. Lancez le compagnon avec les mêmes paramètres Paseo.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB envoie les tâches à une session prête à les recevoir. SwB lit la réponse dans Paseo. Consultez [Configurer Paseo](/fr/docs/setup/paseo) pour connecter les outils de l'agent.
+
+### Amp [#amp]
+
+Installez Amp. Placez `swb` dans le chemin de recherche des commandes d'Amp. Installez le plugin SwB sur l’appareil qui exécute Amp.
+
+```sh
+swb hook amp --install-plugin
+swb companion connect https://swb.example.com --cap hooks
+```
+
+Ouvrez un nouveau fil local dans Amp. Le plugin signale l'état du fil et lui transmet les tâches de SwB. Consultez [Configurer Amp](/fr/docs/setup/amp) pour connecter les outils de l'agent.

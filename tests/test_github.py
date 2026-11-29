@@ -973,6 +973,70 @@ def app_key():
     return rsa.generate_private_key(public_exponent=65537, key_size=2048)
 
 
+async def test_stored_github_pat_rejections_from_verify_and_write(github):
+    status = 401
+
+    def api(request):
+        assert request.url.path in {"/user", "/repos/acme/app/issues"}
+        return httpx.Response(status, json={"id": 21})
+
+    async with github({"token_env": "FIXTURE_PAT"}, http_transport=httpx.MockTransport(api)) as (core, _):
+        block = core.blocks["github"]
+        token = "fixture-personal-access-token"
+        core.claims.save_secret("FIXTURE_PAT", token)
+        step = "Replace the FIXTURE_PAT credential for github."
+        await block.refresh_installation()
+        assert core.status()["next_steps"][0] == step
+        status = 200
+        await block.api.verify_pat(token)
+        assert step not in core.status()["next_steps"]
+
+        for status in (403, 404, 429, 503, 401):
+            with pytest.raises(BlockError):
+                await block.api.write("acme/app", "/issues", {}, ("issues",))
+            assert (step in core.status()["next_steps"]) == (status == 401)
+        assert [row["target"] for row in core.audit.recent(action="credential_rejected")] == ["FIXTURE_PAT"]
+
+
+async def test_github_pat_environment_override_does_not_offer_a_claim(github):
+    def api(request):
+        assert request.headers["Authorization"] == "Bearer fixture-env-token"
+        return httpx.Response(401)
+
+    async with github(env={"GITHUB_TOKEN": "fixture-env-token"}, http_transport=httpx.MockTransport(api)) as (core, _):
+        core.claims.save_secret("GITHUB_TOKEN", "fixture-stored-token")
+        await core.blocks["github"].refresh_installation()
+        assert not core._credential_rejections()
+        assert not core.audit.recent(action="credential_rejected")
+
+
+@pytest.mark.parametrize("unauthorized", ["/repos/acme/app/installation", "/app/installations/70/access_tokens", "/repos/acme/app/issues"])
+async def test_github_app_replaces_only_the_key_behind_a_rejected_jwt(github, app_key, unauthorized):
+    pem = app_key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption()).decode()
+
+    def api(request):
+        path = request.url.path
+        bearer = request.headers["Authorization"].removeprefix("Bearer ")
+        if path != "/repos/acme/app/issues":
+            jwt.decode(bearer, app_key.public_key(), algorithms=["RS256"], issuer="123")
+        else:
+            assert bearer == "fixture-installation-token"
+        if path == unauthorized:
+            return httpx.Response(401)
+        if path == "/repos/acme/app/installation":
+            return httpx.Response(200, json={"id": 70, "permissions": {"issues": "write"}})
+        assert path == "/app/installations/70/access_tokens"
+        return httpx.Response(201, json={"token": "fixture-installation-token", "expires_at": "2099-01-01T00:00:00Z"})
+
+    config = {"app_id": 123, "private_key_env": "FIXTURE_APP_KEY"}
+    async with github(config, http_transport=httpx.MockTransport(api)) as (core, _):
+        core.claims.save_secret("FIXTURE_APP_KEY", pem)
+        with pytest.raises(BlockError, match="HTTP 401"):
+            await core.blocks["github"].api.write("acme/app", "/issues", {}, ("issues",))
+        rejections = [(row["name"], row["kind"]) for row in core._credential_rejections()]
+        assert rejections == ([] if unauthorized.endswith("/issues") else [("FIXTURE_APP_KEY", "pem")])
+
+
 async def test_signed_deliveries_do_not_wait_for_an_installation_check(github, app_key):
     entered, release = asyncio.Event(), asyncio.Event()
     requests = []

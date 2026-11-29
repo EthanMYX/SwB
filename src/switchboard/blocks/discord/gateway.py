@@ -17,6 +17,8 @@ from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
 
+from .rest import DiscordHTTPError
+
 if TYPE_CHECKING:
     from . import DiscordBlock
 
@@ -130,10 +132,11 @@ class Gateway:
                 try:
                     if url is None:
                         try:
-                            discovery = await self.block.request("GET", "/gateway/bot")
-                        except Exception as exc:
-                            if getattr(exc, "status", None) == 401:
-                                raise _Reconnect(code=4004) from None
+                            discovery = await self.block._request("GET", "/gateway/bot", token)
+                        except DiscordHTTPError as exc:
+                            if exc.status == 401:
+                                self.fatal_code = 4004
+                                return
                             raise
                         url = _gateway_url(discovery.get("url")) if isinstance(discovery, dict) else None
                         if url is None:
@@ -151,6 +154,8 @@ class Gateway:
                                     await socket.close(code=4000)
                 except _Reconnect as exc:
                     if exc.code in _FATAL_CODES:
+                        if exc.code == 4004:
+                            self.block._credential_result(token, False)
                         self.fatal_code = exc.code
                         return
                     if exc.reset or exc.code in (4007, 4009):
@@ -251,6 +256,7 @@ class Gateway:
                         self._session_id = session_id if isinstance(session_id, str) and session_id else None
                         self._resume_url = _gateway_url(data.get("resume_gateway_url")) if self._session_id else None
                     if event in ("READY", "RESUMED"):
+                        self.block._credential_result(token, True)
                         self.ready = True
                 seq = payload.get("s")
                 if type(seq) is int:
