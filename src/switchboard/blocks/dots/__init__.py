@@ -547,9 +547,6 @@ class DotsBlock(Block):
         meta = {"dot": dot["slug"], "workspace": self.workspace, "channel": channel, "mode": mode, **call.handle_meta}
         display_title = (meta.pop("display_subject") if "display_subject" in meta else
                          display_subject(title, body, "", route_labels=(f"dot {dot['slug']}",))) or None
-        handle = self.core.inbox.open_handle(handle=call.handle, owner=p.source, destination="dots", ref=dot["user_id"],
-                                             project=project, title=display_title, meta=meta, status="sent",
-                                             target=f"{self.name}:dot:{dot['user_id']}")
         if as_him:
             key = Grant(id=OWNER_RELAY, persona=None, allow_persona_override=False, allowed_personas=None, scopes={self.workspace: ("user",)})
             identity = "user"
@@ -562,21 +559,38 @@ class DotsBlock(Block):
             key = Grant(id=p.source if owner_agent else f"dots:{p.source}", persona=persona, allow_persona_override=False, allowed_personas=None,
                         scopes={self.workspace: ("bot",)}, persona_by_workspace=by_ws)
             identity = "bot"
+        handle = self.core.inbox.open_handle(handle=call.handle, owner=p.source, destination="dots", ref=dot["user_id"],
+                                             project=project, title=display_title, meta=meta, status="pending",
+                                             target=f"{self.name}:dot:{dot['user_id']}")
+        call.note(target=f"dot:{dot['slug']}", ref=handle, title=display_title, excerpt=task)
         try:
             out = await engine.gate.submit(key, self.workspace, identity, "post_message", {"channel": channel, "text": text[:3900], "thread_ts": None},
                                            requester=slack_requester(p))
         except WriteError as exc:
+            self.core.inbox.update_handle(handle, status="failed", open=False)
             raise BlockError(str(exc)) from exc
+        except Exception:
+            self.core.inbox.update_handle(handle, status="failed", open=False)
+            raise
+        if out.get("status") == "sent" and not out.get("ts"):
+            out = {"status": "failed", "reason": "Slack did not confirm its message timestamp."}
         if as_him:
             engine.store.audit(f"agent:{p.source}", "dot_post_as_owner", self.workspace, "user", sender=p.source, principal=p.kind,
                                client=p.client_id, slack_user=(sender or {}).get("user"), dot=dot["user_id"], channel=channel,
                                handle=handle, status=out.get("status"), ts=out.get("ts"))
         if out.get("status") != "sent":
+            if out.get("status") == "pending_approval":
+                self.core.inbox.update_handle(handle, status="pending_approval", state={"request_id": out.get("request_id")})
+            else:
+                self.core.inbox.update_handle(handle, status="failed", open=False)
             return {"handle": handle, "conversation": handle, "dot": dot["slug"], "posted": False, "mode": mode, **out}
-        self.core.store.x("INSERT OR REPLACE INTO dot_threads(workspace, channel, thread_ts, handle, dot, mode, last_ts, created_at) VALUES (?,?,?,?,?,?,?,?)",
-                          (self.workspace, channel, out["ts"], handle, dot["user_id"], mode, out["ts"], self.core.clock()))
-        self.core.inbox.update_handle(handle, state={"thread_ts": out["ts"], "permalink": out.get("permalink"), "mode": mode})
-        call.note(target=f"dot:{dot['slug']}", ref=handle, title=display_title, excerpt=task)
+
+        def confirmed(db: Any) -> None:
+            db.execute("INSERT OR REPLACE INTO dot_threads(workspace, channel, thread_ts, handle, dot, mode, last_ts, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                       (self.workspace, channel, out["ts"], handle, dot["user_id"], mode, out["ts"], self.core.clock()))
+            self.core.inbox.update_handle(handle, status="sent", state={"thread_ts": out["ts"], "permalink": out.get("permalink"), "mode": mode})
+
+        self.core.store.tx(confirmed)
         return {"handle": handle, "conversation": handle, "dot": dot["slug"], "posted": True, "as": "owner" if as_him else "swb", "mode": mode,
                 "channel": channel, "ts": out["ts"], "permalink": out.get("permalink"), "note": "the dot's reply comes back on this conversation"}
 
@@ -592,17 +606,36 @@ class DotsBlock(Block):
                                    (self.workspace, channel, dot["user_id"], m.get("ts") or ""))
 
     async def deliver(self, row: Any, dot: dict[str, Any], m: dict[str, Any]) -> bool:
-        if m.get("subtype") not in (None, "bot_message", "thread_broadcast") or float(m["ts"]) <= float(row["last_ts"] or 0):
+        if row["dot"] != dot["user_id"] or m.get("subtype") not in (None, "bot_message", "thread_broadcast"):
             return False
-        self.core.store.x("UPDATE dot_threads SET last_ts = ? WHERE workspace = ? AND channel = ? AND thread_ts = ?",
-                          (m["ts"], row["workspace"], row["channel"], row["thread_ts"]))
         from ...trust import frame_sender
 
         trust, text = frame_sender(m.get("text") or "", dot["label"], dot["user_id"], f"in {self.workspace} Slack")
         sender = {"kind": "dot", "dot": dot["slug"], "user": dot["user_id"], "name": dot["label"], "workspace": self.workspace, "trust": trust,
                   "ts": m["ts"], "thread_ts": m.get("thread_ts"), "mode": row["mode"]}
-        await self.core.inbox.add(row["handle"], "final", {"text": text, "trust": trust, "final": True, "from": sender})
-        self.core.inbox.update_handle(row["handle"], status="answered")
+        item = {"text": text, "trust": trust, "final": True, "from": sender}
+        inbox = self.core.inbox
+
+        def write(db: Any) -> bool:
+            updated = db.execute(
+                "UPDATE dot_threads SET last_ts = ? WHERE workspace = ? AND channel = ? AND thread_ts = ? "
+                "AND handle = ? AND COALESCE(CAST(last_ts AS REAL), 0) < ?", (
+                    m["ts"], row["workspace"], row["channel"], row["thread_ts"], row["handle"], float(m["ts"]),
+                )).rowcount
+            if not updated:
+                return False
+            if (handle := inbox.handle(row["handle"])) is None:
+                raise KeyError(row["handle"])
+            inbox._add(handle, "final", item, connection=db)
+            inbox.update_handle(row["handle"], status="answered")
+            return True
+
+        if not self.core.store.tx(write):
+            return False
+        try:
+            inbox.record_reply(row["handle"], "final", item)
+        finally:
+            inbox.signal_waiters()
         return True
 
     async def on_relay_event(self, rt: Any, event: dict[str, Any]) -> bool:
@@ -622,7 +655,16 @@ class DotsBlock(Block):
         if event.get("ts"):
             row = self._row_for(event["channel"], event, dot)
             if row is not None and row["dot"] == dot["user_id"]:
-                await self.deliver(row, dot, event)
+                try:
+                    delivered = await self.deliver(row, dot, event)
+                except Exception:
+                    if row["mode"] == "relay" and (handle := self.core.inbox.handle(row["handle"])) is not None:
+                        self.core.owner_notice(f"dots:reply:{row['handle']}", "Dots reply delivery stopped",
+                                               f"Dots could not finish delivering a reply from {dot['slug']} for handle {row['handle']}.",
+                                               project=handle["project"])
+                    raise
+                if delivered and row["mode"] == "relay":
+                    self.core.owner_notice_clear(f"dots:reply:{row['handle']}")
         return True
 
     async def poll_dms(self) -> int:
