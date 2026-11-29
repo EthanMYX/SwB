@@ -33,7 +33,7 @@ class Webhook:
         response = next(self.responses)
         if isinstance(response, Exception):
             raise response
-        yield SimpleNamespace(status=response)
+        yield SimpleNamespace(status=response, headers={})
 
     async def close(self):
         pass
@@ -156,10 +156,14 @@ async def test_routine_auth_uses_exact_bytes(amake, auth, custom_header):
         assert headers == {"Content-Type": "application/json", custom_header: expected}
 
 
-@pytest.mark.parametrize("statuses,failure", [((500, 503, 204), None), ((503, 503, 503), "HTTP 503"),
-                                              ((401,), "HTTP 401"), ((307,), "HTTP 307"),
-                                              ((aiohttp.ClientConnectionError(f"{URL} {KEY}"),), "request failed")])
-async def test_retries_are_only_for_5xx_and_failures_are_sanitized(amake, caplog, statuses, failure):
+@pytest.mark.parametrize("statuses,failure,outcome", [
+    ((503, 503, 204), None, "fired"), ((503, 503, 503), "HTTP 503", "failed"),
+    ((500,), "HTTP 500", "ambiguous"),
+    ((502,), "HTTP 502", "ambiguous"), ((504,), "HTTP 504", "ambiguous"),
+    ((401,), "HTTP 401", "failed"), ((307,), "HTTP 307", "failed"),
+    ((aiohttp.ClientConnectionError(f"{URL} {KEY}"),), "request failed", "ambiguous"),
+])
+async def test_retries_are_only_for_5xx_and_failures_are_sanitized(amake, caplog, statuses, failure, outcome):
     caplog.set_level(logging.DEBUG)
     core, _ = await amake(config(incoming=ROUTINE), {**default_env(), **CREDENTIALS})
     block = core.blocks["grok-routine"]
@@ -169,6 +173,7 @@ async def test_retries_are_only_for_5xx_and_failures_are_sanitized(amake, caplog
     assert core.inbox.handle(out["conversation"])["owner"] == "grok"
     assert len(block.http.requests) == len(statuses)
     assert all(request == block.http.requests[0] for request in block.http.requests)
+    assert out.get("outcome") == outcome
     assert "mock-url-value" not in caplog.text and KEY not in caplog.text
     safe = json.dumps([out, core.status(), core.audit.recent(destination=block.name)])
     assert URL not in safe and KEY not in safe

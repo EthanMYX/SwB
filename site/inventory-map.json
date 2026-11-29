@@ -294,6 +294,7 @@
   "config_key:targets": "docs/en/config.mdx",
   "config_key:targets.aliases": "docs/en/config.mdx",
   "config_key:targets.priority": "docs/en/config.mdx",
+  "config_key:stuck_handle_s": "docs/en/config.mdx",
   "config_key:timezone": "docs/en/config.mdx",
   "config_key:trusted_proxies": "docs/en/cloudflare.mdx",
   "config_key:turn_cap": "docs/en/config.mdx",

@@ -625,6 +625,7 @@
       "arguments": [
         {
           "choices": [
+            "stuck",
             "wake"
           ],
           "name": "action"
@@ -638,6 +639,7 @@
       "flags": [
         "--dir",
         "--help",
+        "--stuck",
         "-h"
       ],
       "icon": null,
@@ -2451,6 +2453,13 @@
       "key": "routes.*.to",
       "kind": "config_key",
       "label": "routes.*.to"
+    },
+    {
+      "icon": null,
+      "id": "config_key:stuck_handle_s",
+      "key": "stuck_handle_s",
+      "kind": "config_key",
+      "label": "stuck_handle_s"
     },
     {
       "icon": null,

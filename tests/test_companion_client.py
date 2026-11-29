@@ -16,6 +16,7 @@ from switchboard.app import create_app
 from switchboard.companion import client
 from switchboard.companion.caps.base import ActionSpec, Capability
 from switchboard.companion.hook import supported
+from switchboard.companion.runtime import Runtime, problems
 from switchboard.companion.state import CompanionError, CompanionState, state_path
 
 
@@ -447,6 +448,104 @@ async def test_companion_requests_extra_body_room_only_for_memory_events():
     async with httpx.AsyncClient(base_url=URL + "/companion/", transport=httpx.MockTransport(handler)) as http:
         await client._run_capability(http, COMPANION_ID, Work(None, run))
     assert received == [(b"kind=memory.sync", "memory.sync"), (b"", "hooks.session")]
+
+
+async def test_result_retries_the_same_job_and_reports_terminal_failure_until_next_success(settings, paired, monkeypatch):
+    sent, reports = [], []
+    responses = [502, 503, 503, 503, 503, 204]
+    reported = asyncio.Event()
+
+    async def handler(request):
+        data = json.loads(request.content)
+        if request.url.path.endswith("/health"):
+            reports.append(data)
+            if len(reports) == 2:
+                reported.set()
+            return httpx.Response(204)
+        sent.append(data)
+        return httpx.Response(responses.pop(0))
+
+    sleep = AsyncMock()
+    monkeypatch.setattr(client.asyncio, "sleep", sleep)
+    health = client.Health(Runtime(settings, COMPANION_ID))
+    result = {"ok": True, "result": {"answer": 42}}
+    async with httpx.AsyncClient(base_url=URL + "/companion/", transport=httpx.MockTransport(handler)) as http:
+        await client._post_result(http, JOB_ID, result, health)
+        assert sent == [{"job_id": JOB_ID, **result}] * 5
+        assert [call.args[0] for call in sleep.await_args_list] == [0.25, 1, 3, 10]
+        assert problems(settings, COMPANION_ID) == ["Companion job result report failed."]
+        watchdog = asyncio.create_task(health.sync(http))
+        try:
+            await client._post_result(http, JOB_ID, result, health)
+            await asyncio.wait_for(reported.wait(), 1)
+            assert reports == [{"problem": "result_post", "failed": True}, {"problem": "result_post", "failed": False}]
+            assert problems(settings, COMPANION_ID) == []
+        finally:
+            watchdog.cancel()
+            await asyncio.gather(watchdog, return_exceptions=True)
+
+
+@pytest.mark.parametrize("status", [404, 409])
+async def test_result_for_a_settled_job_stops_without_a_second_notice(settings, paired, status):
+    posts = []
+    health = client.Health(Runtime(settings, COMPANION_ID))
+
+    def handler(request):
+        posts.append(json.loads(request.content))
+        return httpx.Response(status)
+
+    result = {"ok": True, "result": {}}
+    async with httpx.AsyncClient(base_url=URL + "/companion/", transport=httpx.MockTransport(handler)) as http:
+        await client._post_result(http, JOB_ID, result, health)
+    assert posts == [{"job_id": JOB_ID, **result}]
+    assert not health.failed and not problems(settings, COMPANION_ID)
+
+
+async def test_failed_progress_post_is_visible_and_clears_on_next_progress(settings, paired):
+    posts = []
+    health = client.Health(Runtime(settings, COMPANION_ID))
+
+    async def handler(request):
+        posts.append(json.loads(request.content))
+        return httpx.Response(503 if len(posts) == 1 else 204)
+
+    async def invoke(action, args, ctx):
+        await ctx.progress({"stage": 1})
+        assert problems(settings, COMPANION_ID) == ["Companion job progress report failed."]
+        await ctx.progress({"stage": 2})
+        assert problems(settings, COMPANION_ID) == []
+        return {}
+
+    async with httpx.AsyncClient(base_url=URL + "/companion/", transport=httpx.MockTransport(handler)) as http:
+        async with asyncio.TaskGroup() as results:
+            await client._execute(http, {"test": Work(invoke)}, JOB_ID, "test", "go", {}, health, results.create_task)
+    assert posts == [
+        {"job_id": JOB_ID, "progress": {"stage": 1}},
+        {"job_id": JOB_ID, "progress": {"stage": 2}},
+        {"job_id": JOB_ID, "ok": True, "result": {}},
+    ]
+
+
+async def test_capability_loop_restarts_with_bounded_backoff_and_clears_on_success(settings, paired, monkeypatch):
+    attempts = 0
+    health = client.Health(Runtime(settings, COMPANION_ID))
+    sleep = AsyncMock()
+
+    async def run(ctx):
+        nonlocal attempts
+        attempts += 1
+        if attempts < 9:
+            raise RuntimeError("private capability details")
+        assert problems(settings, COMPANION_ID) == ["A companion capability stopped."]
+        await ctx.emit("test.session", {})
+        assert problems(settings, COMPANION_ID) == []
+
+    monkeypatch.setattr(client.asyncio, "sleep", sleep)
+    async with httpx.AsyncClient(
+        base_url=URL + "/companion/", transport=httpx.MockTransport(lambda _: httpx.Response(200, json={})),
+    ) as http:
+        await client._run_capability(http, COMPANION_ID, Work(None, run), health)
+    assert [call.args[0] for call in sleep.await_args_list] == [1, 2, 4, 8, 16, 32, 60, 60]
 
 
 async def test_run_sends_hello_progress_claim_and_result_against_v1_0_0_server(settings, paired, monkeypatch, capsys):

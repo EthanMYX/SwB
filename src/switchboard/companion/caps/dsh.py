@@ -192,6 +192,7 @@ class DshCapability(Capability):
             while True:
                 if loop.time() >= refresh_at:
                     await self._reconcile(ctx, path)
+                    ctx.health("capability_loop", False)
                     refresh_at = loop.time() + _RECONCILE_S
                 try:
                     async with asyncio.timeout_at(refresh_at):
@@ -227,4 +228,4 @@ class DshCapability(Capability):
                         await harness().reply(ctx, self.id, [f"{self.id}:{session}"], text)
 
     async def run(self, ctx: CompanionContext) -> None:
-        await reconnect(lambda: self._watch(ctx))
+        await reconnect(lambda: self._watch(ctx), ctx)

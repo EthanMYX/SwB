@@ -1,6 +1,7 @@
 """Claude routines: a send to a routine starts a Claude Code session, and its reply comes back tied to the conversation."""
 
 import json
+from unittest.mock import AsyncMock
 from urllib.parse import urlsplit
 
 import httpx
@@ -9,6 +10,7 @@ from starlette.testclient import TestClient
 
 from conftest import OWNER, PUBLIC, STATIC_KEY, CIMDHost, Clock, access_verifier, call, default_env, payload, sign_in
 from switchboard.app import create_app
+from switchboard.blocks import claude_routine
 from switchboard.config import translate_v1
 from switchboard.core import Switchboard
 from conftest import base_config
@@ -198,10 +200,11 @@ def test_claude_replacement_claim_cannot_overwrite_a_new_version(tmp_path, capy)
     (403, "permission denied", False, 1),
     (403, "this project is paused", False, 2),
     (404, "missing routine", False, 1),
-    (429, "rate limited", False, 1),
+    (429, "rate limited", False, 3),
     (500, "upstream error", False, 1),
 ])
-def test_claude_configured_claim_only_reports_definitive_auth_rejection(tmp_path, capy, status, error, rejected, attempts):
+def test_claude_configured_claim_only_reports_definitive_auth_rejection(tmp_path, capy, monkeypatch, status, error, rejected, attempts):
+    monkeypatch.setattr(claude_routine, "sleep", AsyncMock())
     anthropic = Anthropic(status, error)
     core, client = build(tmp_path, capy, anthropic, env_extra={})
     try:

@@ -36,7 +36,8 @@ async def test_unacknowledged_watch_progress_fails_the_job():
 
     cap = SimpleNamespace(actions={"watch": object()}, invoke=invoke)
     async with httpx.AsyncClient(base_url="https://swb.example.test/companion/", transport=httpx.MockTransport(accept)) as http:
-        await client._execute(http, {"imessage": cap}, "test-job", "imessage", "watch", {})
+        async with asyncio.TaskGroup() as results:
+            await client._execute(http, {"imessage": cap}, "test-job", "imessage", "watch", {}, Mock(), results.create_task)
     assert posts == [{"job_id": "test-job", "progress": {"cursor": 12}},
                      {"job_id": "test-job", "ok": False, "error": "SwB could not accept iMessage progress."}]
 

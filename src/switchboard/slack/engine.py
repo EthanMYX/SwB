@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import time
+from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
 from pathlib import Path
@@ -22,11 +23,11 @@ from ..visibility import Visibility, Who
 from .avatar_files import BUNDLED_AVATARS, AvatarFiles, find_avatar
 from .config import Config, Persona
 from .events import build_event, classify, event_id
-from .push import WebhookSink
+from .push import OwnerNotice, OwnerNoticeClear, WebhookSink, _private_webhook_request
 from .routing import Target, near, split_slug
-from .slack import CHANNEL_ID_RE, BotPostIdentity, CredentialObserver, WorkspaceRuntime, make_client, slack_error
+from .slack import CHANNEL_ID_RE, BotPostIdentity, CredentialObserver, GuardedClient, WorkspaceRuntime, make_client, slack_error
 from .store import Store
-from .writes import Actor, WriteError, WriteGate
+from .writes import Actor, NoticeFailure, WriteError, WriteGate, send_notice
 
 log = logging.getLogger("switchboard.slack")
 
@@ -55,6 +56,9 @@ class SlackEngine:
         config_error: str | None = None,
         bot_identity: Callable[[str], BotPostIdentity] | None = None,
         credential_observer: CredentialObserver | None = None,
+        owner_notice: OwnerNotice | None = None,
+        owner_notice_clear: OwnerNoticeClear | None = None,
+        notice_namespace: str = "slack",
     ):
         self.env = dict(os.environ) if env is None else dict(env)
         self.data_dir = Path(data_dir)
@@ -68,6 +72,9 @@ class SlackEngine:
         self.config_error = config_error
         self.bot_identity = bot_identity
         self.credential_observer = credential_observer
+        self.owner_notice = owner_notice
+        self.owner_notice_clear = owner_notice_clear
+        self.notice_namespace = notice_namespace
         self.runtimes: dict[str, WorkspaceRuntime] = {}
         self.sinks: dict[str, list[WebhookSink]] = {}
         self.gate = WriteGate(self)
@@ -80,6 +87,7 @@ class SlackEngine:
         self.mode_intake: Callable[[WorkspaceRuntime, dict[str, Any]], Awaitable[tuple[bool, dict[str, Any] | None]]] | None = None
         self.command_intake: Callable[[WorkspaceRuntime, dict[str, Any], str], Awaitable[str | None]] | None = None
         self.mode_poll_channels: Callable[[WorkspaceRuntime], set[str]] | None = None
+        self.poll_result: Callable[[str, bool], None] | None = None
         self.relays: dict[tuple[str, str], Callable[[WorkspaceRuntime, dict[str, Any]], Awaitable[bool]]] = {}
         self.owner_channels: set[tuple[str, str]] = set()
         self.directory_listeners: list[Callable[[str, dict[str, Any]], Awaitable[None]]] = []
@@ -147,8 +155,16 @@ class SlackEngine:
             self.store.set_thread_target(push["workspace"], push["channel"], root, slug, push["target_kind"] or "")
         return hint, explicit
 
-    def sink_accepts(self, label: str, push: dict[str, Any]) -> list[str]:
-        return [s.cfg.name for s in self.sinks.get(label, []) if s.accepts(push)]
+    def sink_accepts(self, label: str, push: dict[str, Any], *, admit: bool = False) -> list[str]:
+        """Read committed admissions, or admit eligible messages before fan-out when requested."""
+        if "_sink_admission" in push:
+            return push["_sink_admission"]
+        sinks = self.sinks.get(label, [])
+        if admit:
+            admitted = [s.cfg.name for s in sinks if s.accepts(push) and s.put(push)]
+            push["_sink_admission"] = admitted
+            return admitted
+        return [s.cfg.name for s in sinks if s.enqueued(push["id"])]
 
     def find_avatar(self, name: str) -> Path | None:
         return find_avatar(name, self.avatars.dirs)
@@ -162,7 +178,13 @@ class SlackEngine:
         for label, ws in self.config.workspaces.items():
             rt = WorkspaceRuntime(self, ws, self.client_factory)
             self.runtimes[label] = rt
-            self.sinks[label] = [WebhookSink(label, s, self.http) for s in ws.sinks]
+            ordinals: Counter[str] = Counter()
+            self.sinks[label] = []
+            for sink in ws.sinks:
+                self.sinks[label].append(WebhookSink(label, sink, self.http, store=self.store, owner_notice=self.owner_notice,
+                                                     owner_notice_clear=self.owner_notice_clear, notice_namespace=self.notice_namespace,
+                                                     retention_days=self.config.event_retention_days, ordinal=ordinals[sink.name]))
+                ordinals[sink.name] += 1
             await rt.validate()
         if wait_until_live is None:
             self._activate()
@@ -455,26 +477,46 @@ class SlackEngine:
         if push["addressed_to_us"]:
             await self.tell_sender(push, "Noted.")
 
-    async def tell_sender(self, push: dict[str, Any], text: str) -> None:
-        rt = self.runtimes.get(push["workspace"])
-        if rt is None or "bot" not in rt.clients or not push.get("user") or push.get("is_bot"):
-            return
-        try:
-            thread_ts = push["thread_ts"] or push["ts"]
-            await rt.clients["bot"].chat_postEphemeral(channel=push["channel"], user=push["user"], text=text,
-                                                      **({"thread_ts": thread_ts} if thread_ts else {}))
-        except Exception as exc:
-            log.info("note to sender on %s failed: %s", push["id"], slack_error(exc))
+    async def tell_sender(self, push: dict[str, Any], text: str, *, owner_fallback: bool = True) -> bool:
+        workspace, user = push["workspace"], push.get("user")
+        rt = self.runtimes.get(workspace)
+        if rt is None or not user or push.get("is_bot"):
+            return False
+        key = f"{self.notice_namespace}:sender-notice:{workspace}:delivery"
+        report_to_owner = owner_fallback and push.get("team") == rt.team_id
+        if bot := rt.clients.get("bot"):
+            try:
+                thread_ts = push["thread_ts"] or push["ts"]
+                async with asyncio.timeout(10):
+                    response = await bot.chat_postEphemeral(channel=push["channel"], user=user, text=text,
+                                                            **({"thread_ts": thread_ts} if thread_ts else {}))
+                sent = response.get("ok") is True
+            except Exception:
+                sent = False
+            if sent:
+                if report_to_owner and self.owner_notice_clear is not None:
+                    try:
+                        self.owner_notice_clear(key)
+                    except Exception:
+                        log.warning("Slack sender notice is temporarily unavailable")
+                return True
+        log.info("Slack note to sender on %s failed", push["id"])
+        if text != "Noted." and report_to_owner and rt.cfg.trust_of(user) == "owner":
+            self.gate.owner_notice(key, "Slack reply delivery issue",
+                                   f"Reply delivery failed in workspace {workspace}. Latest event {push['id']}. Check the workspace connection.")
+        return False
 
     async def tell_captain_choice(self, rt: WorkspaceRuntime, push: dict[str, Any]) -> None:
         if rt.cfg.trust_of(push["user"]) == "owner":
             await self.tell_sender(push, self.captain_error or "Choose a Captain by alias or full address.")
 
     async def fan_out(self, label: str, push: dict[str, Any], *, skip_delegate: bool = False, skip_agent: str | None = None) -> None:
-        for sink in self.sinks.get(label, []):
-            if sink.accepts(push):
-                sink.put(push)
-        event = {**push, "_skip_delegate": skip_delegate, "_skip_agent": skip_agent} if skip_delegate or skip_agent else push
+        admitted = push.pop("_sink_admission", None)
+        if admitted is None:
+            admitted = [s.cfg.name for s in self.sinks.get(label, []) if s.accepts(push) and s.put(push)]
+        event = {**push, "_sink_admission": admitted}
+        if skip_delegate or skip_agent:
+            event.update(_skip_delegate=skip_delegate, _skip_agent=skip_agent)
         for listener in self.listeners:
             try:
                 await listener(event)
@@ -497,20 +539,40 @@ class SlackEngine:
             except WriteError as exc:
                 await self._respond(payload, f"Not done: {exc}")
 
-    async def _respond(self, payload: dict[str, Any], text: str, *, team_url: str | None = None) -> None:
+    async def _respond(self, payload: dict[str, Any], text: str, *, team_url: str | None = None) -> bool:
         url = payload.get("response_url")
-        if not isinstance(url, str):
-            return
         try:
-            parts = urlsplit(url)
+            parts = urlsplit(url) if isinstance(url, str) else None
             team_host = urlsplit(team_url).netloc if team_url else None
-            if parts.scheme != "https" or (parts.netloc != "hooks.slack.com" and not (
-                team_host and parts.netloc == team_host and team_host.endswith(".slack.com") and parts.path.startswith("/commands/")
-            )):
-                return
-            await self.http.post(url, json={"response_type": "ephemeral", "replace_original": False, "text": text}, timeout=10)
-        except (httpx.HTTPError, ValueError):
-            pass
+            allowed = parts is not None and parts.scheme == "https" and (
+                parts.netloc == "hooks.slack.com" or
+                (team_host and parts.netloc == team_host and team_host.endswith(".slack.com") and parts.path.startswith("/commands/"))
+            )
+        except ValueError:
+            allowed = False
+        if allowed:
+            private = _private_webhook_request.set(True)
+            try:
+                response = await self.http.post(url, json={"response_type": "ephemeral", "replace_original": False, "text": text},
+                                                timeout=10, follow_redirects=False)
+                if response.is_success:
+                    return True
+            except (httpx.HTTPError, httpx.InvalidURL, ValueError):
+                pass
+            finally:
+                _private_webhook_request.reset(private)
+        sender = payload.get("user") or {}
+        team = (payload.get("team") or {}).get("id") or sender.get("team_id")
+        approvers = self.config.approvers()
+        if any(rt.team_id == team and (label, sender.get("id")) in approvers
+               for label, rt in self.runtimes.items()):
+            for action in payload.get("actions") or []:
+                rid = action.get("value")
+                if (action.get("action_id") in (APPROVE_ACTION, REJECT_ACTION) and isinstance(rid, str)
+                        and (req := self.store.get_request(rid)) is not None and req["status"] in ("pending", "approved")):
+                    self.gate.owner_notice(f"slack:approval:{rid}:response", "Slack approval response issue",
+                                           f"Slack feedback for request {rid} did not arrive. Check its current status in SwB.")
+        return False
 
     async def _approval_target(self, workspace: str | None = None) -> tuple[WorkspaceRuntime, str] | None:
         """The request's own workspace when it names an approver there, else approvals.notify_workspace."""
@@ -558,13 +620,15 @@ class SlackEngine:
             return False
         return True
 
-    async def notify_request(self, req: dict[str, Any]) -> None:
+    async def notify_request(self, req: dict[str, Any]) -> dict[str, str]:
         target = await self._approval_target(req["workspace"])
         if target is None:
-            return
+            raise NoticeFailure("Slack approver DM is unavailable")
         rt, approver = target
         bot = rt.clients["bot"]
-        dm = await bot.conversations_open(users=approver)
+        if isinstance(bot, GuardedClient):
+            bot = bot.without_retries()
+        dm = await send_notice(bot.conversations_open, users=approver)
         dm_channel = dm["channel"]["id"]
         text = req["params"].get("text", "")
         blocks: list[dict[str, Any]] = [{"type": "section", "text": {"type": "mrkdwn", "text": self.describe_request(req)}}]
@@ -580,23 +644,31 @@ class SlackEngine:
             }
         )
         blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": f"Expires <!date^{int(req['expires_at'])}^{{date_short_pretty}} {{time}}|soon>"}]})
-        resp = await bot.chat_postMessage(channel=dm_channel, text=f"Write request {req['id']} needs your approval",
-                                          blocks=blocks, **rt.bot_identity_overrides())
-        self.store.set_request_notice(req["id"], {"workspace": rt.label, "channel": resp["channel"], "ts": resp["ts"]})
+        current = self.store.get_request(req["id"])
+        if current is None or current["status"] != "pending" or self.clock() >= current["expires_at"]:
+            raise NoticeFailure("The approval request is already closed")
+        self.store.set_request_notice(req["id"], {**(current["notice"] or {}), "open": "posting"})
+        resp = await send_notice(bot.chat_postMessage, safe_to_repeat=False, channel=dm_channel,
+                                 text=f"Write request {req['id']} needs your approval", blocks=blocks, **rt.bot_identity_overrides())
+        return {"workspace": rt.label, "channel": resp["channel"], "ts": resp["ts"]}
 
     async def close_notice(self, req: dict[str, Any]) -> None:
         notice = req.get("notice")
-        if not notice:
-            return
+        if not notice or not all(notice.get(k) for k in ("workspace", "channel", "ts")):
+            raise NoticeFailure("Slack approval card is unavailable")
         rt = self.runtimes.get(notice["workspace"])
         if rt is None or "bot" not in rt.clients:
-            return
+            raise NoticeFailure("Slack approver DM is unavailable")
+        bot = rt.clients["bot"]
+        if isinstance(bot, GuardedClient):
+            bot = bot.without_retries()
         outcome = f"*{req['status'].upper()}* by {req.get('decided_by') or 'system'}"
         if req["status"] == "sent" and req.get("result", {}).get("permalink"):
             outcome += f" - <{req['result']['permalink']}|view>"
         if req["status"] == "failed" and req.get("result"):
             outcome += f" - {req['result'].get('error')}"
-        await rt.clients["bot"].chat_update(
+        await send_notice(
+            bot.chat_update,
             channel=notice["channel"],
             ts=notice["ts"],
             text=f"Write request {req['id']}: {req['status']}",

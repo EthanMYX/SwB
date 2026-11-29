@@ -9,7 +9,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from starlette.routing import Route
 
 from .blocks.mcp import principal_of
-from .companion import MIN_PROTOCOL, PROTOCOL
+from .companion import MIN_PROTOCOL, PROTOCOL, REPORTED_PROBLEMS
 from .companions import DISCONNECTED, CompanionError, WebhookRoutesRefused
 from .guard import RateLimiter, audit_client_ip, client_ip
 from .update_releases import STABLE, version_key
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 
 NO_STORE = {"Cache-Control": "no-store"}
 COMPANION_ACTIONS = {"hello": "hello", "results": "result", "claims": "claim", "emit": "emit",
-                     "revoke": "revoke", "update-status": "update"}
+                     "revoke": "revoke", "update-status": "update", "health": "health"}
 UPDATE_OUTCOMES = ("updated", "failed", "rolled_back", "unavailable", "major", "disabled")
 
 
@@ -94,9 +94,16 @@ def companion_routes(core: Switchboard, limiter: RateLimiter, heartbeat_s: float
                 body = await _body(request)
                 if verb == "hello":
                     companions.hello(companion_id, body, client=audit_client_ip(request.scope))
-                    return JSONResponse({"ok": True, "protocol": PROTOCOL, "min_protocol": MIN_PROTOCOL}, headers=NO_STORE)
+                    return JSONResponse({"ok": True, "protocol": PROTOCOL, "min_protocol": MIN_PROTOCOL,
+                                         **({"problems": companions.problems(companion_id)} if body.get("health_reports") is True else {})},
+                                        headers=NO_STORE)
                 elif verb == "results":
                     await companions.result(companion_id, body)
+                elif verb == "health":
+                    problem, failed = body.get("problem"), body.get("failed")
+                    if set(body) != {"problem", "failed"} or not isinstance(problem, str) or problem not in REPORTED_PROBLEMS or type(failed) is not bool:
+                        raise CompanionError("Send a valid companion health report.")
+                    companions.problem(companion_id, problem, failed)
                 elif verb == "claims":
                     return JSONResponse(await companions.claim(principal, body), headers=NO_STORE)
                 elif verb == "update-status":
