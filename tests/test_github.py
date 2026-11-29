@@ -14,6 +14,7 @@ import pytest
 import yaml
 from aiohttp import web
 from aiohttp.test_utils import TestServer
+from starlette.requests import Request
 from conftest import CAPTAIN, CAPY_KEY, OWNER, Clock, acall, access_verifier, arpc, base_config, error_text, payload
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import rsa
@@ -23,6 +24,7 @@ from switchboard.auth import Principal
 from switchboard.blocks import BlockError
 from switchboard.audit import REFUSAL_AUDIT_INTERVAL_S
 from switchboard.blocks.github import DELIVERY_TTL_S, EVENTS, _json, trim
+from switchboard.blocks.github import delivery as github_delivery
 from switchboard.blocks.mcp.policy import CONVERSATION_CONFLICT, CONVERSATION_REQUIRED, MODE_REQUIRED, TOOL_REQUIRED
 from switchboard.companion.caps.base import CapabilityError
 from switchboard.core import Switchboard
@@ -84,7 +86,27 @@ async def sink_server(handler):
 
 async def drained(core):
     for sink in core.blocks["github"].sinks.values():
-        await asyncio.wait_for(sink.queue.join(), timeout=5)
+        await asyncio.wait_for(sink.join(), timeout=5)
+
+
+async def eventually(check):
+    async with asyncio.timeout(3):
+        while not (result := check()):
+            await asyncio.sleep(0.01)
+        return result
+
+
+def delivery_job(core, delivery):
+    return dict(core.store.one("SELECT * FROM github_deliveries WHERE delivery = ?", (delivery,)) or {})
+
+
+def sink_job(core, delivery, sink="team"):
+    return dict(core.store.one("SELECT * FROM github_sink_jobs WHERE sink = ? AND delivery = ?", (sink, delivery)) or {})
+
+
+def route_owner(core):
+    core.routes.set(destination="agent", agent="owner", project=None, target={"agent": "claude"},
+                    defaults=None, allow_override=False, note="", by="test")
 
 
 def split_frames(text):
@@ -351,13 +373,13 @@ async def test_sink_delivery_retry_and_secretless_status(github, caplog):
             for key in ["retry", "reject", "network"]:
                 assert (await send(client, delivery=key)).status_code == 200
             await drained(core)
-            assert attempts == {"retry": 2, "reject": 1, "network": 2}
+            assert attempts == {"retry": 2, "reject": 4, "network": 2}
             health = await client.get("/healthz", headers=HEALTH_OWNER)
             status = health.json()["blocks"]["github"]
             assert {key: status[key] for key in ("use", "kind", "level", "online", "configured", "secret_present", "routes", "dropped", "next_step", "sinks")} == {
                 "use": "github", "kind": "source", "level": {"in": "webhook", "out": None}, "online": True,
                 "configured": True, "secret_present": True, "routes": 1, "dropped": 0, "next_step": None,
-                "sinks": {"team": {"delivered": 2, "failed": 1}},
+                "sinks": {"team": {"delivered": 2, "failed": 1, "pending": 0, "problem": "exhausted"}},
             }
             assert url not in health.text and SECRET not in health.text
             assert "credential-example" not in caplog.text and SECRET not in caplog.text
@@ -380,6 +402,175 @@ async def test_response_does_not_wait_for_sink(github):
                 assert (await asyncio.wait_for(send(client), timeout=1)).status_code == 200
                 await asyncio.wait_for(entered.wait(), timeout=1)
                 assert core.blocks["github"].status()["sinks"]["team"]["delivered"] == 0
+            finally:
+                release.set()
+            await drained(core)
+
+
+async def test_ack_persists_delivery_before_background_and_restart_recovers_once(github, monkeypatch):
+    config = github_config("work")
+    body = _json({"repository": {"full_name": "acme/app"}, "issue": ISSUE, "sender": {"id": 42}, "not_needed": "discard me"})
+    headers = [(name.lower().encode(), value.encode()) for name, value in signed(body, "issues", "recover").items()]
+    received = {"type": "http.request", "body": body}
+
+    async def receive():
+        return received
+
+    async with github(config) as (core, _):
+        pause = asyncio.Event()
+
+        async def interrupted(_):
+            await pause.wait()
+
+        monkeypatch.setattr(core.blocks["github"], "dispatch", interrupted)
+        response = await core.blocks["github"].webhook(Request({"type": "http", "headers": headers}, receive))
+        assert response.status_code == 200
+        job = delivery_job(core, "recover")
+        assert job["outcome"] is None and b"discard me" not in job["payload"]
+        handle = job["handle"]
+    async with github(config) as (core, client):
+        assert await eventually(lambda: delivery_job(core, "recover")["outcome"]) == "delivered"
+        assert delivery_job(core, "recover")["handle"] == handle
+        assert (await send(client, delivery="recover", sender={"id": 42})).status_code == 200
+        assert [item["handle"] for item in core.inbox.read(owner="claude")["items"]] == [handle]
+
+
+async def test_retry_after_interrupted_wake_reuses_mailbox_handle(github, monkeypatch):
+    clock = Clock()
+    config = github_config("work")
+    async with github(config, clock=clock) as (core, client):
+        original = core.send
+
+        async def interrupted(*args, **kwargs):
+            await original(*args, **kwargs)
+            raise RuntimeError("failure after the mailbox write")
+
+        monkeypatch.setattr(core, "send", interrupted)
+        await send(client, delivery="interrupted", sender={"id": 42})
+        job = delivery_job(core, "interrupted")
+        assert job["attempts"] == 1 and job["outcome"] is None and job["due"] > clock()
+        handle = job["handle"]
+        assert [item["handle"] for item in core.inbox.read(owner="claude", since=0, advance=False)["items"]] == [handle]
+    clock.t += 1
+    async with github(config, clock=clock) as (core, _):
+        assert await eventually(lambda: delivery_job(core, "interrupted")["outcome"]) == "delivered"
+        assert delivery_job(core, "interrupted")["attempts"] == 2
+        assert [item["handle"] for item in core.inbox.read(owner="claude", since=0, advance=False)["items"]] == [handle]
+
+
+async def test_durable_sink_retry_after_is_bounded_and_survives_restart(github):
+    calls = []
+    clock = Clock()
+
+    async def handler(request):
+        calls.append((request.headers["Idempotency-Key"], await request.read()))
+        return web.Response(status=429, headers={"Retry-After": "999999999"}) if len(calls) == 1 else web.Response(status=204)
+
+    async with sink_server(handler) as server:
+        config = {"sinks": {"team": {"url": str(server.make_url("/receiver"))}}, "routes": {"acme/app": ["team"]}}
+        async with github(config, clock=clock) as (core, client):
+            assert (await send(client, delivery="rate-limited")).status_code == 200
+            await eventually(lambda: sink_job(core, "rate-limited").get("attempts") == 1)
+            job = sink_job(core, "rate-limited")
+            assert job["http_status"] == 429 and job["outcome"] is None
+            assert job["due"] - clock() == github_delivery.MAX_RETRY_AFTER_S
+        async with github(config, clock=clock) as (core, client):
+            assert core.blocks["github"].status()["sinks"]["team"]["pending"] == 1
+            assert (await send(client, delivery="rate-limited")).status_code == 200
+            assert len(calls) == 1
+            clock.t = job["due"]
+            core.blocks["github"].sinks["team"].changed.set()
+            await drained(core)
+            assert len(calls) == 2 and calls[0] == calls[1] and calls[0][0] == "rate-limited"
+            assert sink_job(core, "rate-limited")["outcome"] == "delivered"
+            assert core.blocks["github"].status()["sinks"]["team"]["delivered"] == 1
+
+
+async def test_repointed_sink_does_not_receive_queued_payload_after_restart(github):
+    requests = []
+    clock = Clock()
+
+    async def handler(request):
+        requests.append(request.match_info["name"])
+        return web.Response(status=429, headers={"Retry-After": "1"})
+
+    async with sink_server(handler) as server:
+        def config(path):
+            return {"sinks": {"team": {"url": str(server.make_url(path))}}, "routes": {"acme/app": ["team"]}}
+
+        async with github(config("/old-private-url"), clock=clock) as (core, client):
+            route_owner(core)
+            assert (await send(client, delivery="retarget", issue={**ISSUE, "body": "old private body"})).status_code == 200
+            await eventually(lambda: sink_job(core, "retarget").get("attempts") == 1)
+            job = sink_job(core, "retarget")
+            assert re.fullmatch(r"[a-f0-9]{64}", job["endpoint"])
+        async with github(config("/new-private-url"), clock=clock) as (core, _):
+            await drained(core)
+            assert requests == ["old-private-url"]
+            job = sink_job(core, "retarget")
+            assert job["outcome"] == "destination_changed" and job["body"] is None
+            assert core.blocks["github"].status()["sinks"]["team"]["problem"] == "destination_changed"
+            [notice] = core.inbox.read(owner="claude")["items"]
+            assert "receiver changed" in notice["text"]
+            assert all(marker not in notice["text"] for marker in ("old-private-url", "new-private-url", "old private body"))
+
+
+async def test_sparse_sink_survives_storage_error_when_recording_delivery(github, monkeypatch):
+    calls = []
+
+    async def handler(request):
+        calls.append(request.headers["Idempotency-Key"])
+        return web.Response(status=204)
+
+    async with sink_server(handler) as server:
+        config = {"sinks": {"team": {"url": str(server.make_url("/receiver"))}}, "routes": {"acme/app": ["team"]}}
+        async with github(config) as (core, client):
+            sink = core.blocks["github"].sinks["team"]
+            finish = sink._finish
+            failures = 0
+
+            def transient(*args):
+                nonlocal failures
+                if not failures:
+                    failures += 1
+                    raise sqlite3.OperationalError("transient fake storage error")
+                finish(*args)
+
+            monkeypatch.setattr(sink, "_finish", transient)
+            assert (await send(client, delivery="only-job")).status_code == 200
+            await drained(core)
+            assert calls == ["only-job", "only-job"] and failures == 1
+            assert sink_job(core, "only-job")["outcome"] == "delivered"
+            assert sink.status() == {"delivered": 1, "failed": 0, "problem": None, "pending": 0}
+
+
+async def test_sink_setup_and_overflow_are_durable_and_grouped(github, monkeypatch):
+    entered, release = asyncio.Event(), asyncio.Event()
+    monkeypatch.setattr(github_delivery, "MAX_PENDING", 1)
+
+    async def handler(request):
+        entered.set()
+        await release.wait()
+        return web.Response(status=204)
+
+    async with sink_server(handler) as server:
+        config = {"sinks": {"team": {"url": str(server.make_url("/private-test-url"))},
+                            "receiver": {}, "signing": {"url": str(server.make_url("/private-test-url")), "signature": "stripe",
+                                                        "secret_env": "GITHUB_TEST_SIGNING"}},
+                  "routes": {"acme/app": ["team", "receiver", "signing"]}}
+        async with github(config) as (core, client):
+            route_owner(core)
+            try:
+                assert (await send(client, delivery="running")).status_code == 200
+                await asyncio.wait_for(entered.wait(), timeout=1)
+                for delivery in ("overflow", "overflow-again"):
+                    assert (await send(client, delivery=delivery)).status_code == 200
+                    assert sink_job(core, delivery)["outcome"] == "overflow"
+                assert sink_job(core, "running", "receiver")["outcome"] == "receiver_missing"
+                assert sink_job(core, "running", "signing")["outcome"] == "signing_secret_missing"
+                notices = core.inbox.read(owner="claude")["items"]
+                assert len(notices) == 3 and all(item["from"]["origin"] == "system" for item in notices)
+                assert "private-test-url" not in json.dumps(notices) and SECRET not in json.dumps(notices)
             finally:
                 release.set()
             await drained(core)
@@ -408,7 +599,105 @@ async def test_assist_without_target_records_drop_and_reports_it_in_status(githu
         )
         [context] = core.inbox.read(owner="owner")["items"]
         assert context["kind"] == "context" and context["trust"] == "external"
-        assert payload(await acall(client, token, "github_status"))["dropped"] == 1
+        status = payload(await acall(client, token, "github_status"))
+        assert status["dropped"] == 1 and status["repository_problems"] == {"acme/app": "target_missing"}
+        assert [notice["key"] for notice in core.owner_notices()] == ["github:github:repo:acme/app"]
+
+
+async def test_only_expected_unplaced_github_repositories_raise_a_notice(github):
+    config = github_config("work")
+    async with github(config) as (core, _):
+        route_owner(core)
+    async with github() as (core, client):
+        for repo, event, delivery in [("acme/app", "issues", "expected"), ("acme/app", "issues", "expected-again"),
+                                      ("acme/other", "issues", "unconfigured"), ("acme/app", "fork", "unhandled"),
+                                      ("invalid", "issues", "malformed"), ("acme/app", "push", "unrelated")]:
+            assert (await send(client, event, repo=repo, delivery=delivery, action="opened")).status_code == 200
+        [notice] = core.inbox.read(owner="claude")["items"]
+        assert notice["from"]["origin"] == "system" and "acme/app" in notice["text"]
+        status = core.blocks["github"].status_for(Principal("owner", "test", "key"))
+        assert status["repository_problems"] == {"acme/app": "placement_missing"}
+        assert delivery_job(core, "expected")["outcome"] == "setup_failed"
+        assert delivery_job(core, "unconfigured")["outcome"] == "ignored"
+
+
+async def test_missing_target_for_non_issue_activity_keeps_owner_notice_quiet(github):
+    config = {"owner_ids": [42], "spaces": {"acme/app": {"mode": "work"}}}
+    async with github(config) as (core, client):
+        route_owner(core)
+        assert (await send(client, "push", sender={"id": 42}, ref="refs/heads/main")).status_code == 200
+        assert delivery_job(core, "example-1")["outcome"] == "setup_failed"
+        assert core.owner_notices() == []
+        assert core.inbox.read(owner="claude")["items"] == []
+
+
+@pytest.mark.parametrize(("result", "state"), [
+    ({"fired": False}, "not_woken"),
+    ({"woke": False}, "not_woken"),
+    ({"fired": False, "already_fired": True}, "woke"),
+    ({"delivered": False, "status": "pending_owner_route"}, "pending"),
+])
+async def test_dispatch_preserves_wake_outcome_and_handle(github, monkeypatch, result, state):
+    async with github(github_config("work")) as (core, client):
+        route_owner(core)
+        original = core.send
+
+        async def wake(*args, **kwargs):
+            return {**await original(*args, **kwargs), **result}
+
+        monkeypatch.setattr(core, "send", wake)
+        assert (await send(client, sender={"id": 42})).status_code == 200
+        job = delivery_job(core, "example-1")
+        assert job["outcome"] == state and job["attempts"] == 1
+        items = core.inbox.read(owner="claude")["items"]
+        assert items[0]["handle"] == job["handle"]
+        assert len(items) == (2 if state == "not_woken" else 1)
+        assert len(core.audit.recent(action="webhook", outcome="not_woken")) == (1 if state == "not_woken" else 0)
+
+
+async def test_turn_guard_runs_before_durable_wake_plan(github, monkeypatch):
+    clock = Clock()
+    async with github(github_config("work"), clock=clock) as (core, client):
+        turn = core.turn
+        interrupted = True
+
+        def guard(*args):
+            nonlocal interrupted
+            if interrupted:
+                interrupted = False
+                raise RuntimeError("first attempt interrupted")
+            turn(*args)
+
+        monkeypatch.setattr(core, "turn", guard)
+        assert (await send(client, sender={"id": 42})).status_code == 200
+        assert delivery_job(core, "example-1")["wake_target"] is None
+        clock.t += 1
+        core.blocks["github"]._delivery_changed.set()
+        assert await eventually(lambda: delivery_job(core, "example-1")["outcome"]) == "delivered"
+        assert delivery_job(core, "example-1")["wake_target"] == "agent:claude"
+
+
+async def test_dispatch_exhaustion_notifies_owner_without_payload(github, monkeypatch):
+    clock = Clock()
+    async with github(github_config("work"), clock=clock) as (core, client):
+        route_owner(core)
+        failure = AsyncMock(side_effect=RuntimeError("private provider text"))
+        monkeypatch.setattr(core, "send", failure)
+        for delivery in ("fail", "fail-again"):
+            response = await send(client, delivery=delivery, sender={"id": 42}, issue={**ISSUE, "body": "private issue body"})
+            assert response.status_code == 200
+        block = core.blocks["github"]
+        for attempts in range(2, len(github_delivery.RETRY_DELAYS) + 1):
+            clock.t += 3
+            block._delivery_changed.set()
+            for delivery in ("fail", "fail-again"):
+                await eventually(lambda: delivery_job(core, delivery)["attempts"] == attempts)
+        [notice] = core.inbox.read(owner="claude")["items"]
+        assert "private" not in notice["text"] and "acme/app" in notice["text"]
+        for delivery in ("fail", "fail-again"):
+            job = delivery_job(core, delivery)
+            assert job["outcome"] == "failed" and job["payload"] is None
+        assert failure.await_count == 2 * len(github_delivery.RETRY_DELAYS)
 
 
 async def test_shared_github_assist_wakes_local_session_and_keeps_context_on_refusal(github, monkeypatch):
@@ -676,7 +965,7 @@ async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, 
 
 
 @pytest.mark.parametrize("agent", [None, "github"])
-async def test_assist_delivers_through_locked_capy_route(github, capy, agent):
+async def test_assist_delivers_through_locked_capy_route(github, capy, agent, monkeypatch):
     config = {"spaces": {"team": {"repo": "acme/app", "mode": "assist", "project": "example"}}}
     settings = {"blocks": {"capy": {"identity": "personal"}, "github": config}, "visibility": {
         "resources": {"channel:team/acme/app": "shared", f"target:{CAPTAIN.lower().replace('_', '-')}": "shared"},
@@ -688,6 +977,8 @@ async def test_assist_delivers_through_locked_capy_route(github, capy, agent):
                         defaults={"delivery": "steer"}, allow_override=False, note="", by="test")
         [row] = core.modes.status(block="github")["spaces"]
         assert row["target"] == f"capy:captain:{CAPTAIN}"
+        wake = AsyncMock(wraps=core.send)
+        monkeypatch.setattr(core, "send", wake)
         assert (await send(client, sender={"id": 11, "type": "User"}, action="opened")).status_code == 200
         [sent] = [body for method, path, body in capy.requests if method == "POST" and path == f"/api/v1/threads/{CAPTAIN}/message"]
         assert sent["delivery"] == "steer" and "Assist only" in sent["text"]
@@ -696,6 +987,11 @@ async def test_assist_delivers_through_locked_capy_route(github, capy, agent):
         [handle] = core.inbox.handles(owner="github", destination="capy")
         assert handle["meta"]["route"] == ("agent+project" if agent else "project")
         assert handle["meta"]["channel_mode"]["target"] == row["target"]
+        assert wake.await_args.kwargs["to"] is None and wake.await_args.kwargs["handle"] == handle["handle"]
+        job = delivery_job(core, "example-1")
+        assert (job["wake_target"], job["wake_project"], job["handle"], job["outcome"]) == (
+            row["target"], "example", handle["handle"], "woke",
+        )
 
 
 async def test_github_private_target_alias_survives_catalog_invalidation(github, capy, monkeypatch):
@@ -1382,3 +1678,55 @@ async def test_pat_capability_refresh_is_cached_and_does_not_gate_writes(github,
         assert pat not in json.dumps(out)
         await core.invoke(owner, "github", block.action("comment"), {"repo": "acme/app", "number": 7, "body": "Status update"})
         assert calls == [("GET", "/user"), ("POST", "/repos/acme/app/issues/7/comments")]
+
+
+@pytest.mark.parametrize("verified", [True, False])
+async def test_pat_manual_activity_reaches_agent_and_only_swb_created_events_are_echoes(github, verified):
+    def api(request):
+        if request.method == "GET":
+            return httpx.Response(200, json={"id": 42}) if verified else httpx.Response(503)
+        return httpx.Response(201, json={"id": 200 if request.url.path.endswith("/comments") else 100})
+
+    config = github_config("triage")
+    env = {"GITHUB_WEBHOOK_SECRET": SECRET, "GITHUB_TOKEN": "fake-test-pat"}
+    fake = httpx.MockTransport(api)
+    async with github(config, env, http_transport=fake) as (core, _):
+        block = core.blocks["github"]
+        owner = Principal("owner", "test", "key")
+        issue = await core.invoke(owner, "github", block.action("open_issue"), {"repo": "acme/app", "title": "SwB issue"})
+        comment = await core.invoke(owner, "github", block.action("comment"), {"repo": "acme/app", "number": 7, "body": "SwB comment"})
+        assert issue["id"] == 100 and comment["id"] == 200
+        assert bool(block.status()["credential_problem"]) is not verified
+    async with github(config, env, http_transport=fake) as (core, client):
+        sender = {"id": 42, "type": "User"}
+        for event, action, resource, field, delivery in (
+            ("issues", "opened", 100, "issue", "swb-issue"), ("issues", "opened", 101, "issue", "manual-issue"),
+            ("issues", "edited", 100, "issue", "manual-edit"),
+            ("issue_comment", "created", 200, "comment", "swb-comment"),
+            ("issue_comment", "created", 201, "comment", "manual-comment"),
+            ("pull_request_review_comment", "created", 200, "comment", "review-comment"),
+        ):
+            assert (await send(client, event, delivery=delivery, sender=sender, action=action,
+                               **{field: {**(ISSUE if field == "issue" else COMMENT), "id": resource}})).status_code == 200
+        assert {row["ref"] for row in core.audit.recent(action="webhook", outcome="dropped")} == {"swb-comment", "swb-issue"}
+        items = core.inbox.read(owner="claude")["items"]
+        assert len(items) == 4 and {key for key in ("manual-issue", "manual-edit", "manual-comment", "review-comment")
+                                    if any(f"GitHub delivery {key}." in item["text"] for item in items)} == {
+            "manual-issue", "manual-edit", "manual-comment", "review-comment",
+        }
+
+
+async def test_delivery_storage_failure_refuses_ack_and_can_be_retried(github, monkeypatch):
+    async with github(github_config("work")) as (core, client):
+        block = core.blocks["github"]
+        original = block._accept
+
+        def storage_error(*args):
+            raise sqlite3.OperationalError("fake storage failure")
+
+        monkeypatch.setattr(block, "_accept", storage_error)
+        response = await send(client, sender={"id": 42})
+        assert response.status_code == 503 and delivery_job(core, "example-1") == {}
+        monkeypatch.setattr(block, "_accept", original)
+        assert (await send(client, sender={"id": 42})).status_code == 200
+        assert delivery_job(core, "example-1")["outcome"] == "delivered"

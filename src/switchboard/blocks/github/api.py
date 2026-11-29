@@ -95,8 +95,8 @@ class GitHubAPI:
         self.token_env = token_env
         self.http: httpx.AsyncClient | None = None
         self.tokens: dict[str, tuple[str, float, str, tuple[str, str, str, str]]] = {}
-        self.pat_actor: str | None = None
         self._verified_pat = ""
+        self._pat_check: tuple[str, str] | None = None
         self._key_source: str | None = None
         self._key: RSAPrivateKey | None = None
 
@@ -167,11 +167,24 @@ class GitHubAPI:
 
     async def verify_pat(self, token: str) -> list[str] | None:
         credential = self.token_env, self.core.credential_tag(self.token_env, token)
-        response = await self._response("GET", "/user", token, credential=credential)
-        self.pat_actor = provider_id(self._data(response).get("id"))
+        try:
+            response = await self._response("GET", "/user", token, credential=credential)
+            if provider_id(self._data(response).get("id")) is None:
+                raise BlockError("GitHub did not return a valid token account ID")
+        except BlockError as exc:
+            self._pat_check = (token, str(exc))
+            self._verified_pat = ""
+            raise
+        self._pat_check = None
         self._verified_pat = token
         raw = response.headers.get("X-OAuth-Scopes")
         return None if raw is None else sorted({scope.strip() for scope in raw.split(",") if scope.strip()})
+
+    @property
+    def pat_problem(self) -> str | None:
+        if self._pat_check and self.auth_type() == "pat" and self._pat_check[0] == self.credentials()[3]:
+            return self._pat_check[1]
+        return None
 
     def app_jwt(self) -> str:
         app_id, installation_id, key, _ = self.credentials()
@@ -229,7 +242,6 @@ class GitHubAPI:
             token = credentials[3]
             credential = self.token_env, self.core.credential_tag(self.token_env, token)
             if self._verified_pat != token:
-                self.pat_actor = None
                 try:
                     await self.verify_pat(token)
                 except BlockError:
