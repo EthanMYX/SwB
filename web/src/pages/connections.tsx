@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button"
 import { channelModesQuery, type ModeRow, type ModesStatus } from "@/lib/channel-modes"
 import { connectionQuery, type DiscordDetails, type StatusPlatform, type TelegramDetails, type Webhook } from "@/lib/connections"
 import { cn } from "@/lib/utils"
+import { WeChatConnection } from "@/pages/connections/wechat"
 
 const cell = "py-3 pe-3 align-top wrap-anywhere"
 const identityRow = "grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5"
@@ -196,10 +197,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
   const modeRows = rows.filter(row => !shownChannels?.some(([space, id]) => row.space === space && row.channel === id))
 
   return (
-    <div className="w-full max-w-276 space-y-6 text-body-sm md:space-y-8 md:pt-2">
-      <Link to="/settings" className="hidden w-fit items-center gap-1 text-muted-foreground hover:text-foreground md:flex">
-        <ChevronLeft aria-hidden className="size-4" /> Settings
-      </Link>
+    <>
       {result.isPending ? <DataState kind="loading" />
         : result.isError ? <DataState kind="error" message={`${name} status unavailable`} onRetry={() => void result.refetch()} />
         : data && (
@@ -211,7 +209,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
                 <ConnectionStatus state={data.state} />
               </div>
             </header>
-            {data.platform !== "webhook" && data.platform !== "github" && data.block && (
+            {data.platform !== "webhook" && data.block && (
               <BotIdentityEditors key={data.block} block={data.block} platform={data.platform} />
             )}
             {data.platform === "slack" && data.details && (
@@ -249,7 +247,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
             )}
           </>
         )}
-    </div>
+    </>
   )
 }
 
@@ -257,10 +255,7 @@ function GitHubConnection() {
   const result = useQuery(connectionQuery("github"))
   const modes = useQuery(channelModesQuery)
   return (
-    <div className="w-full max-w-276 space-y-6 text-body-sm md:space-y-8 md:pt-2">
-      <Link to="/settings" className="hidden w-fit items-center gap-1 text-muted-foreground hover:text-foreground md:flex">
-        <ChevronLeft aria-hidden className="size-4" /> Settings
-      </Link>
+    <>
       <header className="flex items-center gap-3">
         <LogoTile kind="github" className="size-10" />
         <ConnectionStatus state={result.data?.state ?? (result.isPending ? "loading" : "unavailable")} />
@@ -273,7 +268,7 @@ function GitHubConnection() {
           <ChannelModeTable label="Channel modes" rows={modes.data.spaces.filter(row => row.kind === "repo")} status={modes.data} />
         </section>
       )}
-    </div>
+    </>
   )
 }
 
@@ -281,5 +276,12 @@ export function ConnectionsPage() {
   const { platform } = useParams<{ platform: ConnectionPlatform }>()
   useLayoutEffect(() => { window.scrollTo(0, 0) }, [platform])
   if (!isConnectionPlatform(platform)) return <DataState kind="empty" message="Unknown connection" />
-  return platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />
+  return (
+    <div className="w-full max-w-276 space-y-6 text-body-sm md:space-y-8 md:pt-2">
+      <Link to="/settings" className="hidden w-fit items-center gap-1 text-muted-foreground hover:text-foreground md:flex">
+        <ChevronLeft aria-hidden className="size-4" /> Settings
+      </Link>
+      {platform === "wechat" ? <WeChatConnection /> : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
+    </div>
+  )
 }

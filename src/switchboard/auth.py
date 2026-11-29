@@ -27,7 +27,7 @@ from starlette.routing import Route
 
 from . import pages
 from .agents import PRESETS, Agents, host_allowed
-from .config import Config, LOOPBACK_HOSTS
+from .config import Config, LOOPBACK_HOSTS, REQUEST_BASE
 from .guard import audit_client_ip
 from .refusals import CSRF_AUDIT_PATHS
 from .sessions import Owner, Sessions, SESSION_COOKIE, login_redirect
@@ -79,6 +79,7 @@ class Principal:
     credential: str | None = field(default=None, repr=False, compare=False)
     memory_grants: tuple[str, ...] = field(default=(), repr=False)
     visibility_who: Who | None = field(default=None, repr=False)
+    project: str | None = None
 
     @property
     def is_memory_owner(self) -> bool:
@@ -192,6 +193,7 @@ class Auth:
     ):
         self.cfg = cfg
         self.store = store
+        self.load_token_resources()
         self.agents = agents or Agents(PRESETS.values())
         self.connections = connections
         self.redirect_allow = cfg.redirect_allow or self.agents.redirect_uris()
@@ -221,6 +223,17 @@ class Auth:
     def _key_grant(self, key: str) -> str:
         return hmac.digest(self.secret, key.encode(), "sha256").hex()
 
+    def load_token_resources(self) -> None:
+        history = self.store.public_url_history() if self.cfg.public_url else {}
+        self.token_resources = tuple(dict.fromkeys((*self.cfg.resources, *(f"{url}/mcp" for url in history))))
+
+    def _client_used(self, client_id: str, resource: str, name: str | None = None) -> None:
+        self.store.x(
+            "INSERT INTO oauth_client_usage(client_id, name, resource) VALUES (?,?,?) "
+            "ON CONFLICT(client_id) DO UPDATE SET resource = excluded.resource, name = coalesce(excluded.name, oauth_client_usage.name)",
+            (client_id, name, resource),
+        )
+
     def verify_bearer(self, token: str | None) -> Principal | None:
         if not token or token.startswith(COMPANION_KEY_PREFIX):
             return None
@@ -232,14 +245,18 @@ class Auth:
         row = self.connections.verify(token) if self.connections is not None else None
         if row is not None:
             return Principal(source=row["agent"], client_id=f"connect:{row['id']}", kind="connect",
-                             memory_grants=self.connections.memory_scopes(row["id"]), **self._limits(row["agent"]))
-        if not self.cfg.resource:
+                             memory_grants=self.connections.memory_scopes(row["id"]), project=row["project"], **self._limits(row["agent"]))
+        if not (resource := self.cfg.resource):
             return None
         row = self.store.one(
-            "SELECT * FROM oauth_tokens WHERE token_hash = ? AND kind = 'access' AND revoked_at IS NULL", (sha(token),)
+            "SELECT t.*, u.resource AS last_resource FROM oauth_tokens AS t "
+            "LEFT JOIN oauth_client_usage AS u ON u.client_id = t.client_id "
+            "WHERE t.token_hash = ? AND t.kind = 'access' AND t.revoked_at IS NULL", (sha(token),)
         )
-        if row is None or row["expires_at"] < self.store.clock() or row["resource"] not in self.cfg.resources:
+        if row is None or row["expires_at"] < self.store.clock() or row["resource"] not in self.token_resources:
             return None
+        if REQUEST_BASE.get() and row["last_resource"] != resource:
+            self._client_used(row["client_id"], resource)
         return Principal(source=row["source"], client_id=row["client_id"], kind="oauth", **self._limits(row["source"]), credential=row["family"])
 
     def grant_active(self, *, source: str, kind: str, client_id: str, credential: str | None) -> bool:
@@ -263,7 +280,8 @@ class Auth:
             "SELECT resource FROM oauth_tokens WHERE family = ? AND client_id = ? AND source = ? AND expires_at >= ? AND revoked_at IS NULL",
             (credential, client_id, source, self.store.clock()),
         )
-        return any(row["resource"] in self.cfg.resources for row in rows)
+        resources = self.token_resources
+        return any(row["resource"] in resources for row in rows)
 
     def challenge_header(self, error: str | None = None) -> str:
         parts = []
@@ -555,7 +573,7 @@ class Auth:
 
     # Tokens -----------------------------------------------------------------------
 
-    def _issue(self, client_id: str, resource: str, source: str, family: str | None = None) -> dict[str, Any]:
+    def _issue(self, client_id: str, resource: str, source: str, family: str | None = None, *, name: str | None = None) -> dict[str, Any]:
         now = self.store.clock()
         access, refresh = secrets.token_urlsafe(32), secrets.token_urlsafe(48)
         family = family or secrets.token_hex(8)
@@ -565,6 +583,7 @@ class Auth:
                 (sha(tok), kind, client_id, resource, SCOPE, source, family, now + ttl),
             )
         self.store.x("DELETE FROM oauth_tokens WHERE expires_at < ?", (now - 86400,))
+        self._client_used(client_id, resource, name)
         return {"access_token": access, "token_type": "Bearer", "expires_in": self.cfg.access_token_ttl, "refresh_token": refresh, "scope": SCOPE}
 
     async def token(self, form: dict[str, str], basic: tuple[str, str] | None) -> dict[str, Any]:
@@ -582,7 +601,7 @@ class Auth:
             code = form.get("code") or ""
             row = self.store.one("SELECT * FROM oauth_codes WHERE code_hash = ?", (sha(code),))
             self.store.x("DELETE FROM oauth_codes WHERE code_hash = ? OR expires_at < ?", (sha(code), now))
-            if row is None or row["expires_at"] < now or row["client_id"] != c.client_id:
+            if row is None or row["expires_at"] < now or row["client_id"] != c.client_id or row["resource"] not in self.cfg.resources:
                 raise OAuthError("invalid_grant", "authorization code is invalid or expired")
             if form.get("redirect_uri") and form["redirect_uri"] != row["redirect_uri"]:
                 raise OAuthError("invalid_grant", "redirect_uri does not match")
@@ -591,19 +610,24 @@ class Auth:
                 raise OAuthError("invalid_grant", "PKCE verification failed")
             if form.get("resource") and self.normalize_resource(form["resource"]) != row["resource"]:
                 raise OAuthError("invalid_target", "resource does not match the authorization")
-            return self._issue(c.client_id, row["resource"], row["source"])
+            return self._issue(c.client_id, row["resource"], row["source"], name=c.name)
         if grant == "refresh_token":
             row = self.store.one("SELECT * FROM oauth_tokens WHERE token_hash = ? AND kind = 'refresh'", (sha(form.get("refresh_token") or ""),))
-            if row is None or row["client_id"] != c.client_id or row["expires_at"] < now:
+            if row is None or row["client_id"] != c.client_id or row["expires_at"] < now or row["resource"] not in self.token_resources:
                 raise OAuthError("invalid_grant", "refresh token is invalid or expired")
             if row["revoked_at"] is not None:
                 if now - row["revoked_at"] > REFRESH_REUSE_GRACE:
                     self.store.x("UPDATE oauth_tokens SET revoked_at = ? WHERE family = ? AND revoked_at IS NULL", (now, row["family"]))
                 raise OAuthError("invalid_grant", "refresh token was already used")
-            if form.get("resource") and self.normalize_resource(form["resource"]) != row["resource"]:
-                raise OAuthError("invalid_target", "resource does not match the grant")
+            resource = row["resource"]
+            historical = resource not in self.cfg.resources
+            target = self.cfg.resource if historical else resource
+            if requested := form.get("resource"):
+                old_target = historical and requested.rstrip("/") in (resource, resource.removesuffix("/mcp"))
+                if not old_target and self.normalize_resource(requested) != target:
+                    raise OAuthError("invalid_target", "resource does not match the grant")
             self.store.x("UPDATE oauth_tokens SET revoked_at = ? WHERE token_hash = ?", (now, row["token_hash"]))
-            return self._issue(c.client_id, row["resource"], row["source"], family=row["family"])
+            return self._issue(c.client_id, target, row["source"], family=row["family"], name=c.name)
         raise OAuthError("unsupported_grant_type", "grant_type must be authorization_code or refresh_token")
 
     def revoke(self, token: str, client_id: str | None) -> None:

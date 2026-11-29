@@ -35,6 +35,45 @@ L'accès propriétaire nécessite une connexion OAuth approuvée par le proprié
 
 L'agent appelle l'outil `connect`. SwB répond avec l'étape suivante pour cette plateforme. Quand une étape nécessite un jeton, SwB fournit un lien de saisie à usage unique. Ouvrez le lien et collez-y le jeton. La page [Identifiants](/fr/docs/credentials) explique les liens de saisie.
 
+## Instructions pour les agents
+
+Demandez à votre agent de lire ses instructions à jour avec [`swb_guide`](/fr/docs/tools#swb_guide). Enregistrez ces trois lignes comme prompt SwB de l’agent. Indiquez son nom et le nom court de son projet SwB.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Une compétence est un fichier d’instructions qu’une application peut charger. Choisissez la compétence qui correspond au rôle de votre agent.
+
+| Agent | Compétence |
+| - | - |
+| Captain Capy ou coordinateur | `swb-captain` |
+| Agent de code | `swb-coding-agent` |
+| Routine ou autre agent | `swb-routine` |
+
+Demandez à votre agent d’appeler `swb_guide(trigger="setup")` pour obtenir les instructions d’installation pour votre version de SwB.
+
+Dans Claude Code, ajoutez le plugin SwB pour charger les compétences.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Pour Codex, Gemini CLI ou Cursor, exécutez la commande de votre application dans un terminal.
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+Pour un autre rôle, remplacez `swb-coding-agent` par la compétence du tableau. Pour utiliser cette commande avec Claude Code, indiquez `-a claude-code`.
+
+Pour les chats sur Claude.ai, consultez [Ajouter la compétence SwB](/fr/docs/setup/claude#ajouter-la-compétence-swb).
+
 ## Connecter une plateforme depuis le terminal
 
 Lancez `swb connect PLATFORM` dans le dossier de l'instance SwB. Remplacez `PLATFORM` par le nom de la plateforme, comme `slack`. La commande utilise la clé propriétaire de `.env`. Elle utilise l'adresse SwB locale par défaut. Choisissez un dossier d'instance avec `--dir`. Indiquez l'adresse SwB avec `--url`. Lancez `swb login-link` pour obtenir un lien de connexion propriétaire à usage unique.
@@ -90,6 +129,7 @@ Les agents peuvent lire le texte de configuration comme un prompt ou une ressour
 | `setup-muse` | `swb://setup/muse` | [/fr/docs/setup/muse](/fr/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/fr/docs/setup/slack](/fr/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/fr/docs/setup/telegram](/fr/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/fr/docs/setup/wechat](/fr/docs/setup/wechat) |
 
 ## Compagnon
 

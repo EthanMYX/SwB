@@ -32,6 +32,7 @@ LIMITS = {
     "connect_fail": (10, 600.0),
     "companion_pair_fail": (10, 600.0),
     "companion_bearer_fail": (20, 600.0),
+    "companion_update": (6, 1800.0),
     "login_link_fail": (10, 600.0),
     "owner_setup": (8, 600.0),
     "owner_setup_total": (120, 600.0),
@@ -178,6 +179,8 @@ class Guard:
                 await original_send(message)
 
         limit = MCP_BODY_LIMIT if path == "/mcp" or path.startswith("/mcp/") or path.rstrip("/") == "/companion/results" else BODY_LIMIT
+        if path.rstrip("/") == "/companion/update-status":
+            limit = SETUP_BODY_LIMIT
         if path.rstrip("/") == "/companion/emit":
             event_limit = MEMORY_FRAME_LIMIT if scope.get("query_string") == f"kind={MEMORY_SYNC_EVENT}".encode() else COMPANION_EMIT_LIMIT
             limit = event_limit + 256

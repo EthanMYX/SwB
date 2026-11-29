@@ -17,7 +17,11 @@ cloudflared tunnel --url http://localhost:8870
 
 Setzen Sie `SWB_PUBLIC_URL` in `.env` auf die HTTPS-Adresse aus dem Terminal. Wenn Ihre Konfiguration `public_url` enthält, passen Sie diesen Wert an. Tragen Sie den Connector bei den [vertrauenswürdigen Proxys](#trusted-proxies) ein. Führen Sie `docker compose up -d` aus, um die Einstellungen zu übernehmen.
 
-Die Adresse ändert sich bei jedem Start des Tunnels. OAuth-Anmeldungen und Passkeys verwenden diese Adresse. Für eine feste Adresse verwenden Sie einen benannten Tunnel.
+Die Adresse ändert sich bei jedem Start des Tunnels. Für eine feste Adresse verwenden Sie einen benannten Tunnel. Auf einem Gerät mit Tailscale Funnel erhalten Sie mit `swb up --tunnel tailscale` eine feste Adresse.
+
+## Adresse ändern [#change-the-address]
+
+Starten Sie SwB mit der neuen Tunneladresse und demselben Datenordner. SwB behält OAuth-Zugangsdaten für Adressen, die es beim Start erfasst hat. Wenn SwB 1.0.0 einen Quick Tunnel genutzt hat, verbinden Sie jede App nach dem Upgrade erneut. Folgen Sie [Adresse ändern](/de/docs/operate#change-the-address), um jede App zu aktualisieren und ihre Verbindung zu prüfen.
 
 <span id="benannter-tunnel" />
 

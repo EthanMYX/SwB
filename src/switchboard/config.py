@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 import yaml
 
 from .block_env import configured_env, default_blocks, env_blocks
+from .doc_links import rewrite_doc_links
 from .env import canonical_env_name, env_value
 
 if TYPE_CHECKING:
@@ -134,6 +135,30 @@ class OIDCConfig:
     owner_subjects: tuple[str, ...]
 
 
+@dataclass(frozen=True)
+class UpdateConfig:
+    automatic: bool = True
+    channel: str = "stable"
+    owner_project: str | None = None
+
+
+def _updates(raw: Any) -> UpdateConfig:
+    if raw is None:
+        return UpdateConfig()
+    if not isinstance(raw, dict) or set(raw) - {"automatic", "channel", "owner_project"}:
+        raise ConfigError("updates must contain only automatic, channel and owner_project")
+    automatic = raw.get("automatic", True)
+    channel = raw.get("channel", "stable")
+    owner_project = raw.get("owner_project")
+    if type(automatic) is not bool:
+        raise ConfigError("updates.automatic must be a boolean")
+    if not isinstance(channel, str) or not re.fullmatch(r"stable|(?:0|[1-9][0-9]{0,8})\.(?:0|[1-9][0-9]{0,8})", channel):
+        raise ConfigError("updates.channel must be stable or a quoted major.minor version")
+    if owner_project is not None and (not isinstance(owner_project, str) or not SLUG_RE.fullmatch(owner_project) or owner_project == "general"):
+        raise ConfigError("updates.owner_project must be a project slug")
+    return UpdateConfig(automatic, channel, owner_project)
+
+
 @dataclass
 class Config:
     """Core settings plus the raw section each block reads for itself (blocks.<name>, with use: <block type>).
@@ -179,6 +204,7 @@ class Config:
     routes: list[dict[str, Any]] = field(default_factory=list)
     visibility: dict[str, Any] = field(default_factory=dict)
     modes: ModeConfig | None = None
+    updates: UpdateConfig = UpdateConfig()
     version: int = 2
     env: Mapping[str, str] = field(default_factory=dict, repr=False)
 
@@ -186,14 +212,14 @@ class Config:
     def public_urls(self) -> tuple[str, ...]:
         return (self.public_url, *self.public_url_aliases) if self.public_url else ()
 
-    def base_for_host(self, host: str | None) -> str | None:
+    def base_for_host(self, host: str | None, *, fallback: bool = True) -> str | None:
         """The public URL a request reached, by its Host header; the primary public_url for any other host."""
         if host:
             want = _host_port(f"//{host}", "https")
             for url in self.public_urls:
                 if _host_port(url) == want or _host_port(url) == _host_port(f"//{host}", "http"):
                     return url
-        return self.public_url
+        return self.public_url if fallback else None
 
     @property
     def issuer(self) -> str | None:
@@ -242,8 +268,12 @@ class Config:
             out.append("Set SWB_PUBLIC_URL or configure an upstream method for owner sign-in")
         if not self.mcp_enabled:
             out.append(MCP_OFF)
-        out += [RETIRED_BLOCKS[use] for use in self.retired_blocks]
+        out += [retired_block_warning(use) for use in self.retired_blocks]
         return out
+
+
+def retired_block_warning(use: str) -> str:
+    return rewrite_doc_links(RETIRED_BLOCKS[use])
 
 
 def as_tuple(v: Any) -> tuple[str, ...]:
@@ -539,6 +569,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         blocks=blocks,
         blocks_from_file=blocks_from_file,
         modes=parse_modes(v2.get("modes"), blocks),
+        updates=_updates(raw.get("updates")),
         block_env=block_env,
         retired_blocks=tuple(sorted(set(retired.values()))),
         agents=dict(v2["agents"]) if isinstance(v2.get("agents"), dict) else None,

@@ -15,21 +15,24 @@ import secrets
 import sqlite3
 import time
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
 import httpx
+from cryptography.fernet import InvalidToken
 
-from .audit import Audit, iso
+from .address_status import address_change, record_configured_routines
+from .audit import CONVERSATION_RE, Audit, iso
 from .bot_identity import BotIdentities
 from . import targets as tgt
 from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, Call, on_demand_blocks
 from .blocks import load as load_block
-from .claims import Claims
-from .companions import Companions
-from .config import INSTANCE_DB, RETIRED_BLOCKS, Config, Instance, load_config
+from .claims import ClaimError, Claims
+from .companions import GRANT_CAPABILITIES_STEP, Companions
+from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
 from .env import env_value
 from .hook_wake import HookWake
@@ -43,10 +46,12 @@ from .projects import Project, ProjectError, Projects
 from .refusals import (CONVERSATION_REQUIRED, MEMORY_WRITER_REQUIRED, MODE_REQUIRED, OWNER_NOTE_REQUIRED, OWNER_REQUIRED,
                        SCOPE_REQUIRED, TARGET_REQUIRED, PolicyRefusal)
 from .routes import Route, RouteError, Routes
+from .sealed import check_sealed_keys, sealed_problems
 from .slack.avatar_files import AvatarFiles, agent_avatar
 from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
 from .trust import FramedText, frame_sender, memory_label, unframe_memory
+from .updates import Updates
 from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError
 
 DestinationError = BlockError
@@ -55,6 +60,7 @@ log = logging.getLogger("switchboard")
 
 PACK_LIMIT = 14_000
 TARGETS_TTL_S = 60.0
+PUBLIC_URL_HISTORY_MARGIN_S = 86400
 
 
 class CoreError(Exception):
@@ -94,6 +100,11 @@ class Switchboard:
                 if Path(str(legacy) + suffix).exists():
                     Path(str(legacy) + suffix).rename(str(db) + suffix)
         self.store = Store(db, clock=clock)
+        try:
+            check_sealed_keys(self.store.db, self.data_dir)
+        except BaseException:
+            self.store.close()
+            raise
         self.bot_identities = BotIdentities(self.store, self.data_dir)
         self.audit = Audit(self.store, self.cfg.timezone)
         self.projects = Projects(self.store)
@@ -101,7 +112,7 @@ class Switchboard:
         self.routes = Routes(self.store)
         self.inbox = Inbox(self.store)
         for use in self.cfg.retired_blocks:
-            log.warning(RETIRED_BLOCKS[use])
+            log.warning(retired_block_warning(use))
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
         self.agents = Agents.build(self.cfg.agents, [a for t in types.values() for a in t.manifest.agents])
         self.projects.link_keys = tuple(dict.fromkeys([*self.agents.link_keys(), *(k for t in types.values() for k in t.manifest.link_keys)]))
@@ -130,6 +141,7 @@ class Switchboard:
         self._on_demand: dict[str, Block] = {}
         self.modes = ChannelModes(self)
         self.owner_delivery = self.inbox.owner_delivery = OwnerDelivery(self)
+        self.updates = Updates(self)
         for name, sec in self.cfg.blocks.items():
             self.blocks[name] = types[name](self, {**sec, "_name": name, **opts.get(name, {})})
         for use, block_type in on_demand_blocks().items():
@@ -208,7 +220,82 @@ class Switchboard:
         return path.read_bytes()
 
     def secret(self, name: str) -> str | None:
-        return env_value(self.cfg.env, name) or self.claims.secret(name)
+        try:
+            return env_value(self.cfg.env, name) or self.claims.secret(name)
+        except InvalidToken:
+            return None
+
+    def credential_tag(self, name: str, value: str | None = None) -> bytes | None:
+        if env_value(self.cfg.env, name):
+            return None
+        return self.claims.credential_tag(name, value)
+
+    def credential_rejected(self, block: Block, name: str, tag: bytes | None, *,
+                            kind: str | None = "token", label: str = "") -> None:
+        if tag is None:
+            return
+
+        def write(db: sqlite3.Connection) -> None:
+            if tag != block.credential_version(name):
+                return
+            db.execute("UPDATE credential_rejections SET active = 0 WHERE block = ? AND name = ? AND tag != ? AND active = 1",
+                       (block.name, name, tag))
+            new = db.execute("INSERT OR IGNORE INTO credential_rejections(block, name, tag, kind, label) VALUES (?,?,?,?,?)",
+                             (block.name, name, tag, kind, label)).rowcount
+            if new:
+                self.audit.record(origin="system", source="switchboard", client="", destination=block.name,
+                                  action="credential_rejected", outcome="rejected", target=name)
+            else:
+                db.execute("UPDATE credential_rejections SET active = 1 WHERE block = ? AND name = ? AND tag = ? AND active = 0",
+                           (block.name, name, tag))
+
+        self.store.tx(write)
+        self.flush_credential_rejections()
+
+    def credential_accepted(self, block: Block, name: str, tag: bytes | None) -> None:
+        if tag is not None:
+            self.store.n("UPDATE credential_rejections SET active = 0 WHERE block = ? AND name = ? AND tag = ? AND active = 1",
+                         (block.name, name, tag))
+
+    def _credential_rejections(self, *, pending: bool = False) -> list[sqlite3.Row]:
+        rows = self.store.q("SELECT * FROM credential_rejections WHERE active = 1"
+                            + (" AND notified = 0" if pending else "") + " ORDER BY rowid")
+        return [r for r in rows if (block := self.blocks.get(r["block"])) is not None
+                and r["tag"] == block.credential_version(r["name"])]
+
+    @staticmethod
+    def _credential_step(block: str, name: str) -> str:
+        return f"Replace the {name} credential for {block}."
+
+    def flush_credential_rejections(self) -> None:
+        for row in self._credential_rejections(pending=True):
+            block, name, tag = self.blocks[row["block"]], row["name"], row["tag"]
+
+            def deliver(db: sqlite3.Connection) -> bool:
+                resolution = self.owner_delivery.resolve(None)
+                if (resolution is None or tag != block.credential_version(name)
+                        or not db.execute("UPDATE credential_rejections SET notified = 1 WHERE block = ? AND name = ? AND tag = ? "
+                                          "AND active = 1 AND notified = 0", (block.name, name, tag)).rowcount):
+                    return False
+                if row["kind"] is None:
+                    link = block.replacement_credential_claim(name, connection=db)
+                else:
+                    link = self.claims.mint(name, self.base_url, kind=row["kind"], label=row["label"],
+                                            replacement_tag=tag, connection=db)
+                subject = self._credential_step(block.name, name)
+                sender = {"kind": "system", "label": "SwB", "origin": "system"}
+                text = f"{subject}\n\nUse this link to save the new value.\n\n{link}"
+                self.inbox.store_owner_item(source="switchboard", project=None, title=subject, meta={"from": sender}, kind="message",
+                                            data={"subject": subject, "text": text, "from": sender}, connection=db, resolution=resolution)
+                return True
+
+            try:
+                delivered = self.store.tx(deliver)
+            except (BlockError, ClaimError):
+                log.warning("Could not prepare a credential replacement for block %s", block.name)
+            else:
+                if delivered:
+                    self.inbox.signal_waiters()
 
     @property
     def base_url(self) -> str:
@@ -225,6 +312,24 @@ class Switchboard:
     async def start(self) -> None:
         for b in self.blocks.values():
             await b.start()
+        if url := self.cfg.public_url:
+            previous = self.store.record_public_url(url, self.cfg.refresh_token_ttl + PUBLIC_URL_HISTORY_MARGIN_S)
+            self.auth.load_token_resources()
+            if previous:
+                self.audit.record(origin="startup", source="system", client="-", destination="core", action="public_url_changed",
+                                  outcome="ok", target=url, ref=previous)
+                log.warning("SwB changed its address from %s to %s. Run swb status to check connected apps.", previous, url)
+            record_configured_routines(self, url)
+        if self.updates.blocking_traffic():
+            self.spawn(self._background_when_live())
+        else:
+            self._start_background()
+
+    async def _background_when_live(self) -> None:
+        await self.updates.wait_until_live()
+        self._start_background()
+
+    def _start_background(self) -> None:
         self.spawn(self.modes.run(), name="watch-digests")
         self.memory_git.start()
 
@@ -238,21 +343,30 @@ class Switchboard:
         for b in reversed(list(self.blocks.values())):
             await b.aclose()
         await self.auth.http.aclose()
-        if self.memory.mirror_pending:
+        if self.memory.mirror_pending and not self.updates.blocking_traffic():
             self.memory.flush_mirror()
         await asyncio.to_thread(self.memory_git.close)
         self.store.close()
 
     def status(self, principal: Principal | None = None, *, public: bool = False,
                mode_slugs: dict[str, dict[str, Any]] | None = None) -> dict[str, Any]:
-        problems = list(self.cfg.problems())
+        problems = [*self.cfg.problems(), *sealed_problems(self.store, self.data_dir)]
         pending = self.inbox.pending_owner_count() if not public and (
             principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"
         ) else None
         if pending:
             problems.append(OWNER_DELIVERY_PROBLEM)
+        change = address_change(self) if not public and (
+            principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"
+        ) else None
         next_steps = {}
         blocks = self.visible_blocks()
+        credential_steps = []
+        if not public and (principal is None or principal.is_unrestricted_owner or principal.kind == "owner_session"):
+            for row in self._credential_rejections():
+                if row["block"] in blocks:
+                    credential_steps.append(self._credential_step(row["block"], row["name"]))
+                    problems.append(f"{row['block']} rejected {row['name']}.")
         for name, block in blocks.items():
             issues = block.problems()
             problems += issues
@@ -270,11 +384,16 @@ class Switchboard:
                     out.pop(field, None)
             return out
 
+        companion_rows = self.companions.list() if principal is not None and principal.is_unrestricted_owner and not public else None
+        steps = [step for step in next_steps.values() if step]
+        if companion_rows and any(row.get("pending_capabilities") for row in companion_rows):
+            steps.append(GRANT_CAPABILITIES_STEP)
         return {
             "status": "degraded" if problems else "ok",
             "problems": problems,
             **({"owner_delivery": {"pending": pending}} if pending is not None else {}),
-            "next_steps": [step for step in next_steps.values() if step],
+            "next_steps": ([change[1]] if change else []) + credential_steps + steps,
+            **({"address_change": change[0]} if change else {}),
             "mcp_enabled": self.cfg.mcp_enabled,
             "oauth": bool(self.cfg.issuer and self.cfg.owner_sign_in),
             "blocks": {n: {**(block_status(b) if not b.has_out else {}), "use": b.manifest.id, "kind": b.manifest.kind, "level": {"out": b.manifest.level_out, "in": b.manifest.level_in},
@@ -283,7 +402,7 @@ class Switchboard:
             "origins": sorted(self.origins),
             "destinations": {n: {"online": d.online, **block_status(d)} for n, d in blocks.items() if d.has_out},
             "static_keys": [k.name for k in self.cfg.static_keys] if principal is None or principal.is_unrestricted_owner else [],
-            **({"companions": self.companions.list()} if principal is not None and principal.is_unrestricted_owner and not public else {}),
+            **({"companions": companion_rows} if companion_rows is not None else {}),
             "mirror": bool(self.cfg.mirror_dir),
             "turn_cap": {"per_conversation": self.cfg.turn_cap,
                          "paused": self.store.one("SELECT COUNT(*) AS n FROM conversation_turns WHERE paused_at IS NOT NULL")["n"]},
@@ -306,10 +425,10 @@ class Switchboard:
         names |= set(self.cfg.inbox_keys.values())
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
         names |= set(self.connections.agents())
-        if resources := self.cfg.resources:
+        if resources := self.auth.token_resources:
             names |= {r["source"] for r in self.store.q(
-                f"SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
-                f"AND resource IN ({','.join('?' for _ in resources)})", (self.clock(), *resources)
+                "SELECT DISTINCT source FROM oauth_tokens WHERE revoked_at IS NULL AND expires_at >= ? "
+                "AND resource IN (SELECT value FROM json_each(?))", (self.clock(), json.dumps(resources))
             )}
         return sorted(names)
 
@@ -317,7 +436,7 @@ class Switchboard:
                          final: bool = True, allow_self: bool = False, handle: str | None = None,
                          handle_meta: dict[str, Any] | None = None, title: str | None = None,
                          _reply: bool = False, dry_run: bool = False, _allow_unregistered: bool = False,
-                         _session_target: str | None = None) -> dict[str, Any]:
+                         _session_target: str | None = None, _wake: bool = True) -> dict[str, Any]:
         """Put a message in another agent's mailbox. The sender is the authenticated caller, never anything in the text.
         A reply (in_reply_to) goes back to whoever sent the original, which may be a block's own agent such as slack.
         allow_self opens a conversation with another session of the same agent (a Claude Project testing its own routine).
@@ -352,8 +471,6 @@ class Switchboard:
                 return {"to": f"agent:{resolution[0]}" if resolution else "agent:owner", "mailbox": True, "project": project_slug,
                         **({"status": PENDING_OWNER_ROUTE} if resolution is None else {"resolved_by": resolution[1]})}
             return {"to": f"agent:{to}", "mailbox": _session_target is None, "project": project_slug}
-        if root is not None:
-            self.turn(root, principal)
         label = self.agents.label(principal.source)
         trust, display = frame_sender(text if framed else text[:20_000], label, principal.source, owner=principal.trust == "owner")
         sender = {"kind": "agent", "agent": principal.source, "label": label,
@@ -364,6 +481,15 @@ class Switchboard:
         title = (meta.pop("display_subject") if "display_subject" in meta else display_subject(title, text, "")) or None
         data = {"subject": delivery_subject, "text": display, "project": project_slug, "from": sender, "trust": trust,
                 **({"in_reply_to": in_reply_to, "final": final} if in_reply_to else {})}
+        if handle and not for_owner and _session_target is None and (existing := self.inbox.handle(handle)):
+            if (existing["destination"], existing["owner"], existing["ref"], existing["project"], existing["target"]) != (
+                "mailbox", to, principal.source, project_slug, f"agent:{to}"
+            ) or existing["meta"].get("for_owner") or self._mailbox_message(handle) != data:
+                raise CoreError("that handle belongs to another delivery")
+            return {"to": to, "handle": handle, "conversation": handle, "delivered": True, "mailbox": True, "project": project_slug,
+                    **(await self._wake_mailbox(principal, existing) if _wake else {})}
+        if root is not None:
+            self.turn(root, principal)
         if for_owner:
             handle, recipient = self.inbox.store_owner_item(handle=handle, source=principal.source, project=project_slug, title=title,
                                                             meta=meta, kind="message", data=data)
@@ -379,9 +505,68 @@ class Switchboard:
             await self.inbox.add(handle, "message", data)
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="mailbox", action="send",
                           outcome="ok" if recipient else "pending", target=recipient, ref=handle,
-                          excerpt="" if for_owner or principal.kind == "companion" else text)
+                          excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
+        wake = await self._wake_mailbox(principal, self.inbox.handle(handle)) if _wake and not for_owner else {}
         return {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
-                "project": project_slug, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+                "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+
+    def _mailbox_message(self, handle: str) -> dict[str, Any] | None:
+        row = self.store.one("SELECT data FROM inbox WHERE handle = ? AND destination = 'mailbox' AND kind = 'message' ORDER BY id LIMIT 1", (handle,))
+        return json.loads(row["data"]) if row else None
+
+    def wake_target(self, agent: str, project: str | None) -> Address | None:
+        return next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(agent, project))), None)
+
+    async def _wake_mailbox(self, principal: Principal, record: dict[str, Any] | None) -> dict[str, Any]:
+        if (not record or record["destination"] != "mailbox" or record["status"] != "delivered"
+                or record["owner"] in ("owner", record["ref"]) or record["target"] != f"agent:{record['owner']}"
+                or not record["ref"] or record["meta"].get("for_owner")):
+            return {}
+        project = record["project"]
+        if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
+            return {}
+        address = self.wake_target(record["owner"], project)
+        if address is None or (action := self.destination(address.block).verb("send")) is None:
+            return {}
+        handle = record["handle"]
+        try:
+            return await self.invoke(principal, address.block, replace(action, handler=self.fire_mailbox),
+                                     {"target": address.id}, handle=handle)
+        except DestinationError:
+            return {"fired": False, "note": "Routine wake failed. The message is in the mailbox."}
+
+    async def wake_mailbox(self, handle: str) -> dict[str, Any]:
+        """Wake one existing delivery from the local operator CLI."""
+        result = await self._wake_mailbox(Principal("owner", "local", "local", origin="cli"), self.inbox.handle(handle))
+        if not result:
+            return {"fired": False, "note": "Choose a delivered agent mailbox message with a routine."}
+        return result
+
+    async def fire_mailbox(self, call: Call, *, target: str, task: str | None = None) -> dict[str, Any]:
+        """Claim the handle before waking it, across calls and CLI processes."""
+        handle = call.handle
+        record = self.inbox.handle(handle)
+        item = self._mailbox_message(handle)
+        if record is None or item is None:
+            return {"fired": False, "note": "Choose a delivered agent mailbox message."}
+        if task is not None and item["trust"] == "owner":
+            item["text"] = task
+        if not self.store.n("""UPDATE handles SET state = json_set(state, '$.routine_wake', 'pending')
+                                WHERE handle = ? AND status = 'delivered'
+                                AND json_type(state, '$.routine') IS NULL AND json_type(state, '$.routine_wake') IS NULL""", (handle,)):
+            call.note(skip_audit=True)
+            state = (self.inbox.handle(handle) or record)["state"]
+            if state.get("routine") or state.get("routine_wake") == "fired":
+                return {"fired": False, "already_fired": True, "note": "Routine already fired for this handle."}
+            return {"fired": False, "note": "Routine wake already in progress or delivery is closed."}
+        try:
+            out = await self.destination(call.destination).wake_mailbox(call, target, record, item)
+        except Exception:
+            self.store.x("UPDATE handles SET state = json_remove(state, '$.routine_wake') WHERE handle = ?", (handle,))
+            raise
+        self.store.x("UPDATE handles SET state = json_set(state, '$.routine_wake', 'fired') WHERE handle = ?" if out["fired"]
+                     else "UPDATE handles SET state = json_remove(state, '$.routine_wake') WHERE handle = ?", (handle,))
+        return out
 
     def turn(self, root: str, principal: Principal) -> None:
         """Count one more turn on a mailbox conversation: a send's handle plus every forward and reply (a new send starts
@@ -586,6 +771,12 @@ class Switchboard:
         block = self.blocks.get(route.destination)
         return block.canonical_target(addr) if block and (addr := block.route_address(route.target)) else None
 
+    def explain_route(self, agent: str, project: str | None, destination: str | tuple[str, ...]) -> dict[str, Any]:
+        route, checked = self.routes.resolve(destination=destination, agent=agent, project=project)
+        address = self.address_for_route(route) if route else None
+        return {"agent": agent, "project": project, "checked": checked, "route": route.as_dict() if route else None,
+                "to": str(address) if address else None}
+
     async def resolve_to(self, to: str, *, reveal_captains: bool = True) -> Address:
         """A send's to: an address, a legacy captain:/project:/thread: target, an agent name, a block name or a slug."""
         text = (to or "").strip()
@@ -612,7 +803,7 @@ class Switchboard:
         head, sep, rest = text.partition(":")
         if sep and head.lower() in self.known_agents():
             if self._is_project(rest.strip().lower()):
-                addr = next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(head.lower(), rest.strip().lower()))), None)
+                addr = self.wake_target(head.lower(), rest.strip().lower())
                 if addr is not None:
                     return addr
             for name, b in self.blocks.items():
@@ -721,7 +912,7 @@ class Switchboard:
         if not addr.id:
             raise CoreRefused(TARGET_REQUIRED, f"the {principal.source} key must name one target, not a whole block; it may send to {', '.join(principal.targets or ())}")
         if addr.block == "agent" and addr.id != "owner" and project and not to.strip().lower().startswith("agent:"):
-            addr = next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(addr.id, project))), addr)
+            addr = self.wake_target(addr.id, project) or addr
         block = self.blocks.get(addr.block)
         if block is not None:
             addr = block.grant_target(block.effective_target(addr, project))
@@ -735,19 +926,24 @@ class Switchboard:
                     handle: str | None, handle_meta: dict[str, Any] | None, dry_run: bool) -> dict[str, Any]:
         addr = await self.resolve_to(to, reveal_captains=principal.is_memory_owner) if to else None
         if addr is not None and addr.block == "agent" and addr.id != "owner" and project and not to.strip().lower().startswith("agent:"):
-            addr = next((a for b in self.blocks.values() if b.wakes_agents and (a := b.wake_target(addr.id, project))), addr)
+            addr = self.wake_target(addr.id, project) or addr
         if addr is not None and addr.block == "project":
             project, addr = addr.id, None
         if addr is None:
             destinations = self.route_destinations()
-            route, _ = self.routes.resolve(destination=destinations, agent=principal.source, project=project)
+            route, checked = self.routes.resolve(destination=destinations, agent=principal.source, project=project)
             destination = route.destination if route else destinations[0]
+            if route is not None:
+                handle_meta = {**(handle_meta or {}), "trace_route": {"id": route.id, "level": route.level,
+                                                                    "checked": checked, "block": destination}}
             if destination == "agent":
                 if route is None:
                     raise CoreError("No route is set. Set a route or pass a target.")
                 addr = self.address_for_route(route)
         else:
             destination = addr.block
+            if addr.id:
+                handle_meta = {**(handle_meta or {}), "trace_route": {"level": "explicit", "block": destination}}
         if addr is not None and addr.block == "agent":
             out = await self.agent_send(principal, to=addr.id, text=task, project=project, handle=handle, handle_meta=handle_meta,
                                         title=title, dry_run=dry_run)
@@ -898,7 +1094,8 @@ class Switchboard:
         action = block.verb(verb)
         if action is None:
             raise CoreError(f"{block.name} conversations take no {verb}")
-        out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}))
+        out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}),
+                                conversation=h["handle"] if h is not None else None)
         if channel_mode:
             self.modes.audit_action(principal, channel_mode, "reply")
         return out
@@ -939,20 +1136,22 @@ class Switchboard:
                 **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
 
     async def invoke(self, principal: Principal, destination: str, action: Action, kwargs: dict[str, Any], *,
-                     handle: str | None = None, handle_meta: dict[str, Any] | None = None, dry_run: bool = False) -> Any:
+                     handle: str | None = None, handle_meta: dict[str, Any] | None = None, dry_run: bool = False,
+                     conversation: str | None = None) -> Any:
         """Run one destination action for an origin's caller, enforcing the daily cap and writing the audit record."""
         dest = self.destination(destination)
         if dry_run and not action.previewable:
             raise DestinationError(f"{destination} does not support send previews")
         call = Call(principal=principal, core=self, destination=destination, action=action.name, handle=handle, handle_meta=handle_meta or {},
                     dry_run=dry_run)
+        conversation = conversation or handle
 
         def record(outcome: str, detail: str | None = None) -> None:
-            if not dry_run and (action.is_audited or outcome != "ok"):
+            if not dry_run and not call.notes.get("skip_audit") and (action.is_audited or outcome != "ok"):
                 self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination=destination,
                                   action=action.name, outcome=call.notes.get("outcome", outcome) if outcome == "ok" else outcome,
                                   detail=detail or call.notes.get("detail"), target=call.notes.get("target"), ref=call.notes.get("ref"),
-                                  title=call.notes.get("title"), excerpt=str(call.notes.get("excerpt", "")))
+                                  title=call.notes.get("title"), excerpt=str(call.notes.get("excerpt", "")), conversation=conversation)
 
         if action.capped and dest.daily_cap is not None:
             used = self.audit.count_today(destination, action.name)
@@ -967,7 +1166,8 @@ class Switchboard:
         except PolicyRefusal as e:
             if not e.audited:
                 self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id,
-                                  destination=destination, action=action.name, outcome="refused", detail=e.reason)
+                                  destination=destination, action=action.name, outcome="refused", detail=e.reason,
+                                  conversation=conversation)
                 e.audited = True
             if isinstance(e, DestinationError):
                 raise
@@ -982,6 +1182,8 @@ class Switchboard:
             log.exception("%s.%s failed", destination, action.name)
             record("error", f"{type(e).__name__}: {e}"[:300])
             raise DestinationError(f"{destination} {action.name} failed: {e}") from e
+        if isinstance(out, dict) and isinstance(ref := out.get("handle"), str) and CONVERSATION_RE.fullmatch(ref):
+            conversation = conversation or ref
         record("ok")
         return out
 

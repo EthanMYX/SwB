@@ -116,7 +116,7 @@ class TelegramBlock(ChatBlock):
                     raise BlockError(f"{key}: chat {chat} is already listed in {self._groups[chat]}")
                 self._groups[chat] = label
         core.store.db.executescript(SCHEMA)
-        self._api = BotAPI(config.get("transport"))
+        self._api = BotAPI(config.get("transport"), self._credential_result)
         self._bot: dict[str, Any] | None = None
         self._privacy: bool | None = None
         self._online = self._rejected = self._running = False
@@ -133,12 +133,20 @@ class TelegramBlock(ChatBlock):
     def connected(self) -> bool:
         return self._online
 
+    def _credential_result(self, token: str, accepted: bool) -> None:
+        if (not accepted or self._rejected) and token == self.token():
+            self._rejected = not accepted
+        self.report_bot_credential(token, accepted)
+
     def missing(self) -> list[str]:
         steps = []
         if not self.token():
             steps.append(f"no bot token: open the link from {self.name}_provision, or set {self.token_env}")
         if self._rejected:
-            steps.append("token rejected: open a new token link")
+            if env_value(self.core.cfg.env, self.token_env):
+                steps.append(f"Telegram rejected the bot token. Replace {self.token_env}. Restart SwB.")
+            else:
+                steps.append("Telegram rejected the bot token. Open a new token link.")
         if self._privacy and any(self.core.modes.resolve(self.name, label, str(chat))[0] in ("watch", "assist", "triage")
                                  for chat, label in self._groups.items()):
             steps.append("in @BotFather: /setprivacy, choose the bot, Disable, then remove and re-add the bot to the group")
@@ -194,6 +202,7 @@ class TelegramBlock(ChatBlock):
                 self._connection = asyncio.create_task(self._connect(token), name=f"{self.name}-poll")
 
     async def _connect(self, token: str) -> None:
+        await self.core.updates.wait_until_live()
         if not self.token_re.fullmatch(token):
             self._rejected = True
             return
@@ -202,13 +211,7 @@ class TelegramBlock(ChatBlock):
         while True:
             try:
                 if self._bot is None:
-                    try:
-                        me = await self._api.call(token, "getMe")
-                    except TelegramError as exc:
-                        if exc.code in (401, 404):
-                            self._rejected = True
-                            return
-                        raise
+                    me = await self._api.call(token, "getMe")
                     if not isinstance(me, dict) or type(me.get("id")) is not int:
                         raise TelegramError("getMe", "invalid bot identity")
                     username = me.get("username")
@@ -224,7 +227,9 @@ class TelegramBlock(ChatBlock):
                     for chat in self._groups:
                         try:
                             await self._api.call(token, "getChat", chat_id=chat)
-                        except TelegramError:
+                        except TelegramError as exc:
+                            if exc.credential_rejected:
+                                raise
                             self._unseen.add(chat)
                         else:
                             self._unseen.discard(chat)
@@ -241,6 +246,8 @@ class TelegramBlock(ChatBlock):
                 self._online = False
                 if exc.code in (401, 404):
                     self._bot, self._privacy = None, None
+                if exc.credential_rejected:
+                    return
                 log.warning("%s connection: %s", self.name, exc)
                 await asyncio.sleep(max(delay, exc.retry_after or 0))
                 delay = min(2 * delay, 60)

@@ -37,6 +37,7 @@ El propietario puede limitar las herramientas con `auth.key_tools` y los destino
 | `cancel` | Deja de seguir una conversación |
 | `targets` | Lista las direcciones de destino disponibles. Tu clave y las reglas del destino controlan adónde puedes enviar |
 | `get_message` | Lee un mensaje guardado con el `message_id` de tu bandeja de entrada o de un evento MCP |
+| `message_trace` | Muestra la ruta, los resultados de entrega y los motivos de rechazo. Indica el identificador de la conversación. Inicia sesión como propietario |
 
 Usa `to="agent:owner"` en `send` para dirigir un mensaje al propietario. SwB elige el agente que lo recibe con las [reglas de mensajes al propietario](/es/docs/config#owner-messages).
 
@@ -113,11 +114,20 @@ Un proyecto privado exige una concesión que nombre ese proyecto o acceso de pro
 | `connect_code` | Crea un código de emparejamiento para un agente nuevo |
 | `connect_list` | Lista las claves de agente |
 | `connect_revoke` | Borra una clave de agente |
+| `agent_rename` | Cambia el nombre de un agente emparejado y conserva sus claves, rutas, memoria y buzón. Inicia sesión como propietario |
 | `login_link` | Crea un enlace de inicio de sesión de un solo uso para el propietario |
 | `modes_status` | Muestra los modos, los destinos y los problemas de configuración de los canales y repositorios a los que tienes acceso |
 | `space_mode` | Define como propietario el modo, el proyecto y las acciones permitidas. Usa `inherit` para borrar el ajuste |
 | `visibility_list` | Muestra las reglas de acceso predeterminadas y las reglas de cada recurso. Usa el inicio de sesión del propietario |
 | `visibility_set` | Define como propietario si un recurso es privado o compartido. Las herramientas siguen siendo privadas |
+
+### swb_guide
+
+Devuelve las instrucciones vigentes de SwB para el agente que llama a la herramienta. SwB usa la sesión para determinar la función. Asigna `captain` a los Captains de Capy y a los coordinadores. Asigna `coding-agent` a los agentes de programación. Asigna `routine` a los demás agentes.
+
+El parámetro opcional `trigger` acepta `wake`, `message`, `handoff` o `setup`. El valor predeterminado es `wake`. El parámetro opcional `include_docs` tiene el valor predeterminado `false`. Con `true`, `docs` contiene las páginas enlazadas de esta versión de SwB.
+
+El resultado contiene `role`, `trigger`, `version`, `project`, `text`, `docs_version` y `skill_install`. `version` indica la versión de las instrucciones. `docs_version` indica la versión de la documentación. Si la sesión identifica un único proyecto, `project` contiene su nombre corto. En los demás casos, el valor es `null`. `skill_install` indica cómo instalar o actualizar la habilidad para esta versión del servidor. Usa la rama de publicación para versiones anteriores o de prueba.
 
 ### Herramientas del hook de Muse
 
@@ -137,7 +147,8 @@ Usa estas herramientas como propietario.
 | Herramienta | Título | Uso |
 | - | - | - |
 | `companion_code` | Pair a companion | Crea un código de emparejamiento para un dispositivo |
-| `companion_list` | List companions | Muestra los dispositivos emparejados, su estado y sus acciones |
+| `companion_list` | List companions | Muestra los dispositivos emparejados, su estado, sus acciones y sus funciones pendientes |
+| `companion_grant` | Grant companion capabilities | Autoriza las funciones pendientes que elijas. Obtén los ID del dispositivo y de las funciones con `companion_list` |
 | `companion_invoke` | Run a companion action | Ejecuta una acción en un dispositivo conectado. Obtén el ID del dispositivo y los detalles de la acción con `companion_list` |
 | `companion_revoke` | Disconnect a companion | Revoca la clave del dispositivo y cierra su conexión |
 
@@ -218,6 +229,8 @@ Estas herramientas aparecen cuando el bloque `claude-routine` está activo. Una 
 | `telegram_status` | Muestra la conexión de Telegram, los espacios y la configuración pendiente |
 | `telegram_provision` | Obtiene como propietario los enlaces de configuración y un enlace de un solo uso para escribir el token del bot |
 | `telegram_post` | Publica como el bot en un chat o hilo con una concesión del propietario |
+| `wechat_reply` | Responde a un mensaje directo reciente del propietario de WeChat |
+| `wechat_status` | Comprueba la conexión de WeChat ClawBot |
 
 ### GitHub
 

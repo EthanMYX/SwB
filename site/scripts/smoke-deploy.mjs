@@ -31,6 +31,8 @@ const checks = [
   }),
   { path: '/', lang: 'en', title: 'SwB', marker: /<h1\b[^>]*\sid="landing-heading"/ },
   { path: '/about', lang: 'en', title: 'About' },
+  { path: '/docs/setup/wechat', lang: 'en', title: 'WeChat ClawBot' },
+  { path: '/docs/connect.mdx', contentType: 'text/markdown', marker: 'npx skills add ZhehanZhang/SwB' },
   { path: '/prompts/claude.md', contentType: 'text/markdown', marker: /^Help me connect Claude to SwB\./m },
   { path: '/llms.txt', contentType: 'text/plain', marker: `${siteUrl}/prompts/claude.md)` },
 ];
@@ -41,7 +43,10 @@ const results = await Promise.allSettled(checks.map(async ({ path, lang, title, 
     headers: { 'accept-language': 'en' },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw new Error(`HTTP ${response.status}${response.redirected ? ' after redirect' : ''}`);
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}${response.redirected ? ' after redirect' : ''}`);
+  }
+
   const receivedType = response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase();
   if (receivedType !== contentType) throw new Error(`expected content type ${contentType}, got ${receivedType ?? 'none'}`);
 

@@ -39,7 +39,7 @@ from ..subject import display_subject, subject, wake_text
 from ..targets import CAPTAIN_SLUG, captain_selection_error
 from ..trust import frame_sender
 from ..visibility import Who
-from .claims import Claims
+from .claims import ClaimError, Claims
 
 if TYPE_CHECKING:
     from ..core import Switchboard
@@ -755,6 +755,40 @@ class ChatBlock(Block):
             return self.core.secret(self.token_env) or self.claims.get("bot_token")
         return self.secret("bot_token", self.token_env)
 
+    def credential_version(self, name: str) -> bytes | None:
+        if name == self.token_env and not self.core.cfg.access_team_domain and (tag := super().credential_version(name)) is not None:
+            return tag
+        if name == "bot_token":
+            return self._legacy_token_tag()
+        return None
+
+    def _legacy_token_tag(self, value: str | None = None) -> bytes | None:
+        if self.core.cfg.owner_sign_in and not env_value(self.core.cfg.env, self.token_env) and (
+            self.core.cfg.access_team_domain or self.core.credential_tag(self.token_env) is None
+        ):
+            return self.claims.credential_tag("bot_token", value)
+        return None
+
+    def replacement_credential_claim(self, name: str, *, connection: Any) -> str:
+        try:
+            return self.claims.open(name, "system:SwB", replacement_tag=self.credential_version(name), connection=connection)["link"]
+        except ClaimError as exc:
+            raise BlockError(str(exc)) from exc
+
+    def report_bot_credential(self, token: str, accepted: bool) -> None:
+        if (tag := self._legacy_token_tag(token)) is not None:
+            name, kind = "bot_token", None
+        elif not self.core.cfg.access_team_domain:
+            name, tag, kind = self.token_env, self.core.credential_tag(self.token_env, token), "token"
+        else:
+            return
+        if tag is None:
+            return
+        if accepted:
+            self.core.credential_accepted(self, name, tag)
+        else:
+            self.core.credential_rejected(self, name, tag, kind=kind, label=f"{self.manifest.title} bot token")
+
     def claim_pending(self) -> bool:
         if not self.core.cfg.access_team_domain:
             return self.core.claims.pending(self.token_env)
@@ -790,8 +824,6 @@ class ChatBlock(Block):
 
     def claim_link(self, actor: str) -> dict[str, Any]:
         """A one-time link where the signed-in owner enters or rotates the bot token."""
-        from .claims import ClaimError
-
         if not self.core.cfg.access_team_domain and env_value(self.core.cfg.env, OWNER_KEY):
             return {"link": self.core.claims.mint(self.token_env, self.core.base_url), "expires_in_s": CLAIM_TTL_S, "secret": "bot_token",
                     "next": "Use swb claim with this link to save the token from your terminal."}

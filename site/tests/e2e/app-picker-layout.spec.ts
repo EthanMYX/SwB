@@ -2,7 +2,8 @@ import { expect, test, type Locator } from '@playwright/test';
 import { locales, localize } from '../../lib/i18n';
 
 const compact = [[360, 2], [390, 2], [768, 2]];
-const wide = [[1024, 4], [1440, 4], [1920, 4]];
+const wide = [[1024, 4], [1100, 4], [1200, 4], [1440, 4], [1920, 4]];
+const appCount = 17;
 
 async function measure(picker: Locator) {
   return picker.evaluate((grid) => {
@@ -60,9 +61,10 @@ for (const locale of locales) {
         const [start, guides] = await Promise.all([measure(toggles), measure(checkboxes)]);
         expect(start).toEqual(guides);
         expect(start.columns).toBe(columns);
-        expect(start.rows).toBe(Math.ceil(16 / columns));
+        expect(start.rows).toBe(Math.ceil(appCount / columns));
         expect(start.gap).toBe('8px');
-        expect(start.tiles).toHaveLength(16);
+        expect(start.tiles).toHaveLength(appCount);
+        expect(start.tiles.map(({ name }) => name)).toContain('WeChat ClawBot');
         for (const { name, height, lineCount, fits } of start.tiles) {
           expect(height, name ?? '').toBe(44);
           expect(lineCount, name ?? '').toBe(1);

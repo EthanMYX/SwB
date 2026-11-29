@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from conftest import STATIC_KEY, base_config, call, payload, rpc
+from switchboard.doc_links import docs_version, rewrite_doc_links
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path("docs/prompts")
@@ -29,7 +30,7 @@ def test_setup_prompts_and_resources_match_docs(make):
     assert set(resources) == {f"swb://setup/{path.stem}" for path in sources}
     assert prompts["setup-grok-bot"]["title"] == "Set up Grok Bot"
     for path in sources:
-        text = path.read_bytes().decode("utf-8")
+        text = rewrite_doc_links(path.read_bytes().decode("utf-8"))
         name, uri = f"setup-{path.stem}", f"swb://setup/{path.stem}"
         result = rpc(client, STATIC_KEY, "prompts/get", {"name": name}).json()["result"]
         assert result["messages"] == [{"role": "user", "content": {"type": "text", "text": text}}]
@@ -44,9 +45,10 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
     name, uri = "setup-deploy", "swb://setup/deploy"
     text = (ROOT / SOURCE / "deploy.md").read_bytes().decode("utf-8")
     assert "https://swb.one/docs/deploy#docker-compose" in text
-    for path in ("deploy", "setup/coding-agent", "memory"):
-        link = f"https://swb.one/docs/{path}"
-        text = text.replace(f"{link}.", f"{link}#swb=https%3A%2F%2Fswitchboard.example.test.")
+    version = docs_version()
+    text = rewrite_doc_links(text, "https://switchboard.example.test")
+    assert f"https://swb.one/docs/v{version}/deploy#swb=https%3A%2F%2Fswitchboard.example.test." in text
+    assert f"https://swb.one/docs/v{version}/deploy#docker-compose." in text
     prompt = rpc(client, STATIC_KEY, "prompts/get", {"name": name}).json()["result"]
     assert prompt["messages"] == [{"role": "user", "content": {"type": "text", "text": text}}]
     resource = rpc(client, STATIC_KEY, "resources/read", {"uri": uri}).json()["result"]

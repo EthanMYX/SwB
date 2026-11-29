@@ -37,6 +37,7 @@ Der Inhaber kann Tools mit `auth.key_tools` und Sendeziele mit `auth.key_targets
 | `cancel` | Beendet die Verfolgung einer Unterhaltung |
 | `targets` | Listet die verfügbaren Zieladressen auf. Ihr Schlüssel und die Regeln des Ziels bestimmen, wohin Sie senden dürfen |
 | `get_message` | Liest eine gespeicherte Nachricht mit der `message_id` aus Ihrem Posteingang oder einem MCP-Ereignis |
+| `message_trace` | Zeigt die Route, die Ergebnisse der Zustellung und die Gründe für eine Ablehnung. Übergeben Sie die Kennung der Unterhaltung. Verwenden Sie die Anmeldung des Inhabers |
 
 Mit `to="agent:owner"` in `send` richten Sie eine Nachricht an den Inhaber. SwB wählt den empfangenden Agenten nach den [Regeln für Inhabernachrichten](/de/docs/config#owner-messages).
 
@@ -113,11 +114,20 @@ Für ein privates Projekt brauchen Sie eine Freigabe, die dieses Projekt nennt, 
 | `connect_code` | Erstellt einen Kopplungscode für einen neuen Agenten |
 | `connect_list` | Listet Agentenschlüssel auf |
 | `connect_revoke` | Entfernt einen Agentenschlüssel |
+| `agent_rename` | Benennt einen gekoppelten Agenten um und behält seine Schlüssel, Routen, sein Gedächtnis und sein Postfach. Verwenden Sie die Anmeldung des Inhabers |
 | `login_link` | Erstellt einen Einmal-Anmeldelink für den Inhaber |
 | `modes_status` | Zeigt Modi, Ziele und Einrichtungsprobleme für die Kanäle und Repositories, auf die Sie Zugriff haben |
 | `space_mode` | Legt als Inhaber den Modus, das Projekt und die erlaubten Aktionen fest. Mit `inherit` löschen Sie die Einstellung |
 | `visibility_list` | Zeigt die Standardregeln für den Zugriff und die Regeln für einzelne Ressourcen. Verwenden Sie die Anmeldung des Inhabers |
 | `visibility_set` | Setzt als Inhaber eine Ressource auf privat oder geteilt. Tools bleiben privat |
+
+### swb_guide
+
+Das Tool liefert die aktuelle Anleitung für den aufrufenden Agenten. SwB bestimmt die Rolle anhand der Anmeldung. Capy Captains und Koordinatoren erhalten `captain`. Coding-Agenten erhalten `coding-agent`. Alle anderen Agenten erhalten `routine`.
+
+Der optionale Parameter `trigger` erlaubt `wake`, `message`, `handoff` und `setup`. Vorgabe ist `wake`. Der optionale Parameter `include_docs` ist standardmäßig `false`. Mit `true` enthält `docs` die verlinkten Seiten dieser SwB-Version.
+
+Das Ergebnis enthält `role`, `trigger`, `version`, `project`, `text`, `docs_version` und `skill_install`. `version` bezeichnet die Version der Anleitung. `docs_version` bezeichnet die Version der Dokumentation. `project` enthält den Kurznamen des Projekts, das die Anmeldung eindeutig bestimmt. Sonst steht dort `null`. `skill_install` enthält Anweisungen zur Installation oder Aktualisierung des Skills für diese Serverversion. Für ältere Versionen oder Testversionen verwendet SwB den Release-Branch.
 
 ### Muse-Hook-Tools
 
@@ -137,7 +147,8 @@ Verwenden Sie diese Tools als Inhaber.
 | Tool | Titel | Zweck |
 | - | - | - |
 | `companion_code` | Pair a companion | Erstellt einen Kopplungscode für ein Gerät |
-| `companion_list` | List companions | Zeigt gekoppelte Geräte, ihren Status und ihre Aktionen |
+| `companion_list` | List companions | Zeigt gekoppelte Geräte, ihren Status, ihre Aktionen und ihre ausstehenden Funktionen |
+| `companion_grant` | Grant companion capabilities | Gibt ausgewählte ausstehende Funktionen frei. Rufen Sie die Geräte-ID und die Funktions-IDs mit `companion_list` ab |
 | `companion_invoke` | Run a companion action | Führt eine Aktion auf einem verbundenen Gerät aus. Geräte-ID und Aktionsdetails liefert `companion_list` |
 | `companion_revoke` | Disconnect a companion | Widerruft den Geräteschlüssel und schließt seine Verbindung |
 
@@ -218,6 +229,8 @@ Diese Tools erscheinen, wenn der Block `claude-routine` aktiv ist. Eine Routine 
 | `telegram_status` | Zeigt die Telegram-Verbindung, die Räume und die offene Einrichtung |
 | `telegram_provision` | Holt als Inhaber die Einrichtungslinks und einen Einmal-Link zur Eingabe des Bot-Tokens |
 | `telegram_post` | Postet als Bot in einen Chat oder Thread, mit einer Freigabe des Inhabers |
+| `wechat_reply` | Antwortet auf eine aktuelle Direktnachricht des WeChat-Inhabers |
+| `wechat_status` | Prüft die Verbindung mit WeChat ClawBot |
 
 ### GitHub
 

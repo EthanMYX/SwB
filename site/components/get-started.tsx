@@ -1,13 +1,14 @@
 'use client';
 
 import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { BookOpen } from 'lucide-react';
 import {
-  computerCommand, getStartedAgentIds, getStartedAgents, getStartedStyleId,
+  computerCommand, getStartedAgentIds, getStartedAgents, getStartedStyleId, guideSetup,
   pipxCommand, readGetStartedSelection, runLocations, serverCommand,
   type GetStartedAgent, type RunLocation,
 } from '@/lib/get-started';
 import { getStartedCopy } from '@/lib/get-started-copy';
-import { getStartedExplanation } from '@/lib/get-started-explanation';
+import { getStartedOutcomes } from '@/lib/get-started-explanation';
 import { localize, type Locale } from '@/lib/i18n';
 import { personalizeSwb } from '@/lib/urls';
 import { AppPicker } from './app-picker';
@@ -56,13 +57,16 @@ function Command({ text, labels, secondary }: { text: string; labels: { copyComm
   );
 }
 
-export function GetStarted({ lang, prompts, cloud }: { lang: Locale; prompts: Record<string, string>; cloud: ReactNode }) {
+export function GetStarted({ lang, prompts, wakePrompt, cloud }: {
+  lang: Locale; prompts: Record<string, string>; wakePrompt: string; cloud: ReactNode;
+}) {
   const [view, setView] = useState(initialView);
   const { address } = useSwbAddress();
   const labels = getStartedCopy[lang];
-  const explanations = getStartedExplanation[lang];
+  const outcomes = getStartedOutcomes[lang];
   const runLabels = { local: labels.runLocal, server: labels.runServer, cloud: labels.runCloud };
   const deployGuide = localize(lang, '/docs/deploy');
+  const connectGuide = localize(lang, '/docs/connect');
 
   useLayoutEffect(() => {
     function restore() {
@@ -131,8 +135,7 @@ export function GetStarted({ lang, prompts, cloud }: { lang: Locale; prompts: Re
         }>
           <h2 className={styles.title} id="start-run">{labels.runTitle}</h2>
         </BlockHeader>
-        <p className={styles.runHelp} id="start-run-help">{labels.runHelp}</p>
-        <div className={styles.segments} role="group" aria-labelledby="start-run" aria-describedby="start-run-help">
+        <div className={styles.segments} role="group" aria-labelledby="start-run">
           {runLocations.map((run) => (
             <button key={run} type="button" aria-pressed={view.run === run} onClick={() => changeRun(run)}>
               {runLabels[run]}
@@ -175,13 +178,19 @@ export function GetStarted({ lang, prompts, cloud }: { lang: Locale; prompts: Re
             const { name, mark, prompt, open, docs } = agentsById.get(id)!;
             const active = view.agents.includes(id);
             const text = personalizeSwb(prompts[prompt], address);
-            const companionHelp = id === 'claude-code' || id === 'codex';
+            const hasCompanion = id === 'claude-code' || id === 'codex';
+            const guide = guideSetup[id];
+            const skillGuide = guide?.skillGuide && (
+              <a className={action} href={connectGuide}>
+                <BookOpen aria-hidden="true" />{labels[guide.skillGuide]}
+              </a>
+            );
             return (
               <div key={id} className={styles.agent} data-start-agent={id} data-active={active} inert={!active}>
                 <section id={id} className={styles.agentBody} aria-labelledby={`${id}-heading`}>
                   <BlockHeader guides={
                     <>
-                      {companionHelp && <GuideLink href={localize(lang, '/docs/companion')}>{labels.companionGuide}</GuideLink>}
+                      {hasCompanion && <GuideLink href={localize(lang, '/docs/companion')}>{labels.companionGuide}</GuideLink>}
                       <GuideLink href={localize(lang, docs)}>{labels.guide}</GuideLink>
                     </>
                   }>
@@ -190,16 +199,30 @@ export function GetStarted({ lang, prompts, cloud }: { lang: Locale; prompts: Re
                       {name}
                     </h3>
                   </BlockHeader>
-                  <p className={styles.procedure} data-agent-before>
-                    {explanations.before[id]}
-                    {companionHelp && <> {labels.companionHelp}</>}
-                  </p>
-                  <div className={styles.prompt}>
+                  <p className={styles.procedure}>{labels.procedure[id]}</p>
+                  <div className={styles.prompt} data-connect-prompt>
                     <PromptActions text={text} labels={labels} targets={open} />
                     <pre tabIndex={0} lang="en"><code>{text}</code></pre>
                   </div>
-                  <p className={styles.procedure} data-agent-after>{explanations.after[id]}</p>
-                  <p className={styles.procedure}>{labels.procedure[id]}</p>
+                  {outcomes[id] && <p className={styles.procedure} data-agent-after>{outcomes[id]}</p>}
+                  {guide?.installCommands && (
+                    <div className="mt-3 grid gap-2" data-skill-install>
+                      {guide.installCommands.map((command) => <Command key={command} text={command} labels={labels} />)}
+                    </div>
+                  )}
+                  {guide?.wake ? (
+                    <>
+                      <p className={styles.procedure}>{labels.guideSetup[guide.wake]}</p>
+                      <div className={styles.prompt} data-wake-prompt>
+                        <div className="swb-action-row px-2 py-1.5">
+                          <CopyTextButton text={wakePrompt} labels={{ copy: labels.copyWake, copied: labels.copied }}
+                            className={action} />
+                          {skillGuide}
+                        </div>
+                        <pre tabIndex={0} lang="en"><code>{wakePrompt}</code></pre>
+                      </div>
+                    </>
+                  ) : skillGuide && <div className="mt-2">{skillGuide}</div>}
                 </section>
               </div>
             );

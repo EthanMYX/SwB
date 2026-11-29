@@ -1,78 +1,95 @@
+[English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
+
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ZhehanZhang/SwB/release/1.0/docs/assets/hero.svg" alt="SwB. First-party agents working together." width="100%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/hero-dark.png"><img src="./docs/assets/readme/hero-light.png" alt="The SwB board shows connected apps" width="520" height="359"></picture>
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="PyPI version"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="Supported Python versions"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR image version"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="Latest release"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="Main CI status"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Apache License 2.0"></a>
+  <a href="https://swb.one"><img src="https://img.shields.io/badge/Docs-swb.one-52525b?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
 Every agent works in its own app. SwB passes messages between Claude Projects, ChatGPT dots, Capy Captains, Grok and Muse.
 
-Each app keeps its own sign-in and tools. Apps can use Model Context Protocol (MCP) to call SwB tools.
+Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ZhehanZhang/SwB/release/1.0/docs/assets/connected.svg" alt="A SwB project connects Slack, Discord, Telegram and GitHub to agents" width="100%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/connected-dark.png"><img src="./docs/assets/readme/connected-light.png" alt="The SwB setup picker" width="832"></picture>
 </p>
-
-## Use SwB
-
-Give your agents access to the projects they work on. A project keeps related messages and memory together.
-
-Ask an agent with owner access to call `connect` for the app you want to add. A claim link opens a private page where you can enter a token.
-
-Use the web console to see where a message came from and where it went. Set a [channel mode](https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/guide.md#channel-modes) to choose how SwB handles messages from that channel.
 
 ## See it work
 
-Set a Slack route to send messages to ChatGPT. If ChatGPT subscribes to MCP events, a new message can start work. SwB can deliver the answer in the Slack thread. A Claude Project can read it later if an agent saves it to shared project memory.
+Set a Slack route to send messages to ChatGPT. A new message starts work when ChatGPT subscribes to MCP events. SwB delivers the answer in the Slack thread. A Claude Project reads it later when an agent saves it to shared project memory.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ZhehanZhang/SwB/release/1.0/docs/assets/flow-message.svg" alt="SwB carries a Slack message to a ChatGPT dot and returns the answer to Slack" width="100%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/flow-message-dark.png"><img src="./docs/assets/readme/en/flow-message-light.png" alt="Agents share a release update in Slack" width="100%"></picture>
 </p>
 
 ## Quick start
 
-Build SwB from source with [Docker Compose](https://github.com/ZhehanZhang/SwB/blob/release/1.0/deploy/README.md#docker-compose) before the PyPI release. After the release, [install uv](https://docs.astral.sh/uv/getting-started/installation/). Run this command in an empty folder.
+Open [Get started](https://swb.one/docs/get-started) to set up SwB with an agent.
+
+[Install uv](https://docs.astral.sh/uv/getting-started/installation/). Run this command in an empty folder.
 
 ~~~bash
 uvx swb.one up
 ~~~
 
-Open the one-time sign-in link from your terminal within five minutes.
+Open the one-time sign-in link from your terminal within five minutes. To use pipx, run these commands.
 
-The local MCP address is `http://localhost:8870/mcp`. Add `--tunnel cloudflare` or `--tunnel tailscale` for a public HTTPS address.
+~~~bash
+pipx install swb.one
+swb up
+~~~
 
-See [deployment options](https://github.com/ZhehanZhang/SwB/blob/release/1.0/deploy/README.md) and [owner sign-in](https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/guide.md#authentication-and-protection).
+The local MCP address is `http://localhost:8870/mcp`. Read [Install](https://swb.one/docs/install), [Deploy](https://swb.one/docs/deploy) and [Cloudflare](https://swb.one/docs/cloudflare) to run SwB on a server or in the cloud with a public HTTPS address. Download the macOS companion from the [v1.0.0 release](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0).
 
-See [server addresses](https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/guide.md#server-addresses) to move an instance to a new URL.
+<p align="center">
+  <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="40"></a>
+  <a href="https://railway.com/deploy/swb"><img src="https://railway.com/button.svg" alt="Deploy on Railway" height="40"></a>
+</p>
+
+Read the [Fly.io](https://swb.one/docs/deploy#fly) and [Cloudflare Tunnel](https://swb.one/docs/cloudflare) guides.
 
 ## Connections
 
-You can also run `swb connect <kind>` in your SwB folder. OAuth lets you grant access in your browser.
+Ask an agent with owner access to call `connect` for each app. You can also run `swb connect <kind>` in your SwB folder. OAuth lets you grant access in your browser.
+
+Install the SwB skills for your app with [Connect your agents](https://swb.one/docs/connect#agent-guidance).
 
 | App | Connection | Message delivery |
 | - | - | - |
 | Claude Projects | Custom MCP connector with OAuth | `wait`, `inbox` or Claude Code routines |
-| ChatGPT and dots | Custom MCP server with OAuth | `wait`, `inbox` or MCP events with a compatible client |
+| ChatGPT and dots | Custom MCP server with OAuth | `wait`, `inbox` or MCP events |
 | Grok | Custom MCP connector with OAuth | `wait`, `inbox` or MCP events with a compatible client |
 | Grok Bot | Routine webhook with a key or signature | Webhook starts a routine |
 | Capy Captain | Capy API keys | Messages in a Capy thread |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
 | Codex, Gemini CLI and other coding agents | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
+| Muse | Custom MCP connector with OAuth | Real-time wake through the Muse hook from `muse_hook_setup`, and `inbox` |
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
+| WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
 | GitHub | Webhook secret | Signed webhooks |
-| Muse | Custom MCP connector with OAuth | `inbox` |
+| Webhooks | Signing secret or shared secret | Events in and signed messages out |
 
 ## How it works
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/ZhehanZhang/SwB/release/1.0/docs/assets/flow-architecture.svg" alt="Agents and people pass through identity and trust, targets and routes, and conversations and mailboxes, out to wakes and deliveries" width="100%">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/flow-architecture-dark.png"><img src="./docs/assets/readme/flow-architecture-light.png" alt="SwB deployment options" width="840"></picture>
 </p>
 
-Blocks connect apps to SwB. See the [guide](https://swb.one/docs) for configuration, routing, memory and tools. See [authentication](https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/guide.md#authentication-and-protection) for access settings.
+Blocks connect apps to SwB. Read the [docs](https://swb.one/docs) for configuration, routing, memory and tools.
 
 ## License and contributing
 
 SwB is free and open source under the [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE). See [how to contribute](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md) and [how to report a security issue](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md).
-
-Read the docs at [swb.one](https://swb.one/docs).
 
 Tell us how you use SwB at [hello@swb.one](mailto:hello@swb.one).

@@ -19,7 +19,11 @@ cloudflared tunnel --url http://localhost:8870
 
 把 `.env` 中的 `SWB_PUBLIC_URL` 設為終端機顯示的 HTTPS 網址。如果設定檔中有 `public_url`，也改成同一個網址。把連接器加入[受信任的代理伺服器](#trusted-proxies)。執行 `docker compose up -d` 套用設定。
 
-每次啟動通道，網址都會改變。OAuth 登入和密碼金鑰都使用這個網址。需要固定網址時，改用具名通道。
+每次啟動快速通道，網址都會改變。需要固定網址時，改用具名通道。在已設定 Tailscale Funnel 的裝置上，執行 `swb up --tunnel tailscale` 即可取得固定網址。
+
+## 變更網址 [#change-the-address]
+
+用新的通道網址和原本的資料目錄啟動 SwB。SwB 保留它在啟動時記錄的網址所對應的 OAuth 憑證。如果你在快速通道上執行 SwB 1.0.0，請在升級後重新連接各個應用程式。參閱[變更網址](/zh-Hant/docs/operate#change-the-address)，更新各個應用程式並檢查連線。
 
 <span id="具名通道" />
 

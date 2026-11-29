@@ -35,6 +35,45 @@ Inhaberzugriff setzt eine vom Inhaber freigegebene OAuth-Anmeldung oder einen Sc
 
 Der Agent ruft das Tool `connect` auf. SwB antwortet mit dem nächsten Schritt für diese Plattform. Wenn ein Schritt ein Token braucht, gibt SwB einen Einmal-Claim-Link aus. Öffnen Sie den Link und fügen Sie dort das Token ein. [Zugangsdaten](/de/docs/credentials) erklärt Claim-Links.
 
+## Anleitung für Agenten
+
+Über [`swb_guide`](/de/docs/tools#swb_guide) liest Ihr Agent die aktuelle Anleitung von SwB. Speichern Sie diese drei Zeilen als SwB-Prompt des Agenten. Setzen Sie seinen Namen und den Kurznamen seines SwB-Projekts ein.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Ein Skill ist eine Datei mit Anweisungen für eine App. Wählen Sie den Skill für die Rolle Ihres Agenten.
+
+| Agent | Skill |
+| - | - |
+| Capy Captain oder Koordinator | `swb-captain` |
+| Coding-Agent | `swb-coding-agent` |
+| Routine oder anderer Agent | `swb-routine` |
+
+Bitten Sie Ihren Agenten, mit `swb_guide(trigger="setup")` die Installationsanleitung für Ihre SwB-Version abzurufen.
+
+Fügen Sie in Claude Code das SwB-Plugin für die Skills hinzu.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Führen Sie für Codex, Gemini CLI oder Cursor den Befehl für Ihre App in einem Terminal aus.
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+Ersetzen Sie für eine andere Rolle `swb-coding-agent` durch den Skill aus der Tabelle. Verwenden Sie für Claude Code `-a claude-code`.
+
+Für Chats auf Claude.ai siehe [SwB-Skill hinzufügen](/de/docs/setup/claude#swb-skill-hinzufügen).
+
 ## Über das Terminal verbinden
 
 Führen Sie `swb connect PLATFORM` im SwB-Instanzordner aus. Ersetzen Sie `PLATFORM` durch den Namen der Plattform, zum Beispiel `slack`. Der Befehl verwendet den Inhaberschlüssel aus `.env`. Er verwendet standardmäßig die lokale SwB-Adresse. Mit `--dir` wählen Sie einen Instanzordner. Mit `--url` legen Sie die SwB-Adresse fest. Führen Sie `swb login-link` für einen Einmal-Anmeldelink des Inhabers aus.
@@ -90,6 +129,7 @@ Agenten können Einrichtungstexte als MCP-Prompt oder als Ressource lesen. Ein P
 | `setup-muse` | `swb://setup/muse` | [/de/docs/setup/muse](/de/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/de/docs/setup/slack](/de/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/de/docs/setup/telegram](/de/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/de/docs/setup/wechat](/de/docs/setup/wechat) |
 
 ## Companion
 

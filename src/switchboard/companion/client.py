@@ -6,6 +6,7 @@ import platform
 import random
 import re
 import socket
+import sys
 from collections.abc import AsyncIterator
 from pathlib import Path
 from typing import Any
@@ -13,9 +14,10 @@ from typing import Any
 import httpx
 
 from .. import USER_AGENT, __version__
-from . import REPAIR_CAPABILITIES
+from . import PROTOCOL, REPAIR_CAPABILITIES, UPDATE_REQUIRED
 from .caps.base import Capability, CapabilityError, CompanionContext, JobContext
 from .harness import harness
+from .macos_app import UpdateStatus
 from .memory import MEMORY_SYNC_EVENT
 from .runtime import Runtime, running
 from .state import CompanionError, CompanionState, valid_pair
@@ -116,6 +118,24 @@ async def clear_if_revoked(state: CompanionState, path: Path) -> bool:
         return False
     print(DISCONNECTED, flush=True)
     return True
+
+
+async def report_update(state: CompanionState, status: UpdateStatus) -> None:
+    async with _client(state.url, state.device_key) as client:
+        for delay in (0, 30, 120):
+            if delay:
+                await asyncio.sleep(delay)
+            try:
+                await _post(client, "update-status", status)
+                return
+            except Disconnected:
+                return
+            except httpx.HTTPStatusError as error:
+                if error.response.status_code < 500 and error.response.status_code not in (408, 429):
+                    break
+            except httpx.HTTPError:
+                pass
+    print("SwB could not send the Companion app update result.", flush=True)
 
 
 async def _events(response: httpx.Response) -> AsyncIterator[tuple[str, str]]:
@@ -219,13 +239,22 @@ async def _run(state: CompanionState, path: Path, caps: dict[str, Capability], r
 
                 async with asyncio.TaskGroup() as tasks:
                     try:
+                        response = await client.post("hello", json={"version": __version__, "protocol": PROTOCOL,
+                                                                    **_hello(caps, state.name)})
+                        if response.status_code == 401:
+                            raise Disconnected
+                        if response.status_code == 403:
+                            pair_again = True
+                            break
                         try:
-                            await _post(client, "hello", {"version": __version__, **_hello(caps, state.name)})
-                        except httpx.HTTPStatusError as error:
-                            if error.response.status_code == 403:
-                                pair_again = True
-                                break
-                            raise
+                            hello = response.json()
+                        except (ValueError, RecursionError):
+                            hello = None
+                        if ((response.is_success or response.status_code == 426) and isinstance(hello, dict)
+                                and type(minimum := hello.get("min_protocol")) is int and minimum > PROTOCOL):
+                            print(UPDATE_REQUIRED, file=sys.stderr, flush=True)
+                            return
+                        response.raise_for_status()
                         async with client.stream("GET", "events", headers={"Accept": "text/event-stream"},
                                                  timeout=httpx.Timeout(15, read=75)) as response:
                             if response.status_code == 401:

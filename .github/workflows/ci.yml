@@ -30,6 +30,7 @@ jobs:
       - run: uv run --no-sync ruff check
       - run: uv run --no-sync python scripts/inventory.py --check
       - run: uv run --no-sync python scripts/sync_prompts.py --check
+      - run: uv run --no-sync python scripts/build_guides.py --check
       - run: uv run --no-sync python scripts/inventory_coverage.py
       - uses: actions/setup-node@v6
         if: matrix.python-version == '3.13'
@@ -61,6 +62,7 @@ jobs:
       - run: npm run typecheck --prefix web
       - run: npm run lint --prefix web
       - run: npm run build --prefix web
+      - run: uv run --no-sync pytest -q tests/test_console_metadata.py
       - run: bash web/tests/run-display-tests.sh
       - run: bash web/tests/run-owner-auth-tests.sh
       - run: node --test tests/positive-copy.test.mjs tests/theme.test.mjs tests/settings-docs.test.mjs

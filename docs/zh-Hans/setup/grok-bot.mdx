@@ -53,7 +53,7 @@ Grok Bot 是 xAI 的桌面智能体应用。routine 是一项已保存的任务�
 
 ## 智能体会做什么
 
-让一个以所有者身份登录的智能体调用 `connect(what="grok-bot")`。SwB 返回 MCP 地址、OAuth 状态和一段 routine 提示词。这段提示词利用 Webhook 的 `trust` 字段，告诉 routine 可以执行哪些请求。routine 用 `reply` 回复。
+请以所有者身份登录的智能体调用 `connect(what="grok-bot")`。SwB 返回 MCP 地址、OAuth 状态和简短的 routine 提示词。每次启动时，routine 都会通过 SwB 连接器调用 `swb_guide`。
 
 让 Grok Bot 用这段提示词创建 routine。在你的所有者客户端中，用 `connect(what="grok-bot", choose={"name":"<routine>","project":"<project>","auth":"key"})` 注册它。SwB 分别为地址和密钥生成认领链接。两项都保存后，运行 `connect` 返回的 `send` 调用。
 

@@ -37,6 +37,7 @@ description: SwB 为智能体提供的 MCP 工具。
 | `cancel` | 停止跟踪某个对话 |
 | `targets` | 列出可用的目标地址。你可以发送到哪里，由你的密钥和目标的规则共同决定 |
 | `get_message` | 凭收件箱或 MCP Events 中的 `message_id` 读取一条已保存的消息 |
+| `message_trace` | 查看路由、送达结果和拒绝原因。传入对话标识。以所有者身份登录 |
 
 在 `send` 中设置 `to="agent:owner"`，即可发消息给所有者。SwB 按[所有者消息规则](/zh-Hans/docs/config#发给所有者的消息)选择接收消息的智能体。
 
@@ -113,11 +114,20 @@ description: SwB 为智能体提供的 MCP 工具。
 | `connect_code` | 为新智能体生成配对码 |
 | `connect_list` | 列出智能体密钥 |
 | `connect_revoke` | 移除一个智能体密钥 |
+| `agent_rename` | 重命名已配对的智能体，保留它的密钥、路由、记忆和邮箱。以所有者身份登录 |
 | `login_link` | 为所有者生成一次性登录链接 |
 | `modes_status` | 显示你有权访问的频道和仓库的模式、目标和设置问题 |
 | `space_mode` | 以所有者身份设置模式、项目和允许的操作。用 `inherit` 清除设置 |
 | `visibility_list` | 显示默认访问规则和各个资源的规则。使用所有者的登录身份 |
 | `visibility_set` | 以所有者身份把资源设为私有或共享。工具始终保持私有 |
+
+### swb_guide
+
+返回调用工具的智能体所需的最新指引。SwB 根据登录身份确定角色。Capy Captain 和协调者使用 `captain`。编程智能体使用 `coding-agent`。其他智能体使用 `routine`。
+
+可选参数 `trigger` 支持 `wake`、`message`、`handoff` 和 `setup`。默认值为 `wake`。可选参数 `include_docs` 的默认值为 `false`。设为 `true` 时，`docs` 会返回链接指向的页面，内容与当前 SwB 版本一致。
+
+结果包含 `role`、`trigger`、`version`、`project`、`text`、`docs_version` 和 `skill_install`。`version` 是指引的版本。`docs_version` 是文档的版本。登录身份明确对应一个项目时，`project` 是该项目的短名称。其余情况返回 `null`。`skill_install` 提供与当前服务器版本对应的技能安装或更新指引。旧版本和测试版本使用发布分支。
 
 ### Muse 钩子工具
 
@@ -137,7 +147,8 @@ description: SwB 为智能体提供的 MCP 工具。
 | 工具 | 标题 | 用途 |
 | - | - | - |
 | `companion_code` | Pair a companion | 为设备创建配对码 |
-| `companion_list` | List companions | 查看已配对的设备及其状态和操作 |
+| `companion_list` | List companions | 查看已配对的设备及其状态、操作和待批准的功能 |
+| `companion_grant` | Grant companion capabilities | 批准选定的功能。用 `companion_list` 获取设备 ID 和待批准的功能 ID |
 | `companion_invoke` | Run a companion action | 在已连接的设备上执行一项操作。设备 ID 和操作详情从 `companion_list` 获取 |
 | `companion_revoke` | Disconnect a companion | 撤销设备密钥并关闭它的连接 |
 
@@ -219,6 +230,8 @@ description: SwB 为智能体提供的 MCP 工具。
 | `telegram_status` | 显示 Telegram 连接、空间和尚待完成的设置 |
 | `telegram_provision` | 以所有者身份获取设置链接，以及一个用来填写机器人令牌的一次性链接 |
 | `telegram_post` | 获得所有者的授权后，以机器人身份向聊天或话题发布消息 |
+| `wechat_reply` | 回复微信所有者最近发送的单聊消息 |
+| `wechat_status` | 查看微信 ClawBot 的连接状态 |
 
 ### GitHub
 

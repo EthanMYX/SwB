@@ -53,7 +53,7 @@ Grok Bot 是 xAI 的桌面代理應用程式。routine 是一項儲存起來的�
 
 ## 代理會做什麼
 
-用具備擁有者存取權的代理呼叫 `connect(what="grok-bot")`。SwB 會回傳 MCP 網址、OAuth 狀態和一份 routine 提示詞。提示詞利用 Webhook 的 `trust` 欄位，告訴 routine 可以處理哪些請求。routine 用 `reply` 回覆。
+請以擁有者身分登入的代理呼叫 `connect(what="grok-bot")`。SwB 會傳回 MCP 網址、OAuth 狀態和簡短的 routine 提示詞。routine 每次啟動都會透過 SwB 連接器呼叫 `swb_guide`。
 
 請 Grok Bot 用這份提示詞建立 routine。在你的擁有者用戶端中，用 `connect(what="grok-bot", choose={"name":"<routine>","project":"<project>","auth":"key"})` 註冊這個 routine。SwB 會為網址和金鑰各產生一個認領連結。兩者都儲存後，執行 `connect` 回傳的 `send` 呼叫。
 

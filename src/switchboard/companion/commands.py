@@ -5,11 +5,13 @@ import asyncio
 import logging
 import os
 import signal
+import sys
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import replace
 from pathlib import Path
 
-from . import client, runtime, service
+from . import client, macos_app, runtime, service
 from .caps import CAPABILITIES, Capability, registry
 from .mcp_config import local_servers
 from .state import CompanionError, CompanionState, base_url, device_name, state_path
@@ -142,9 +144,28 @@ async def _background(state: CompanionState, path: Path, caps: dict[str, Capabil
     loop = asyncio.get_running_loop()
     task = asyncio.current_task()
     loop.add_signal_handler(signal.SIGTERM, task.cancel)
+    updates = loop.create_task(_macos_updates(state)) if sys.platform == "darwin" else None
     try:
         await client.run(state, path, caps)
     except asyncio.CancelledError:
         pass
     finally:
         loop.remove_signal_handler(signal.SIGTERM)
+        if updates is not None:
+            updates.cancel()
+            with suppress(asyncio.CancelledError):
+                await updates
+
+
+async def _macos_updates(state: CompanionState) -> None:
+    await asyncio.sleep(60)
+    while True:
+        try:
+            status = await asyncio.to_thread(macos_app.update_app)
+        except (OSError, CompanionError):
+            print("SwB could not check for a Companion app update.", flush=True)
+        else:
+            if status is not None:
+                print(f"SwB Companion app update {status['current']} to {status['target']} {status['outcome']}", flush=True)
+                await client.report_update(state, status)
+        await asyncio.sleep(24 * 60 * 60)
