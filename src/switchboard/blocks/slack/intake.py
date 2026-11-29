@@ -326,7 +326,7 @@ class SlackIntake(Block):
             if not owner:
                 setup = hint
             elif self.routing.notice(self.name, rt.label, push["channel"], kind, 3600):
-                if await self.engine.tell_sender(push, hint):
+                if await self.engine.tell_sender(push, hint, owner_fallback=False):
                     self.core.owner_notice_clear(problem_key(self.name, rt.label, kind))
                 else:
                     setup = hint
@@ -338,7 +338,7 @@ class SlackIntake(Block):
             return
         key = problem_key(self.name, rt.label, "captain")
         text = "Choose a Captain by alias or full address."
-        if await self.engine.tell_sender(push, self.engine.captain_error or text):
+        if await self.engine.tell_sender(push, self.engine.captain_error or text, owner_fallback=False):
             self.core.owner_notice_clear(key)
         else:
             channel_notice(self.core, key, f"{self.name} needs a Captain", f"{self.name} workspace {rt.label}. {text}", project=project)
@@ -477,9 +477,6 @@ class SlackIntake(Block):
             push["raw_text"] = body
         if legacy:
             engine.store.save_claimed_event(push)
-        sink_accepts = not direct and bool(engine.sink_accepts(space, push))
-        if target is None and not sink_accepts:
-            await self._target_missing(rt, push, chat_target_drop("work", bool(selector)), project)
         if target is not None and (root := thread or push["ts"]) and (explicit or not sticky) and selection.level != "reply":
             engine.store.set_thread_target(space, chat, root, target.slug, target.kind)
         if legacy and push["kind"] in ("mention", "dm"):
@@ -487,6 +484,9 @@ class SlackIntake(Block):
         if route is not None and self._route_at(project, global_route) != route:
             self._drop(push, ChatDrop.ROUTE_CHANGED)
             return None
+        sink_accepts = not direct and bool(engine.sink_accepts(space, push, admit=True))
+        if target is None and not sink_accepts:
+            await self._target_missing(rt, push, chat_target_drop("work", bool(selector)), project)
         if not direct:
             await engine.fan_out(space, push, skip_delegate=True, skip_agent=target.id if target and target.kind == "agent" else None)
         if target is not None:

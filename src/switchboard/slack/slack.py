@@ -4,6 +4,7 @@ import asyncio
 import logging
 import re
 import time
+from copy import copy
 from typing import TYPE_CHECKING, Any, Callable, TypedDict
 
 from slack_sdk.errors import SlackApiError
@@ -44,6 +45,7 @@ FORBIDDEN_METHODS = frozenset(
 CHANNEL_ID_RE = re.compile(r"^[CGD][A-Z0-9]{6,}$")
 AUTH_REJECTIONS = frozenset({"invalid_auth", "token_revoked", "token_expired", "account_inactive"})
 CredentialObserver = Callable[[str, str, str], Callable[[bool], None] | None]
+_private_sdk_log = logging.Logger("switchboard.slack.private_sdk", level=logging.CRITICAL + 1)
 
 
 class ForbiddenSlackMethod(RuntimeError):
@@ -53,6 +55,12 @@ class ForbiddenSlackMethod(RuntimeError):
 class GuardedClient(AsyncWebClient):
     credential_result: Callable[[bool], None] | None = None
     app_credential = False
+
+    def without_retries(self) -> GuardedClient:
+        client = copy(self)
+        client.retry_handlers = []
+        client._logger = _private_sdk_log
+        return client
 
     async def api_call(self, api_method: str, **kwargs: Any) -> Any:  # type: ignore[override]
         if api_method in FORBIDDEN_METHODS:
@@ -93,16 +101,31 @@ def slack_error(exc: Exception) -> str:
     return type(exc).__name__
 
 
+def credential_refused(exc: Exception) -> bool:
+    if not isinstance(exc, SlackApiError):
+        return False
+    status = getattr(exc.response, "status_code", 200)
+    if status == 401:
+        return True
+    if status == 200:
+        data = exc.response if isinstance(exc.response, dict) else getattr(exc.response, "data", None)
+        error = data.get("error") if isinstance(data, dict) else None
+        return isinstance(error, str) and error in AUTH_REJECTIONS | {"not_authed", "not_allowed_token_type", "missing_scope"}
+    return isinstance(status, int) and 400 <= status < 500 and status not in (408, 425, 429)
+
+
 class WorkspaceRuntime:
     def __init__(self, core: "Core", cfg: WorkspaceConfig, client_factory: Callable[[str], Any]):
         self.core = core
         self.cfg = cfg
         self.clients: dict[str, Any] = {}
+        self._auth_pending: dict[str, Any] = {}
+        self._auth_errors: dict[str, str] = {}
         self.missing: list[str] = []
         for name, ident in cfg.identities.items():
             token = core.env.get(ident.token_env)
             if token:
-                client = self.clients[name] = client_factory(token)
+                client = self._auth_pending[name] = client_factory(token)
                 if isinstance(client, GuardedClient) and core.credential_observer is not None:
                     client.credential_result = core.credential_observer(ident.token_env, token, name)
             else:
@@ -120,6 +143,8 @@ class WorkspaceRuntime:
         self.user_id: str | None = None
         self.errors: list[str] = []
         self.connected = False
+        self._socket_error: str | None = None
+        self._socket_terminal = False
         self.socket: Any = None
         self.tasks: list[asyncio.Task] = []
         self.inflight: set[asyncio.Task] = set()
@@ -166,21 +191,31 @@ class WorkspaceRuntime:
         )
 
     async def validate(self) -> None:
-        for name, client in list(self.clients.items()):
+        changed = False
+        for name, client in list(self._auth_pending.items()):
             try:
-                info = await client.auth_test()
+                async with asyncio.timeout(15):
+                    info = await client.auth_test()
+                if info.get("ok") is False:
+                    raise SlackApiError("Slack refused auth.test", info)
             except Exception as exc:
-                self.errors.append(f"{name} token: auth.test failed ({slack_error(exc)})")
-                self.clients.pop(name)
+                if credential_refused(exc):
+                    self.errors.append(f"{name} token: Slack refused authentication")
+                    self._auth_pending.pop(name)
+                    self._auth_errors.pop(name, None)
+                else:
+                    self._auth_errors[name] = f"{name} token: Slack authentication is temporarily unavailable"
                 continue
+            self._auth_pending.pop(name)
+            self._auth_errors.pop(name, None)
             if info.get("team_id") != self.team_id:
-                self.errors.append(f"{name} token belongs to team {info.get('team_id')}, expected {self.team_id}")
-                self.clients.pop(name)
+                self.errors.append(f"{name} token belongs to a different team")
                 continue
             if name == "user" and info.get("bot_id"):
                 self.errors.append("user identity was given a bot token; refusing it")
-                self.clients.pop(name)
                 continue
+            self.clients[name] = client
+            changed = True
             self.team_url = info.get("url") or self.team_url
             if name == "bot":
                 self.bot_user_id = info.get("user_id")
@@ -200,10 +235,27 @@ class WorkspaceRuntime:
                 await self.refresh_identity()
             else:
                 self.user_id = info.get("user_id")
-        if self.clients:
+        if changed:
             await self.resolve_watched()
 
     def start_intake(self) -> None:
+        ready = bool(self.clients) and "bot" not in self._auth_pending
+        if ready:
+            self._start_transport()
+        if self._auth_pending:
+            self.tasks.append(asyncio.create_task(self._retry_auth(ready), name=f"auth:{self.label}"))
+
+    async def _retry_auth(self, transport_started: bool) -> None:
+        delay = 1.0
+        while self._auth_pending:
+            await asyncio.sleep(delay)
+            await self.validate()
+            if not transport_started and self.clients and "bot" not in self._auth_pending:
+                self._start_transport()
+                transport_started = True
+            delay = min(delay * 2, 60)
+
+    def _start_transport(self) -> None:
         if not self.clients:
             return
         if self.cfg.intake == "socket" and self.app_token:
@@ -338,24 +390,48 @@ class WorkspaceRuntime:
             self.inflight.add(task)
             task.add_done_callback(self.inflight.discard)
 
-        web_client = GuardedClient(token=self.app_token)
+        web_client = GuardedClient(token=self.app_token, logger=_private_sdk_log)
         web_client.app_credential = True
         if self.core.credential_observer is not None and self.cfg.app_token_env and self.app_token:
             web_client.credential_result = self.core.credential_observer(self.cfg.app_token_env, self.app_token, "app")
-        self.socket = SocketModeClient(app_token=self.app_token, web_client=web_client)
-        self.socket.socket_mode_request_listeners.append(on_request)
-        try:
-            await self.socket.connect()
-            self.connected = True
-            log.info("workspace %s: socket mode connected", self.label)
-            while True:
-                await asyncio.sleep(3600)
-        except asyncio.CancelledError:
-            raise
-        except Exception as exc:
-            self.errors.append(f"socket mode failed ({slack_error(exc)})")
-            log.error("workspace %s: socket mode failed: %s", self.label, slack_error(exc))
-            self.connected = False
+        delay = 1.0
+        while True:
+            socket = None
+            try:
+                async with asyncio.timeout(15):
+                    connection = await web_client.apps_connections_open(app_token=self.app_token)
+                    if connection.get("ok") is False:
+                        raise SlackApiError("Slack refused apps.connections.open", connection)
+                    socket = self.socket = SocketModeClient(app_token=self.app_token, web_client=web_client, logger=_private_sdk_log,
+                                                          auto_reconnect_enabled=False)
+                    socket.wss_uri = connection["url"]
+                    socket.socket_mode_request_listeners.append(on_request)
+                    await socket.connect()
+                self.connected = True
+                self._socket_error = None
+                delay = 1.0
+                log.info("workspace %s: socket mode connected", self.label)
+                while True:
+                    await asyncio.sleep(10)
+                    if not await socket.is_connected():
+                        raise ConnectionError
+            except Exception as exc:
+                self._socket_terminal = credential_refused(exc)
+                self._socket_error = ("Slack refused Socket Mode authentication" if self._socket_terminal
+                                      else "Slack Socket Mode connection is temporarily unavailable")
+                log.warning("workspace %s: %s", self.label, self._socket_error)
+            finally:
+                self.connected = False
+                if socket is not None:
+                    try:
+                        await socket.close()
+                    except Exception:
+                        log.warning("workspace %s: Socket Mode cleanup failed", self.label)
+                    self.socket = None
+            if self._socket_terminal:
+                return
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 60)
 
     async def _poll_loop(self) -> None:
         self.connected = True
@@ -464,6 +540,19 @@ class WorkspaceRuntime:
         raise ValueError(f"unknown action {action!r}")
 
     def status(self) -> dict[str, Any]:
+        errors = [*self.errors[-5:], *self._auth_errors.values()]
+        if self._socket_error:
+            errors.append(self._socket_error)
+        if self.cfg.intake == "none":
+            health = "disabled"
+        elif self.connected:
+            health = "connected"
+        elif self._auth_pending or (self._socket_error and not self._socket_terminal):
+            health = "retrying"
+        elif self._socket_terminal or not self.clients or (self.cfg.intake == "socket" and not self.app_token):
+            health = "unavailable"
+        else:
+            health = "idle"
         return {
             "team_id": self.team_id,
             "user_only": self.cfg.user_only,
@@ -471,8 +560,9 @@ class WorkspaceRuntime:
             "missing_env": self.missing,
             "intake": self.cfg.intake,
             "connected": self.connected,
+            "intake_health": health,
             "watched": len(self.watched_ids),
             "unresolved_watched": self.unresolved_watched,
-            "errors": self.errors[-5:],
+            "errors": errors[-5:],
             "last_event_at": self.last_event_at,
         }

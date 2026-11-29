@@ -2,10 +2,12 @@ import asyncio
 import json
 
 import httpx
+import pytest
 import uvicorn
 
 from switchboard.app import create_app
 from switchboard.blocks.mcp.policy import CONVERSATION_NOT_FOUND
+from switchboard.delivery_health import push_receipts
 
 from switchboard.origins.mcp import WaitCaps
 from conftest import CAPTAIN, CHANNEL_KEY, SECOND_KEY, STATIC_KEY, acall, arpc, base_config, eventually, payload
@@ -122,11 +124,31 @@ async def test_channel_key_reads_claude_codes_inbox_only(amake, capy):
     sent = payload(await acall(c, STATIC_KEY, "agent_send", {"to": "claude-code", "text": "for claude code"}))
     r = await poll
     assert r.status_code == 200 and [(i["owner"], i["text"]) for i in r.json()["items"]] == [("claude-code", "for claude code")]
+    assert [receipt["transport"] for receipt in push_receipts(core, sent["handle"])] == ["poll"]
     assert sent["delivered"] and [i["text"] for i in payload(await acall(c, STATIC_KEY, "capy_inbox"))["items"]] == ["Hello from Capy"]
     assert (await c.get("/inbox/poll", params={"agent": "capy", "timeout": 0}, headers=channel)).status_code == 403
     assert (await c.post("/mcp", headers={**channel, "Content-Type": "application/json", "Accept": "application/json, text/event-stream"},
                          content=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}))).status_code == 403
     assert (await c.get("/inbox/poll")).status_code == 401
+
+
+async def test_inbox_poll_failed_asgi_send_leaves_no_receipt(amake):
+    core, c = await amake()
+    out = payload(await acall(c, STATIC_KEY, "agent_send", {"to": "claude-code", "text": "after connect"}))
+    app = create_app(core)
+
+    async def disconnect(scope, receive, send):
+        async def abort_body(message):
+            if message["type"] == "http.response.body":
+                raise ConnectionError("simulated disconnect")
+            await send(message)
+
+        await app(scope, receive, abort_body)
+
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app=disconnect), base_url=str(c.base_url)) as broken:
+        with pytest.raises(ConnectionError, match="simulated disconnect"):
+            await broken.get("/inbox/poll?after=0&timeout=0", headers={"Authorization": f"Bearer {CHANNEL_KEY}"})
+    assert push_receipts(core, out["handle"]) == []
 
 
 async def test_inbox_events_streams_items_over_sse(tmp_path, capy):
@@ -156,6 +178,7 @@ async def test_inbox_events_streams_items_over_sse(tmp_path, capy):
                         frames.append(json.loads(line[6:]))
                         break
             assert frames[0]["text"] == "pushed" and frames[0]["handle"] == out["handle"] and int(event_id) == frames[0]["cursor"]
+            assert [receipt["transport"] for receipt in push_receipts(core, out["handle"])] == ["sse"]
             pair = core.connections.mint(agent="claude-code", project=None, client=None, by="owner")
             key = core.connections.redeem(pair["code"])["key"]
             [item] = payload(await acall(c, key, "inbox"))["items"]

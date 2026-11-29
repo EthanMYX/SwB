@@ -566,7 +566,11 @@ class DiscordBlock(ChatBlock):
             parent_place = await self._channel(parent) if thread else place
             if parent_place.guild_id and parent_place.guild_id != guild:
                 raise BlockError("Discord thread parent belongs to another server")
-        except BlockError:
+        except BlockError as exc:
+            if isinstance(exc, rest.DiscordRequestError) or (
+                isinstance(exc, rest.DiscordHTTPError) and (exc.status in (408, 429) or exc.status >= 500)
+            ):
+                raise
             if addressed and user in self.owners(self.spaces[space]):
                 await self._placement_hint(parent_key, user, f"Check the bot's access to Discord channel {channel} in SwB.",
                                            project=self.spaces[space].project)

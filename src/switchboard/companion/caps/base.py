@@ -32,9 +32,14 @@ class JobContext:
 class CompanionContext:
     companion_id: str
     _emit: Callable[[str, dict[str, Any]], Awaitable[dict[str, Any]]] = field(repr=False)
+    _health: Callable[[str, bool], None] | None = field(default=None, repr=False)
 
     async def emit(self, kind: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await self._emit(kind, payload)
+
+    def health(self, problem: str, failed: bool) -> None:
+        if self._health is not None:
+            self._health(problem, failed)
 
 
 class Capability:

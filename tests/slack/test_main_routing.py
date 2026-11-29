@@ -11,6 +11,7 @@ from starlette.testclient import TestClient
 from conftest import CAPTAIN, call, payload
 from slackfix import BOT_USER, ENV, KEY_FIXED, KEY_FULL, OWNER_A, ROOT, TEAM_A, Clock, FakeWorld, Hooks, base_config
 from switchboard.app import create_app
+from switchboard.blocks._routine_retry import POST_ATTEMPTS
 from switchboard.chat_routing import TRANSPORT_FAILURE_S, problem_key, relay_batch
 from switchboard.core import Switchboard
 from test_listen import ingest, opened
@@ -418,11 +419,11 @@ def test_slack_addressed_routine_retries_without_a_second_inbox_item(tmp_path, m
     post = http.post
     attempts = []
 
-    async def fail_once(*args, **kw):
+    async def exhaust_provider_retries(*args, **kw):
         attempts.append(1)
-        return httpx.Response(503) if len(attempts) == 1 else await post(*args, **kw)
+        return httpx.Response(503) if len(attempts) <= POST_ATTEMPTS else await post(*args, **kw)
 
-    monkeypatch.setattr(http, "post", fail_once)
+    monkeypatch.setattr(http, "post", exhaust_provider_retries)
     with TestClient(create_app(core)) as client:
         intake = core.blocks["slack"]
         client.portal.call(intake.refresh)
@@ -432,15 +433,15 @@ def test_slack_addressed_routine_retries_without_a_second_inbox_item(tmp_path, m
         client.portal.call(core.slack.ingest, "a2a", event)
         client.portal.call(core.slack.ingest, "a2a", event)
         [item] = addressed(core, "full")
-        assert len(attempts) == 1 and not routine
+        assert len(attempts) == POST_ATTEMPTS and not routine
         assert core.owner_notices()[0]["key"] == problem_key("slack", "a2a", "wake")
         clock.t += 61
         client.portal.call(intake._retry_pending)
-        assert len(attempts) == 2 and len(routine) == 1 and item["handle"] in json.loads(routine[0].content)["text"]
+        assert len(attempts) == POST_ATTEMPTS + 1 and len(routine) == 1 and item["handle"] in json.loads(routine[0].content)["text"]
         client.portal.call(core.slack.ingest, "a2a", event)
         clock.t += 61
         client.portal.call(intake._retry_pending)
-        assert len(attempts) == 2 and addressed(core, "full") == [item] and not core.owner_notices()
+        assert len(attempts) == POST_ATTEMPTS + 1 and addressed(core, "full") == [item] and not core.owner_notices()
 
 
 def test_slack_releases_an_owner_claim_after_an_intake_exception(slack_app, monkeypatch):

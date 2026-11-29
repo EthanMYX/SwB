@@ -33,8 +33,9 @@ def problem_key(block: str, space: str, kind: str) -> str:
 def channel_notice(core: Any, key: str, subject: str, text: str, *,
                    project: str | None = None, ttl_s: int = CHANNEL_NOTICE_TTL_S, paused_root: str | None = None) -> bool:
     now = core.clock()
-    prior = core.store.one("SELECT at FROM owner_notices WHERE key=?", (key,))
-    if prior and now - prior["at"] < CHANNEL_NOTICE_COOLDOWN_S:
+    prior = core.store.one("SELECT COALESCE(h.created_at, n.at) AS sent_at FROM owner_notices n "
+                           "LEFT JOIN handles h ON h.handle=n.handle WHERE n.key=?", (key,))
+    if prior and now - prior["sent_at"] < CHANNEL_NOTICE_COOLDOWN_S:
         return False
     prune_channel_notices(core, key=key)
     if not core.owner_notice(key, subject, text, project=project):
@@ -53,6 +54,8 @@ def prune_channel_notices(core: Any, *, key: str | None = None) -> None:
 
 
 def wake_outcome(result: dict[str, Any]) -> str:
+    if result.get("outcome") == "ambiguous":
+        return "ambiguous"
     status = result.get("status")
     if (result.get("fired") is False or result.get("woke") is False
             or result.get("pending") or isinstance(status, str) and status.startswith(("pending", "queued"))):
@@ -331,13 +334,15 @@ class RoutingStore:
 
         return self.store.tx(claim)
 
-    def finish_wake(self, handle: str, through: int | None = None) -> int | None:
+    def finish_wake(self, handle: str, through: int | None = None, *, retry_failed: bool = True) -> int | None:
         row = self.store.one(
             "UPDATE chat_wakes SET open=0 WHERE handle=? AND open=1 AND (? IS NULL OR cursor<=?) "
             "RETURNING cursor, CASE WHEN pending_cursor>cursor THEN pending_cursor END AS pending",
             (handle, through, through),
         )
-        if row and through == row["cursor"]:
+        if not retry_failed and through is not None:
+            self.drop_wake_retry(handle, through)
+        elif row and through == row["cursor"]:
             address = self.store.one("SELECT COALESCE(json_extract(meta, '$.chat_wake_block'), destination) AS block FROM handles WHERE handle=?",
                                      (handle,))
             if address:
@@ -356,7 +361,9 @@ class RoutingStore:
             self._queue_wake(block, handle, cursor)
             raise
         key = problem_key(block, space, "wake")
-        if result.get("fired") is False and not result.get("already_fired"):
+        if result.get("outcome") in ("ambiguous", "superseded"):
+            self.drop_wake_retry(handle, cursor)
+        elif result.get("fired") is False and not result.get("already_fired"):
             self._queue_wake(block, handle, cursor)
             channel_notice(core, key, f"{block} agent wake pending",
                            f"Agent work in {block} space {space} waits for a wake. Handle {handle}.", ttl_s=WAKE_RETRY_TTL_S)
@@ -364,6 +371,14 @@ class RoutingStore:
             self.store.x("DELETE FROM chat_wake_retries WHERE handle=? AND cursor<=?", (handle, cursor))
             core.owner_notice_clear(key)
         return result
+
+    def notice_ambiguous_wake(self, core: Any, record: dict[str, Any], item: dict[str, Any]) -> None:
+        sender = item["from"]
+        if space := sender.get("space") or sender.get("workspace"):
+            block = record["meta"].get("chat_wake_block") or record["destination"]
+            channel_notice(core, problem_key(block, space, "wake_ambiguous"), f"{block} agent wake unconfirmed",
+                           f"The wake for {block} space {space} and handle {record['handle']} could not be confirmed. Check the agent inbox.",
+                           project=record["project"])
 
     def _queue_wake(self, block: str, handle: str, cursor: int) -> None:
         now = self.store.clock()

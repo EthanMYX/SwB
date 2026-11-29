@@ -148,8 +148,8 @@ def test_chat_repeated_reply_failure_respects_notice_cooldown(review_chat):
     client.portal.call(fail)
     [first] = core.owner_notices()
     assert first["key"] == key
-    client.portal.call(block._clear_relay_problems, "home")
     core.clock.t += CHANNEL_NOTICE_COOLDOWN_S - 1
+    client.portal.call(block._clear_relay_problems, "home")
     client.portal.call(fail)
     assert not core.owner_notices()
     assert core.store.one("SELECT handle FROM owner_notices WHERE key=?", (key,))["handle"] == first["handle"]
