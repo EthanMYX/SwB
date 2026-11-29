@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="Version sur PyPI"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="Versions de Python prises en charge"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="Version de l’image sur GHCR"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-52525b?style=flat&amp;labelColor=3f3f46" alt="Version de l’image sur GHCR"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="Dernière version"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="État de la CI sur la branche principale"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Licence Apache 2.0"></a>
@@ -47,7 +47,7 @@ pipx install swb.one
 swb up
 ~~~
 
-L’adresse MCP locale est `http://localhost:8870/mcp`. Consultez [Installation](https://swb.one/fr/docs/install), [Déploiement](https://swb.one/fr/docs/deploy) et [Cloudflare](https://swb.one/fr/docs/cloudflare) pour lancer SwB sur un serveur ou dans le cloud. Ces pages expliquent comment utiliser une adresse HTTPS publique. Téléchargez le compagnon pour macOS depuis la [version v1.0.0](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0).
+L’adresse MCP locale est `http://localhost:8870/mcp`. Consultez [Installation](https://swb.one/fr/docs/install), [Déploiement](https://swb.one/fr/docs/deploy) et [Cloudflare](https://swb.one/fr/docs/cloudflare) pour lancer SwB sur un serveur ou dans le cloud. Ces pages expliquent comment utiliser une adresse HTTPS publique. Téléchargez le compagnon pour macOS depuis la [version v1.1.0](https://github.com/ZhehanZhang/SwB/releases/tag/v1.1.0).
 
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Déployer sur Render" height="40"></a>
