@@ -9,10 +9,10 @@ from .base import Capability
 from .drop import DropCapability
 from .notify import NotifyCapability
 
-CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "codex", "opencode", "dsh", "imessage")
+CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "codex", "opencode", "dsh", "ade", "imessage")
 HARNESSES = {
     "hooks": "HooksCapability", "herdr": "HerdrCapability", "codex": "CodexCapability", "opencode": "OpenCodeCapability",
-    "dsh": "DshCapability",
+    "dsh": "DshCapability", "ade": "AdeCapability",
 }
 
 
