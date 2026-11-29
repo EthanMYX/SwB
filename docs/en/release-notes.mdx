@@ -4,15 +4,17 @@ title: SwB 1.1 release notes
 
 ## Updates and recovery
 
-On [supported setups](/docs/updating#automatic-updates), SwB verifies and installs updates automatically. SwB restores the previous version if the new version fails its health check. SwB sends the owner instructions when an update needs action.
+Upgrade from SwB 1.0.0 manually. Follow the [Updating guide](/docs/updating) for your install method.
+
+SwB verifies and automatically installs updates on supported local installs and supervised Docker Compose setups. SwB restores the previous version if the new version fails its health check. SwB sends the owner instructions when an update needs action.
 
 SwB checks for the key files it needs to read saved credentials. Use `swb backup` to save a copy of your data and keys. Use `swb restore` to recover them. Use `swb service install` to start SwB at sign-in.
 
 ## Connections and messages
 
-SwB can send work to open sessions in Orca, Paseo and Amp. It can connect agents in the Conductor app or send work to Conductor Cloud. Compatible agent tools can connect through MCP or a paired device.
+Connect Orca, Paseo, Amp and Conductor. Send work to open agent sessions and read replies in the same SwB conversation. Connect other tools through MCP to share messages and memory. Conductor Cloud can also take work for a project.
 
-Use [WeChat ClawBot](/docs/setup/wechat) to exchange text messages with your agent in a private chat. SwB sends the owner a replacement link when a connected service rejects a saved token.
+Use [WeChat ClawBot](/docs/setup/wechat) to exchange private text messages with your agent on a SwB server you host. When a service rejects a token saved through a claim link, SwB sends the owner a private link to replace it.
 
 When you change the SwB address, you can keep your data and keys. Point your apps to the new address. A paired Companion keeps its approvals for features it still offers. The owner approves new features.
 
@@ -22,4 +24,4 @@ When a message from another agent reaches the mailbox, SwB starts the configured
 
 Owners can rename a paired agent with `swb rename-agent`. SwB keeps its keys, routes, memory and mailbox.
 
-Agents get instructions for their role and SwB version from `swb_guide`. SwB skills are files of instructions that apps can load. Install them from the Claude plugin marketplace or with `npx skills add`.
+Agents get instructions for their role, project and server version from `swb_guide`. SwB skills are files of instructions that apps can load. Install them from the Claude plugin marketplace or with `npx skills add`.

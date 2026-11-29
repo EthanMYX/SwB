@@ -4,15 +4,17 @@ title: Nouveautés de SwB 1.1
 
 ## Mises à jour et sauvegardes
 
-Sur les [installations compatibles](/fr/docs/updating#automatic-updates), SwB vérifie et installe les mises à jour automatiquement. Si la nouvelle version échoue au contrôle de fonctionnement, SwB rétablit la version précédente. Si une mise à jour demande une intervention, SwB envoie les instructions au propriétaire.
+Effectuez la mise à jour depuis SwB 1.0.0 à la main. Suivez le [guide de mise à jour](/fr/docs/updating) pour votre mode d’installation.
+
+SwB vérifie et installe automatiquement les mises à jour. Cette fonction couvre les installations locales compatibles et Docker Compose avec le programme de mise à jour SwB. Si la nouvelle version échoue au contrôle de fonctionnement, SwB rétablit la version précédente. Si une mise à jour demande une intervention, SwB envoie les instructions au propriétaire.
 
 SwB vérifie la présence des fichiers de clés qui servent à lire les identifiants enregistrés. Sauvegardez vos données et vos clés avec `swb backup`. Restaurez-les avec `swb restore`. Utilisez `swb service install` pour lancer SwB à l’ouverture de session.
 
 ## Connexions et messages
 
-SwB peut envoyer des tâches aux sessions ouvertes dans Orca, Paseo et Amp. Il peut connecter des agents dans l’application Conductor ou envoyer des tâches à Conductor Cloud. D’autres outils compatibles se connectent par MCP ou par un appareil appairé.
+Connectez Orca, Paseo, Amp et Conductor. Envoyez des tâches aux sessions ouvertes et lisez les réponses dans la même conversation SwB. Connectez d’autres outils par MCP pour partager les messages et la mémoire. Conductor Cloud permet aussi d’envoyer des tâches à un projet.
 
-Échangez des messages texte avec votre agent dans une conversation privée via [WeChat ClawBot](/fr/docs/setup/wechat). Si un service connecté rejette un jeton enregistré, SwB envoie au propriétaire un lien pour le remplacer.
+Connectez [WeChat ClawBot](/fr/docs/setup/wechat) à votre propre serveur SwB. Échangez des messages texte avec votre agent dans une conversation privée. Si un service rejette un jeton enregistré avec un lien de saisie, SwB envoie au propriétaire un lien privé pour le remplacer.
 
 Vous pouvez conserver vos données et vos clés quand vous changez l’adresse de SwB. Indiquez la nouvelle adresse à vos applications. Après une mise à jour, un Companion appairé conserve les autorisations des fonctions qu’il propose toujours. Le propriétaire autorise les nouvelles fonctions.
 
@@ -22,4 +24,4 @@ Quand un autre agent envoie un message à la boîte aux lettres, SwB lance la ro
 
 Le propriétaire peut renommer un agent appairé avec `swb rename-agent`. L’agent conserve ses clés, ses routes, sa mémoire et sa boîte aux lettres.
 
-Avec `swb_guide`, les agents obtiennent les instructions pour leur rôle et leur version de SwB. Les compétences SwB sont des fichiers d’instructions que les applications peuvent charger. Installez-les depuis le catalogue de plugins de Claude ou avec `npx skills add`.
+Avec `swb_guide`, les agents obtiennent des instructions pour leur rôle, leur projet et leur version du serveur. Les compétences SwB sont des fichiers d’instructions que les applications peuvent charger. Installez-les depuis le catalogue de plugins de Claude ou avec `npx skills add`.
