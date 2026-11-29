@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from typing import TYPE_CHECKING, Any
 
+from .auth import Principal
+
 if TYPE_CHECKING:
-    from .auth import Principal
     from .core import Switchboard
 
 OWNER_ACTIVE_WINDOW_S = 1800
@@ -16,6 +18,16 @@ OWNER_DELIVERY_PROBLEM = "owner_delivery_pending"
 class OwnerDelivery:
     def __init__(self, core: Switchboard):
         self.core = core
+
+    async def wake(self, handle: str) -> None:
+        await self.core._wake_mailbox(Principal("owner", "delivery", "local", origin="system"), self.core.inbox.handle(handle))
+
+    def schedule(self, handle: str) -> None:
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return
+        self.core.spawn(self.wake(handle), name="mailbox-delivery")
 
     def record_activity(self, principal: Principal) -> None:
         if principal.kind not in ("key", "oauth") or principal.trust != "owner" or not principal.credential or principal.source == "owner":
@@ -33,7 +45,7 @@ class OwnerDelivery:
     def resolve(self, project: str | None, block: str | None = None, space: str | None = None) -> tuple[str, str] | None:
         scope = f"project:{project}" if project else "general"
 
-        def can_read(agent: str) -> bool:
+        def can_read(agent: str | None) -> bool:
             scopes = self.core.cfg.key_scopes.get(agent)
             tools = self.core.cfg.key_tools.get(agent)
             return (bool(agent) and agent != "owner" and (scopes is None or "*" in scopes or scope in scopes)
@@ -56,7 +68,7 @@ class OwnerDelivery:
             section = self.core.modes._section(block, space) if block and space else {}
             for target in (mode.target if mode else None, section.get("default_target")):
                 if target:
-                    agent = self.core.modes._mailbox(str(target).strip().lower(), project)
+                    agent = self.core.resolve_mailbox(str(target))
                     if can_read(agent):
                         return agent, "project"
 

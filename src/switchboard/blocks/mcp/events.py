@@ -32,6 +32,7 @@ from mcp.shared.exceptions import MCPError
 from mcp_types import RequestParams
 
 from ...auth import Principal
+from ...delivery_health import record_push
 from ...sealed import key_material, open_aes
 from .policy import can_read_conversation
 
@@ -490,7 +491,8 @@ class EventsExtension(Extension):
         if not self._active(row):
             self._deactivate(row, "inactive")
             return
-        conversation = json.loads(job["body"])["data"]["conversation"]
+        data = json.loads(job["body"])["data"]
+        conversation = data["conversation"]
         if not can_read_conversation(self.core, self._saved_principal(row), self.core.inbox.handle(conversation)):
             self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
             return
@@ -538,6 +540,8 @@ class EventsExtension(Extension):
             if success:
                 db.execute("UPDATE mcp_event_subscriptions SET consecutive_failures = 0, last_status = ?, last_delivery_at = ?, "
                            "last_error = NULL, failed_since = NULL WHERE id = ?", (str(status), now, sid))
+                if row["source"] == row["mailbox"] and (item := self.core.inbox.message_cursor(data["message_id"])) is not None:
+                    record_push(self.core, item, "mcp_events")
             else:
                 db.execute("UPDATE mcp_event_subscriptions SET consecutive_failures = consecutive_failures + 1, last_status = ?, "
                            "last_error = ?, failed_since = COALESCE(failed_since, ?) WHERE id = ?",

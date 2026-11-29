@@ -10,6 +10,7 @@ from contextlib import AsyncExitStack, asynccontextmanager
 from typing import TYPE_CHECKING, Any, AsyncIterator
 
 from starlette.applications import Starlette
+from starlette.background import BackgroundTask
 from starlette.datastructures import Headers
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse, Response, StreamingResponse
@@ -22,6 +23,7 @@ from .auth import COMPANION_KEY_PREFIX
 from .claims import CLAIM_PATH, MEMORY_BACKUP_CREDENTIAL, ClaimError, ClaimInputError, ClaimUnavailable, GroupFieldError
 from .companion_routes import COMPANION_ACTIONS, companion_routes
 from .config import REQUEST_BASE
+from .delivery_health import record_push
 from .deployment import OWNER_KEY
 from .env import env_value
 from .guard import Guard, RateLimiter, audit_client_ip, client_ip, reject
@@ -573,7 +575,12 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         out = await core.inbox.wait(owner=p.source, since=since if since is not None else core.inbox.head(),
                                     timeout=timeout, reader=f"channel:{p.source}", advance=False,
                                     scopes=None if p.kind == "inbox_key" else p.scopes)
-        return JSONResponse(out)
+
+        async def receipts() -> None:
+            for item in out["items"]:
+                record_push(core, item["cursor"], "poll", digest_count=item.get("count"))
+
+        return JSONResponse(out, background=BackgroundTask(receipts) if out["items"] else None)
 
     async def inbox_events(request: Request) -> Response:
         """Server-Sent Events: one 'item' frame per inbox item, id = its cursor, so Last-Event-ID resumes after a drop."""
@@ -596,6 +603,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                     if item["kind"] in ("watch_digest", "context"):
                         continue
                     yield f"id: {item['cursor']}\nevent: item\ndata: {json.dumps(item)}\n\n".encode()
+                    record_push(core, item["cursor"], "sse")
                 if got["timed_out"]:
                     yield b"event: heartbeat\ndata: {}\n\n"
                 cursor = got["cursor"]

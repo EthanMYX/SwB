@@ -193,13 +193,15 @@ class Inbox:
                 "INSERT INTO inbox(owner, handle, destination, kind, data, at) VALUES (?,?,?,?,?,?)",
                 (h["owner"], h["handle"], h["destination"], kind, json.dumps(data), at),
             ).lastrowid
-            if kind in ("context", "watch_digest"):
+            if kind == "context":
                 return item
             for listener in self.listeners:
                 try:
                     listener(h["owner"], item, h["handle"], kind, data, at)
                 except Exception:
-                    log.exception("inbox listener failed for item %s", item)
+                    db.execute("UPDATE handles SET state = json_set(state, '$.inbox_listener_failed', 1) WHERE handle = ?",
+                               (h["handle"],))
+                    log.error("Inbox listener failed for item %s", item)
             return item
 
         return self.store.tx(write) if connection is None else write(connection)
@@ -212,7 +214,7 @@ class Inbox:
 
     def store_owner_item(self, *, source: str, project: str | None, title: str | None, meta: dict[str, Any],
                          kind: str, data: dict[str, Any], handle: str | None = None, connection: Any = None,
-                         resolution: tuple[str, str] | None = None) -> tuple[str, str | None]:
+                         resolution: tuple[str, str] | None = None, wake: bool = True) -> tuple[str, str | None]:
         handle = handle or self.new_handle()
 
         def write(db: Any) -> str | None:
@@ -233,6 +235,8 @@ class Inbox:
         recipient = self.store.tx(write) if connection is None else write(connection)
         if connection is None and recipient is not None:
             self.signal_waiters()
+            if wake:
+                self.owner_delivery.schedule(handle)
         return handle, recipient
 
     def flush_owner_delivery(self) -> None:
@@ -263,8 +267,10 @@ class Inbox:
             return
         released = self.store.tx(write)
         for handle, kind, data in released:
+            self.owner_delivery.schedule(handle)
             if kind == "message":
-                self.record_reply(handle, kind, data)
+                for copy in self.record_reply(handle, kind, data):
+                    self.owner_delivery.schedule(copy)
         if released:
             self.signal_waiters()
 
@@ -272,7 +278,7 @@ class Inbox:
         return self.store.one("""SELECT COUNT(*) AS n FROM owner_delivery_pending p
             JOIN handles h ON h.handle = p.handle WHERE h.status = ?""", (PENDING_OWNER_ROUTE,))["n"]
 
-    def store_watch_digest(self, db: Any, *, target: str, project: str | None, sender: dict[str, str], data: dict[str, Any]) -> None:
+    def store_watch_digest(self, db: Any, *, target: str, project: str | None, sender: dict[str, str], data: dict[str, Any]) -> str | None:
         group = """h.project IS ? AND json_extract(i.data, '$.block') = ? AND json_extract(i.data, '$.space') = ?
             AND COALESCE(json_extract(i.data, '$.dm'), ?) = ?"""
         args = (project, data["block"], data["space"], 0 if sender["block"] == "github" else None, data["dm"])
@@ -285,7 +291,10 @@ class Inbox:
         latest = pending if pending is not None else db.execute(f"""SELECT i.id, i.handle, i.data,
             h.status IS NOT 'cancelled' AND NOT EXISTS (
             SELECT 1 FROM inbox_cursors c WHERE {reader}
-            AND c.handle IN ('*', i.handle) AND c.cursor >= i.id) AS unread
+            AND c.handle IN ('*', i.handle) AND c.cursor >= i.id)
+            AND NOT EXISTS (SELECT 1 FROM inbox_push_receipts r WHERE r.item_id = i.id)
+            AND json_extract(h.state, '$.routine_wake') IS NOT 'fired'
+            AND json_extract(h.state, '$.routine') IS NULL AS unread
             FROM inbox i JOIN handles h ON h.handle = i.handle
             WHERE {recipient} AND i.kind = 'watch_digest' AND {group}
             AND json_extract(h.meta, '$.owner_archived') IS NOT 1
@@ -308,28 +317,37 @@ class Inbox:
                 sender = {**sender, "space": channel or data["space"]}
             db.execute("UPDATE handles SET updated_at = ?, meta = json_set(meta, '$.from', json(?)) WHERE handle = ?",
                        (now, json.dumps(sender), latest["handle"]))
-            return
+            return None
         title = f"Watch digest for {data['space']}"
         meta = {"from": sender}
         data = {**data, "items": data["items"][-WATCH_DIGEST_LIMIT:]}
         if owner:
-            self.store_owner_item(source="", project=project, title=title, meta=meta, kind="watch_digest", data=data, connection=db)
-            return
+            handle, recipient = self.store_owner_item(source="", project=project, title=title, meta=meta, kind="watch_digest", data=data, connection=db)
+            return handle if recipient else None
         handle = self.new_handle()
-        db.execute("INSERT INTO handles(handle, owner, destination, ref, project, title, meta, created_at, open, status) "
-                   "VALUES (?, ?, 'mailbox', '', ?, ?, ?, ?, 0, 'delivered')", (handle, target, project, title, json.dumps(meta), now))
+        db.execute("INSERT INTO handles(handle, owner, destination, ref, project, title, meta, created_at, open, status, target) "
+                   "VALUES (?, ?, 'mailbox', '', ?, ?, ?, ?, 0, 'delivered', ?)",
+                   (handle, target, project, title, json.dumps(meta), now, f"agent:{target}"))
         self._add({"handle": handle, "owner": target, "destination": "mailbox"}, "watch_digest", data, connection=db)
+        return handle
 
     async def add(self, handle: str, kind: str, data: dict[str, Any]) -> int:
         h = self.handle(handle)
         if h is None:
             raise KeyError(handle)
         item = self._add(h, kind, data)
-        self.record_reply(handle, kind, data)
+        for copy in self.record_reply(handle, kind, data):
+            self.owner_delivery.schedule(copy)
         await self._notify_waiters()
         return item
 
-    def record_reply(self, handle: str, kind: str, data: dict[str, Any]) -> None:
+    def record_reply(self, handle: str, kind: str, data: dict[str, Any]) -> list[str]:
+        if not ((kind == "message" and data.get("in_reply_to")) or (kind == "final" and data.get("final") is not False)):
+            return []
+        return self.store.tx(lambda db: self._record_reply(db, handle, kind, data))
+
+    def _record_reply(self, db: Any, handle: str, kind: str, data: dict[str, Any]) -> list[str]:
+        copies = []
         replied = None
         if kind == "message" and (original := data.get("in_reply_to")):
             if data.get("final"):
@@ -348,20 +366,29 @@ class Inbox:
             replied = self.handle(handle)
         while replied is not None and (original := replied["meta"].get("forward_of")):
             parent = self.handle(original)
-            if parent is None or parent["status"] == "cancelled" or parent["meta"].get("forwarded_to") != replied["handle"]:
+            if parent is None or not db.execute(
+                "UPDATE handles SET meta = json_set(meta, '$.forward_final', 1) WHERE handle = ? AND status IS NOT 'cancelled' "
+                "AND json_extract(meta, '$.forwarded_to') = ? AND json_extract(meta, '$.forward_final') IS NULL",
+                (original, replied["handle"]),
+            ).rowcount:
                 break
             replied = parent
             item_meta = {"in_reply_to": original, "final": True, "from": data.get("from")}
             meta = {**item_meta, "root": replied["meta"].get("root") or original}
             item = {**data, **item_meta, "project": replied["project"]}
             if replied["ref"] == "owner":
-                self.store_owner_item(source=replied["owner"], project=replied["project"], title=None, meta=meta, kind="message", data=item)
+                copy, recipient = self.store_owner_item(source=replied["owner"], project=replied["project"], title=None, meta=meta,
+                                                        kind="message", data=item, connection=db)
+                if recipient:
+                    copies.append(copy)
             else:
                 copy = self.open_handle(owner=replied["ref"], destination="mailbox", ref=replied["owner"], project=replied["project"],
                                         title=None, meta=meta, status="delivered", target=f"agent:{replied['ref']}")
                 self.update_handle(copy, open=False)
-                self._add(self.handle(copy), "message", item)
+                self._add(self.handle(copy), "message", item, connection=db)
+                copies.append(copy)
             self.update_handle(original, status="answered")
+        return copies
 
     def head(self) -> int:
         """The newest item's cursor: a reader that starts here sees only what arrives next."""

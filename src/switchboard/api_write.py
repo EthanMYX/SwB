@@ -215,7 +215,8 @@ async def send(request: Request) -> JSONResponse:
     except (CoreError, BlockError):
         return _error("send_refused")
     fields = ("dry_run", "to", "block", "project", "route", "mode", "status", "handle", "conversation",
-              "thread_id", "delivered", "mailbox", "fired")
+              "thread_id", "delivered", "mailbox", "fired", "routine", "note", "wake_target", "outcome", "reason",
+              "already_fired", "woken_without_text")
     return JSONResponse({key: out[key] for key in fields if key in out})
 
 

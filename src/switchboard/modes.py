@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 from collections import Counter, OrderedDict, defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
@@ -33,6 +34,7 @@ TRIAGE_FALLBACK = "Triage uses the default agent."
 CHAT_DROP_ACTION = "chat_event"
 CHAT_DROP_WINDOW = 600
 CHAT_DROP_KEYS = 4096
+log = logging.getLogger("switchboard.modes")
 
 
 class ModeRefused(PolicyRefusal, PermissionError):
@@ -506,7 +508,10 @@ class ChannelModes:
             if not isinstance(target, str) or not target.strip():
                 raise ValueError("Enter a target address or slug.")
             target = target.strip()
-            if mode != "inherit":
+            if mode == "watch":
+                if not self.core.resolve_mailbox(target):
+                    raise ValueError("Choose an agent mailbox or a routine for watch.")
+            elif mode != "inherit":
                 addr = tgt.parse(target, self.core.blocks)
                 if addr is not None and (block_target := self.core.blocks.get(addr.block)) is not None:
                     addr = block_target.canonical_target(addr)
@@ -539,29 +544,21 @@ class ChannelModes:
                                outcome="ok", target=f"{space}/{channel}", detail=mode)
         return self.row(block, space, response_channel, *inventory.get((space, response_channel), (None, None, None)))
 
-    def _mailbox(self, target: str | None, project: str | None = None) -> str:
-        if target:
-            agent = target.removeprefix("agent:")
-            if agent == "owner":
-                return "owner"
-            if agent in self.core.known_agents():
-                return agent
-            for b in self.core.blocks.values():
-                if b.manifest.id == "claude-routine" and agent in b.routines():
-                    return b.routines()[agent]["agent"]
-            if agent == project:
-                addr = self.core.route_address(None, project)
-                if addr and addr.block == "agent":
-                    return addr.id
-        return "owner"
+    def _mailbox(self, target: str | None) -> str | None:
+        return self.core.resolve_mailbox(target) if target else "owner"
 
     def watch(self, block: str, space: str, channel: str, message: str, author_id: str, author: str | None,
               excerpt: str, link: str | None, target: str | None, *, project: str | None = None, dm: bool = False,
               parts: dict[str, AuthoredText] | None = None) -> bool:
+        recipient = "owner" if dm else self._mailbox(target)
+        if recipient is None:
+            self.core.owner_notice(f"watch-target:{block}", f"Watch target needs attention for {block}.",
+                                   f"The watch target for {block} does not resolve to an agent mailbox. The digest goes to the owner.", project=project)
+            recipient = "owner"
         added = self.core.store.n("INSERT OR IGNORE INTO watch_events(block, space, channel, message, author_id, author, excerpt, link, at, "
                                   "target, project, dm, parts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                   (block, space, channel, message, author_id, author or author_id or "unknown", excerpt[:500], link,
-                                   self.core.clock(), "owner" if dm else self._mailbox(target, project), project, int(dm),
+                                   self.core.clock(), recipient, project, int(dm),
                                    dumps(parts) if parts is not None else None))
         if added:
             self.flush(block, space)
@@ -571,10 +568,11 @@ class ChannelModes:
         self.core.inbox.flush_owner_delivery()
         now = self.core.clock()
 
-        def write(db: Any) -> int:
+        def write(db: Any) -> tuple[int, list[str]]:
             groups = db.execute("SELECT block, space, dm, target, project FROM watch_events WHERE delivered_at IS NULL "
                                 "AND (? IS NULL OR block = ?) AND (? IS NULL OR space = ?) GROUP BY block, space, dm, target, project "
                                 "HAVING COUNT(*) >= ? OR MIN(at) <= ?", (block, block, space, space, WATCH_BATCH, now - self.digest_s)).fetchall()
+            wakes = []
             for group in groups:
                 b, s, dm, target, project = group
                 rows = db.execute("SELECT channel, author, author_id, excerpt, link, at, parts FROM watch_events "
@@ -588,21 +586,40 @@ class ChannelModes:
                 provider = self.core.blocks.get(b)
                 kind = provider.manifest.id if provider else b
                 sender = {"kind": "watch", "block": kind, "space": (summary["channel"] or s) if kind == "github" else s}
-                self.core.inbox.store_watch_digest(db, target=target, project=project, sender=sender, data=summary)
+                if handle := self.core.inbox.store_watch_digest(db, target=target, project=project, sender=sender, data=summary):
+                    wakes.append(handle)
                 db.execute("UPDATE watch_events SET delivered_at=? WHERE block=? AND space=? AND dm=? AND target=? "
                            "AND project IS ? AND delivered_at IS NULL", (now, b, s, dm, target, project))
-            return len(groups)
+            return len(groups), wakes
 
-        count = self.core.store.tx(write)
+        count, wakes = self.core.store.tx(write)
         if count:
             self.core.inbox.signal_waiters()
+        for handle in wakes:
+            self.core.owner_delivery.schedule(handle)
         return count
 
     async def run(self) -> None:
+        delay = 1
         while True:
-            self.flush()
-            self.core.store.x("DELETE FROM watch_events WHERE delivered_at IS NOT NULL AND at < ?", (self.core.clock() - WATCH_RETENTION,))
-            await asyncio.sleep(min(self.digest_s, 60))
+            try:
+                self.flush()
+                self.core.store.x("DELETE FROM watch_events WHERE delivered_at IS NOT NULL AND at < ?",
+                                  (self.core.clock() - WATCH_RETENTION,))
+                self.core.stuck_handles()
+                self.core.owner_notice_clear("worker:watch-digests")
+            except Exception as exc:
+                log.error("Watch digest and owner delivery iteration failed (%s)", type(exc).__name__)
+                try:
+                    self.core.owner_notice("worker:watch-digests", "Mailbox delivery worker needs attention.",
+                                           f"The watch digest and owner delivery worker will retry ({type(exc).__name__}).")
+                except Exception as notice_error:
+                    log.error("Could not record worker notice (%s)", type(notice_error).__name__)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 60)
+            else:
+                delay = 1
+                await asyncio.sleep(min(self.digest_s, 60))
 
     def meta(self, block: str, space: str, channel: str, mode: str, actions: tuple[str, ...] | list[str], project: str | None,
              link: str | None, target: str | None) -> dict[str, Any]:

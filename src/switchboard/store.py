@@ -19,7 +19,7 @@ from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database,
 from .config import ConfigError
 
 log = logging.getLogger(__name__)
-SCHEMA_GENERATION = 1
+SCHEMA_GENERATION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
@@ -224,6 +224,8 @@ CREATE TABLE IF NOT EXISTS handles (
 );
 CREATE INDEX IF NOT EXISTS handles_open ON handles(destination, open);
 CREATE INDEX IF NOT EXISTS handles_ref ON handles(destination, ref);
+CREATE INDEX IF NOT EXISTS handles_delivered_mailbox ON handles(created_at, handle)
+    WHERE destination = 'mailbox' AND status = 'delivered';
 CREATE TABLE IF NOT EXISTS inbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner TEXT NOT NULL,
@@ -235,6 +237,12 @@ CREATE TABLE IF NOT EXISTS inbox (
 );
 CREATE INDEX IF NOT EXISTS inbox_owner ON inbox(owner, id);
 CREATE INDEX IF NOT EXISTS inbox_handle ON inbox(handle, id);
+CREATE TABLE IF NOT EXISTS inbox_push_receipts (
+  item_id INTEGER NOT NULL REFERENCES inbox(id) ON DELETE CASCADE,
+  transport TEXT NOT NULL CHECK (transport IN ('sse', 'poll', 'mcp_events')),
+  at REAL NOT NULL,
+  PRIMARY KEY (item_id, transport)
+);
 CREATE INDEX IF NOT EXISTS inbox_reply_to ON inbox(json_extract(data, '$.in_reply_to'));
 CREATE INDEX IF NOT EXISTS inbox_watch_group ON inbox(owner, json_extract(data, '$.block'),
     json_extract(data, '$.space'), json_extract(data, '$.dm'), id) WHERE kind = 'watch_digest';

@@ -284,6 +284,15 @@ def _display(tool: str, payload: dict[str, Any]) -> str:
         if delivery := payload.get("delivery"):
             lines.append("Delivery")
             lines.extend(f"  {block} {outcome}" for block, outcome in delivery.items())
+        if wake := payload.get("routine_wake"):
+            target = f" for {wake['target']}" if wake.get("target") else ""
+            at = f" at {wake['at']}" if wake.get("at") else ""
+            reason = f" ({wake['reason'].replace('_', ' ')})" if wake.get("reason") else ""
+            lines.append(f"Routine wake {wake['status']}{target}{at}{reason}")
+        if receipts := payload.get("push_receipts"):
+            lines.extend(f"Push receipt {receipt['transport']} at {receipt['at']}" for receipt in receipts)
+        if stuck := payload.get("stuck"):
+            lines.append(f"Mailbox waiting for {stuck['age']}s ({stuck['reason'].replace('_', ' ')})")
         if events := payload.get("events"):
             lines.append("Events")
             for event in events:
