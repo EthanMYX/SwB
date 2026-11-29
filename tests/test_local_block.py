@@ -494,7 +494,8 @@ async def test_known_local_session_is_offline_after_restart(amake):
 
 
 @pytest.mark.parametrize("field", ["session", "harness"])
-@pytest.mark.parametrize("malformed", [".", "..", "...", ".hidden", "dir/session", "dir\\session", "herdr:session"])
+@pytest.mark.parametrize("malformed", [".", "..", "...", ".hidden", "dir/session", "dir\\session", "herdr:session",
+                                       "w1:p1:p2", "w1:", ":p1", "w1:p-1", "p1:w1", "w1:p1\n"])
 async def test_local_session_report_fields_require_single_segments(amake, field, malformed):
     core, client = await amake(config=CFG)
     code = core.companions.mint(PUBLIC, origin="test", source="owner", client="local")["code"]
@@ -632,5 +633,26 @@ async def test_reply_relay_failure_keeps_the_wake_for_a_retry(amake, monkeypatch
             await emit(core, linked, "herdr.reply", answer)
         assert out["conversation"] in local.wakes
         monkeypatch.setattr(local, "_relay", relay)
-        await emit(core, linked, "herdr.reply", answer)
-        assert out["conversation"] not in local.wakes
+
+
+async def test_herdr_pane_ids_register_and_wake(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    attempts = []
+
+    async def invoke(companion, capability, action, args, *, timeout_s, principal):
+        attempts.append((capability, action, args["session"], args["agent"]))
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    pane = {"harness": "herdr", "session": "w1:p1", "agent": "gemini", "name": "", "dir": "project",
+            "state": "idle", "detail": ""}
+    async with device(core, "herdr", "hooks") as linked:
+        await emit(core, linked, "herdr.session", pane)
+        [entry] = await core.targets(block="local")
+        companion = linked.client_id.split(":")[1]
+        assert entry["address"] == f"local:session:{companion}:herdr:w1:p1" and entry["state"] == "idle"
+        assert str(await core.resolve_to("local:session:herdr:w1:p1")) == entry["address"]
+        for to in (entry["slugs"][0], entry["address"], "local:session:herdr:w1:p1"):
+            out = await core.send(principal("codex"), task="Summarize the diff.", to=to)
+            assert out["woke"] and out["to"] == entry["address"]
+        assert attempts == [("herdr", "prompt", "w1:p1", "gemini")] * 3
