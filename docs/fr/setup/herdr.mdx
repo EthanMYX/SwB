@@ -1,0 +1,34 @@
+---
+title: Herdr
+description: Connectez les volets Herdr à SwB.
+---
+
+Herdr est une application où vous lancez et dirigez une équipe d’agents.
+
+SwB peut envoyer des tâches à un volet Herdr ouvert.
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="fr" />
+
+Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent lit le guide de configuration et les paramètres de session locale pour Herdr.
+
+## Connecter un volet [#connect-pane]
+
+Ouvrez un agent de terminal dans un volet Herdr. Un volet est une zone du terminal. Lancez le compagnon sur le même appareil. Il lit les événements de session sur le [socket Herdr TUI](https://herdr.dev/tui/) à l’adresse `~/.config/herdr/herdr.sock`. Un socket est une connexion entre programmes d’un même appareil.
+
+```sh
+swb companion connect https://swb.example.com --cap herdr --cap hooks
+```
+
+[Appairez l’appareil](/fr/docs/companion#appairer-un-appareil). Saisissez son code à usage unique à l’invite.
+
+## Après la connexion [#after-connect]
+
+Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(block="local")`. Cherchez la cible `local:session:<companion>:herdr:<session>`. Envoyez-lui un court message de test. Le message apparaît dans le volet.
+
+Un [hook d’état](/fr/docs/local-sessions#hooks-détat) renvoie à SwB la réponse du volet. Lisez la réponse avec `result`.
+
+## Référence [#reference]
+
+Pour une session nommée ou un chemin de socket personnalisé, consultez [Herdr dans Sessions locales](/fr/docs/local-sessions#herdr). Visitez [herdr.dev](https://herdr.dev) pour en savoir plus sur Herdr.

@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, AsyncIterator, Iterator
 from PIL import Image
 
 from ...chat import RETENTION_S, ChatBlock, Incoming, Persona
-from ...chat_routing import ChannelCaps
+from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
 from ...env import env_value
 from .. import BlockError, Manifest
 from .api import BotAPI, TelegramError
@@ -52,7 +52,7 @@ def _address(text: str, entities: list[dict[str, Any]], bot_id: int, username: s
     if command:
         name, bot = command.groups()
         matching_bot = not bot or bot.casefold() == username.casefold()
-        native_entity = any(e.get("type") == "bot_command" and e.get("offset") == len(text) - len(stripped)
+        native_entity = any(isinstance(e, dict) and e.get("type") == "bot_command" and e.get("offset") == len(text) - len(stripped)
                             and e.get("length") == command.end() for e in entities)
         if name.casefold() in COMMANDS and matching_bot:
             return bool(bot or native_entity), stripped
@@ -64,15 +64,17 @@ def _address(text: str, entities: list[dict[str, Any]], bot_id: int, username: s
     leading = len(encoded) - len(stripped.encode("utf-16-le"))
     mention = False
     for entity in entities:
-        kind = entity["type"]
-        if kind not in ("mention", "text_mention"):
+        if not isinstance(entity, dict) or (kind := entity.get("type")) not in ("mention", "text_mention"):
             continue
-        start = 2 * entity["offset"]
-        end = start + 2 * entity["length"]
+        offset, length = entity.get("offset"), entity.get("length")
+        if type(offset) is not int or type(length) is not int or offset < 0 or length <= 0:
+            continue
+        start, end = 2 * offset, 2 * (offset + length)
         if kind == "mention":
             ours = encoded[start:end].decode("utf-16-le", errors="ignore").lower() == f"@{username.lower()}"
         else:
-            ours = (entity.get("user") or {}).get("id") == bot_id
+            user = entity.get("user")
+            ours = isinstance(user, dict) and user.get("id") == bot_id
         if ours:
             mention = True
             if start == leading:
@@ -145,6 +147,7 @@ class TelegramBlock(ChatBlock):
         self._group_names: dict[int, str] = {}
         self._connection: asyncio.Task[None] | None = None
         self._connection_lock = asyncio.Lock()
+        self._poll_health = TransportHealth(core, self.name, "connection", "poll")
 
     @property
     def token_env(self) -> str:
@@ -186,6 +189,7 @@ class TelegramBlock(ChatBlock):
 
     def status(self) -> dict[str, Any]:
         status = super().status()
+        status["transport_health"] = self._poll_health.status()
         if self.next_step():
             status["connected"] = False
             status["state"] = "in_use_elsewhere"
@@ -266,6 +270,7 @@ class TelegramBlock(ChatBlock):
         await self.core.updates.wait_until_live()
         if not self.token_re.fullmatch(token):
             self._rejected = True
+            self._poll_health.failure()
             return
         delay, next_check = 1, 0.0
         clock = asyncio.get_running_loop().time
@@ -280,6 +285,7 @@ class TelegramBlock(ChatBlock):
                     if not isinstance(username, str) or not USERNAME.fullmatch(username):
                         raise TelegramError("getMe", "invalid bot username")
                     if await self._has_webhook(token):
+                        self._poll_health.failure()
                         self._stop_for_receiver_conflict(token, "webhook")
                         return
                     self._bot = {"id": me["id"], "username": username, "name": me.get("first_name")}
@@ -307,12 +313,14 @@ class TelegramBlock(ChatBlock):
                 if not conflicts and self.next_step() is None:
                     self._online = True
                 count = await self._poll(token, self._bot["id"], self._bot["username"])
+                self._poll_health.success()
                 self._online = self._running
                 delay = 1
                 if not count:
                     await asyncio.sleep(0.1)
             except TelegramError as exc:
                 self._online = False
+                self._poll_health.failure()
                 if exc.method == "getUpdates" and exc.code == 409:
                     now = monotonic()
                     with contextlib.suppress(TelegramError):
@@ -336,6 +344,7 @@ class TelegramBlock(ChatBlock):
                 delay = min(2 * delay, 60)
             except Exception:
                 self._online = False
+                self._poll_health.failure()
                 log.warning("%s connection: update processing failed", self.name)
                 await asyncio.sleep(delay)
                 delay = min(2 * delay, 60)
@@ -385,13 +394,18 @@ class TelegramBlock(ChatBlock):
         return len(batch)
 
     async def _receive(self, raw: dict[str, Any], bot_id: int, username: str) -> None:
-        sender, chat = raw.get("from") or {}, raw.get("chat") or {}
+        sender, chat = raw.get("from"), raw.get("chat")
+        if not isinstance(chat, dict):
+            return
+        sender = sender if isinstance(sender, dict) else {}
         user, channel, mid = sender.get("id"), chat.get("id"), raw.get("message_id")
-        if user == bot_id or type(channel) is not int or type(mid) is not int:
+        if user == bot_id or type(channel) is not int or type(mid) is not int or mid <= 0:
             return
         kind = chat.get("type")
         dm = kind == "private"
-        space = self.dm_space if dm else self._groups.get(channel) if kind in ("group", "supergroup") else None
+        if (dm and channel != user) or (not dm and kind not in ("group", "supergroup")):
+            return
+        space = self.dm_space if dm else self._groups.get(channel)
         if dm or space is None:
             self._seen.pop(channel, None)
             self._seen[channel] = {"id": channel, "title": chat.get("title"), "type": kind}
@@ -406,19 +420,36 @@ class TelegramBlock(ChatBlock):
                                   "ON CONFLICT(block, chat, topic) DO UPDATE SET name = excluded.name",
                                   (self.name, str(channel), topic, name.strip()[:128]))
         text = raw.get("text") or raw.get("caption")
-        if space is None or type(user) is not int or not text:
+        if type(user) is not int or user <= 0 or not isinstance(text, str) or not text.strip():
             return
         original = text
         forwarded = "forward_origin" in raw or "forward_date" in raw
         if forwarded:
             mention, addressed_command, raw_text = False, None, None
         else:
-            mention, text = _address(text, raw.get("entities") or raw.get("caption_entities") or [], bot_id, username)
+            entities = raw.get("entities") or raw.get("caption_entities")
+            mention, text = _address(text, entities if isinstance(entities, list) else [], bot_id, username)
             addressed_command = COMMAND.match(original.lstrip())
             raw_text = original if addressed_command else text
         topic = raw.get("message_thread_id")
         mode_channel = f"{channel}:{topic}" if raw.get("is_topic_message") and type(topic) is int and topic > 1 else None
-        reply_to = (raw.get("reply_to_message") or {}).get("message_id")
+        reply = raw.get("reply_to_message")
+        reply_to = reply.get("message_id") if isinstance(reply, dict) else None
+        replied_to = reply.get("from") if isinstance(reply, dict) else None
+        bot_reply = type(reply_to) is int and isinstance(replied_to, dict) and replied_to.get("id") == bot_id
+        if not sender.get("is_bot") and (dm or mention or (bot_reply and not forwarded)):
+            key = problem_key(self.name, "dm" if dm else str(channel), "placement")
+            if space is not None:
+                self.core.owner_notice_clear(key)
+            elif any(str(user) in self.owners(s) for s in self.spaces.values()):
+                hint = ("Choose a space for Telegram direct messages in SwB." if dm
+                        else f"Add Telegram group {channel} to a space in SwB.")
+                if channel_notice(self.core, key, "Telegram space setup", hint):
+                    with contextlib.suppress(BlockError):
+                        if private := await self.open_dm("", str(user)):
+                            await self.post("", private, hint)
+        if space is None:
+            return
         name = " ".join(n for n in (sender.get("first_name"), sender.get("last_name")) if n) or sender.get("username")
         internal = str(channel).removeprefix("-100") if kind == "supergroup" else ""
         link = f"https://t.me/c/{internal}/{mid}" if internal.isdecimal() else None

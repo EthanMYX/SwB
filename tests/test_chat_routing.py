@@ -6,9 +6,15 @@ import pytest
 from switchboard.blocks import Address
 from switchboard.chat_routing import (Agents, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore,
                                       Selection, Use, Who, continue_conversation, migrate, parse_command, resolve_name,
-                                      resolve_target, use_for)
+                                      resolve_target, use_for, wake_outcome)
 from switchboard.routes import Routes
 from switchboard.store import Store
+
+
+@pytest.mark.parametrize("receipt", [{"fired": False}, {"woke": False}, {"pending": True}, {"status": "pending_approval"}])
+def test_wake_receipt_never_reports_unwoken_work_as_routed(receipt):
+    assert wake_outcome(receipt) == "queued"
+    assert wake_outcome({"fired": True}) == "ok"
 
 
 @pytest.mark.parametrize(("text", "native", "handle", "expected"), [

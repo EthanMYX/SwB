@@ -5,8 +5,11 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import random
 from dataclasses import dataclass
+from email.utils import parsedate_to_datetime
+from time import time
 from typing import Any, AsyncIterator, Awaitable, Callable
 
 import httpx
@@ -24,10 +27,24 @@ class Frame:
 class StreamClosed(Exception):
     """The stream ended for good: fatal means Capy refused it (auth, access, a bad cursor), otherwise reconnects ran out."""
 
-    def __init__(self, reason: str, fatal: bool = False):
+    def __init__(self, reason: str, fatal: bool = False, *, stale_cursor: bool = False):
         super().__init__(reason)
         self.reason = reason
         self.fatal = fatal
+        self.stale_cursor = stale_cursor
+
+
+def retry_after(value: str | None, cap: float) -> float | None:
+    if not value:
+        return None
+    try:
+        delay = float(value)
+    except ValueError:
+        try:
+            delay = max(0, parsedate_to_datetime(value).timestamp() - time())
+        except (ValueError, TypeError, OverflowError, OSError):
+            return None
+    return min(delay, cap) if math.isfinite(delay) and delay >= 0 else None
 
 
 async def parse_sse(lines: AsyncIterator[str]) -> AsyncIterator[Frame]:
@@ -36,11 +53,10 @@ async def parse_sse(lines: AsyncIterator[str]) -> AsyncIterator[Frame]:
         line = raw.rstrip("\r")
         if not line:
             if data:
-                try:
-                    payload = json.loads("\n".join(data))
-                except ValueError:
-                    payload = {"raw": "\n".join(data)}
-                yield Frame(event=event, data=payload if isinstance(payload, dict) else {"value": payload}, id=fid)
+                payload = json.loads("\n".join(data))
+                if event in ("status", "transcript", "error", "done") and not isinstance(payload, dict):
+                    raise ValueError("Expected a stream frame object")
+                yield Frame(event=event, data=payload if isinstance(payload, dict) else {}, id=fid)
             event, data, fid = "message", [], None
             continue
         if line.startswith(":"):
@@ -108,31 +124,34 @@ class ThreadStream:
                 async with self.client.stream("GET", f"threads/{self.thread_id}/stream", headers=headers,
                                               timeout=httpx.Timeout(10.0, read=60.0)) as r:
                     if r.status_code in (429, 503):
-                        delay = float(r.headers.get("retry-after") or 0) or None
+                        delay = retry_after(r.headers.get("retry-after"), self.backoff.cap)
                         raise httpx.HTTPStatusError(str(r.status_code), request=r.request, response=r)
                     if r.status_code in (401, 403, 404):
                         raise StreamClosed(f"Capy answered {r.status_code} for the thread stream", fatal=True)
                     if r.status_code == 400 and cur:
-                        raise StreamClosed(f"Capy rejected the resume cursor {cur}", fatal=True)
+                        raise StreamClosed("Capy rejected the resume cursor", fatal=True, stale_cursor=True)
                     r.raise_for_status()
                     self.connected = True
                     async for frame in parse_sse(r.aiter_lines()):
-                        failures = 0
-                        self.backoff.reset()
                         if frame.event == "done":
                             return "done"
                         if frame.event == "error":
                             code = str(frame.data.get("code") or "")
                             if code in ("unauthorized", "forbidden"):
                                 raise StreamClosed(f"stream error: {code}", fatal=True)
-                            self.last_error = f"stream error: {code or 'internal'}"
+                            self.last_error = "stream error"
                             break
                         if await self.on_frame(frame):
                             return "finished"
+                        current = self.cursor()
+                        if current != cur or frame.event == "heartbeat":
+                            failures = 0
+                            self.backoff.reset()
+                        cur = current
             except StreamClosed:
                 raise
-            except (httpx.HTTPError, OSError) as e:
-                self.last_error = f"{type(e).__name__}: {e}"[:200]
+            except (httpx.HTTPError, httpx.StreamError, OSError, ValueError, RecursionError) as e:
+                self.last_error = type(e).__name__
             finally:
                 self.connected = False
             failures += 1

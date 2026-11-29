@@ -76,6 +76,28 @@ def test_server_subcommand_help_names_its_action(capsys, command, action, descri
     assert description in out and argument in out and "--dir" in out
 
 
+def test_routine_wake_stuck_calls_the_local_instance(cli_instance, monkeypatch, capsys):
+    base, _ = cli_instance
+    wake = AsyncMock(return_value=[{"handle": "h_fixture", "fired": True, "routine": "example"}])
+    monkeypatch.setattr(Switchboard, "wake_stuck", wake, raising=False)
+    __main__.cli_main(["routine", "wake", "--stuck", "--dir", base.name])
+    wake.assert_awaited_once_with()
+    assert capsys.readouterr().out == "Woke example for h_fixture.\n"
+
+    with pytest.raises(SystemExit) as exited:
+        __main__.cli_main(["routine", "wake", "--stuck", "h_fixture", "--dir", base.name])
+    assert exited.value.code == 2
+
+
+def test_routine_stuck_prints_local_mailbox_health(cli_instance, monkeypatch, capsys):
+    base, _ = cli_instance
+    monkeypatch.setattr("switchboard.delivery_health.stuck_handles", lambda core: [
+        {"handle": "h_fixture", "agent": "claude", "project": "example", "age": 900, "reason": "wake_failed"},
+    ])
+    __main__.cli_main(["routine", "stuck", "--dir", base.name])
+    assert capsys.readouterr().out.splitlines() == ["Stuck handles: 1", "h_fixture claude [example] 900s (wake failed)"]
+
+
 def test_serve_reads_instance_config_data_and_dotenv(cli_instance, monkeypatch):
     base, core = cli_instance
     calls = []

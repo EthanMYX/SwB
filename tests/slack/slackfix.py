@@ -193,7 +193,7 @@ async def drain(core: Core) -> None:
 
     for _ in range(50):
         await asyncio.sleep(0.01)
-        if all(s.queue.empty() for sinks in core.sinks.values() for s in sinks):
+        if all(not s.status()["queued"] for sinks in core.sinks.values() for s in sinks):
             await asyncio.sleep(0.02)
             return
 

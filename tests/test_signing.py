@@ -9,6 +9,7 @@ import yaml
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
+from switchboard.blocks.github import snapshot
 from switchboard.claims import Claims
 from switchboard.core import Switchboard
 from switchboard.signing import stripe_signature
@@ -99,14 +100,16 @@ async def test_github_stripe_sink_signs_delivered_bytes(tmp_path, caplog, header
         await core.start()
         github = core.blocks["github"]
         sink = github.sinks["example"]
-        await github.dispatch("issues", "stripe-delivery", {
+        data = snapshot("issues", "stripe-delivery", {
             "repository": {"full_name": "acme/app"},
             "issue": {"number": 7, "title": "café", "html_url": "https://github.example/acme/app/issues/7",
                       "body": "Issue body", "state": "open"},
-        }, "127.0.0.1")
-        await asyncio.wait_for(sink.queue.join(), timeout=5)
+        })
+        assert github._accept("issues", "stripe-delivery", data, "127.0.0.1") == "accepted"
+        await github._run_delivery("stripe-delivery")
+        await asyncio.wait_for(sink.join(), timeout=5)
         if not credential:
-            assert not seen and sink.failed == 1
+            assert not seen and sink.status()["failed"] == 1
             return
         (body, headers), = seen
         digest = hmac.digest(SECRET.encode(), f"{NOW}.".encode() + body, "sha256").hex()

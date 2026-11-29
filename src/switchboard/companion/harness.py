@@ -62,6 +62,7 @@ class Session:
     dir: str = ""
     state: str = "unknown"
     detail: str = ""
+    reader: bool | None = None
 
     def payload(self) -> dict[str, Any]:
         out = asdict(self)
@@ -70,6 +71,8 @@ class Session:
         out["agent"] = self.agent[:32]
         out["dir"] = self.dir.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1][:64]
         out["detail"] = self.detail[:120]
+        if self.reader is None:
+            del out["reader"]
         return out
 
 
@@ -168,17 +171,19 @@ class Harness:
             task.add_done_callback(self._retries.discard)
             queued = True
             return False
+        except Exception:
+            ctx.health("reply_retry", True)
+            raise
         finally:
             if not queued:
                 self._replying.discard(id(wake))
         self._forget(wake)
+        ctx.health("reply_retry", False)
         return True
 
     async def _retry_reply(
         self, ctx: CompanionContext, kind: str, payload: dict[str, Any], keys: tuple[str, ...], wake: Wake,
     ) -> None:
-        from .client import Disconnected
-
         delay = 1
         try:
             while (remaining := wake.expires - time.monotonic()) > 0:
@@ -189,13 +194,14 @@ class Harness:
                     await ctx.emit(kind, payload)
                 except CapabilityError:
                     delay = min(delay * 2, REPLY_RETRY_MAX_S)
-                except (Disconnected, RuntimeError):
-                    return
+                except Exception:
+                    break
                 else:
                     self._forget(wake)
+                    ctx.health("reply_retry", False)
                     return
-            if time.monotonic() >= wake.expires:
-                self._forget(wake)
+            self._forget(wake)
+            ctx.health("reply_retry", True)
         finally:
             self._replying.discard(id(wake))
 

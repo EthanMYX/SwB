@@ -11,6 +11,7 @@ from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any
 
+from ..client import Disconnected
 from ..harness import Session, harness
 from ..hook import LINE_LIMIT, SOCKET_TIMEOUT, event_payload, event_state, socket_path, supported, wake_subscription
 from ..memory import MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, sync_item
@@ -105,6 +106,16 @@ class HooksCapability(Capability):
         events: asyncio.Queue[tuple[float, dict[str, Any]]] = asyncio.Queue(maxsize=_PENDING_LIMIT)
         readers: dict[asyncio.Task[None], asyncio.StreamWriter] = {}
 
+        async def report_reader(target: tuple[str, str], reading: bool) -> None:
+            shared = harness()
+            key = f"hooks:{target[0]}:{target[1]}"
+            if (previous := shared.reported.get(key)) and bool(previous[1].get("reader")) != reading:
+                payload = {**previous[1], "reader": reading}
+                with suppress(CapabilityError, Disconnected):
+                    await ctx.emit("hooks.session", payload)
+                    if shared.reported.get(key) is previous:
+                        shared.reported[key] = (time.monotonic(), payload)
+
         async def receive(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
             subscription = None
             try:
@@ -117,21 +128,28 @@ class HooksCapability(Capability):
                         if target is not None and target not in self._streams and len(self._streams) < _SUBSCRIPTION_LIMIT:
                             subscription = target
                             self._streams[target] = writer
+                            await report_reader(target, True)
                             await reader.read(1)
                         return
                     if isinstance(value, dict) and (payload := event_payload(value.get("harness"), value)):
                         if ("memory" in payload and self.memory_sync) or ("memory" not in payload and len(line) <= LINE_LIMIT):
                             events.put_nowait((received_at, payload))
-            except (asyncio.IncompleteReadError, asyncio.LimitOverrunError, asyncio.QueueFull,
+                            ctx.health("hook_queue", False)
+            except asyncio.QueueFull:
+                ctx.health("hook_queue", True)
+            except (asyncio.IncompleteReadError, asyncio.LimitOverrunError,
                     OSError, ValueError, RecursionError):
                 pass
             finally:
                 if subscription is not None:
                     del self._streams[subscription]
                 writer.close()
+                if subscription is not None and not asyncio.current_task().cancelling():
+                    await report_reader(subscription, False)
 
         def accept(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
             if len(readers) - len(self._streams) >= _PENDING_LIMIT:
+                ctx.health("hook_queue", True)
                 writer.close()
                 return
             task = asyncio.create_task(receive(reader, writer))
@@ -141,6 +159,7 @@ class HooksCapability(Capability):
         with _listener(socket_path()) as listener:
             server = await asyncio.start_unix_server(accept, sock=listener, limit=MEMORY_FRAME_LIMIT)
             try:
+                ctx.health("capability_loop", False)
                 while True:
                     received_at, payload = await events.get()
                     if memory := payload.get("memory"):
@@ -158,7 +177,7 @@ class HooksCapability(Capability):
                     with suppress(CapabilityError):
                         await harness().report(ctx, self.id, Session(
                             agent, session, agent=agent, name=payload.get("name", ""), dir=payload.get("dir", ""), state=state,
-                            detail=detail,
+                            detail=detail, reader=True if (agent, session) in self._streams else None,
                         ))
                     shared = harness()
                     stream_keys = (f"hooks:{agent}:{session}",)

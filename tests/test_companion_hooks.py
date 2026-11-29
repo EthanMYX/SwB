@@ -475,6 +475,7 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
     release = asyncio.Event()
     capability = HooksCapability()
     writers = []
+    health = []
 
     async def emit(kind, payload):
         emitted.put_nowait(payload["session"])
@@ -497,7 +498,8 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
             "harness": "amp", "session_id": f"event-{index}", "hook_event_name": "start",
         }).encode() + b"\n"
 
-    async with receiver(hook_home, CompanionContext("companion", emit), capability=capability) as path:
+    async with receiver(hook_home, CompanionContext("companion", emit, lambda *report: health.append(report)),
+                        capability=capability) as path:
         try:
             for index in range(32):
                 await subscribe(path, index)
@@ -512,12 +514,14 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
                 writer.write(event(index))
             await asyncio.wait_for(asyncio.gather(*(reader.read() for reader, _ in clients)), 2)
             await send(path, event(65))
+            assert health[-1] == ("hook_queue", True)
             release.set()
             assert {await asyncio.wait_for(emitted.get(), 2) for _ in range(64)} == {
                 f"event-{index}" for index in range(1, 65)
             }
             await send(path, event(66))
             assert await asyncio.wait_for(emitted.get(), 2) == "event-66"
+            assert health[-1] == ("hook_queue", False)
 
             writers[0].close()
             async with asyncio.timeout(2):

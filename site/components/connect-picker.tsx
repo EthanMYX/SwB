@@ -4,7 +4,7 @@ import { Plus, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
 import { localize, type Locale } from '@/lib/i18n';
-import { MarkTile, type MarkKind } from './mark-tile';
+import { MarkTile, markTone, type MarkKind } from './mark-tile';
 import styles from './app-picker.module.css';
 
 const avatars = {
@@ -14,6 +14,7 @@ const avatars = {
   paseo: '/avatars/paseo.png',
   rex: '/avatars/rex.png',
   conductor: '/avatars/conductor.png',
+  herdr: '/avatars/herdr.png',
 };
 const glyphs = { mcp: Terminal };
 
@@ -43,6 +44,7 @@ const groups = {
     ['Orca', 'orca', 'orca'],
     ['Conductor', 'conductor', 'conductor'],
     ['Paseo', 'paseo', 'paseo'],
+    ['Herdr', 'herdr', 'herdr'],
     ['Rex', 'rex', 'rex'],
   ],
   chat: [
@@ -100,9 +102,9 @@ const aliases = new Map([
 
 function ConnectMark({ mark }: { mark: Mark }) {
   const className = `${styles.mark} rounded-full!`;
-  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'rex' || mark === 'conductor') {
+  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'conductor' || mark === 'herdr' || mark === 'rex') {
     return (
-      <span className={`swb-mark-tile swb-mark-avatar ${className}`} aria-hidden="true">
+      <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(mark === 'capy' ? 'slack-avatars/capy.png' : avatars[mark].slice(1))} aria-hidden="true">
         <img src={avatars[mark]} alt="" />
       </span>
     );

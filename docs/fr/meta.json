@@ -26,6 +26,7 @@
     "setup/orca",
     "setup/conductor",
     "setup/paseo",
+    "setup/herdr",
     "setup/rex",
     "---Plateformes de messagerie---",
     "setup/slack",

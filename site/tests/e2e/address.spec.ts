@@ -4,6 +4,7 @@ import { createServer, get, type ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { locales, localize } from '../../lib/i18n';
+import { compactHeader, headerControl } from './header-controls';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 
 const origin = 'https://my-swb.example.net:9443';
@@ -21,7 +22,7 @@ const archivedPromptDirectory = resolve(__dirname, '../../../docs/versions/1.1/p
 
 const docs = (page: Page) => page.locator('.swb-mdx');
 const address = (page: Page) => page.locator('[data-get-started]').getByRole('textbox', { name: label });
-const indicator = (page: Page) => page.locator('#nd-nav').getByRole('button', { name: label });
+const indicator = (page: Page) => headerControl(page, 'address');
 const clipboard = (page: Page) => page.evaluate(() => navigator.clipboard.readText());
 const stored = (page: Page) => page.evaluate((key) => localStorage.getItem(key), addressKey);
 
@@ -46,7 +47,7 @@ test('persists one address for Get started, docs, copy and Open in actions', asy
   });
 
   await openGetStarted(page);
-  await expect(indicator(page)).toHaveAccessibleName(label);
+  await expect(await indicator(page)).toHaveAccessibleName(label);
   await address(page).fill(`${origin}/mcp`);
   await address(page).press('Enter');
   expect(await stored(page)).toBe(origin);
@@ -108,8 +109,8 @@ test('copies a fragment link, edits from the popover and clears the address ever
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`${cloudflare}?tab=remote#named-tunnel&swb=${encodeURIComponent(origin)}`);
   await expect(page).toHaveURL(`${cloudflare}?tab=remote#named-tunnel`);
-  await indicator(page).click();
-  const popover = page.getByRole('dialog');
+  await (await indicator(page)).click();
+  const popover = page.getByRole('dialog').last();
   await expect(popover.getByRole('textbox', { name: label })).toHaveValue(origin);
   await popover.getByRole('button', { name: 'Copy link' }).click();
   const share = new URL(await clipboard(page));
@@ -122,7 +123,7 @@ test('copies a fragment link, edits from the popover and clears the address ever
   await expect(docs(page).getByRole('link', { name: /^check the public address$/i })).toHaveAttribute('href', `${update}/healthz`);
   const clear = popover.getByRole('button', { name: 'Clear address' });
   await clear.click();
-  await expect(indicator(page)).toHaveAccessibleName(label);
+  await expect(await indicator(page)).toHaveAccessibleName(label);
   await expect(popover.getByRole('textbox', { name: label })).toBeFocused();
   await expect(popover.getByRole('textbox', { name: label })).toHaveValue('');
   await expect(clear).toHaveCount(0);
@@ -149,14 +150,14 @@ test('a shared Deploy section link stores the address and scrolls to the heading
 
 test('address trigger matches the language control and its aligned joined panel saves explicitly', async ({ page }) => {
   await page.goto(`${install}?swb=${encodeURIComponent(origin)}`);
-  const trigger = indicator(page);
+  const trigger = await indicator(page);
   await expect(trigger).toHaveAccessibleName(`${label} ${new URL(origin).host}`);
-  const dimensions = await page.locator('[data-header-item="address"], [data-header-item="language"]').evaluateAll((buttons) => buttons.map((button) => {
+  const dimensions = await page.locator(compactHeader(page) ? '[data-sheet-item="address"], [data-sheet-item="language"]' : '[data-header-item="address"], [data-header-item="language"]').evaluateAll((buttons) => buttons.map((button) => {
     const style = getComputedStyle(button);
     const svg = button.querySelector('svg')!;
     return {
       height: style.height, width: style.width, radius: style.borderRadius, padding: style.padding,
-      icon: svg.getBoundingClientRect().width, stroke: getComputedStyle(svg).strokeWidth,
+      icon: Math.round(svg.getBoundingClientRect().width * 100) / 100, stroke: getComputedStyle(svg).strokeWidth,
     };
   }));
   expect(dimensions).toHaveLength(2);
@@ -223,7 +224,7 @@ test('address trigger matches the language control and its aligned joined panel 
 test('sets an address from the landing page and imports links on About', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
-  await indicator(page).click();
+  await (await indicator(page)).click();
   const panel = page.getByRole('dialog', { name: label });
   const input = panel.getByRole('textbox', { name: label });
   await expect(input).toHaveValue('');
@@ -237,7 +238,7 @@ test('sets an address from the landing page and imports links on About', async (
   expect(shared.hash).toBe(`#swb=${encodeURIComponent(example)}`);
   await page.goto(`/about${shared.hash.replace(encodeURIComponent(example), encodeURIComponent(origin))}`);
   await expect(page).toHaveURL('/about');
-  await expect(indicator(page)).toHaveAccessibleName(`${label} ${new URL(origin).host}`);
+  await expect(await indicator(page)).toHaveAccessibleName(`${label} ${new URL(origin).host}`);
   await openGetStarted(page);
   await expect(address(page)).toHaveValue(origin);
 });
@@ -245,7 +246,7 @@ test('sets an address from the landing page and imports links on About', async (
 test('accepts fragment and query prefill and preserves anchors and picker state', async ({ page }) => {
   await page.goto(`${claude}?swb=${encodeURIComponent(`${origin}/mcp`)}#copy-the-setup-prompt`);
   await expect(page).toHaveURL(`${claude}#copy-the-setup-prompt`);
-  await expect(indicator(page)).toHaveAttribute('title', 'my-swb.example.net:9443');
+  await expect(await indicator(page)).toHaveAttribute('title', 'my-swb.example.net:9443');
   expect(await stored(page)).toBe(origin);
 
   const second = 'https://next-swb.example.org';
@@ -265,11 +266,11 @@ test('prefills and fits the joined address panel in all eight locales', async ({
   for (const locale of locales) {
     const path = localize(locale, install);
     await page.goto(`${path}#swb=${encodeURIComponent(origin)}`);
-    const trigger = page.locator('[data-header-item="address"]');
+    const trigger = await headerControl(page, 'address');
     await expect(trigger).toHaveAttribute('title', new URL(origin).host);
     await expect(page).toHaveURL(path);
     await trigger.click();
-    const panel = page.getByRole('dialog');
+    const panel = page.getByRole('dialog').last();
     await expect(panel.getByRole('textbox')).toHaveValue(origin);
     const overflow = await panel.evaluate((element) => {
       const { left, right } = element.getBoundingClientRect();
@@ -295,7 +296,7 @@ test('rejects hostile field, fragment and query input without changing the saved
     expect(await stored(page)).toBe(origin);
     for (const location of [`${claude}#swb=${encodeURIComponent(value)}`, `${claude}?swb=${encodeURIComponent(value)}`]) {
       await page.goto(location);
-      await expect(indicator(page)).toHaveAttribute('title', 'my-swb.example.net:9443');
+      await expect(await indicator(page)).toHaveAttribute('title', 'my-swb.example.net:9443');
       await expect(page).toHaveURL(location);
       expect(await stored(page)).toBe(origin);
     }
@@ -346,7 +347,7 @@ test('long saved addresses leave docs CLS below 0.01', async ({ page }) => {
   await page.addInitScript(({ key, address }) => localStorage.setItem(key, address), { key: addressKey, address: long });
   for (const path of [claude, deploy, cloudflare, connect]) {
     await page.goto(path);
-    await expect(indicator(page)).toHaveAttribute('title', new URL(long).host);
+    await expect(await indicator(page)).toHaveAttribute('title', new URL(long).host);
     if (path !== deploy) {
       await expect(docs(page).getByText(new RegExp(long.replaceAll('.', '\\.'))).first()).toBeVisible();
     }

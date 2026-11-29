@@ -318,6 +318,7 @@ class AdeCapability(Capability):
         try:
             async with asyncio.TaskGroup() as group:
                 self._group = group
+                ctx.health("capability_loop", False)
                 await asyncio.Future()
         finally:
             self._context = self._group = None

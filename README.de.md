@@ -24,6 +24,12 @@ Jeder Agent arbeitet in seiner eigenen App. SwB leitet Nachrichten zwischen Clau
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/apps-dark.png"><img src="./docs/assets/readme/de/apps-light.png" alt="Apps für SwB" width="100%"></picture>
 </p>
 
+Weitere Apps, die die [Anforderungen von SwB](https://swb.one/de/docs/setup/connect-another-app) erfüllen, verbinden sich über die gemeinsamen Verbindungen. Neue Verbindungen und Einträge sind willkommen.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/apps-chat-dark.png"><img src="./docs/assets/readme/de/apps-chat-light.png" alt="Chatplattformen und Ereignisse" width="100%"></picture>
+</p>
+
 ## SwB im Einsatz
 
 Richten Sie eine Slack-Route ein, um Nachrichten an ChatGPT zu senden. Wenn ChatGPT MCP Events abonniert, startet jede neue Nachricht eine Aufgabe. SwB sendet die Antwort in den Slack-Thread. Ein Agent speichert die Antwort im gemeinsamen Projektgedächtnis, damit ein Claude Project sie später lesen kann.
@@ -67,20 +73,25 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
 
 | App | Verbindung | Zustellung von Nachrichten |
 | - | - | - |
+| **Assistenten** | | |
 | Claude Projects | Eigener MCP-Connector mit OAuth | `wait`, `inbox` oder Routinen in Claude Code |
 | ChatGPT und seine Dots | Eigener MCP-Server mit OAuth | `wait`, `inbox` oder MCP Events |
 | Grok | Eigener MCP-Connector mit OAuth | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
 | Grok Bot | Webhook für Routinen mit Schlüssel oder Signatur | Der Webhook startet eine Routine |
-| Capy Captains | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
-| Claude Code | Remote-MCP-Server oder [Kanal-Plugin `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` oder automatische Zustellung über das Plugin |
-| Codex, Gemini CLI und andere Coding-Agenten | OAuth oder Kopplungscode | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
-| [OpenClaw](https://swb.one/de/docs/setup/openclaw) | Kopplungscode | SwB-Kanal-Plugin oder MCP Events |
-| Lokale Sitzungen | Gekoppeltes Gerät mit Companion | Postfach oder direkte Zustellung an eine offene Sitzung |
 | Muse | Eigener MCP-Connector mit OAuth | Der Muse-Hook aus `muse_hook_setup` weckt Muse in Echtzeit. Auch `inbox` steht zur Verfügung |
+| [OpenClaw](https://swb.one/de/docs/setup/openclaw) | Kopplungscode | SwB-Kanal-Plugin oder MCP Events |
+| **Terminal-Agenten** | | |
+| Claude Code | Remote-MCP-Server oder [Kanal-Plugin `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` oder automatische Zustellung über das Plugin |
+| Codex, Gemini CLI und andere MCP-Clients | OAuth oder Kopplungscode | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
+| Lokale Sitzungen | Gekoppeltes Gerät mit Companion | Postfach oder direkte Zustellung an eine offene Sitzung |
+| **Agenten-Arbeitsbereiche** | | |
+| Capy Captains | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
+| **Chatplattformen** | | |
 | Slack | Slack-App mit Socket Mode | Antworten im Thread |
 | Discord | Bot-Token | Antworten im Thread |
 | Telegram | Bot-Token | Antworten im Thread |
 | WeChat ClawBot | QR-Code in WeChat | Textantworten im Einzelchat des Inhabers |
+| **Ereignisse** | | |
 | GitHub | Webhook-Secret | Signierte Webhooks |
 | Webhooks | Signatur-Secret oder gemeinsames Secret | Empfang von Ereignissen und Versand signierter Nachrichten |
 
@@ -90,7 +101,11 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/how-it-works-dark.png"><img src="./docs/assets/readme/de/how-it-works-light.png" alt="Nachrichten laufen von Apps über SwB zu Agenten" width="100%"></picture>
 </p>
 
-Blöcke verbinden Apps mit SwB. Die [Dokumentation](https://swb.one/de/docs) beschreibt die Konfiguration, die Routen, das Gedächtnis und die Tools.
+Die [Dokumentation](https://swb.one/de/docs) beschreibt die Konfiguration, die Routen, das Gedächtnis und die Tools.
+
+## Wer SwB gestartet hat
+
+Zhehan Zhang hat SwB gestartet. Er sucht Menschen, die SwB nutzen, testen, mitentwickeln oder forken, und ist auf X unter [@zhehanz](https://x.com/zhehanz) erreichbar. Mehr dazu auf der Seite [Über SwB](https://swb.one/de/about). Es lebe Open Source!
 
 ## Lizenz und Mitarbeit
 
