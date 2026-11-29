@@ -1,5 +1,6 @@
 import { useT } from "../../i18n"
-import { Logo } from "@/components/logo"
+import { Actor } from "@/components/console/actor"
+import { consoleIdentity } from "@/lib/console-identity"
 
 export function useScopeName() {
   const t = useT()
@@ -8,13 +9,5 @@ export function useScopeName() {
 
 export function Author({ source, compact = false }: { source: string; compact?: boolean }) {
   const t = useT()
-  if (!source) return null
-  const owner = source.startsWith("admin:") || source === "key:owner"
-  const name = owner ? t("memory.owner") : source
-  return (
-    <span className="flex min-w-0 items-center gap-2">
-      <Logo kind={owner ? "owner" : source} className={compact ? "size-4" : "size-5"} />
-      <span className="truncate" title={name}>{name}</span>
-    </span>
-  )
+  return <Actor identity={consoleIdentity({ source }, t)} compact={compact} />
 }

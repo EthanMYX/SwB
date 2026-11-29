@@ -1,7 +1,6 @@
 import { translate } from "../i18n/runtime.js"
 
 const capy = "Capy"
-const captain = "Captain"
 
 export function displayReference(value: string, fallback = translate("common.capyThread", { product: capy })): string {
   const named = /^(?:captain|thread) (.+) \(jam_[\w-]+\)$/i.exec(value)
@@ -10,6 +9,6 @@ export function displayReference(value: string, fallback = translate("common.cap
     .replace(/\b(?:(?:[\w-]+:)?(captain|thread):|(captain|thread) )?jam_[\w-]+/gi,
       (_match, addressKind?: string, describedKind?: string) => {
         const kind = (addressKind ?? describedKind)?.toLowerCase()
-        return kind === "captain" ? `${capy} ${captain}` : kind === "thread" ? translate("common.capyThread", { product: capy }) : fallback
+        return kind === "captain" ? translate("identity.capyCaptain", { product: capy }) : kind === "thread" ? translate("common.capyThread", { product: capy }) : fallback
       })
 }

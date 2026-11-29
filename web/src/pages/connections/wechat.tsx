@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { siteUrl } from "../../../../site/lib/urls"
+import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { Input } from "@/components/field"
 import { LogoTile } from "@/components/logo-tile"
@@ -105,6 +106,7 @@ export function WeChatConnection() {
               {failed !== undefined && failed === attempt && <p role="alert" className="text-destructive">{t("connections.wechat.requestFailed")}</p>}
             </div>
           )}
+          {data?.block && <ChatRouting key={data.block} block={data.block} />}
         </>
       )}
     </>

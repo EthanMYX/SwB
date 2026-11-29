@@ -11,13 +11,15 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .api_display import captain_avatar_url, captain_target, capy_display, stored_title_message
+from .api_display import captain_avatar_url, captain_target, capy_display, local_avatar_url, stored_title_message
+from .api_identity import registrant
 from .api_read import _REPO, _error, _reference
 from .api_runtime import runtime_info
 from .audit import iso
 from .projects import Project, ProjectError
 from .slack.avatar_files import agent_avatar_url
 from .targets import SLUG_RE
+from .trust import CLOSE, OPEN, FramedText
 
 if TYPE_CHECKING:
     from .core import Switchboard
@@ -73,16 +75,37 @@ def _agent(core: Switchboard, name: str) -> dict[str, Any]:
     return _item(f"agent:{name}", core.agents.label(name, "Slack" if name == "slack" else None), name)
 
 
-def _actor(core: Switchboard, source: str | None) -> dict[str, Any] | None:
+def _session_reference(value: Any) -> str | None:
+    if isinstance(value, FramedText):
+        value = value.partition(f"\n{OPEN}\n")[2].partition(f"\n{CLOSE}\n")[0]
+    return _reference(value)
+
+
+def _session_item(core: Switchboard, ident: str, target: dict[str, Any], kind: str) -> dict[str, Any]:
+    harness = _reference(target.get("harness"))
+    persona = target.get("persona")
+    agent = _reference(target.get("agent")) or (_reference(persona.get("id")) if isinstance(persona, dict) else None)
+    label = _session_reference(target.get("name")) or _reference(target.get("id")) or ident
+    state = _reference(target.get("state"))
+    return {
+        **_item(ident, label, agent or kind, detail=state,
+                avatar_url=local_avatar_url(core, target.get("avatar_url"))),
+        **_message("detail", _SESSION_KEYS.get(state) if state else None),
+        "session": {"harness": harness, "detail": _session_reference(target.get("detail"))},
+    }
+
+
+def _actor(core: Switchboard, source: str | None, *, legacy_delegate: bool = False) -> dict[str, Any] | None:
     if not source or source == "-":
         return None
+    identity = registrant(core, source, legacy_delegate=legacy_delegate)
     if source == "config":
-        return _item("config", "Config", "config", label_key="server.board.config")
+        return {**_item("config", "Config", "config", label_key="server.board.config"), "identity": identity}
     if source == "owner" or source.startswith(("admin:", "owner:")):
-        return _item("owner", "Owner", "owner", label_key="connections.owner")
+        return {**_item("owner", "Owner", "owner", label_key="connections.owner"), "identity": identity}
     _, sep, name = source.partition(":")
     source = name if sep and SLUG_RE.fullmatch(name) else source if not sep else source.split(":", 1)[0]
-    return _agent(core, source) if SLUG_RE.fullmatch(source) else None
+    return {**_agent(core, source), "identity": identity} if SLUG_RE.fullmatch(source) else None
 
 
 def _channel(block: str, workspace: str, channel: str, name: str | None = None) -> dict[str, Any]:
@@ -198,22 +221,25 @@ def _placements(core: Switchboard, targets: dict[str, dict[str, Any]]) -> tuple[
         ident = str(addr) if addr else route.destination
         target = targets.get(ident, {})
         use = block.manifest.id if block else route.destination
-        by = _actor(core, route.updated_by)
+        by = _actor(core, route.updated_by, legacy_delegate=route.agent is None)
         state = ("on" if target else "off") if route.destination == "agent" else "off" if not block or not block.online else "on" if target else None
         if ident in routines:
             item = routines[ident][0]
             state = item["state"]
         else:
-            label = _reference(target.get("name")) or _reference(route.target.get("name")) or (_reference(addr.id) if addr else None)
-            capy_label, label_key = capy_display(ident, route.destination, targets, name=label)
-            label = capy_label or label
-            if not label and block:
-                label_key = _BLOCK_TITLE_KEYS.get(use)
+            if target.get("kind") == "session":
+                item = _session_item(core, ident, target, use)
+            else:
+                label = _reference(target.get("name")) or _reference(route.target.get("name")) or (_reference(addr.id) if addr else None)
+                capy_label, label_key = capy_display(ident, route.destination, targets, name=label)
+                label = capy_label or label
+                if not label and block:
+                    label_key = _BLOCK_TITLE_KEYS.get(use)
+                item = _item(ident, label or (block.manifest.title if block else route.destination),
+                             use, avatar_url=captain_avatar_url(core, target), label_key=label_key)
             role = addr.kind if addr else "destination"
-            item = {**_item(ident, label or (block.manifest.title if block else route.destination),
-                            use, avatar_url=captain_avatar_url(core, target), label_key=label_key),
-                    "role": role, **_message("role", _ROLE_KEYS.get(role)), "state": state,
-                    **_message("state", _LAMP_KEYS.get(state) if state else None), "by": by, "at": route.updated_at}
+            item.update(role=role, state=state, by=by, at=route.updated_at,
+                        **_message("role", _ROLE_KEYS.get(role)), **_message("state", _LAMP_KEYS.get(state) if state else None))
         agents[route.project].setdefault(ident, item)
         routes[route.project].append({"id": str(route.id), "from": _agent(core, route.agent) if route.agent else _item(
                                           "any-agent", "Any agent", "agent", label_key="server.board.anyAgent"),
@@ -224,22 +250,20 @@ def _placements(core: Switchboard, targets: dict[str, dict[str, Any]]) -> tuple[
         item = _agent(core, key["agent"])
         agents[key["project"]].setdefault(item["id"], {
             **item, "role": "MCP client", **_message("role", _ROLE_KEYS["MCP client"]),
-            "state": None, "by": _actor(core, key["created_by"]), "at": iso(key["created_at"]),
+            "state": None, "by": _actor(core, key["created_by"], legacy_delegate=True), "at": iso(key["created_at"]),
         })
     for address, target in targets.items():
         kind = target.get("kind")
         if address in connected or kind not in ("captain", "dot", "session"):
             continue
+        if kind == "session":
+            agents[None][address] = {**_session_item(core, address, target, target["block"]),
+                                     "role": "session", **_message("role", _ROLE_KEYS["session"])}
+            continue
         label, label_key = capy_display(address, target["block"], targets)
         if label := label or _reference(target.get("name")) or _reference(target.get("id")):
-            if kind == "session":
-                agents[None][address] = {**_item(address, label, target["agent"] or "local", detail=target["state"],
-                                                avatar_url=target.get("avatar_url"), label_key=label_key),
-                                         **_message("detail", _SESSION_KEYS.get(target["state"])),
-                                         "role": "session", **_message("role", _ROLE_KEYS["session"])}
-            else:
-                agents[None][address] = _item(address, label, "capy" if kind == "captain" else "chatgpt",
-                                             avatar_url=captain_avatar_url(core, target), label_key=label_key)
+            agents[None][address] = _item(address, label, "capy" if kind == "captain" else "chatgpt",
+                                         avatar_url=captain_avatar_url(core, target), label_key=label_key)
     return agents, routes, routines
 
 
@@ -310,7 +334,9 @@ def _conversations(core: Switchboard, slug: str, targets: dict[str, dict[str, An
         ref = row["target"] or (row["ref"] if block and block.manifest.id == "capy" else None)
         target = targets.get(ref, {})
         label, label_key = capy_display(ref, row["destination"], targets)
-        if ref and (label := label or _reference(target.get("name"))):
+        if ref and target.get("kind") == "session":
+            endpoint = _session_item(core, ref, target, block.manifest.id if block else target["block"])
+        elif ref and (label := label or _reference(target.get("name"))):
             captain = captain_target(ref, row["destination"], targets)
             endpoint = _item(ref, label, block.manifest.id if block else target.get("block", row["destination"]),
                              avatar_url=captain_avatar_url(core, captain) if captain else None, label_key=label_key)

@@ -1,5 +1,6 @@
 import { format, formatServerMessage, getLocale, translate, translator, type MessageKey, type ServerMessageFields, type Translate } from "../../i18n/runtime.js"
 import { connectorKind } from "../../lib/connector-kind.js"
+import { consoleIdentity } from "../../lib/console-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
 
 type AuditMetadata = {
@@ -85,19 +86,8 @@ export function auditProject({ action, target, project }: AuditEvent): string | 
   return target.match(/^project:([a-z0-9-]+)$/)?.[1] ?? null
 }
 
-export function isAuditOwner({ source }: AuditEvent) {
-  return source === "owner" || source.startsWith("admin:")
-}
-
-export function auditActor(item: AuditEvent) {
-  const { source } = item
-  if (isAuditOwner(item)) return translate("audit.actor.you")
-  if (source === "auto") return "SwB"
-  return !source || source === "-" ? null : displayReference(source)
-}
-
-export function auditActorKind({ origin, source }: AuditEvent) {
-  return connectorKind(origin) ?? source
+export function auditActor({ origin, source }: AuditEvent, t: Translate = translate) {
+  return consoleIdentity({ source, mark: connectorKind(origin) }, t)
 }
 
 const titles: Readonly<Partial<Record<string, readonly [

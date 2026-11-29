@@ -5,6 +5,7 @@ import { Link, useParams } from "react-router-dom"
 import { connectionName, isConnectionPlatform, type ConnectionPlatform } from "@/app/navigation"
 import { BotIdentityEditors } from "@/components/console/bot-identity"
 import { ChannelModeTable } from "@/components/console/channel-mode-table"
+import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { CopyButton } from "@/components/copy-button"
 import { DataState } from "@/components/data-state"
@@ -16,7 +17,7 @@ import { connectionQuery, type DiscordDetails, type StatusPlatform, type Telegra
 import { cn } from "@/lib/utils"
 import { WeChatConnection } from "@/pages/connections/wechat"
 import { useFormat, useT } from "../i18n"
-import type { MessageKey } from "../i18n/runtime"
+import { formatServerMessage, type MessageKey } from "../i18n/runtime"
 
 const cell = "py-3 pe-3 align-top wrap-anywhere"
 const identityRow = "grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5"
@@ -219,6 +220,9 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
   const name = connectionName(platform, t)
   const data = result.data
   const botName = data?.platform === "discord" || data?.platform === "telegram" ? data.details?.bot_name : null
+  const receiverIssue = data?.platform === "telegram" && data.details
+    ? formatServerMessage(t, data.details.receiver_issue, data.details.receiver_issue_key, data.details.receiver_issue_args)
+    : undefined
   const rows = modes.data?.spaces.filter(row => row.block === data?.block) ?? []
   const shownChannels = data?.platform === "discord" ? data.details?.guilds.flatMap(guild => guild.channels
     .filter(() => guild.space !== null).map(channel => [guild.space, channel.id]))
@@ -235,7 +239,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
               <LogoTile kind={platform} className="size-10" />
               <div className="min-w-0">
                 {botName && <p className="wrap-anywhere text-heading-md">{botName}</p>}
-                <ConnectionStatus state={data.state} />
+                <ConnectionStatus state={data.state} label={receiverIssue} />
               </div>
             </header>
             {data.platform !== "webhook" && data.block && (
@@ -275,6 +279,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
                 <ChannelModeTable key={platform} label={t("connections.channelModes")} rows={modeRows} status={modes.data} />
               </section>
             )}
+            {data.platform !== "webhook" && data.block && <ChatRouting key={data.block} block={data.block} />}
           </>
         )}
     </>

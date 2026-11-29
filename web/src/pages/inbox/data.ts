@@ -1,4 +1,6 @@
-import { formatServerMessage, translate, type MessageKey, type ServerMessageFields } from "../../i18n/runtime.js"
+import { formatServerMessage, translate, type MessageKey, type ServerMessageFields, type Translate } from "../../i18n/runtime.js"
+import { agentToolKind, agentToolLabel, localSessionTool, sessionIdentity } from "../../lib/agent-identity.js"
+import { consoleIdentity, type ConsoleIdentity } from "../../lib/console-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
 
 export type PendingWrite = {
@@ -48,6 +50,7 @@ export type Sender = {
   name?: string | null
   label?: string | null
   agent?: string | null
+  auth?: string | null
   trust?: string | null
   workspace?: string | null
   channel?: string | null
@@ -132,7 +135,7 @@ function isConversation(value: unknown): value is Conversation {
 
 function isSender(value: unknown): value is Sender {
   return isRecord(value) && optionalStrings(value, [
-    "kind", "avatar_url", "name", "label", "agent", "trust", "workspace", "channel", "channel_name", "user", "user_name",
+    "kind", "avatar_url", "name", "label", "agent", "auth", "trust", "workspace", "channel", "channel_name", "user", "user_name",
     "thread_id", "thread_ts", "ts", "message_id", "author", "title", "dot", "block",
   ])
 }
@@ -168,52 +171,49 @@ export function isResumed(value: unknown): value is { root: string; resumed: tru
   return isRecord(value) && typeof value.root === "string" && value.resumed === true
 }
 
-export function principalLabel(value: string) {
-  if (value.startsWith("admin:")) return translate("inbox.you")
-  return displayReference(value.replace(/^agent:/, ""))
+export function conversationTitle(row?: Conversation | null, t: Translate = translate) {
+  return formatServerMessage(t, row?.title, row?.title_key, row?.title_args)
 }
 
-export function conversationTitle(row?: Conversation | null) {
-  return formatServerMessage(translate, row?.title, row?.title_key, row?.title_args)
-}
-
-export function participants(row: Conversation): { from: string; to: string; fromKind?: string; toKind?: string } {
-  const sender = row.first_sender ?? undefined
-  const target = formatServerMessage(translate, row.first_target, row.first_target_key, row.first_target_args) || row.target
-  const channel = sender?.channel_name || sender?.channel
+export function participants(row: Conversation, t: Translate = translate): { from: ConsoleIdentity; to: ConsoleIdentity } {
   const destination = row.destination_kind || row.destination
-  const targetAgent = row.target?.match(/^agent:(.+)$/)?.[1]
-  const targetKind = row.target_kind === "agent" ? targetAgent || target : row.target_kind || targetAgent
-  const fromKind = sender?.kind === "watch" ? row.source_kind || senderLogoKind(sender) : senderLogoKind(sender)
-  if (row.destination === "mailbox") {
-    return {
-      from: principalLabel(senderLabel(sender) || (sender?.kind === "slack" && channel ? channelLabel(channel) : row.ref)),
-      to: principalLabel(target || row.owner),
-      fromKind: fromKind ?? row.ref,
-      toKind: targetKind ?? undefined,
-    }
-  }
-  if (destination === "slack") {
-    return { from: principalLabel(senderLabel(sender) || (channel ? channelLabel(channel) : row.ref)),
-      to: principalLabel(target || row.owner), fromKind: "slack", toKind: targetKind || undefined }
-  }
-  return {
-    from: principalLabel(senderLabel(sender) || row.owner),
-    to: principalLabel(target || row.ref || row.destination),
-    fromKind: fromKind ?? row.owner,
-    toKind: targetKind || destination,
-  }
+  const ownerFallback = row.destination === "mailbox" || destination === "slack"
+  const firstTarget = formatServerMessage(t, row.first_target, row.first_target_key, row.first_target_args)
+  const target = firstTarget || row.target
+  const targetAgent = (row.target || target)?.match(/^agent:(.+)$/)?.[1]
+  const agentTarget = row.target_kind === "agent" || (!row.target_kind && (targetAgent || (!target && ownerFallback)))
+  const sessionTool = localSessionTool(row.target) ?? (row.target_kind === "session" ? agentToolKind(destination) : undefined)
+  const session = sessionTool && sessionIdentity({ name: target && target !== row.target ? target : "", kind: sessionTool })
+  const from = senderIdentity(row.first_sender, row.source_kind, t)
+    ?? (!row.first_sender ? consoleIdentity({ source: ownerFallback ? row.ref : row.owner,
+      mark: destination === "slack" ? "slack" : undefined }, t) : null)
+    ?? { label: t("inbox.filter.sender"), kind: "person" }
+  const to = consoleIdentity(session ? { name: session.label, mark: session.kind, kind: "agent" } : {
+    source: agentTarget ? targetAgent || row.target || target || row.owner : undefined,
+    name: firstTarget ? agentToolLabel(displayReference(firstTarget))
+      : agentTarget ? undefined : displayReference(target || row.ref || row.destination),
+    mark: agentTarget ? agentToolKind(targetAgent) : row.target_kind === "routine" && targetAgent === "grok" ? "grok-bot"
+      : row.target_kind || destination,
+    kind: row.target_kind === "owner" ? "owner" : undefined,
+  }, t) ?? { label: t("inbox.filter.recipient"), kind: "person" }
+  return { from, to }
 }
 
-export function senderLogoKind(sender?: Sender) {
-  if (sender?.kind === "watch") return sender.block === "slack" || sender.block === "discord" || sender.block === "telegram" ? sender.block : "github"
-  return (sender?.kind === "agent" ? sender.agent : sender?.kind) || undefined
-}
-
-export function senderLabel(sender?: Sender) {
-  if (sender?.agent?.startsWith("admin:")) return translate("inbox.you")
-  return formatServerMessage(translate, sender?.name, sender?.name_key, sender?.name_args)
-    || sender?.user_name || sender?.author || sender?.label || sender?.agent || sender?.title || sender?.user || sender?.dot || null
+export function senderIdentity(sender?: Sender | null, sourceKind?: string | null, t: Translate = translate) {
+  if (!sender) return null
+  const channel = sender.channel_name || sender.channel
+  const name = formatServerMessage(t, sender.name, sender.name_key, sender.name_args)
+    || sender.user_name || sender.author || sender.label || sender.title || sender.user || sender.dot
+    || (sender.kind === "slack" && channel ? channelLabel(channel) : undefined)
+  const mark = sender.kind === "watch"
+    ? sourceKind || (["slack", "discord", "telegram", "wechat"].includes(sender.block ?? "") ? sender.block : "github")
+    : sender.kind === "agent" ? agentToolKind(sender.agent) : sender.kind
+  const kind = sender.auth === "owner_session" || sender.kind === "owner" ? "owner"
+    : sender.kind === "delegate" ? "delegate"
+    : sender.kind === "watch" ? "service"
+    : sender.kind === "agent" || (!sender.kind && sender.agent) ? undefined : "person"
+  const label = name && displayReference(name)
+  return consoleIdentity({ source: sender.agent, name: label && sender.kind === "agent" ? agentToolLabel(label) : label, mark, kind }, t)
 }
 
 export function channelLabel(channel: string) {

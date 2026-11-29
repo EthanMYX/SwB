@@ -9,6 +9,7 @@ import { DataState } from "@/components/data-state"
 import { Disclosure } from "@/components/disclosure"
 import { Field, Input } from "@/components/field"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 import { sessionQuery } from "@/lib/api"
 import { applyMemoryAction, fetchMemoryDetail, fetchMoveScopes, type MemoryAction, type MemoryNote } from "./api"
 import { Time } from "@/components/time"
@@ -279,15 +280,15 @@ export function NoteInspector({ note, onClose, onRelocate }: {
                                 <DataState kind="error" message={t("memory.note.projectsUnavailable")} onRetry={() => void projects.refetch()} className="py-0" />
                               ) : destinations.length ? (
                                 <Field label={t("memory.note.moveToProject")}>
-                                  <select
+                                  <Select
+                                    label={t("memory.note.moveToProject")}
                                     value={toScope}
                                     disabled={mutation.isPending}
-                                    onChange={(event) => { setToScope(event.target.value); mutation.reset() }}
-                                    className="block min-h-9 w-full rounded-md border border-border-strong bg-surface px-2 text-body-md"
-                                  >
-                                    <option value="">{t("memory.note.selectProject")}</option>
-                                    {destinations.map((destination) => <option value={destination} key={destination}>{scopeName(destination)}</option>)}
-                                  </select>
+                                    onValueChange={(value) => { setToScope(value); mutation.reset() }}
+                                    className="w-full"
+                                    options={[{ value: "", label: t("memory.note.selectProject") },
+                                      ...destinations.map((value) => ({ value, label: scopeName(value) }))]}
+                                  />
                                 </Field>
                               ) : <DataState kind="empty" message={t.plural("memory.note.otherProjectCount", 0)} className="py-0" />
                           ) : null}

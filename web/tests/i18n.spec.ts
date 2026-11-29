@@ -135,7 +135,7 @@ test("renders structured token names and actors with legacy fallbacks", async ({
 
   const waiting = page.getByRole("region", { name: en["tokens.requests.heading"] })
   await expect(waiting.getByRole("listitem").filter({ hasText: "Claude routine token, release" })).toContainText("Asked by you for release-team")
-  await expect(waiting.getByRole("listitem").filter({ hasText: "Old routine, legacy" })).toContainText("Asked by you")
+  await expect(waiting.getByRole("listitem").filter({ hasText: "Old routine, legacy" })).toContainText("Asked by You")
   const stored = page.getByRole("row", { name: /Slack token, SLACK_TOKEN/ })
   await expect(stored.getByText("you", { exact: true })).toBeVisible()
   await expect(stored.getByText("Added by you", { exact: true })).toHaveCount(1)

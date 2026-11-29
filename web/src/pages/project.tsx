@@ -4,14 +4,16 @@ import { Link, useParams, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { PRODUCT_NAME } from "@/app/brand"
 import { usePageTitle } from "@/app/page-title"
+import { Actor } from "@/components/console/actor"
 import { ChannelModeTable } from "@/components/console/channel-mode-table"
 import { Time } from "@/components/time"
 import { Lamp } from "@/components/console/lamp"
 import { DataState } from "@/components/data-state"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
-import { formatServerMessage, type MessageKey } from "@/i18n/runtime"
+import { formatServerMessage, type MessageKey, type Translator } from "@/i18n/runtime"
 import { channelModesQuery } from "@/lib/channel-modes"
+import { consoleIdentity } from "@/lib/console-identity"
 import { displayReference } from "@/lib/display-reference"
 import {
   boardStateLabel, coordinatorQuery, endpointLabel, projectBoardQuery,
@@ -113,16 +115,9 @@ function RoutePoint({ endpoint, mode, short = false }: {
   )
 }
 
-function Actor({ actor }: { actor: Endpoint | null }) {
-  const t = useT()
+function projectActor(t: Translator, actor: Endpoint | null) {
   if (!actor) return null
-  const label = endpointLabel(t, actor)
-  return (
-    <span className="inline-flex min-w-0 items-center gap-2">
-      {actor.kind !== "owner" && actor.kind !== "config" && <LogoTile kind={actor.kind} className="size-5" />}
-      <span className="truncate" title={label}>{label}</span>
-    </span>
-  )
+  return consoleIdentity(actor.identity ?? { source: actor.kind, name: endpointLabel(t, actor) }, t)
 }
 
 function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
@@ -142,8 +137,9 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
               </tr>
             </thead>
             <tbody>
-              {routes.map((route) => (
-                <tr key={route.id} className="h-row border-b border-border">
+              {routes.map((route) => {
+                const by = projectActor(t, route.by)
+                return <tr key={route.id} className="h-row border-b border-border">
                   <td className="py-2 pr-3"><RoutePoint endpoint={route.from} mode={route.direction === "reply" ? "route" : "intake"} /></td>
                   <td className="py-2 pr-3" title={formatServerMessage(t, route.delivery, route.delivery_key, route.delivery_args) ?? undefined}>
                     <div className="flex items-center gap-2">
@@ -152,33 +148,34 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
                     </div>
                   </td>
                   <td className="py-2 pr-3">
-                    <span className="flex items-center">
-                      <Actor actor={route.by} />
-                      {route.at && <ProjectTime value={route.at} className="shrink-0" withTime separated={Boolean(route.by)} />}
-                    </span>
+                    <Actor identity={by}>
+                      {route.at && <ProjectTime value={route.at} withTime separated={Boolean(by)} />}
+                    </Actor>
                   </td>
                   <td className="text-right">{route.state && <Lamp state={route.state} label={boardStateLabel(t, route.state, route)} />}</td>
                 </tr>
-              ))}
+              })}
             </tbody>
           </table>
           <ul className="mt-1 lg:hidden">
-            {routes.map((route) => (
-              <li key={route.id} className="space-y-1 border-b border-border py-2.5" title={formatServerMessage(t, route.delivery, route.delivery_key, route.delivery_args) ?? undefined}>
+            {routes.map((route) => {
+              const by = projectActor(t, route.by)
+              return <li key={route.id} className="space-y-1 border-b border-border py-2.5" title={formatServerMessage(t, route.delivery, route.delivery_key, route.delivery_args) ?? undefined}>
                 <div className="flex items-center gap-2">
                   <RoutePoint endpoint={route.from} mode={route.direction === "reply" ? "route" : "intake"} short />
                   <ChevronRight aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
                   <RoutePoint endpoint={route.to} mode={route.direction === "reply" ? "sink" : "route"} short />
                 </div>
-                {(route.by || route.at || route.direction === "reply") && (
-                  <p className="text-body-sm text-muted-foreground">
-                    {route.direction === "reply" && t("project.routes.threadReply")}
-                    {route.by && <>{route.direction === "reply" && /* i18n-literal */ ", "}{t("project.by", { actor: endpointLabel(t, route.by) })}</>}
-                    {route.at && <ProjectTime value={route.at} separated={Boolean(route.by) || route.direction === "reply"} />}
+                {(by || route.at || route.direction === "reply") && (
+                  <p className="flex flex-wrap items-center gap-x-2 text-body-sm text-muted-foreground">
+                    {route.direction === "reply" && <span>{t("project.routes.threadReply")}</span>}
+                    <Actor identity={by}>
+                      {route.at && <ProjectTime value={route.at} separated={Boolean(by)} />}
+                    </Actor>
                   </p>
                 )}
               </li>
-            ))}
+            })}
           </ul>
         </>
       )}
@@ -237,7 +234,7 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
               {data.history.map((row) => (
                 <tr key={row.id} className="h-row border-b border-border">
                   <td className="py-2 pr-3 font-mono text-mono-sm text-muted-foreground">{row.at && <ProjectTime value={row.at} withTime />}</td>
-                  <td className="py-2 pr-3"><Actor actor={row.by} /></td>
+                  <td className="py-2 pr-3"><Actor identity={projectActor(t, row.by)} /></td>
                   <td className="py-2 wrap-anywhere">{summarize(row)}</td>
                 </tr>
               ))}
@@ -249,7 +246,7 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
                 <p className="wrap-anywhere">{summarize(row)}</p>
                 <p className="flex flex-wrap gap-x-3 text-body-sm text-muted-foreground">
                   {row.at && <ProjectTime value={row.at} withTime />}
-                  {row.by && <span>{endpointLabel(t, row.by)}</span>}
+                  <Actor identity={projectActor(t, row.by)} />
                 </p>
               </li>
             ))}
@@ -297,21 +294,21 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
         </header>
         {data.memory.length > 0 && (
           <ul className="mt-1.5">
-            {data.memory.map((note) => (
-              <li key={note.id} className="border-b border-border">
+            {data.memory.map((note) => {
+              const by = projectActor(t, note.by)
+              return <li key={note.id} className="border-b border-border">
                 <Link
                   to={`/memory?${search}&${new URLSearchParams({ id: note.id })}`}
                   className="flex items-center justify-between gap-4 py-2.5 hover:bg-muted"
                   title={note.title}
                 >
                   <span className="truncate font-mono text-mono-sm">{note.key}</span>
-                  <span className="truncate text-body-sm text-muted-foreground">
-                    {note.by && endpointLabel(t, note.by)}
-                    {note.updated_at && <ProjectTime value={note.updated_at} separated={Boolean(note.by)} />}
-                  </span>
+                  <Actor identity={by} compact className="text-body-sm text-muted-foreground">
+                    {note.updated_at && <ProjectTime value={note.updated_at} separated={Boolean(by)} />}
+                  </Actor>
                 </Link>
               </li>
-            ))}
+            })}
           </ul>
         )}
       </section>

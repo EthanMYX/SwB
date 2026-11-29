@@ -3,18 +3,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { toast } from "sonner"
+import { Actor } from "@/components/console/actor"
 import { ConfirmAction } from "@/components/console/confirm-action"
 import { AvatarTile } from "@/components/avatar-tile"
 import { Time } from "@/components/time"
 import { Lamp } from "@/components/console/lamp"
 import { DataState, type DataStateProps } from "@/components/data-state"
 import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
-import { Logo } from "@/components/logo"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/tabs"
 import { Button } from "@/components/ui/button"
 import { Sheet } from "@/components/ui/sheet"
-import { principalLabel } from "@/lib/agent-identity"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
+import { consoleIdentity, hasIndependentRegistrant, type ConsoleIdentity } from "@/lib/console-identity"
 import { useFormat, useT } from "../i18n"
 import { AgentSetup } from "./agents/setup"
 import { auditText } from "./audit/events"
@@ -26,15 +26,9 @@ function AgentLamp({ state }: { state: Agent["state"] }) {
   return <Lamp state={state} label={t(state === "on" ? "agents.status.active" : state === "fault" ? "agents.status.needsAttention" : "agents.status.inactive")} />
 }
 
-function Registration({ agent }: { agent: Agent }) {
-  const t = useT()
+function Registration({ agent, identity }: { agent: Agent; identity: ConsoleIdentity | null }) {
   const at = agent.registered_at && Number.isFinite(Date.parse(agent.registered_at)) ? agent.registered_at : null
-  if (!agent.registered_by) return <Time value={at} />
-  const registrar = agent.registered_by === "you" ? t("agents.registration.you") : principalLabel(agent.registered_by)
-  return <span className="flex min-w-0 items-center gap-2">
-    {agent.registered_by !== "you" && <Logo kind={agent.registered_by} className="size-5" />}
-    <span className="truncate">{registrar}{at && <>{/* i18n-literal */ ", "}<Time value={at} /></>}</span>
-  </span>
+  return <Actor identity={identity}>{at && <>{identity && /* i18n-literal */ ", "}<Time value={at} /></>}</Actor>
 }
 
 function Claim({ agent }: { agent: Agent }) {
@@ -76,6 +70,8 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
   const format = useFormat()
   const count = agents.length
   const agentCount = t.plural("agents.list.count", count, { count: format.number(count, { useGrouping: false }) })
+  const rows = agents.map((agent) => ({ agent, identity: consoleIdentity(agent.registered_by, t) }))
+  const showRegistrants = hasIndependentRegistrant(rows.map(({ identity }) => identity))
   return (
     <section aria-labelledby="registered-agents" className="mt-8">
       <div className="flex items-center justify-between gap-3">
@@ -89,43 +85,49 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
           <table className="hidden w-full table-fixed text-left text-body-sm md:table">
             <thead className="border-b text-body-sm font-medium text-muted-foreground">
               <tr>
-                <th scope="col" className="w-183/1000 py-2 font-medium">{t("agents.field.agent")}</th>
+                <th scope="col" className={showRegistrants ? "w-183/1000 py-2 font-medium" : "py-2 font-medium"}>{t("agents.field.agent")}</th>
                 <th scope="col" className="w-113/1000 py-2 font-medium">{t("agents.field.kind")}</th>
                 <th scope="col" className="w-167/1000 py-2 font-medium">{t("agents.field.projects")}</th>
-                <th scope="col" className="py-2 font-medium">{t("agents.field.registeredBy")}</th>
+                {showRegistrants && <th scope="col" className="py-2 font-medium">{t("agents.field.registeredBy")}</th>}
                 <th scope="col" className="w-1/10 py-2 font-medium">{t("agents.field.lastSeen")}</th>
                 <th scope="col" className="w-8"><span className="sr-only">{t("agents.field.status")}</span></th>
               </tr>
             </thead>
             <tbody>
-              {agents.map((agent) => {
+              {rows.map(({ agent, identity }) => {
                 const projects = format.list(agent.projects, { type: "unit" })
-                return (
-                  <tr key={agent.id} className="relative h-row border-b hover:bg-muted/50 focus-within:bg-muted/50">
-                    <td className="pr-2">
-                      {agent.type === "pending" ? <span className="flex items-center gap-2 font-semibold"><AvatarTile kind={agent.logo} />{agent.name}</span> : <Link to={detailPath(agent.id)} className="flex items-center gap-2 rounded-sm font-semibold before:absolute before:inset-0">
-                        <AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} /><span className="truncate">{agent.name}</span>
-                      </Link>}
-                    </td>
-                    <td className="pr-2 text-muted-foreground">{t(agentKindLabels[agent.type], { protocol: "MCP" })}</td>
-                    <td className="truncate pr-2 text-body-sm" title={projects || undefined}>{projects}</td>
-                    <td className="truncate pr-2"><Registration agent={agent} /></td>
-                    <td className="relative">{agent.type === "pending" ? <Claim agent={agent} />
-                      : <Time value={agent.last_seen} />}</td>
-                    <td className="text-right"><AgentLamp state={agent.state} /></td>
-                  </tr>
-                )
+                const heading = <><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} />
+                  <span className="min-w-0">
+                    <span className="block truncate">{agent.name}</span>
+                    {!showRegistrants && identity?.kind === "delegate" &&
+                      <Actor identity={identity} compact className="text-label-sm font-normal text-muted-foreground" />}
+                  </span>
+                </>
+                return <tr key={agent.id} className="relative h-row border-b hover:bg-muted/50 focus-within:bg-muted/50">
+                  <td className="pr-2">
+                    {agent.type === "pending" ? <span className="flex items-center gap-2 font-semibold">{heading}</span>
+                      : <Link to={detailPath(agent.id)} className="flex items-center gap-2 rounded-sm font-semibold before:absolute before:inset-0">{heading}</Link>}
+                  </td>
+                  <td className="pr-2 text-muted-foreground">{t(agentKindLabels[agent.type], { protocol: "MCP" })}</td>
+                  <td className="truncate pr-2 text-body-sm" title={projects || undefined}>{projects}</td>
+                  {showRegistrants && <td className="truncate pr-2"><Registration agent={agent} identity={identity} /></td>}
+                  <td className="relative">{agent.type === "pending" ? <Claim agent={agent} />
+                    : <Time value={agent.last_seen} />}</td>
+                  <td className="text-right"><AgentLamp state={agent.state} /></td>
+                </tr>
               })}
             </tbody>
           </table>
           <ul className="md:hidden">
-            {agents.map((agent) => {
+            {rows.map(({ agent, identity }) => {
               const kind = t(agentKindLabels[agent.type], { protocol: "MCP" })
               const heading = <><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} /><span className="min-w-0">
                 <span className="block truncate text-body-sm font-semibold">{agent.name}</span>
                 <span className="block truncate text-label-sm text-muted-foreground">{agent.projects.length
                   ? t("agents.list.kindProjects", { kind, projects: format.list(agent.projects, { type: "unit" }) })
                   : kind}</span>
+                {(showRegistrants || identity?.kind === "delegate") &&
+                  <Actor identity={identity} compact className="text-label-sm text-muted-foreground" />}
               </span></>
               return (
                 <li key={agent.id} className="relative flex items-center justify-between gap-3 border-b py-3">
@@ -150,11 +152,14 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
 function Overview({ agent }: { agent: Agent }) {
   const t = useT()
   const format = useFormat()
+  const identity = consoleIdentity(agent.registered_by, t)
   return (
     <dl className="grid grid-cols-auto-main gap-x-5 gap-y-3 py-4 text-body-sm">
       <dt className="text-muted-foreground">{t("agents.field.kind")}</dt><dd>{t(agentKindLabels[agent.type], { protocol: "MCP" })}</dd>
       <dt className="text-muted-foreground">{t("agents.field.projects")}</dt><dd>{format.list(agent.projects, { type: "unit" })}</dd>
-      <dt className="text-muted-foreground">{t("agents.field.registeredBy")}</dt><dd><Registration agent={agent} /></dd>
+      {(identity || agent.registered_at) && <>
+        <dt className="text-muted-foreground">{t("agents.field.registeredBy")}</dt><dd><Registration agent={agent} identity={identity} /></dd>
+      </>}
       <dt className="text-muted-foreground">{t("agents.field.lastSeen")}</dt><dd className="flex items-center gap-2"><AgentLamp state={agent.state} /><Time value={agent.last_seen} /></dd>
     </dl>
   )
@@ -283,6 +288,7 @@ function AgentInspector({ detail }: { detail: AgentDetail }) {
   const { agent } = detail
   const navigate = useNavigate()
   const panel = <AgentPanel key={agent.id} agent={agent} detail={detail} />
+  const title = <><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} /><span className="min-w-0 wrap-anywhere">{agent.name}</span></>
 
   const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 48rem)").matches)
   useEffect(() => {
@@ -291,10 +297,10 @@ function AgentInspector({ detail }: { detail: AgentDetail }) {
     media.addEventListener("change", update)
     return () => media.removeEventListener("change", update)
   }, [])
-  return desktop ? <Sheet open title={agent.name} onOpenChange={(open) => { if (!open) void navigate("/agents", { replace: true }) }}>{panel}</Sheet> : (
+  return desktop ? <Sheet open title={title} onOpenChange={(open) => { if (!open) void navigate("/agents", { replace: true }) }}>{panel}</Sheet> : (
     <section aria-label={t("agents.details.label")}>
       <AgentBackLink />
-      <h2 className="my-4 flex items-center gap-2 text-heading-md font-semibold"><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} />{agent.name}</h2>
+      <h2 className="my-4 flex items-center gap-2 text-heading-md font-semibold">{title}</h2>
       {panel}
     </section>
   )

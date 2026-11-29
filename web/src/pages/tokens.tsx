@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { X } from "lucide-react"
 import { toast } from "sonner"
+import { Actor } from "@/components/console/actor"
 import { Lamp } from "@/components/console/lamp"
 import { ConfirmAction } from "@/components/console/confirm-action"
 import { DataState } from "@/components/data-state"
@@ -9,7 +10,9 @@ import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { LogoTile } from "@/components/logo-tile"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
+import { agentToolKind, agentToolLabel } from "@/lib/agent-identity"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
+import { consoleIdentity, hasIndependentRegistrant, isIdentityInput, type ConsoleIdentity, type IdentityInput } from "@/lib/console-identity"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 import { useFormat, useT } from "../i18n"
@@ -21,6 +24,7 @@ type Credential = ServerMessageFields<"name"> & {
   label: string
   kind: string
   used_by: string[]
+  registrant?: IdentityInput | null
 }
 
 type Waiting = Credential & ServerMessageFields<"asked_by"> & {
@@ -51,6 +55,7 @@ function isCredential(value: unknown): value is Credential & Record<string, unkn
   return isObject(value) && typeof value.id === "string" && typeof value.name === "string"
     && typeof value.label === "string" && typeof value.kind === "string"
     && Array.isArray(value.used_by) && value.used_by.every((entry) => typeof entry === "string")
+    && isIdentityInput(value.registrant)
 }
 
 function isTokens(value: unknown): value is Tokens {
@@ -75,12 +80,15 @@ function memoryScopeLabel(scope: string, t: Translate) {
   return scope.replace(/^project:/, "")
 }
 
-function Identity({ row }: { row: Stored }) {
+function TokenName({ row, registrant }: { row: Stored; registrant: ConsoleIdentity | null }) {
   const t = useT()
   return (
     <span className="flex items-center gap-2">
-      <LogoTile kind={row.revoke_id ? connectorKind(row.label) ?? row.kind : row.kind} />
-      <span className="min-w-0 wrap-anywhere">{t("tokens.identity", { name: credentialName(row, t), label: row.label })}</span>
+      <LogoTile kind={row.revoke_id ? agentToolKind(row.label) ?? connectorKind(row.label) ?? row.kind : row.kind} />
+      <span className="min-w-0 wrap-anywhere">
+        <span className="block">{t("tokens.identity", { name: credentialName(row, t), label: agentToolLabel(row.label) })}</span>
+        {registrant?.kind === "delegate" && <Actor identity={registrant} compact className="text-label-sm text-muted-foreground" />}
+      </span>
     </span>
   )
 }
@@ -145,7 +153,13 @@ export function TokensPage() {
 
   if (!tokens.isPending && !tokens.data) return <DataState kind="error" message={t("tokens.unavailable")} onRetry={() => void tokens.refetch()} />
 
-  const { waiting = [], stored = [] } = tokens.data ?? {}
+  const waiting = tokens.data?.waiting ?? []
+  const stored = (tokens.data?.stored ?? []).map((row) => {
+    const identity = row.registrant === undefined ? { source: row.added_by } : row.registrant ?? {}
+    const name = formatServerMessage(t, null, row.added_by_key, row.added_by_args)
+    return { row, identity: consoleIdentity(name ? { ...identity, name } : identity, t) }
+  })
+  const showRegistrants = hasIndependentRegistrant(stored.map(({ identity }) => identity))
 
   return (
     <div className="space-y-8 pt-2">
@@ -165,20 +179,24 @@ export function TokensPage() {
           : <ul className="mt-2">
               {waiting.map((row) => {
                 const agents = format.list(row.used_by, { style: "narrow" })
-                const asker = formatServerMessage(t, row.asked_by, row.asked_by_key, row.asked_by_args)
-                const detail = asker
-                  ? row.used_by.length
-                    ? t("tokens.requests.askedByFor", { agent: asker, agents })
-                    : t("tokens.requests.askedBy", { agent: asker })
-                  : row.used_by.length ? t("tokens.requests.for", { agents }) : ""
+                const registrant = row.registrant === undefined ? { source: row.asked_by } : row.registrant ?? {}
+                const name = formatServerMessage(t, null, row.asked_by_key, row.asked_by_args)
+                const identity = consoleIdentity(name ? { ...registrant, name } : registrant, t)
+                const usage = row.used_by.length ? t("tokens.requests.for", { agents }) : null
+                const [beforeActor, afterActor] = t(row.used_by.length ? "tokens.requests.askedByFor" : "tokens.requests.askedBy").split("{agent}")
                 return (
                   <li key={row.id} className="grid min-h-16 gap-x-4 gap-y-1.5 border-b py-3 md:grid-cols-fill-auto md:items-center">
                     <div className="flex min-w-0 items-center gap-2">
                       <LogoTile kind={row.kind} className="size-7" />
                       <div className="min-w-0">
                         <p className="text-body-sm font-semibold wrap-anywhere">{t("tokens.identity", { name: credentialName(row, t), label: row.label })}</p>
-                        {(detail || row.requested_at) && <p className="text-body-sm leading-5 text-muted-foreground wrap-anywhere">
-                          {detail}{detail && row.requested_at ? t("tokens.requests.timeSeparator") : ""}<Time value={row.requested_at} />
+                        {(identity || usage || row.requested_at) && <p className="flex flex-wrap items-center gap-x-2 text-body-sm leading-5 text-muted-foreground wrap-anywhere">
+                          {identity ? <span>
+                            {beforeActor.replace("{agents}", () => agents)}
+                            <Actor identity={identity} compact />
+                            {afterActor?.replace("{agents}", () => agents)}
+                          </span> : usage && <span>{usage}</span>}
+                          <Time value={row.requested_at} />
                         </p>}
                       </div>
                     </div>
@@ -222,19 +240,19 @@ export function TokensPage() {
                   <th scope="col" className="w-14 pb-2 font-medium">{t("tokens.stored.value")}</th>
                   <th scope="col" className="pb-2 font-medium">{t("tokens.stored.usedBy")}</th>
                   <th scope="col" className="w-11/50 pb-2 font-medium">{t("tokens.stored.memoryAccess")}</th>
-                  <th scope="col" className="w-3/25 pb-2 font-medium">{t("tokens.stored.addedBy")}</th>
+                  {showRegistrants && <th scope="col" className="w-3/25 pb-2 font-medium">{t("tokens.stored.addedBy")}</th>}
                   <th scope="col" className="w-1/10 pb-2 font-medium">{t("tokens.stored.added")}</th>
                   <th scope="col" className="w-20"><span className="sr-only">{t("tokens.stored.actions")}</span></th>
                 </tr>
               </thead>
               <tbody className="block md:table-row-group" role="rowgroup">
-                {stored.map((row) => {
+                {stored.map(({ row, identity }) => {
                   const id = row.revoke_id
                   const agents = format.list(row.used_by, { style: "narrow" })
-                  const adder = formatServerMessage(t, row.added_by, row.added_by_key, row.added_by_args)
+                  const [beforeActor, afterActor] = t("tokens.stored.addedByAgent").split("{agent}")
                   return (
                     <tr key={row.id} className="grid grid-cols-fill-auto items-center gap-x-4 gap-y-1 border-b py-3 md:table-row md:h-12" role="row">
-                      <th scope="row" className="min-w-0 font-normal md:py-2 md:pr-4"><Identity row={row} /></th>
+                      <th scope="row" className="min-w-0 font-normal md:py-2 md:pr-4"><TokenName row={row} registrant={showRegistrants ? null : identity} /></th>
                       <td className="justify-self-end text-mono-sm text-muted-foreground md:pr-4" role="cell">
                         <span aria-hidden>{/* i18n-literal */ "••••"}</span><span className="sr-only">{t("tokens.stored.hidden")}</span>
                       </td>
@@ -270,14 +288,13 @@ export function TokensPage() {
                           </div>
                         )}
                       </td>
-                      <td className={cn("col-span-2 wrap-anywhere text-muted-foreground max-md:pl-8 md:pr-4 md:text-foreground", !adder && "max-md:hidden")} role="cell">
-                        {adder && (
-                          <>
-                            <span className="md:sr-only">{t("tokens.stored.addedByAgent", { agent: adder })}</span>
-                            <span className="hidden md:inline" aria-hidden>{adder}</span>
-                          </>
-                        )}
-                      </td>
+                      {showRegistrants && <td className={cn("col-span-2 wrap-anywhere text-muted-foreground max-md:pl-8 md:pr-4 md:text-foreground", !identity && "max-md:hidden")} role="cell">
+                        {identity && <>
+                          {beforeActor && <span className="md:sr-only">{beforeActor}</span>}
+                          <Actor identity={identity} />
+                          {afterActor && <span className="md:sr-only">{afterActor}</span>}
+                        </>}
+                      </td>}
                       <td className={cn("text-body-sm text-muted-foreground max-md:pl-8 md:pr-2", !row.added_at && "max-md:hidden")} role="cell">
                         <Time value={row.added_at} />
                       </td>

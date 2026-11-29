@@ -5,6 +5,8 @@ from functools import partial
 from conftest import CAPTAIN, CAPTAIN2, CAPTAIN2_NAME, CAPY_KEY, PUBLIC, STATIC_KEY, base_config, default_env
 from test_api_read import get
 
+from switchboard.trust import frame_sender
+
 
 def assert_message(row, field, text, key, **args):
     assert (row[field], row[f"{field}_key"], row[f"{field}_args"]) == (text, key, args)
@@ -27,6 +29,42 @@ def test_projects_detail_url_uses_the_existing_project_read_model(make):
     assert detail["project"]["slug"] == "demo" and detail["project"]["name"] == "Demo"
     assert detail == get(client, "/board/projects/demo")
     assert get(client, "/projects/missing", status=404) == {"error": "project not found"}
+
+
+def test_board_session_placements_preserve_display_identity(make, monkeypatch):
+    core, client = make()
+    companion = "cmp_" + "1" * 24
+    remote = "conductor:session:abc123"
+    local = f"local:session:{companion}:claude-code:review"
+    unrelated = f"local:session:{companion}:chatgpt:other"
+
+    async def targets():
+        return [
+            {"address": remote, "block": "conductor", "kind": "session", "id": "abc123",
+             "name": "Release review", "persona": {"id": "conductor"}},
+            {"address": local, "block": "local", "kind": "session", "id": f"{companion}:claude-code:review",
+             "harness": "claude-code", "agent": "claude-code", "state": "idle",
+             "name": frame_sender("Code review", None, companion, "local session")[1],
+             "detail": frame_sender("ade: orca", None, companion, "local session")[1]},
+            {"address": unrelated, "block": "local", "kind": "session", "id": "other", "harness": "chatgpt",
+             "name": frame_sender("https://example.test", None, companion, "local session")[1],
+             "detail": frame_sender("untrusted\ncontent", None, companion, "local session")[1]},
+        ]
+
+    monkeypatch.setattr(core, "targets", targets)
+
+    sessions = {row["id"]: row for row in get(client, "/board")["unassigned"]}
+    assert sessions[remote]["label"] == "Release review"
+    assert sessions[remote]["kind"] == "conductor"
+    assert sessions[remote]["detail"] is None
+    assert sessions[remote]["session"] == {"harness": None, "detail": None}
+    assert sessions[local]["label"] == "Code review"
+    assert sessions[local]["kind"] == "claude-code"
+    assert_message(sessions[local], "detail", "idle", "inbox.status.idle")
+    assert sessions[local]["session"] == {"harness": "claude-code", "detail": "ade: orca"}
+    assert sessions[unrelated]["label"] == "other"
+    assert sessions[unrelated]["kind"] == "local"
+    assert sessions[unrelated]["session"]["detail"] is None
 
 
 def test_board_uses_project_scoped_placements_and_real_counts(make, capy):
@@ -120,6 +158,7 @@ def test_board_uses_project_scoped_placements_and_real_counts(make, capy):
     assert_message(placement["by"], "label", "Owner", "connections.owner")
     assert_message(placement, "state", "on", "project.routeStatus.available")
     assert placement["delivery"] == "Slack listen mode" and "delivery_key" not in placement
+    assert placement["by"]["identity"] == {"kind": "owner"}
     assert [item["handle"] for item in details["conversations"]] == [handle]
     [conversation] = details["conversations"]
     assert_message(conversation["endpoint"], "label", "Captain", "server.display.captain")
@@ -164,6 +203,7 @@ def test_project_listen_and_reply_paths_require_real_wiring(make):
     assert_message(reply, "delivery", "Slack thread reply", "server.board.slackReply")
     assert_message(listen["to"], "role", "primary routine", "server.board.role.primaryRoutine")
     assert_message(listen["by"], "label", "Config", "server.board.config")
+    assert listen["by"]["identity"] == {"kind": "service", "name": "Config", "name_key": "server.board.config"}
     assert_message(listen, "state", "off", "project.routeStatus.unavailable")
     assert "state_key" not in reply
     [event] = data["history"]

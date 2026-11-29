@@ -2,11 +2,12 @@ import { useQueries, useQuery } from "@tanstack/react-query"
 import { Check, Copy } from "lucide-react"
 import { toast } from "sonner"
 import captain from "../../../../site/public/marks/captain.webp?no-inline"
-import { selectCodingAgents, setupChoices, type SetupChoice } from "../../../../site/lib/setup-picker"
+import { selectCodingAgents, setupChoices } from "../../../../site/lib/setup-picker"
 import { personalizeSwb, siteUrl } from "../../../../site/lib/urls"
 import { isConnectionPlatform } from "@/app/navigation"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
+import { agentToolNames, type AgentTool } from "@/lib/agent-identity"
 import { isObject, requestJson } from "@/lib/api"
 import { connectionQuery } from "@/lib/connections"
 import { useLocale, useT } from "../../i18n"
@@ -14,6 +15,13 @@ import type { Locale } from "../../i18n/locales"
 import type { Agent } from "./data"
 
 const connectionPlatforms = setupChoices.flatMap(({ id }) => isConnectionPlatform(id) ? [id] : [])
+const sharedChoiceIds = new Set<string>(setupChoices.map(({ id }) => id))
+const choices = [
+  ...setupChoices,
+  ...(Object.keys(agentToolNames) as AgentTool[])
+    .filter(id => !sharedChoiceIds.has(id))
+    .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
+]
 
 function setupDocs(prompt: string, origin: string, version: string, locale: Locale) {
   const prefix = locale === "en" ? "" : `/${locale}`
@@ -42,12 +50,12 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
       && (connection.data.platform !== "webhook" || connection.data.details?.webhooks.length)) registered.add(connection.data.platform)
   }
 
-  async function copy(id: SetupChoice, name: string) {
-    const text = setup.data?.prompts[name]
+  async function copy({ id, prompt }: (typeof choices)[number]) {
+    const text = setup.data?.prompts[prompt]
     if (!text) return
     try {
-      const prompt = name === "coding-agent" ? selectCodingAgents(text, [id]) : text
-      await navigator.clipboard.writeText(personalizeSwb(prompt.trim(), publicOrigin))
+      const content = prompt === "coding-agent" ? selectCodingAgents(text, [id]) : text
+      await navigator.clipboard.writeText(personalizeSwb(content.trim(), publicOrigin))
       toast.success(t("agents.setup.copied"))
     } catch {
       toast.error(t("agents.setup.copyFailed"))
@@ -58,7 +66,8 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
     <section className="border-b pb-4" aria-labelledby="connect-agent">
       <h2 id="connect-agent" className="text-heading-md">{t("agents.setup.heading")}</h2>
       <ul className="mt-3 grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {setupChoices.map(({ id, mark, name, prompt }) => {
+        {choices.map((choice) => {
+          const { id, mark, name, prompt } = choice
           const label = id === "webhook" ? t("agents.setup.webhooks") : name
           return (
             <li key={id} className="flex min-w-0 flex-col justify-between gap-2 border-b py-2.5">
@@ -71,7 +80,7 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
               </div>
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <Button variant="outline" size="sm" className="min-h-8 px-2" aria-label={t("agents.setup.copyNamed", { name: label })}
-                  disabled={!setup.data?.prompts[prompt]} onClick={() => void copy(id, prompt)}><Copy aria-hidden /> {t("agents.setup.copy")}</Button>
+                  disabled={!setup.data?.prompts[prompt]} onClick={() => void copy(choice)}><Copy aria-hidden /> {t("agents.setup.copy")}</Button>
                 <a href={setup.data && setupDocs(prompt, publicOrigin, setup.data.docs_version, locale)} aria-label={t("agents.setup.namedGuide", { name: label })}
                   className="text-caption text-muted-foreground underline-offset-2 hover:underline" target="_blank" rel="noreferrer">{t("agents.setup.guide")}</a>
               </div>

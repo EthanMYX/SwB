@@ -5,6 +5,7 @@ import { Search, SlidersHorizontal } from "lucide-react"
 import { Popover } from "radix-ui"
 import { useSearchParams } from "react-router-dom"
 import { Button } from "@/components/ui/button"
+import { Select } from "@/components/ui/select"
 
 const textFilters = [["sender", "inbox.filter.sender"], ["recipient", "inbox.filter.recipient"], ["block", "inbox.filter.block"], ["channel", "inbox.filter.channel"], ["project", "inbox.filter.project"]] as const
 const valueFilters: readonly [string, MessageKey, Readonly<Record<string, MessageKey | { platform: string }>>][] = [
@@ -61,11 +62,9 @@ export function InboxFilters() {
           key={search} defaultValue={search} maxLength={500} />
         <Button type="submit" variant="ghost" size="icon" aria-label={t("inbox.filter.search")}><Search aria-hidden /></Button>
       </form>
-      <select aria-label={t("inbox.filter.sort")} className={control} value={params.get("sort") === "oldest" ? "oldest" : ""}
-        onChange={(event) => update(new URLSearchParams({ sort: event.currentTarget.value }), ["sort"])}>
-        <option value="">{t("inbox.filter.newestFirst")}</option>
-        <option value="oldest">{t("inbox.filter.oldestFirst")}</option>
-      </select>
+      <Select label={t("inbox.filter.sort")} value={params.get("sort") === "oldest" ? "oldest" : ""}
+        options={[{ value: "", label: t("inbox.filter.newestFirst") }, { value: "oldest", label: t("inbox.filter.oldestFirst") }]}
+        onValueChange={(sort) => update(new URLSearchParams({ sort }), ["sort"])} />
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <Button variant={active ? "secondary" : "outline"} size="sm" className="min-h-9">
@@ -88,14 +87,10 @@ export function InboxFilters() {
               {valueFilters.map(([key, label, choices]) => (
                 <label key={key} className="grid min-w-0 gap-1 text-label-sm">
                   {t(label)}
-                  <select name={key} className={control} defaultValue={params.get(key) || ""}>
-                    <option value="">{t("inbox.filter.any")}</option>
-                    {Object.entries(choices).map(([value, choice]) => (
-                      <option key={value} value={value}>
-                        {typeof choice === "string" ? t(choice) : t("inbox.filter.platformEvent", choice)}
-                      </option>
-                    ))}
-                  </select>
+                  <Select label={t(label)} name={key} defaultValue={params.get(key) ?? ""} className="w-full"
+                    options={[{ value: "", label: t("inbox.filter.any") }, ...Object.entries(choices).map(([value, choice]) => ({
+                      value, label: typeof choice === "string" ? t(choice) : t("inbox.filter.platformEvent", choice),
+                    }))]} />
                 </label>
               ))}
               <div className="col-span-2 mt-1 flex justify-end gap-2">

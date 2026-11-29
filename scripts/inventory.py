@@ -16,7 +16,8 @@ from switchboard.agents import Agents
 from switchboard.app import create_app
 from switchboard.blocks import BLOCKS, load
 from switchboard.blocks.github.api import INSTALLATION_ID_ENV, github_app
-from switchboard.blocks.mcp.setup import CLIENTS
+from switchboard.blocks.mcp.coding import AGENT_TOOLS
+from switchboard.blocks.mcp.setup import CLIENTS, GUIDE_TITLE_WORDS
 from switchboard.blocks.slack.credentials import slack_workspace
 from switchboard.cli import build_parser as client_parser
 from switchboard.core import Switchboard
@@ -83,6 +84,7 @@ def provider_and_avatar_items(block_types):
     }
     brand = product_name()
     labels.update({"swb.png": brand, "switchboard.png": brand})
+    labels.update({f"{name}.png": label for name in AGENT_TOOLS if (label := GUIDE_TITLE_WORDS.get(name))})
     for provider in providers.values():
         path = avatar_path(provider.id)
         if path is not None:
@@ -100,8 +102,13 @@ def page_items(routes):
         for route in routes if isinstance(route, pages.PageRoute)
     }
     navigation = (WEB / "app/navigation.ts").read_text(encoding="utf-8")
-    names = {path: name for name, path in re.findall(r'name:\s*"([^"]+)",\s*to:\s*"([^"]+)"', navigation)}
-    platforms = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"connectionNames\s*=\s*\{([^}]+)\}", navigation)[1]))
+    catalog = json.loads((WEB / "i18n/messages/en.json").read_text(encoding="utf-8"))
+    names = {path: catalog[key] for key, path in re.findall(r'name:\s*"([^"]+)",\s*to:\s*"([^"]+)"', navigation)}
+    connector_source = (WEB / "lib/connector-kind.ts").read_text(encoding="utf-8")
+    brands = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"connectorBrands\s*=\s*\{([^}]+)\}", connector_source)[1]))
+    brands["webhook"] = catalog["connections.webhook.name"]
+    platform_list = re.search(r"connectionPlatforms\s*=\s*\[([^\]]+)\]", navigation)[1]
+    platforms = {slug: brands[slug] for slug in re.findall(r'"([^"]+)"', platform_list)}
     names["/"] = product_name()
 
     route_source = (WEB / "app/app.tsx").read_text(encoding="utf-8")
@@ -124,8 +131,7 @@ def page_items(routes):
         elif ":platform" in path:
             extra["platform_titles"] = platforms
         elif component == "LoginPage":
-            login_source = (WEB / "pages/login.tsx").read_text(encoding="utf-8")
-            label = re.search(r"document\.title\s*=\s*`([^|]+?)\s*\|", login_source)[1]
+            label = catalog["login.tabTitle"].partition("|")[0].rstrip()
         server = inventory.get(path)
         if server is not None and server["label"] != label:
             extra["server_title"] = server["label"]
@@ -146,9 +152,11 @@ def command_items():
             for child in action.choices.values() for option in child._actions
         )]
         flags = sorted({flag for action in actions for flag in action.option_strings})
+        choices = {flag: list(action.choices) for action in actions if action.choices for flag in action.option_strings}
         positions = {action.dest: list(action.choices or ()) for action in actions if not action.option_strings}
         arguments = [{"name": dest, "choices": choices} for dest, choices in positions.items()]
-        yield item("command", name, command.prog, command=command.prog, flags=flags, arguments=arguments)
+        yield item("command", name, command.prog, command=command.prog, flags=flags, arguments=arguments,
+                   **({"flag_choices": choices} if choices else {}))
 
 
 async def generate():

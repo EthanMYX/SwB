@@ -2,13 +2,14 @@ import { useT } from "../i18n"
 import type { MessageKey } from "../i18n/runtime"
 import { useState } from "react"
 import { useInfiniteQuery } from "@tanstack/react-query"
+import { Actor } from "@/components/console/actor"
 import { DataState } from "@/components/data-state"
 import { Logo } from "@/components/logo"
 import { Time } from "@/components/time"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/tabs"
 import { Button } from "@/components/ui/button"
 import { requestJson } from "@/lib/api"
-import { auditActor, auditActorKind, auditDetail, auditGroups, auditProject, auditText, isAuditGroup, isAuditOwner, isAuditPage, type AuditGroup } from "./audit/events"
+import { auditActor, auditDetail, auditGroups, auditProject, auditText, isAuditGroup, isAuditPage, type AuditGroup } from "./audit/events"
 
 const groupLabels = {
   All: "audit.group.all",
@@ -59,17 +60,13 @@ export function AuditPage() {
           </thead>
           <tbody role="rowgroup" className="max-md:block">
             {items.map((item) => {
-              const who = auditActor(item)
-              const isYou = isAuditOwner(item) || who === "you"
+              const who = auditActor(item, t)
               return (
                 <tr key={item.id} role="row" className="border-b text-body-sm max-md:grid max-md:grid-cols-fill-auto max-md:gap-x-3 max-md:gap-y-1 max-md:py-3 md:h-row">
                   <td role="cell" className="text-body-sm text-muted-foreground md:py-2 md:pr-3"><Time value={item.at} /></td>
                   <td role="cell" className="text-body-sm wrap-anywhere max-md:text-right md:py-2 md:pr-3">{auditProject(item)}</td>
                   <td role="cell" className="wrap-anywhere md:py-2 md:pr-3">
-                    <span className="flex min-w-0 items-center gap-2">
-                      {who && !isYou && <Logo kind={auditActorKind(item)} className="size-5" />}
-                      {who}
-                    </span>
+                    <Actor identity={who} wrap />
                   </td>
                   <td role="cell" className="wrap-anywhere max-md:col-span-2 max-md:row-start-3 md:py-2 md:pr-3">
                     <span className="flex items-center gap-2">
@@ -81,7 +78,7 @@ export function AuditPage() {
                     {auditDetail(item, t)}
                   </td>
                   <td role="cell" className="text-body-sm text-muted-foreground max-md:text-right md:py-2">
-                    {item.origin === "http" && isYou ? t("audit.webOrigin") : item.origin}
+                    {item.origin === "http" && who?.kind === "owner" ? t("audit.webOrigin") : item.origin}
                   </td>
                 </tr>
               )

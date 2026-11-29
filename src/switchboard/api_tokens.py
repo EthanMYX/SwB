@@ -10,6 +10,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from .api_display import DisplayText
+from .api_identity import registrant
 from .audit import iso
 from .blocks.webhook import _secret_names
 from .claims import CLAIM_TTL_S, NAME_RE
@@ -122,11 +123,13 @@ async def tokens(request: Request) -> JSONResponse:
         kind, name, used_by = refs.get(ref, ("generic", _WEBHOOK_URL if claim and claim["require_https"] else _TOKEN, []))
         item = {"id": f"credential:{ref}", **name.fields("name"), "label": ref, "kind": kind, "used_by": used_by}
         if claim and (expires := claim["pending_until"]) is not None:
-            waiting.append({**item, "asked_by": None, "requested_at": iso(expires - CLAIM_TTL_S), "expires_at": iso(expires)})
+            waiting.append({**item, "asked_by": None, "registrant": None,
+                            "requested_at": iso(expires - CLAIM_TTL_S), "expires_at": iso(expires)})
         from_env = bool(env_value(core.cfg.env, ref))
         if from_env or (claim and claim["stored"]):
             last = saved.get(ref) if not from_env else None
             stored.append({**item, **_actor_fields(last["source"] if last else None, "added_by"),
+                           "registrant": registrant(core, last["source"]) if last else None,
                            "added_at": iso(last["at"]) if last else None, "revoke_id": None})
 
     routine = next((b for b in core.blocks.values() if b.manifest.id == "claude-routine"), None)
@@ -136,12 +139,14 @@ async def tokens(request: Request) -> JSONResponse:
                 project = _label(pending["project"])
                 waiting.append({"id": f"routine:{label}", **_CLAUDE_ROUTINE_TOKEN.fields("name"), "label": label, "kind": "claude",
                                 "used_by": [project] if project else [], **_actor_fields(pending["requested_by"], "asked_by"),
+                                "registrant": registrant(core, pending["requested_by"]),
                                 "requested_at": iso(pending["created_at"]), "expires_at": iso(pending["expires_at"])})
         for row in core.store.q("SELECT name, project, created_at, created_by FROM routines ORDER BY name"):
             if row["name"] not in routine.configured and (label := _label(row["name"])):
                 project = _label(row["project"])
                 stored.append({"id": f"routine:{label}", **_CLAUDE_ROUTINE_TOKEN.fields("name"), "label": label, "kind": "claude",
                                "used_by": [project] if project else [], **_actor_fields(row["created_by"], "added_by"),
+                               "registrant": registrant(core, row["created_by"]),
                                "added_at": iso(row["created_at"]), "revoke_id": None, "routine_block": routine.name})
 
     for key in core.connections.list():
@@ -149,6 +154,7 @@ async def tokens(request: Request) -> JSONResponse:
         stored.append({"id": key["id"], **_credential_name("Agent access key", "agentAccessKey").fields("name"),
                        "label": key["agent"], "kind": "generic", "used_by": [project] if project else [],
                        **_actor_fields(key["created_by"], "added_by"),
+                       "registrant": registrant(core, key["created_by"], legacy_delegate=True),
                        "added_at": iso(key["created_at"]), "revoke_id": key["id"],
                        "memory_scopes": list(core.connections.memory_scopes(key["id"]))})
 
@@ -156,6 +162,7 @@ async def tokens(request: Request) -> JSONResponse:
         if agent := _label(hook["agent"]):
             stored.append({"id": f"hook:{agent}", **_credential_name("Muse hook", "hook", platform="Muse").fields("name"),
                            "label": agent, "kind": "muse", "used_by": [], **_actor_fields(hook["created_by"], "added_by"),
+                           "registrant": registrant(core, hook["created_by"]),
                            "added_at": iso(hook["created_at"]), "revoke_id": f"hook:{agent}"})
 
     waiting.sort(key=lambda row: row["requested_at"] or "", reverse=True)

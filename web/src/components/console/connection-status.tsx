@@ -7,6 +7,7 @@ const labels = {
   connected: "connections.connected",
   disconnected: "connections.disconnected",
   not_configured: "connections.setupPending",
+  in_use_elsewhere: "connections.botInUseElsewhere",
   loading: "common.loading",
   unavailable: "connections.unavailable",
 } as const satisfies Record<ConnectionState | "loading" | "unavailable", MessageKey>

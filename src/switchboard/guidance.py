@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 GuideRole = Literal["routine", "coding-agent", "captain"]
 GuideTrigger = Literal["wake", "message", "handoff", "setup"]
 CAPTAIN_AGENTS = frozenset({"capy", "capy-captain", "coordinator"})
-SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "gemini-cli", "cursor", "goose", "opencode", "cline", "kiro-cli", "qwen-code"})
-CODING_AGENTS = SKILLS_CLI_AGENTS | {"coding-agent", "kiro", "dsh"}
+SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "gemini-cli", "cursor", "goose", "opencode", "cline", "kiro-cli", "qwen-code", "amp"})
+CODING_AGENTS = SKILLS_CLI_AGENTS | {"coding-agent", "kiro", "dsh", "orca", "paseo", "conductor"}
 SKILLS_REPO = "ZhehanZhang/SwB"
 SKILLS_RELEASE_BRANCH = "release/1.0"
-FIRST_SKILLS_RELEASE = (1, 0, 1)
+FIRST_SKILLS_RELEASE = (1, 1, 0)
 
 
 @cache
@@ -42,7 +42,7 @@ def guide_role(p: Principal, agents: Agents) -> GuideRole:
         return registered.guide_role
     if p.source in CAPTAIN_AGENTS:
         return "captain"
-    if p.source in CODING_AGENTS:
+    if p.source in CODING_AGENTS or (p.kind == "connect" and p.local_tool):
         return "coding-agent"
     return "routine"
 
@@ -78,7 +78,6 @@ def skill_install(role: GuideRole, agent: str) -> dict[str, Any]:
         "claude_ai" if agent in {"claude", "claude-project"} else
         "skills_cli" if cli_agent else "saved_prompt"
     )
-    github = f"https://github.com/{SKILLS_REPO}"
     return {
         "name": name,
         "server_version": version,
@@ -94,15 +93,6 @@ def skill_install(role: GuideRole, agent: str) -> dict[str, Any]:
         "claude_ai": {
             "instructions": "Open Plugins. In the older layout, open Customize > Plugins. Select Add > Add marketplace. "
                             f"Enter `{SKILLS_REPO}`. Select SwB and choose Add.",
-            "fallback": {
-                "instructions": "Use a ZIP file for a specific version or a workspace that uses skill uploads. "
-                                "Open Customize > Skills. Select + > Create skill > Upload a skill. "
-                                "Upload the ZIP file. Turn on the skill.",
-                **({"download_url": f"{github}/releases/download/{ref}/{name}.zip"} if released else {
-                    "source_url": f"{github}/tree/{ref}/skills/{name}",
-                    "prepare": "Get the skill folder from the release branch. Compress the folder as a ZIP file.",
-                }),
-            },
         },
         "saved_prompt": "Save the SwB prompt in your app. Call `swb_guide` when your agent runs.",
     }

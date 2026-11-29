@@ -63,6 +63,10 @@ _VALIDATION_KEYS = {
     "Use the latest link": ("pages.claim.latestLink", {}),
     "Link already used": ("pages.claim.linkUsed", {}),
     "Use a bot token": ("pages.claim.useBotToken", {}),
+    "This bot already sends messages to another program. Create a new bot for SwB in BotFather.": (
+        "pages.claim.telegramReceiverConflict", {"product": "SwB", "provider": "BotFather"},
+    ),
+    "Try the token link again when Telegram is available.": ("pages.claim.telegramUnavailable", {"provider": "Telegram"}),
     "Use the SwB owner key": ("pages.claim.useOwnerKey", {"product": "SwB"}),
     "Use a Claude routine token": ("pages.routine.useToken", {"product": "Claude"}),
     "Paste the full private key or upload the .pem file": ("pages.claim.pasteKey", {"extension": ".pem"}),

@@ -21,6 +21,7 @@ from .api_display import (
     conversation_captain, display_name, stored_title_message,
     local_avatar_url, slack_profile_avatar,
 )
+from .api_identity import is_owner_source, registrant
 from .slack.avatar_files import agent_avatar_url
 from .audit import CONVERSATION_RE, iso
 from .blocks import BLOCKS, ON_DEMAND_BLOCKS, load
@@ -373,7 +374,10 @@ async def _agents(core: Any) -> dict[str, Any]:
                        "claim_url": f"/routines/claim/owner/{row['registration']}",
                        "created_at": iso(row["created_at"]), "expires_at": iso(row["expires_at"]),
                        "new_project": _scalars(new_project, "name", "description") if isinstance(new_project, dict) else None})
-    keys = [{**_fields(k, "id", "agent", "project", "client", "created_by"), "created_at": iso(k["created_at"]), "last_used_at": iso(k["last_used_at"])}
+    for row in [*routines, *claims]:
+        row["registrant"] = registrant(core, row.get("created_by"))
+    keys = [{**_fields(k, "id", "agent", "project", "client", "created_by"), "created_at": iso(k["created_at"]),
+             "last_used_at": iso(k["last_used_at"]), "registrant": registrant(core, k["created_by"], legacy_delegate=True)}
             for k in core.connections.list()]
     discovered: dict[str, list[dict[str, Any]]] = {"captain": [], "dot": []}
     configured_routes = core.routes.list()
@@ -387,9 +391,21 @@ async def _agents(core: Any) -> dict[str, Any]:
             if target.get("project"):
                 projects.add(target["project"])
             avatar_url = captain_avatar_url(core, target) or (agent_avatar_url(kind) if kind == "dot" else None)
+            created_by = _reference(target.get("created_by"))
+            if kind == "captain":
+                linked_routes = (r for r in configured_routes if r.destination == target["block"] and not r.agent
+                                 and r.target.get("captain") == target["id"] and r.updated_by not in ("", "auto"))
+                link = max(linked_routes, key=lambda r: (r.updated_by != "config", r.updated_at or "", r.id),
+                           default=None)
+                identity = registrant(core, "owner" if link.updated_by == "config" else link.updated_by, legacy_delegate=True) if link else None
+                if identity is None and target.get("has_author"):
+                    identity = {"kind": "person"}
+            else:
+                identity = registrant(core, created_by)
             discovered[kind].append({
                 **_fields(target, "id", "name", "kind", "block", "address", "slugs", "level", "project", "created_at"),
-                "created_by": _reference(target.get("created_by")),
+                "created_by": created_by,
+                "registrant": identity,
                 **({"avatar_url": avatar_url} if avatar_url else {}),
                 "projects": sorted(projects),
                 "source": target.get("source", "discovered"),
@@ -755,6 +771,9 @@ def _conversation(core: Any, row: dict[str, Any], endpoints: tuple[Any, str | No
     item_kind, payload = first
     meta, destination = row["meta"], row["destination"]
     sender = _object(meta.get("display_from")) or _object(meta.get("from")) or _object(meta.get("source"))
+    if not sender and (first_sender := _object(payload.get("from"))):
+        if first_sender.get("kind") == "owner" or first_sender.get("auth") == "owner_session" or is_owner_source(_reference(first_sender.get("agent"))):
+            sender = first_sender
     if not sender and (destination == "mailbox" or _provider(core, destination) in _SOURCE_NAMES):
         sender = _object(endpoint_sender)
     if item_kind == "watch_digest":
