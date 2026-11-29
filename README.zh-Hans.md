@@ -105,7 +105,7 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 
 ## SwB 的发起人
 
-SwB 由张哲涵发起。他正在寻找愿意使用、测试、参与贡献或 fork SwB 的人，欢迎在 X 上联系 [@zhehanz](https://x.com/zhehanz)。详见[关于](https://swb.one/zh-Hans/docs/about)。一起开源吧！
+SwB 由张哲涵发起。他正在寻找愿意使用、测试、参与贡献或 fork SwB 的人，欢迎在 X 上联系 [@zhehanz](https://x.com/zhehanz)。详见[关于](https://swb.one/zh-Hans/about)。一起开源吧！
 
 ## 许可证与贡献
 
