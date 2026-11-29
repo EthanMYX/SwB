@@ -24,6 +24,12 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
 </p>
 
+其他符合 [SwB 要求](https://swb.one/zh-Hans/docs/setup/connect-another-app)的应用也可以通过通用连接方式接入。欢迎提交新的连接和收录。
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-chat-light.png" alt="聊天平台和事件来源" width="100%"></picture>
+</p>
+
 ## 实际使用
 
 设置一条 Slack 路由，把消息发给 ChatGPT。ChatGPT 订阅 MCP 事件后，收到新消息就会开始工作。SwB 把回复发到 Slack 消息列中。智能体把回复存入共享项目记忆后，Claude Project 可以稍后读取。
@@ -67,20 +73,25 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 
 | 应用 | 连接方式 | 消息传递 |
 | - | - | - |
+| **AI 助手** | | |
 | Claude Projects | 支持 OAuth 的自定义 MCP 连接器 | `wait`、`inbox` 或 Claude Code routine |
 | ChatGPT 和 dots | 支持 OAuth 的自定义 MCP 服务器 | `wait`、`inbox` 或 MCP 事件 |
 | Grok | 支持 OAuth 的自定义 MCP 连接器 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | Grok Bot | 使用密钥或签名的 routine Webhook | Webhook 启动 routine |
-| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
-| Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
-| Codex、Gemini CLI 和其他编程智能体 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
-| [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
-| 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
 | Muse | 支持 OAuth 的自定义 MCP 连接器 | 用 `muse_hook_setup` 提供的 Muse 钩子实时唤醒，也可使用 `inbox` |
+| [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
+| **终端智能体** | | |
+| Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
+| Codex、Gemini CLI 和其他 MCP 客户端 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
+| 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
+| **智能体工作台** | | |
+| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
+| **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 应用 | 在消息列中回复 |
 | Discord | 机器人令牌 | 在消息列中回复 |
 | Telegram | 机器人令牌 | 在消息列中回复 |
 | 微信 ClawBot | 微信扫码 | 在所有者的单聊中发送文字回复 |
+| **事件来源** | | |
 | GitHub | Webhook 密钥 | 带签名的 Webhook |
 | Webhooks | 签名密钥或共享密钥 | 接收事件并发送带签名的消息 |
 
@@ -90,7 +101,11 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hans/how-it-works-light.png" alt="消息从应用经过 SwB 送到智能体" width="100%"></picture>
 </p>
 
-模块把应用连接到 SwB。参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。
+参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。
+
+## SwB 的发起人
+
+SwB 由张哲涵发起。他正在寻找愿意使用、测试、参与贡献或 fork SwB 的人，欢迎在 X 上联系 [@zhehanz](https://x.com/zhehanz)。详见[关于](https://swb.one/zh-Hans/about)。一起开源吧！
 
 ## 许可证与贡献
 

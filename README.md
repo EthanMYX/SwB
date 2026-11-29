@@ -24,6 +24,12 @@ Every agent works in its own app. SwB passes messages between Claude Projects, C
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>
 </p>
 
+Other apps that meet the [SwB requirements](https://swb.one/docs/setup/connect-another-app) connect through the common connections. New connections and listings are welcome.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-chat-dark.png"><img src="./docs/assets/readme/en/apps-chat-light.png" alt="Chat platforms and events" width="100%"></picture>
+</p>
+
 ## See it work
 
 Set a Slack route to send messages to ChatGPT. A new message starts work when ChatGPT subscribes to MCP events. SwB delivers the answer in the Slack thread. A Claude Project reads it later when an agent saves it to shared project memory.
@@ -69,20 +75,25 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 
 | App | Connection | Message delivery |
 | - | - | - |
+| **Assistants** | | |
 | Claude Projects | Custom MCP connector with OAuth | `wait`, `inbox` or Claude Code routines |
 | ChatGPT and dots | Custom MCP server with OAuth | `wait`, `inbox` or MCP events |
 | Grok | Custom MCP connector with OAuth | `wait`, `inbox` or MCP events with a compatible client |
 | Grok Bot | Routine webhook with a key or signature | Webhook starts a routine |
-| Capy Captains | Capy API keys | Messages in a Capy thread |
-| Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
-| Codex, Gemini CLI and other coding agents | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
-| [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
-| Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
 | Muse | Custom MCP connector with OAuth | Real-time wake through the Muse hook from `muse_hook_setup`, and `inbox` |
+| [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
+| **Terminal agents** | | |
+| Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
+| Codex, Gemini CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
+| **Agent workspaces** | | |
+| Capy Captains | Capy API keys | Messages in a Capy thread |
+| **Chat platforms** | | |
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
 | WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
+| **Events** | | |
 | GitHub | Webhook secret | Signed webhooks |
 | Webhooks | Signing secret or shared secret | Events in and signed messages out |
 
@@ -92,7 +103,11 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/how-it-works-dark.png"><img src="./docs/assets/readme/en/how-it-works-light.png" alt="Messages flow from apps through SwB to agents" width="100%"></picture>
 </p>
 
-Blocks connect apps to SwB. Read the [docs](https://swb.one/docs) for configuration, routing, memory and tools.
+Read the [docs](https://swb.one/docs) for configuration, routing, memory and tools.
+
+## Who started SwB
+
+Zhehan Zhang started SwB. He is looking for people to use, test, contribute to or fork SwB, and you can reach him on X at [@zhehanz](https://x.com/zhehanz). Read more on the [About page](https://swb.one/about). Open source on!
 
 ## License and contributing
 

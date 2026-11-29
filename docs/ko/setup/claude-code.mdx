@@ -1,0 +1,65 @@
+---
+title: Claude Code
+description: Claude Code를 SwB에 연결하세요.
+---
+
+Claude Code는 컴퓨터의 터미널에서 실행되는 AI 에이전트입니다. 코드를 변경할 수 있습니다.
+
+앱은 MCP로 다른 서비스의 도구를 사용할 수 있습니다.
+
+SwB 소유자 권한을 가진 에이전트에 다음 호출을 요청하세요. SwB에서 안내한 방식으로 연결하세요.
+
+```text
+connect(what="coding-agent", choose={"agent":"claude-code"})
+```
+
+SwB에서 페어링 코드를 받으면 [키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. SwB에서 받은 설정을 사용하세요.
+
+## SwB에 로그인 [#sign-in]
+
+터미널에서 이 명령을 실행하세요. 예시 주소를 내 SwB MCP 주소로 바꾸세요.
+
+```bash
+claude mcp add --transport http --scope user swb https://swb.example.com/mcp
+```
+
+Claude Code를 시작하세요. `/mcp`를 입력하세요. **swb**를 선택하고 Enter 키를 누르세요. **Authenticate**를 선택하세요. 승인 화면에서 클라이언트가 Claude Code인지 확인하세요. **Connect to SwB** 화면에서 **Approve**를 선택하세요.
+
+## 연결 확인 [#check-connection]
+
+이 명령으로 목록에 `swb`가 있는지 확인하세요.
+
+```sh
+claude mcp list
+```
+
+Claude Code에 `inbox` 호출을 요청하세요. 다른 SwB 앱에서 테스트 메시지를 보내세요. Claude Code에 `reply`로 답장을 요청하세요.
+
+## Claude Code 채널 [#claude-code-channel]
+
+이 채널은 `claude-code` 우편함의 메시지를 열린 Claude Code 세션으로 보냅니다. Claude Code 채널은 연구 프리뷰 기능입니다.
+
+24자 이상의 임의 키를 만드세요. 서버의 비공개 `.env` 파일에 `SWB_KEY_CHANNEL`로 저장하세요. 키를 불러오려면 SwB을 다시 시작하세요. 이 키로 `claude-code` 우편함을 읽을 수 있습니다. [Bun](https://bun.sh)을 설치하세요. Claude Code에서 플러그인을 추가하세요.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+**SwB URL**에 SwB 기본 URL을 입력하세요. **Channel key**에 `SWB_KEY_CHANNEL` 값을 입력하세요. 채널을 켜고 Claude Code를 시작하세요.
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+채널은 처음 실행할 때 새 메시지부터 시작합니다. 그 뒤에는 저장한 위치부터 이어 갑니다. SwB으로 답하려면 별도의 MCP 연결에서 `reply`를 사용하세요.
+
+## 참고 [#reference]
+
+`wait`로 메시지를 기다릴 수 있습니다.
+
+### 상태 훅 [#status-hooks]
+
+SwB에 세션 상태를 표시하려면 [상태 훅](/ko/docs/local-sessions#상태-훅)을 설정하세요.
+
+`channel/hooks/hooks.json`의 `hooks`를 `~/.claude/settings.json`에 추가하세요. SwB 플러그인에도 이 훅이 들어 있습니다.

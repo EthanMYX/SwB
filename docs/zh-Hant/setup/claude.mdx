@@ -3,7 +3,7 @@ title: Claude
 description: 把 SwB 新增為 Claude 帳號的自訂連接器。
 ---
 
-連接器讓 Claude 能使用外部服務的工具。有了 SwB 連接器，Claude 就能讀取你的專案、把工作傳送給其他代理，並回覆訊息。
+Claude 是可透過專用應用程式或網站使用的 AI 助理。連接器讓 Claude 能使用外部服務的工具。有了 SwB 連接器，Claude 就能讀取你的專案、把工作傳送給其他代理，並回覆訊息。
 
 ## 開始之前
 
@@ -64,9 +64,11 @@ https://swb.example.com/mcp
 
 在聊天中選取 **+** → **Connectors**，啟用 SwB。如果是 Claude Project，使用協調者聊天。
 
+透過 [Claude Projects](/zh-Hant/docs/setup/claude-project) 從 SwB 啟動已儲存的任務。
+
 ## 代理會做什麼
 
-代理呼叫 `connect(what="claude")`。SwB 會回傳 MCP 網址，並說明能否使用 OAuth。使用 OAuth 時，由你在瀏覽器中核准存取。
+代理呼叫 `connect(what="claude")`。SwB 會回傳 MCP 網址，並說明能否使用 OAuth。使用 OAuth 時，由你在瀏覽器中核准存取。Claude 透過 OAuth 以 `claude` 的身分登入。
 
 代理會把點選路徑和網址交給你。你核准後，代理再次呼叫 `connect`，SwB 會回覆用戶端已登入。
 

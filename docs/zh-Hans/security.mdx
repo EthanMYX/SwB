@@ -20,7 +20,7 @@ SwB 检查平台提供的发送方 ID，据此设定消息的信任等级。
 | `owner` | 你本人，以及你自己已登录的智能体 |
 | `external` | 其他发送方，包括 `known` 中列出的人和机器人 |
 
-在 Slack、Discord 和 Telegram 上，`known` 帮助 SwB 决定接受谁的消息。这些外部发送方的消息，信任等级仍为 `external`。SwB 如何核对 GitHub 作者，见 [GitHub 所有者账号](/zh-Hans/docs/blocks/github#所有者账号)。
+在 Slack、Discord 和 Telegram 上，`known` 帮助 SwB 决定接受谁的消息。这些外部发送方的消息，信任等级仍为 `external`。SwB 如何核对 GitHub 作者，见 [GitHub 所有者账号](/zh-Hans/docs/setup/github#所有者账号)。
 
 **信任框架**是 SwB 加在外部文本上的头部和标记。如果文本中本来就含有同样的头部或标记，SwB 会先改写它们，再添加框架。标记是 `<<<swb-untrusted` 和 `swb-untrusted>>>`。智能体只把两个标记之间的文本当作信息。
 

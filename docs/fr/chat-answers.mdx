@@ -1,5 +1,5 @@
 ---
-title: Choisir qui répond dans un chat
+title: Réponses et routage dans le chat
 description: Choisissez quel agent répond à vos messages adressés à SwB.
 ---
 
@@ -28,10 +28,10 @@ Répondez à un message de SwB pour écrire à l’agent qui l’a envoyé.
 
 ## Garder votre bot
 
-Un **outil pour agents** est une application qui fait fonctionner votre agent. Si vous parlez déjà à votre agent par le bot de cet outil, gardez cette connexion. Connectez l’outil à SwB séparément. Les messages envoyés via SwB suivent une conversation distincte. L’agent répond via SwB.
+Si vous parlez à un agent de terminal par le bot de votre application, gardez cette connexion. Connectez l’application à SwB séparément. Les messages envoyés via SwB suivent une autre conversation. L’agent répond via SwB.
 
 ## Confier le bot à SwB
 
-Connectez un bot que SwB peut gérer. Choisissez votre outil pour agents comme agent principal. Les messages de ce chat poursuivent la même conversation avec l’outil. SwB renvoie les réponses dans le même chat. Les routines Claude et Grok lancent une nouvelle exécution pour chaque message.
+Connectez un bot que SwB peut gérer. Choisissez l’agent de terminal comme agent principal. Les messages de ce chat poursuivent la même conversation avec l’agent. SwB renvoie les réponses dans le même chat. Chaque message lance une nouvelle routine Claude ou Grok.
 
 SwB traite ses propres commandes. Il transmet les autres commandes et le format du texte tels que vous les avez saisis. Envoyez `//text` pour transmettre `/text` à l’agent. Dans Slack, utilisez `/swb send /text`.

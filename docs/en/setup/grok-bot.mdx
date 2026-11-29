@@ -3,7 +3,7 @@ title: Grok Bot
 description: Connect Grok Bot to SwB with a custom connector and a routine that SwB wakes.
 ---
 
-Grok Bot is xAI’s desktop agent app. A routine is a saved task. This connection uses a webhook, a web address that SwB calls to start the routine.
+Grok Bot is an AI assistant you use in xAI’s desktop app. Grok Bot uses a routine, which is a saved task. SwB calls a web address to start it. This address is called a webhook.
 
 ## Before you start
 
@@ -82,3 +82,44 @@ Copy the **key** value. With the default header, SwB adds `Authorization: Bearer
 Use `grok-routine:routine:<routine>` to start the routine. Use `agent:grok` to send to the Grok mailbox.
 
 Claim links work one time and expire after 30 minutes. For a new link, call `connect` again. To change a saved value, call `connect` with `choose.replace` set to `url` or `secret`.
+
+## Reference [#reference]
+
+### Setup from a terminal [#terminal-setup]
+
+To start setup from a terminal, run `swb connect grok-bot`.
+
+To register a routine, replace `project-triage` with the routine name. Replace `example` with your SwB project short name.
+
+```bash
+swb connect grok-bot --choose name=project-triage project=example auth=key
+```
+
+### Routine delivery [#how-a-wake-works]
+
+With `auth=key`, SwB sends the key in the `Authorization` header by default. With `auth=signature`, SwB signs the request. The request contains the text, conversation ID, sender and trust level. It also includes the project when available. The routine calls `reply` for requests with `owner` trust.
+
+Send to a routine by its name, or to `grok:<slug>` for the main routine of a project.
+
+### Configuration [#configuration-reference]
+
+Use the `grok-routine` settings in `config/switchboard.yaml`.
+
+For manual setup, set the variables named in `url_env` and `secret_env` in your server environment.
+
+```yaml
+blocks:
+  grok-routine:
+    routines:
+      project-triage: {project: example, url_env: SWB_EXAMPLE_GROK_URL, auth: key, secret_env: SWB_EXAMPLE_GROK_SECRET}
+```
+
+| Key | Use |
+| - | - |
+| `routines` | Map from routine names to settings |
+| `routines.*.project` | SwB project short name. Use `null` for a general routine |
+| `routines.*.primary` | Set `true` to choose this routine first for its project |
+| `routines.*.auth` | Use `key` to send a key or `signature` to sign the request. Default `key` |
+| `routines.*.header` | HTTP header for the key or signature. Defaults are `Authorization` for `key` and `Webhook-Signature` for `signature` |
+| `routines.*.url_env` | Name of the variable that holds the public HTTPS webhook address |
+| `routines.*.secret_env` | Name of the variable that holds the key or signing secret |

@@ -36,11 +36,11 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 | `--cap notify` | 在设备上显示桌面通知 |
 | `--cap drop` | 通过 `~/SwB Drop` 文件夹共享文件，每个文件最大 10 MiB |
 | `--cap mcp --mcp NAME=COMMAND` | 让你的智能体使用设备上某个 MCP 服务器提供的工具 |
-| `--cap herdr` | [Herdr](/zh-Hans/docs/blocks/local-sessions#herdr) |
-| `--cap codex` | [Codex 应用服务器](/zh-Hans/docs/blocks/local-sessions#codex) |
-| `--cap opencode` | [OpenCode 服务器](/zh-Hans/docs/blocks/local-sessions#opencode) |
-| `--cap dsh` | [DeepSeek Harness](/zh-Hans/docs/blocks/local-sessions#deepseek-harness) |
-| `--cap hooks` | [状态钩子](/zh-Hans/docs/blocks/local-sessions#状态钩子) |
+| `--cap herdr` | [Herdr](/zh-Hans/docs/local-sessions#herdr) |
+| `--cap codex` | [Codex 应用服务器](/zh-Hans/docs/local-sessions#codex) |
+| `--cap opencode` | [OpenCode 服务器](/zh-Hans/docs/local-sessions#opencode) |
+| `--cap dsh` | [DeepSeek](/zh-Hans/docs/local-sessions#deepseek-harness) |
+| `--cap hooks` | [状态钩子](/zh-Hans/docs/local-sessions#状态钩子) |
 | `--cap webhook` | [本地 Webhook](#local-webhook) |
 
 在 Linux 上，通知功能使用 `notify-send`。在 Debian 和 Ubuntu 上，安装 `libnotify-bin` 软件包即可获得它。
@@ -77,15 +77,15 @@ Webhook 让应用通过一个地址接收消息。
 
 ## 本地会话
 
-**本地会话**是编程智能体在设备上保持打开的会话。SwB 会列出它的状态，并附上它的 `local:session:<companion>:<harness>:<session>` 地址。
+**本地会话**是终端智能体在设备上保持打开的会话。SwB 会列出它的状态，并附上它的 `local:session:<companion>:<harness>:<session>` 地址。
 
-在功能表中打开你的编程智能体对应的链接。配对之前，先设置好这个智能体。配对之后，让 Companion 保持运行。让一个以所有者身份登录的智能体调用 `targets(block="local")`，确认结果中有你的会话地址。
+在功能表中打开你的终端智能体对应的链接。配对之前，先设置好这个智能体。配对之后，让 Companion 保持运行。让一个以所有者身份登录的智能体调用 `targets(block="local")`，确认结果中有你的会话地址。
 
 SwB 会尝试把每条消息送达打开的会话。发送方可以使用该智能体的邮箱时，SwB 会把消息放入这个邮箱。回复在同一个对话中返回。
 
 使用 `targets` 返回的会话地址。在 `visibility_list` 中找到这个地址对应的资源，再用 `visibility_set` 共享这个资源。
 
-命令和支持的智能体见[本地会话](/zh-Hans/docs/blocks/local-sessions)。
+命令和支持的智能体见[本地会话](/zh-Hans/docs/local-sessions)。
 
 ## 保持运行
 

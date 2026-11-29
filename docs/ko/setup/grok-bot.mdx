@@ -3,7 +3,7 @@ title: Grok Bot
 description: 사용자 지정 커넥터와 SwB이 깨우는 루틴으로 Grok Bot을 SwB에 연결합니다.
 ---
 
-Grok Bot은 xAI의 데스크톱 에이전트 앱입니다. 루틴은 저장해 둔 작업입니다. 이 연결은 웹훅을 사용합니다. 웹훅은 SwB이 루틴을 시작하려고 호출하는 웹 주소입니다.
+Grok Bot은 xAI의 데스크톱 앱에서 쓰는 AI 도우미입니다. 루틴은 Grok Bot에 저장한 작업입니다. SwB은 웹 주소를 호출해 루틴을 시작합니다. 이 주소를 웹훅이라고 합니다.
 
 ## 시작하기 전에
 
@@ -82,3 +82,44 @@ OAuth 로그인이 실패하면 다른 SwB 소유자 클라이언트로 루틴�
 루틴을 시작하려면 `grok-routine:routine:<routine>`을 사용하세요. Grok 우편함으로 보내려면 `agent:grok`을 사용하세요.
 
 등록 링크는 한 번만 쓸 수 있고 30분 뒤에 만료됩니다. 새 링크가 필요하면 `connect`를 다시 호출하세요. 저장한 값을 바꾸려면 `choose.replace`를 `url`이나 `secret`으로 지정해 `connect`를 호출하세요.
+
+## 참고 [#reference]
+
+### 터미널에서 설정 [#terminal-setup]
+
+터미널에서 설정을 시작하려면 `swb connect grok-bot`을 실행하세요.
+
+루틴을 등록하려면 `project-triage`를 루틴 이름으로 바꾸세요. `example`을 SwB 프로젝트의 짧은 이름으로 바꾸세요.
+
+```bash
+swb connect grok-bot --choose name=project-triage project=example auth=key
+```
+
+### 루틴 실행 [#how-a-wake-works]
+
+`auth=key`이면 SwB은 기본적으로 `Authorization` 헤더에 키를 담아 보냅니다. `auth=signature`이면 SwB이 요청에 서명합니다. 요청에는 텍스트, 대화 ID, 발신자, 신뢰 수준이 들어 있습니다. 프로젝트가 있으면 프로젝트도 들어 있습니다. 루틴은 `owner` 신뢰 수준의 요청에 `reply`를 호출합니다.
+
+루틴 이름으로 보내거나, 프로젝트의 기본 루틴이면 `grok:<slug>`로 보내세요.
+
+### 구성 [#configuration-reference]
+
+`config/switchboard.yaml`에서 `grok-routine`을 설정하세요.
+
+직접 설정하려면 `url_env`와 `secret_env`에 적은 이름의 변수를 서버 환경에 설정하세요.
+
+```yaml
+blocks:
+  grok-routine:
+    routines:
+      project-triage: {project: example, url_env: SWB_EXAMPLE_GROK_URL, auth: key, secret_env: SWB_EXAMPLE_GROK_SECRET}
+```
+
+| 키 | 용도 |
+| - | - |
+| `routines` | 루틴 이름별 설정 |
+| `routines.*.project` | SwB 프로젝트의 짧은 이름. 일반 루틴에는 `null`을 사용합니다 |
+| `routines.*.primary` | 프로젝트에서 이 루틴을 먼저 고르려면 `true`로 설정합니다 |
+| `routines.*.auth` | 키를 보내려면 `key`를, 요청에 서명하려면 `signature`를 사용합니다. 기본값 `key` |
+| `routines.*.header` | 키나 서명을 담을 HTTP 헤더. 기본값은 `key`이면 `Authorization`, `signature`이면 `Webhook-Signature`입니다 |
+| `routines.*.url_env` | 공개 HTTPS 웹훅 주소를 담은 변수의 이름 |
+| `routines.*.secret_env` | 키나 서명 시크릿을 담은 변수의 이름 |

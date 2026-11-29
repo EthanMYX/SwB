@@ -46,7 +46,12 @@ test('every locale has every English docs file', () => {
 test('locale sidebars keep the English pages and section breaks in order', () => {
   const structure = (pages) => pages.map((entry) => {
     const label = /^---(.*)---$/.exec(entry)?.[1];
-    if (label === undefined) return entry;
+    if (label === undefined) {
+      const link = /^\[([^\]]+)\]\((.*)\)$/.exec(entry);
+      if (!link) return entry;
+      assert.ok(link[1].trim(), 'inline sidebar links have a label');
+      return link[2].replace(/^\/[^/]+(?=\/docs\/)/, '');
+    }
     assert.ok(label.trim(), 'named sidebar separators have a label');
     return '------';
   });
@@ -86,11 +91,11 @@ test('locale pages keep the English prompts and images', () => {
 test('CJK Conductor setup keeps the English connection paths and calls', () => {
   const setup = 'setup/conductor.mdx';
   const flow = (text) => [...text.matchAll(
-    /`(connect\(what="conductor"\)|targets\(block="conductor"\)|result)`|\]\((?:\/[^/]+)?\/docs\/(setup\/coding-agent|blocks\/local-sessions|config#conductor)(?:#[^)]+)?\)/g,
+    /`(connect\(what="conductor"\)|targets\(block="conductor"\)|result)`|\]\((?:\/[^/]+)?\/docs\/(setup\/coding-agent|local-sessions|config#conductor)(?:#[^)]+)?\)/g,
   )].map(([, command, path]) => command ?? path);
   const expected = flow(read('en', setup));
   assert.deepEqual(expected, [
-    'connect(what="conductor")', 'setup/coding-agent', 'blocks/local-sessions',
+    'connect(what="conductor")', 'setup/coding-agent', 'local-sessions',
     'config#conductor', 'connect(what="conductor")', 'targets(block="conductor")', 'result',
   ]);
   for (const lang of ['zh-Hans', 'zh-Hant', 'ja', 'ko']) {
@@ -162,7 +167,7 @@ test('Amp local setup and its prompt use the packaged plugin installer', () => {
     const page = read(lang, 'setup/amp.mdx');
     const localTab = page.match(/<Tab value="[^"]+">([\s\S]*?)<\/Tab>/)?.[1] ?? '';
     assert.match(localTab, /^swb hook amp --install-plugin$/m, lang);
-    assert.match(read(lang, 'blocks/local-sessions.mdx'), /^swb hook amp --install-plugin$/m, lang);
+    assert.match(read(lang, 'local-sessions.mdx'), /^swb hook amp --install-plugin$/m, lang);
   }
   assert.match(read('prompts', 'amp.md'), /^swb hook amp --install-plugin$/m);
 });

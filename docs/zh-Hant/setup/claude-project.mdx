@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: 讓 SwB 啟動在 Claude Project 中工作的 Claude Code routine。
 ---
 
-routine 是一項儲存起來、能自行執行的 Claude Code 任務。其他代理把工作傳送過來時，SwB 會在你的 Claude Project 中啟動這個 routine，routine 再到同一個 SwB 對話中回覆。
+Claude Projects 讓你在 Claude Code 中使用 AI 助理。routine 是一項儲存起來、能自行執行的 Claude Code 任務。其他代理把工作傳送過來時，SwB 會在你的 Claude Project 中啟動這個 routine，routine 再到同一個 SwB 對話中回覆。
 
 ## 開始之前
 
@@ -75,3 +75,43 @@ SwB 會顯示 **Routine saved** 或 **Routine and project saved**。權杖儲存
 如果認領連結已過期，請代理再次呼叫 `connect` 取得新連結。如果在 API 面板按了 **Regenerate**，舊權杖會立即失效。這時請代理重新註冊 routine，再到新的認領連結頁面儲存新權杖。
 
 如果 Claude 對帶有文字的請求回傳 **this project is paused**，SwB 會改用空白請求重試，routine 再用 `routine_pickup` 取得訊息。如果專案已暫停，到 Claude 中恢復專案。
+
+## 參考 [#reference]
+
+### Routine 的傳送位址 [#routines]
+
+SwB 將訊息放入 Claude 的信箱。routine 用 `reply` 回覆。
+
+| 傳送對象 | 目的地 |
+| - | - |
+| `claude`，加上 `project=<slug>` | 這個專案的主要 routine |
+| `claude:<slug>` | 這個專案的主要 routine |
+| `<routine name>` | 這個 routine |
+| `agent:claude` | 只進信箱 |
+
+一個專案可以有多個 routine。SwB 預設選取這個代理和專案的第一個 routine。註冊 routine 時設定 `primary=true`，SwB 就會優先選取它。
+
+### 設定 [#configuration-reference]
+
+在 `config/switchboard.yaml` 中設定 `claude-routine`。
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+如果要手動設定，把 `token_env` 設為存放 routine 權杖的變數。範例使用 `SWB_EXAMPLE_CLAUDE_TOKEN`。
+
+| 鍵 | 用途 |
+| - | - |
+| `routines` | routine 名稱與設定的對應表 |
+| `routines.*.agent` | 接收訊息的代理。預設為 `claude` |
+| `routines.*.kind` | 有專案的 routine 填 `project`，通用 routine 填 `general` |
+| `routines.*.project` | 專案 routine 所屬的 SwB 專案名稱 |
+| `routines.*.name` | routine 的顯示名稱 |
+| `routines.*.primary` | 設為 `true` 時，優先為它的代理和專案選取這個 routine |
+| `routines.*.routine_id` | Claude API 觸發條件 ID，例如 `trig_...` |
+| `routines.*.slugs` | 可以當作傳送對象的額外簡稱 |
+| `routines.*.token_env` | 存放 routine 權杖的變數名稱 |

@@ -1,0 +1,65 @@
+---
+title: Claude Code
+description: Claude Code を SwB に接続します。
+---
+
+Claude Code は、パソコンのターミナルで動く AI エージェントです。コードを変更できます。
+
+アプリは MCP を使って別のサービスのツールを利用できます。
+
+SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。 SwB が案内する方法で接続してください。
+
+```text
+connect(what="coding-agent", choose={"agent":"claude-code"})
+```
+
+ペアリングコードが表示されたら、[キーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。SwB が返す設定を使ってください。
+
+## SwB にサインインする [#sign-in]
+
+ターミナルでこのコマンドを実行してください。 例のアドレスを自分の SwB MCP アドレスに置き換えてください。
+
+```bash
+claude mcp add --transport http --scope user swb https://swb.example.com/mcp
+```
+
+Claude Code を起動してください。`/mcp` と入力してください。**swb** を選んで Enter キーを押してください。**Authenticate** を選んでください。 承認画面でクライアントが Claude Code であることを確認してください。 **Connect to SwB** の画面で **Approve** を選んでください。
+
+## 接続を確認する [#check-connection]
+
+このコマンドで `swb` が一覧にあることを確認してください。
+
+```sh
+claude mcp list
+```
+
+Claude Code に `inbox` の呼び出しを頼んでください。別の SwB アプリからテストメッセージを送ってください。Claude Code に `reply` での返信を頼んでください。
+
+## Claude Code のチャンネル [#claude-code-channel]
+
+チャンネルは、`claude-code` のメールボックスにあるメッセージを、開いている Claude Code のセッションに送ります。Claude Code のチャンネルはリサーチプレビューです。
+
+24 文字以上のランダムなキーを生成してください。そのキーを、サーバーの非公開の `.env` ファイルに `SWB_KEY_CHANNEL` として保存してください。キーを読み込むために SwB を再起動してください。このキーで、`claude-code` のメールボックスを読めます。[Bun](https://bun.sh) をインストールしてください。Claude Code でプラグインを追加してください。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+**SwB URL** に SwB のベース URL を入力してください。**Channel key** に `SWB_KEY_CHANNEL` の値を入力してください。チャンネルを付けて Claude Code を起動してください。
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+初回の実行では、チャンネルは新しいメッセージから始まります。2 回目以降は、保存済みの位置から再開します。SwB を通じて回答するときは、別の MCP 接続から `reply` を使ってください。
+
+## リファレンス [#reference]
+
+`wait` でメッセージを待てます。
+
+### ステータスフック [#status-hooks]
+
+SwB にセッションの状態を表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を設定してください。
+
+`channel/hooks/hooks.json` の `hooks` を `~/.claude/settings.json` に追加してください。SwB プラグインにもこのフックが含まれます。

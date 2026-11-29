@@ -17,7 +17,7 @@ function remarkDocSource() {
       if (child.type === 'mdxJsxFlowElement' && child.name === 'SetupPrompt') {
         const name = child.attributes.find((attr) => attr.type === 'mdxJsxAttribute' && attr.name === 'name')?.value;
         if (typeof name !== 'string') throw new Error('SetupPrompt requires a prompt name');
-        const text = readPromptFile(`${name}.md`).trim();
+        const text = readPromptFile(`${name}.md`, /\/docs\/versions\//.test(file.path)).trim();
         const fence = '`'.repeat(Math.max(3, ...Array.from(text.matchAll(/`+/g), ([run]) => run.length + 1)));
         replaceSource(file, child, `${promptUrl(`${name}.md`)}\n\n${fence}\n${text}\n${fence}`, 'markdown');
       }
@@ -63,7 +63,7 @@ const docsLink = new RegExp(`^(/(?:${locales.join('|')}))?/(docs|about)(?=/|[?#]
 function remarkVersionLinks() {
   return (node: Node, file: File) => {
     const version = /\/(?:docs\/versions|tests\/fixtures\/docs-versions)\/([^/]+)\//.exec(file.path)?.[1];
-    if (!version || !isDocsVersion(version)) return;
+    if (!version || version === '1.1' || !isDocsVersion(version)) return;
 
     function versionHref(href: string) {
       const match = docsLink.exec(href);

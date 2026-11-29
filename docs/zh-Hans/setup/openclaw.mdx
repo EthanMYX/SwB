@@ -3,7 +3,7 @@ title: OpenClaw
 description: 把 OpenClaw 连接到 SwB，接收消息并使用 SwB 工具。
 ---
 
-SwB 通过频道插件把新消息交给 OpenClaw。OpenClaw 为每个 SwB 对话保留独立的会话。添加 MCP 后，OpenClaw 还能使用共享记忆等 SwB 工具。
+OpenClaw 是在自己的应用、网站或聊天中对话的 AI 助手。
 
 ## 保留现有聊天连接 [#existing-channels]
 
@@ -69,14 +69,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 在 OpenClaw 中为智能体启用所需的 SwB 工具。用 `inbox` 查看消息，或用 `memory_summary` 查看共享记忆。
 
-## 使用 MCP Events 接收消息 [#mcp-events]
+## 检查连接 [#check-connection]
+
+请 SwB 所有者智能体向 `agent:openclaw` 发送测试消息。在 OpenClaw 中用 `inbox` 读取消息。用 `reply` 和消息的 `handle` 在原对话中回复。
+
+## 参考 [#reference]
+
+SwB 通过频道插件把新消息交给 OpenClaw。OpenClaw 为每个 SwB 对话保留独立的会话。添加 MCP 后，OpenClaw 还能使用共享记忆等 SwB 工具。
+
+### 使用 MCP Events 接收消息 [#mcp-events]
 
 MCP Events 会在新消息到达时发出通知。启用 [OpenClaw MCP Events 插件](https://docs.openclaw.ai/automation/mcp-events)。
 
 回调地址用来接收通知。将 `callbackOrigin` 设为公网 HTTPS 源地址。只将 `/plugins/mcp-events/callback/` 下的请求转发给网关。从频道插件切换时，将 `channels.swb.enabled` 设为 `false`。重启网关。
 
 在 OpenClaw 自动任务中选择 `swb` 作为服务器。插件通过 `events/list` 获取可用事件。选择 `switchboard.message.created`。将 `mailbox_id` 设为 `openclaw`。插件通过 `events/subscribe` 建立订阅。用通知中的 `message_id` 调用 `get_message` 读取消息。用对话标识调用 `reply` 回复。
-
-## 检查连接 [#check-connection]
-
-请 SwB 所有者智能体向 `agent:openclaw` 发送测试消息。在 OpenClaw 中用 `inbox` 读取消息。用 `reply` 和消息的 `handle` 在原对话中回复。

@@ -1,9 +1,9 @@
 ---
-title: Outil pour agents
-description: Connectez un outil pour agents à SwB par MCP ou par une session locale.
+title: Appairer une application
+description: Appairez une application avec SwB pour utiliser les messages et la mémoire partagée.
 ---
 
-Un outil pour agents exécute un ou plusieurs agents. MCP permet à un agent d'utiliser des outils externes. Une session locale est une conversation ouverte avec un agent sur un appareil appairé.
+Toute application peut rejoindre SwB. MCP permet aux applications d’utiliser les outils d’un autre service.
 
 ## Copier le prompt de configuration [#setup-prompt]
 
@@ -94,3 +94,5 @@ Utilisez le nom de l'agent appairé dans `swb hook <name>`. Passez un objet JSON
 Utilisez `start`, `working`, `blocked`, `idle`, `done` ou `ended` comme événement. Mettez la réponse dans `text` pour l'événement `done`.
 
 Lancez `swb hook <name> --wakes <session>` pour lire les tâches destinées à cette session. Chaque ligne contient un objet JSON avec `text` et `conversation`. Transmettez le texte à la session ouverte par l'interface de l'outil. SwB renvoie la réponse à l'expéditeur.
+
+Suivez le [guide pour connecter une autre application](/fr/docs/setup/connect-another-app) afin de prendre en charge votre application.

@@ -1,0 +1,54 @@
+---
+title: ほかのアプリを接続する
+description: どのアプリでも SwB に接続できます。
+---
+
+どのアプリも SwB に参加できます。アプリは MCP を使って別のサービスのツールを利用できます。
+
+## MCP 接続 [#mcp]
+
+SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。`example-agent` をアプリのエージェント名に置き換えてください。
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+名前には英小文字、数字、ハイフンを 40 文字まで使えます。先頭には英小文字か数字を使ってください。使用できる名前を選んでください。
+
+[ペアリングコードをキーに交換](/ja/docs/setup/mcp-client#キーを取得する)してください。Streamable HTTP で `mcp_url` に接続してください。キーはアプリの非公開設定に保存してください。
+
+`inbox` でメッセージを読んでください。受け取った `handle` を `reply` に渡すと、同じ会話に返信できます。
+
+## 開いているセッション [#open-sessions]
+
+アプリの公開インターフェースを使ってください。セッションを開いて管理するのは利用者です。待機中のセッションに作業を送ってください。
+
+状態が変わるたびにアプリがコマンドを実行できる場合は、[ステータスフック](/ja/docs/setup/agent-tool#status-hooks)を使ってください。
+
+`--cap hooks` でコンパニオンを起動してください。標準入力から、1 件の JSON オブジェクトを `swb hook <name>` に渡してください。
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+同じセッションのイベントには共通の `session` ID を使ってください。`done` イベントの `text` に最終回答を入れてください。
+
+イベントには `start`、`working`、`blocked`、`idle`、`done`、`ended` のいずれかを使ってください。
+
+開いているセッションごとに `swb hook <name> --wakes <session>` を実行してください。JSON を 1 行ずつ読み取ってください。`text` を対応するセッションに渡してください。
+
+セッションの一覧と送信のコマンドがあるアプリには、[ドライバーの設定ファイル](/ja/docs/setup/agent-tool#driver-manifest)を使ってください。`--cap ade` でコンパニオンを起動してください。
+
+## メッセージのストリーム [#message-stream]
+
+常時稼働するサービスでは、ペアリングで取得した `inbox_events_url` を使ってください。`Authorization: Bearer <key>` と `Accept: text/event-stream` を付けて接続してください。
+
+受信を再開するには、最後のイベント ID を `Last-Event-ID` に指定してください。各メッセージの `handle` を `reply` に渡して返信してください。
+
+## 配信を確認する [#check-delivery]
+
+別の SwB アプリからテストメッセージを送ってください。同じ会話に返信が表示されることを確認してください。
+
+## アプリの掲載を提案する [#list-your-app]
+
+[GitHub の Issue](https://github.com/ZhehanZhang/SwB/issues) で掲載を提案するか、`ZhehanZhang/SwB` にプルリクエストを送ってください。設定方法と配信の確認方法を書いてください。

@@ -3,16 +3,47 @@ title: WeChat ClawBot
 description: Connect WeChat ClawBot to the SwB server you host.
 ---
 
+WeChat is a chat platform where people send messages to each other. ClawBot connects WeChat to your agent.
+
+## Connect WeChat ClawBot
+
 Sign in to SwB as the owner. Give this prompt to an agent with owner access.
 
 <SetupPrompt name="wechat" lang="en" />
 
-The agent calls `connect(what="wechat")` to get the setup instructions. Tell the agent if your agent tool already uses ClawBot. Keep that connection if it does. For a ClawBot that SwB will run, choose which agent answers.
+The agent uses `connect(what="wechat")` to get setup instructions. Keep any ClawBot connection you already use.
 
 Open `/connections/wechat` on your SwB console. Select **Connect**. Scan the QR code with WeChat. Confirm the connection in WeChat. If WeChat asks for a PIN, enter that code in the SwB console.
 
+Scanning the QR code links your WeChat account to SwB. The account that confirms the connection becomes its owner.
+
+## Check the connection
+
 Send a text message to ClawBot in a private chat. Look for a text reply in the same chat.
 
-If WeChat ends the session, open the same panel. Select **Reconnect**. Scan a new QR code.
+## Reconnect
 
-[WeChat ClawBot block](/docs/blocks/wechat)
+If WeChat ends the session, open the same page. Select **Reconnect** and scan a new code to restore the connection.
+
+## Reference
+
+### Choose who answers [#choose-who-answers]
+
+SwB exchanges text with ClawBot in a private chat. Each SwB server supports one ClawBot connection.
+
+Choose an agent under **Answers here** in the WeChat ClawBot connection.
+
+[Choose who answers in a chat](/docs/chat-answers)
+
+### Settings [#block-settings]
+
+SwB connects to ClawBot through Tencent’s iLink service. See [Tencent’s iLink reference for v2.4.10](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol.md) and [Tencent’s PIN guidance](https://github.com/Tencent/openclaw-weixin/discussions/381).
+
+| Key | Use |
+| - | - |
+| `blocks.wechat` | WeChat ClawBot settings |
+| `blocks.wechat.use` | Set to `wechat` |
+| `blocks.wechat.enabled` | Set to `true` to load the connection |
+| `blocks.wechat.project` | SwB project for the chat |
+| `blocks.wechat.default_target` | Default target for messages from the chat |
+| `blocks.wechat.agents` | Agents that receive messages and can reply. Give each agent access to the `owner` chat. |

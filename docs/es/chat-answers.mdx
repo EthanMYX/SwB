@@ -1,5 +1,5 @@
 ---
-title: Elige quién responde en un chat
+title: Respuestas y rutas en el chat
 description: Elige qué agente responde a tus mensajes a SwB.
 ---
 
@@ -28,10 +28,10 @@ Responde a un mensaje de SwB para escribir al agente que lo envió.
 
 ## Conserva tu bot
 
-Una **herramienta de agentes** es una aplicación que ejecuta tu agente. Si ya hablas con el agente a través del bot de la herramienta, conserva esa conexión. Conecta la herramienta a SwB por separado. Los mensajes que envías por SwB usan su propia conversación. El agente responde por SwB.
+Si hablas con un agente de terminal por el bot de tu app, conserva esa conexión. Conecta la app a SwB por separado. Los mensajes que envías por SwB usan su propia conversación. El agente responde por SwB.
 
 ## Deja que SwB gestione el bot
 
-Conecta un bot para que SwB lo gestione. Elige tu herramienta de agentes como agente principal. Los mensajes de ese chat continúan una misma conversación con la herramienta. SwB devuelve las respuestas al mismo chat. Las rutinas de Claude y Grok empiezan una ejecución nueva con cada mensaje.
+Conecta un bot para que SwB lo gestione. Elige al agente de terminal como agente principal. Los mensajes del chat siguen la misma conversación con el agente. SwB devuelve las respuestas al mismo chat. Cada mensaje inicia una nueva rutina de Claude o Grok.
 
-SwB gestiona sus propios comandos. Envía los demás comandos y el formato a la herramienta tal como los escribiste. Envía `//text` para que el agente reciba `/text`. En Slack, usa `/swb send /text`.
+SwB gestiona sus propios comandos. Envía los demás comandos y el formato al agente tal como los escribiste. Envía `//text` para que el agente reciba `/text`. En Slack, usa `/swb send /text`.

@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react';
 import { Webhook } from 'lucide-react';
 import wechat from '../../web/src/assets/wechat.svg';
 import lark from '../../web/src/assets/lark.svg';
+import tones from '@/lib/mark-tones.json';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
@@ -32,10 +33,19 @@ const platformColor: Partial<Record<MarkKind, string>> = {
   wechat: wechat.src,
 };
 
+export function markTone(key: string) {
+  const { tone } = (tones as Record<string, { tone: string }>)[key] ?? {};
+  return tone === 'dark' || tone === 'light' ? tone : undefined;
+}
+
 export function MarkTile({ kind, className = '', style }: { kind: MarkKind; className?: string; style?: CSSProperties }) {
   const face = avatar[kind];
   if (face) {
-    return <span className={`swb-mark-tile swb-mark-avatar ${className}`} style={style} aria-hidden="true"><img src={face} alt="" /></span>;
+    return (
+      <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(face.slice(1))} style={style} aria-hidden="true">
+        <img src={face} alt="" />
+      </span>
+    );
   }
   const masked = platform[kind];
   return (

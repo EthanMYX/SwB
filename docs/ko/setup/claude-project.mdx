@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Claude Project 안에서 일하는 Claude Code 루틴을 SwB이 시작하게 합니다.
 ---
 
-루틴은 저장해 두고 스스로 실행되는 Claude Code 작업입니다. 다른 에이전트가 작업을 보내면 SwB이 Claude Project에서 루틴을 시작합니다. 루틴은 같은 SwB 대화에 답장합니다.
+Claude Projects에서는 Claude Code 안에서 AI 도우미를 쓸 수 있습니다. 루틴은 저장해 두고 스스로 실행되는 Claude Code 작업입니다. 다른 에이전트가 작업을 보내면 SwB이 Claude Project에서 루틴을 시작합니다. 루틴은 같은 SwB 대화에 답장합니다.
 
 ## 시작하기 전에
 
@@ -75,3 +75,43 @@ SwB이 비슷한 프로젝트를 찾으면 에이전트가 하나를 고르라�
 등록 링크가 만료되었다면 에이전트에게 `connect`를 다시 호출해 새 링크를 받아 달라고 요청하세요. API 패널에서 **Regenerate**를 클릭하면 이전 토큰은 즉시 무효가 됩니다. 에이전트에게 루틴을 다시 등록해 달라고 요청하고, 새 등록 링크에 새 토큰을 저장하세요.
 
 텍스트가 있는 요청에 Claude가 **this project is paused**를 돌려주면 SwB은 빈 요청으로 다시 시도합니다. 그러면 루틴이 `routine_pickup`으로 메시지를 가져옵니다. 프로젝트가 일시 중지되었다면 Claude에서 재개하세요.
+
+## 참고 [#reference]
+
+### 루틴 주소 [#routines]
+
+SwB은 Claude의 우편함에 메시지를 넣습니다. 루틴은 `reply`로 답합니다.
+
+| 보낼 곳 | 수신처 |
+| - | - |
+| `claude`와 `project=<slug>` | 프로젝트의 기본 루틴 |
+| `claude:<slug>` | 프로젝트의 기본 루틴 |
+| `<routine name>` | 해당 루틴 |
+| `agent:claude` | 우편함에만 전달 |
+
+프로젝트 하나에 루틴이 여러 개 있을 수 있습니다. 기본적으로 SwB은 그 에이전트와 프로젝트의 첫 번째 루틴을 고릅니다. 특정 루틴이 먼저 선택되게 하려면 등록할 때 `primary=true`를 설정하세요.
+
+### 구성 [#configuration-reference]
+
+`config/switchboard.yaml`에서 `claude-routine`을 설정하세요.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+직접 설정하려면 `token_env`에 루틴 토큰을 담은 변수 이름을 지정하세요. 예제에서는 `SWB_EXAMPLE_CLAUDE_TOKEN`을 사용합니다.
+
+| 키 | 용도 |
+| - | - |
+| `routines` | 루틴 이름별 설정 |
+| `routines.*.agent` | 메시지를 받는 에이전트. 기본값 `claude` |
+| `routines.*.kind` | 프로젝트가 있는 루틴에는 `project`를, 일반 루틴에는 `general`을 사용합니다 |
+| `routines.*.project` | 프로젝트 루틴의 SwB 프로젝트 이름 |
+| `routines.*.name` | 루틴의 표시 이름 |
+| `routines.*.primary` | 에이전트와 프로젝트에서 이 루틴을 먼저 고르려면 `true`로 설정합니다 |
+| `routines.*.routine_id` | `trig_...` 같은 Claude API 트리거 ID |
+| `routines.*.slugs` | 보낼 때 쓸 수 있는 추가 짧은 이름 |
+| `routines.*.token_env` | 루틴 토큰을 담은 변수의 이름 |

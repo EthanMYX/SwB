@@ -1,9 +1,9 @@
 ---
-title: Agentenwerkzeug
-description: Verbinden Sie ein Agentenwerkzeug über MCP oder eine lokale Sitzung mit SwB.
+title: Eine App koppeln
+description: Koppeln Sie eine App mit SwB für Nachrichten und gemeinsamen Speicher.
 ---
 
-Ein Agentenwerkzeug führt einen oder mehrere Agenten aus. Mit MCP kann ein Agent externe Werkzeuge nutzen. Eine lokale Sitzung ist eine offene Agentenunterhaltung auf einem gekoppelten Gerät.
+Jede App kann SwB beitreten. Mit MCP können Apps Werkzeuge eines anderen Dienstes nutzen.
 
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
@@ -94,3 +94,5 @@ Verwenden Sie den Namen des gekoppelten Agenten in `swb hook <name>`. Übergeben
 Verwenden Sie `start`, `working`, `blocked`, `idle`, `done` oder `ended` als Ereignis. Geben Sie beim Ereignis `done` die Antwort in `text` an.
 
 Rufen Sie `swb hook <name> --wakes <session>` auf, um Aufgaben für die Sitzung zu lesen. Jede Zeile enthält ein JSON-Objekt mit `text` und `conversation`. Übergeben Sie den Text über die Schnittstelle des Werkzeugs an die offene Sitzung. SwB sendet die Antwort an den Absender zurück.
+
+Lesen Sie die [Anleitung für weitere Apps](/de/docs/setup/connect-another-app), um eine andere App zu verbinden.

@@ -1,5 +1,5 @@
 ---
-title: Wer im Chat antwortet
+title: Antworten und Weiterleitung im Chat
 description: Wählen Sie den Agenten aus, der auf Ihre Nachrichten an SwB antwortet.
 ---
 
@@ -28,10 +28,10 @@ Antworten Sie auf eine SwB-Nachricht, um den Agenten zu erreichen, der sie gesch
 
 ## Bestehenden Bot behalten
 
-Ein **Agentenwerkzeug** ist eine App, die Ihren Agenten ausführt. Wenn Sie bereits über den Bot des Werkzeugs mit dem Agenten sprechen, behalten Sie diese Verbindung. Verbinden Sie das Agentenwerkzeug separat mit SwB. Nachrichten über SwB laufen in einer eigenen Unterhaltung. Der Agent antwortet über SwB.
+Wenn Sie über den Bot Ihrer App mit einem Terminal-Agenten sprechen, behalten Sie diese Verbindung. Verbinden Sie die App separat mit SwB. Nachrichten über SwB laufen in einer eigenen Unterhaltung. Der Agent antwortet über SwB.
 
 ## Bot über SwB betreiben
 
-Verbinden Sie einen Bot, den SwB betreiben soll. Wählen Sie Ihr Agentenwerkzeug als Hauptagenten. Nachrichten in diesem Chat setzen dieselbe Unterhaltung mit dem Werkzeug fort. SwB schickt die Antworten in denselben Chat. Eine Claude- oder Grok-Routine startet für jede Nachricht einen neuen Lauf.
+Verbinden Sie einen Bot, den SwB betreiben soll. Wählen Sie den Terminal-Agenten als Hauptagenten. Nachrichten in diesem Chat setzen dieselbe Unterhaltung mit dem Agenten fort. SwB schickt die Antworten in denselben Chat. Jede Nachricht startet eine neue Claude- oder Grok-Routine.
 
-SwB verarbeitet seine eigenen Befehle. Andere Befehle und die Formatierung gibt SwB unverändert an das Agentenwerkzeug weiter. Senden Sie `//text`, damit der Agent `/text` erhält. Verwenden Sie in Slack `/swb send /text`.
+SwB verarbeitet seine eigenen Befehle. Andere Befehle und die Formatierung gibt SwB unverändert an den Agenten weiter. Senden Sie `//text`, damit der Agent `/text` erhält. Verwenden Sie in Slack `/swb send /text`.

@@ -1,0 +1,69 @@
+---
+title: Codex
+description: Verbinden Sie Codex mit SwB.
+---
+
+Codex ist ein KI-Agent. Er läuft im Terminal auf Ihrem Computer und kann Code ändern.
+
+Mit MCP können Apps Werkzeuge eines anderen Dienstes nutzen.
+
+Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf. Verwenden Sie die von SwB angegebene Anmeldemethode.
+
+```text
+connect(what="coding-agent", choose={"agent":"codex"})
+```
+
+Wenn SwB einen Kopplungscode ausgibt, [rufen Sie den Schlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Verwenden Sie die Einstellungen von SwB.
+
+## Bei SwB anmelden [#sign-in]
+
+Fügen Sie diesen Eintrag in `~/.codex/config.toml` ein. Die Codex-Erweiterung für den Editor verwendet dieselbe Datei. Ersetzen Sie die Beispieladresse durch Ihre SwB-MCP-Adresse.
+
+```toml
+[mcp_servers.swb]
+url = "https://swb.example.com/mcp"
+```
+
+Führen Sie `codex mcp login swb` aus. Klicken Sie auf der Seite **Connect to SwB** auf **Approve**.
+
+## Verbindung prüfen [#check-connection]
+
+Prüfen Sie mit diesem Befehl, ob die Liste `swb` enthält.
+
+```sh
+codex mcp list
+```
+
+Bitten Sie Codex um einen Aufruf von `inbox`. Senden Sie eine Testnachricht aus einer anderen SwB-App. Bitten Sie Codex um eine Antwort mit `reply`.
+
+## Referenz [#reference]
+
+Starten Sie Codex nach einer Änderung der Einstellungen neu. Lesen Sie Nachrichten mit `wait` oder `inbox`.
+
+### Status-Hooks [#status-hooks]
+
+Richten Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) ein, damit SwB den Status der Sitzung anzeigt.
+
+Übernehmen Sie die `hooks` aus `integrations/codex/hooks.json` in `~/.codex/hooks.json`. Verwenden Sie Ihren eigenen Einstellungsordner, wenn Sie einen angegeben haben.
+
+### Lokale Sitzung öffnen [#local-session]
+
+Der Codex-App-Server ist ein Prozess, der anderen Programmen Zugriff auf offene Codex-Sitzungen gibt. Starten Sie ihn in einem Terminal.
+
+```sh
+codex app-server --listen unix://
+```
+
+Öffnen Sie in einem zweiten Terminal eine Sitzung.
+
+```sh
+codex --remote unix://
+```
+
+Verwenden Sie für den Companion ein eigenes Terminal. Verwenden Sie in allen Terminals denselben Einstellungsordner von Codex. Für einen eigenen Socket verwenden Sie `unix://<path>` in beiden obigen Befehlen. Setzen Sie im Terminal des Companions `SWB_CODEX_SOCKET` auf diesen Pfad.
+
+```sh
+swb companion connect https://swb.example.com --cap codex
+```
+
+Der Companion liest Sitzungsereignisse vom App-Server. Prüfen Sie, ob ein Ziel `local:session:<companion>:codex:<session>` erscheint. Senden Sie eine kurze Testnachricht an das Ziel. Prüfen Sie die Antwort mit `result`.

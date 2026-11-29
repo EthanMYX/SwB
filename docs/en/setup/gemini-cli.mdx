@@ -1,0 +1,56 @@
+---
+title: Gemini CLI
+description: Connect Gemini CLI to SwB.
+---
+
+Gemini CLI is an AI agent that runs in a terminal on your computer and can change code.
+
+MCP lets apps use tools from another service.
+
+Ask a SwB owner agent to make this call. Choose the authorization method that SwB returns.
+
+```text
+connect(what="coding-agent", choose={"agent":"gemini-cli"})
+```
+
+If SwB returns a pairing code, [get the key](/docs/setup/mcp-client#get-the-key). Use the settings SwB returns.
+
+## Sign in to SwB [#sign-in]
+
+Merge this entry into `~/.gemini/settings.json`. Replace the example address with your SwB MCP address.
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "httpUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Start Gemini CLI and enter `/mcp auth swb`. Click **Approve** on the **Connect to SwB** page.
+
+## Check the connection [#check-connection]
+
+Run this command to check for `swb`.
+
+```sh
+gemini mcp list
+```
+
+Ask Gemini CLI to call `inbox`. Send a test message from another SwB app. Ask Gemini CLI to answer with `reply`.
+
+## Reference [#reference]
+
+Restart Gemini CLI after you change its settings. Use `httpUrl` for the SwB address. Use `wait` or `inbox` to read messages.
+
+### Status hooks [#status-hooks]
+
+Configure [status hooks](/docs/local-sessions#status-hooks) to show live session status in SwB.
+
+Install the SwB extension from a local copy of the SwB repository.
+
+```sh
+gemini extensions install /path/to/SwB/integrations/gemini
+```

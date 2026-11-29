@@ -1,0 +1,69 @@
+---
+title: Codex
+description: 將 Codex 連接到 SwB。
+---
+
+Codex 是在你電腦的終端機中執行、可以修改程式碼的 AI 代理。
+
+應用程式可以透過 MCP 使用其他服務的工具。
+
+請具有 SwB 擁有者權限的代理執行下列呼叫。 依照 SwB 回傳的方式連接。
+
+```text
+connect(what="coding-agent", choose={"agent":"codex"})
+```
+
+如果 SwB 回傳配對碼，請用它[換取金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。套用 SwB 回傳的設定。
+
+## 登入 SwB [#sign-in]
+
+將這段設定加入 `~/.codex/config.toml`。Codex 編輯器擴充功能也使用這個檔案。 將範例網址換成你的 SwB MCP 網址。
+
+```toml
+[mcp_servers.swb]
+url = "https://swb.example.com/mcp"
+```
+
+執行 `codex mcp login swb`。 在 **Connect to SwB** 頁面選取 **Approve**。
+
+## 檢查連線 [#check-connection]
+
+執行下列指令，確認清單中有 `swb`。
+
+```sh
+codex mcp list
+```
+
+請 Codex 呼叫 `inbox`。從另一個 SwB 應用程式傳送測試訊息。請 Codex 用 `reply` 回覆。
+
+## 參考 [#reference]
+
+變更設定後，重新啟動 Codex。用 `wait` 或 `inbox` 讀取訊息。
+
+### 狀態掛鉤 [#status-hooks]
+
+設定[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，在 SwB 中查看工作階段狀態。
+
+將 `integrations/codex/hooks.json` 裡的 `hooks` 合併到 `~/.codex/hooks.json`。若已指定設定資料夾，請使用該資料夾。
+
+### 開啟本機工作階段 [#local-session]
+
+Codex app server 是一個處理程序，讓其他程式能存取開啟中的 Codex 工作階段。在一個終端機中啟動它。
+
+```sh
+codex app-server --listen unix://
+```
+
+在第二個終端機中開啟工作階段。
+
+```sh
+codex --remote unix://
+```
+
+另外用一個終端機執行 Companion。所有終端機都要使用同一個 Codex 設定資料夾。如果使用自訂 socket，在上面兩個指令中都改用 `unix://<path>`，並在 Companion 的終端機中把 `SWB_CODEX_SOCKET` 設為這個路徑。
+
+```sh
+swb companion connect https://swb.example.com --cap codex
+```
+
+Companion 從 app server 讀取工作階段事件。確認出現 `local:session:<companion>:codex:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。

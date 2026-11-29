@@ -1,7 +1,13 @@
 ---
-title: 接入 Feishu / Lark
-description: 将自建应用接入 SwB。
+title: Feishu / Lark
+description: 将单聊、群聊和话题接入 SwB。
 ---
+
+通过 SwB 在 Feishu / Lark 与智能体之间收发文字。支持单聊、群聊和话题。
+
+在群聊中提及机器人。也可以在 SwB 已回复的话题中继续对话。
+
+授予应用 `im:message.group_msg` 权限，接收群聊中的普通消息。
 
 <SetupPrompt name="lark" lang="zh-Hans" />
 
@@ -18,3 +24,30 @@ description: 将自建应用接入 SwB。
 在开放平台保存请求地址。添加 `im.message.receive_v1` 事件。发布应用版本。
 
 给机器人发一条单聊消息。与智能体确认你的开放 ID。选择在此对话中答复的智能体。
+
+## 配置
+
+开放 ID 是应用用来识别用户的编号。将所有者的开放 ID 填入 `owner_ids`。
+
+Lark 使用 `domain` 值 `lark`。飞书使用 `feishu`。用 `default_target` 设置空间的默认智能体。
+
+在 **Answers here** 中选择智能体。参阅[选择聊天中的回复者](/zh-Hans/docs/chat-answers)。
+
+用 `project` 指定 SwB 项目。用 `spaces` 将对话分配到不同的项目。
+
+用 `chats` 指定要接入的群聊。用 `dm_space` 指定接收单聊的空间。
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+用 `lark_status` 查看近期对话的编号。用 `lark_post` 发送文字。用 `lark_provision` 打开凭据表单。
