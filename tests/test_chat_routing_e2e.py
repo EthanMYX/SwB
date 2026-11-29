@@ -9,9 +9,11 @@ from starlette.testclient import TestClient
 
 from conftest import OWNER, PUBLIC, SECOND_KEY, STATIC_KEY, Clock, access_verifier, base_config, call, payload
 from switchboard.app import create_app
-from switchboard.chat import Persona
+from switchboard.chat import Incoming, Persona
+from switchboard.chat_routing import CHAT_WAKE_TTL_S
 from switchboard.core import Switchboard
 from test_discord import APP as DISCORD_APP, DM as DISCORD_DM, USER as DISCORD_OWNER, message as discord_message, ready
+from test_project_routines import Anthropic
 from test_telegram import BOT_NAME, GROUP, OWNER_ID, STRANGER, TOKEN, until, update
 from test_wechat import ACCOUNT, STATUS, message, state, writes
 
@@ -45,6 +47,8 @@ class BotAPIServer(httpx.AsyncBaseTransport):
         self.calls[method].append(args)
         if method == "getMe":
             result = {"id": 123, "username": BOT_NAME, "can_read_all_group_messages": True}
+        elif method == "getWebhookInfo":
+            result = {"url": ""}
         elif method == "getChat":
             result = {"id": GROUP, "type": "supergroup"}
         elif method == "getUpdates":
@@ -168,7 +172,7 @@ def test_discord_registers_and_dispatches_native_commands(discord, monkeypatch):
         set_answer, who_answer, refused_answer = (row[2]["json"]["data"] for row in native[-3:])
         assert set_answer["flags"] == who_answer["flags"] == refused_answer["flags"] == 64
         assert set_answer["content"].endswith("answers here now.") and who_answer["content"].endswith("answers here.")
-        assert refused_answer["content"] == "Commands here belong to the owner."
+        assert refused_answer["content"] == "Ask the owner to run this command here."
         assert core.audit.recent(action="command_refused") and not api.posts
 
         client.portal.call(block.dispatch, "MESSAGE_CREATE", discord_message(id="105", guild_id=None, channel_id=DISCORD_DM, content="/use claude"))
@@ -191,6 +195,82 @@ def _wechat_messages(client, claw, *messages):
 
 def _wechat_text(mid, text):
     return message(mid, item_list=[{"type": 1, "text_item": {"text": text}}])
+
+
+def test_wechat_direct_agent_wakes_the_configured_routine_on_the_rolling_handle(run):
+    anthropic = Anthropic()
+    with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1), message(1))
+        [first] = payload(call(client, STATIC_KEY, "inbox"))["items"]
+        handle = first["handle"]
+        assert core.inbox.handle(handle)["destination"] == "wechat"
+        assert first["text"] == "hello 1"
+        [(routine, text)] = anthropic.fired
+        assert routine == "trig_01GENERAL" and handle in text and "hello 1" in text
+
+        context = Incoming("owner", ACCOUNT, "90", ACCOUNT, "Context only", dm=True)
+        note = {"text": "Context only", "trust": "owner", "event_id": "owner:context:90", "from": first["from"], "target": "claude"}
+        client.portal.call(block.note_context, block.spaces["owner"], context, note, block.targets_by_slug["claude"])
+        assert [item["kind"] for item in core.inbox.read(owner="claude", since=first["cursor"])["items"]] == ["context"]
+        assert len(anthropic.fired) == 1
+
+        payload(call(client, STATIC_KEY, "reply", {"conversation": handle, "text": "first answer", "final": False}))
+        assert core.store.one("SELECT open FROM chat_wakes WHERE handle=?", (handle,))["open"]
+        payload(call(client, STATIC_KEY, "reply", {"conversation": handle, "text": "final answer"}))
+        [partial, final] = claw.calls["sendmessage"]
+        assert partial[1]["msg"]["context_token"] == final[1]["msg"]["context_token"] == "fake-context-1"
+        assert not core.store.one("SELECT open FROM chat_wakes WHERE handle=?", (handle,))["open"]
+        client.portal.call(core.wake_chat_item, block.principal, handle, first["cursor"])
+        assert len(anthropic.fired) == 1
+
+        _wechat_messages(client, claw, message(3))
+        assert len(anthropic.fired) == 2 and "hello 3" in anthropic.fired[-1][1] and handle in anthropic.fired[-1][1]
+
+
+def test_wechat_final_reply_wakes_the_deferred_message(run):
+    anthropic = Anthropic()
+    with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1), message(2))
+        first, second = payload(call(client, STATIC_KEY, "inbox"))["items"]
+        handle = first["handle"]
+        assert second["handle"] == handle and second["text"] == "hello 2"
+        assert len(anthropic.fired) == 1
+        payload(call(client, STATIC_KEY, "reply", {"conversation": handle, "text": "first answer"}))
+        assert len(anthropic.fired) == 2 and "hello 2" in anthropic.fired[-1][1] and handle in anthropic.fired[-1][1]
+        assert dict(core.store.one("SELECT open, cursor FROM chat_wakes WHERE handle=?", (handle,))) == {"open": 1, "cursor": second["cursor"]}
+
+
+def test_wechat_wakes_again_after_an_unanswered_claim_expires(run, monkeypatch):
+    anthropic = Anthropic()
+    with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
+        clock = Clock(core.clock())
+        monkeypatch.setattr(core.store, "clock", clock)
+        monkeypatch.setattr(core, "clock", clock)
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1))
+        [first] = payload(call(client, STATIC_KEY, "inbox"))["items"]
+        clock.t += CHAT_WAKE_TTL_S - 1
+        _wechat_messages(client, claw, message(2))
+        assert len(anthropic.fired) == 1
+
+        clock.t += 2
+        _wechat_messages(client, claw, message(3))
+        assert len(anthropic.fired) == 2 and "hello 3" in anthropic.fired[-1][1] and first["handle"] in anthropic.fired[-1][1]
+
+
+def test_wechat_audits_published_delegate_as_queued_when_routine_did_not_fire(run, monkeypatch):
+    anthropic = Anthropic()
+    monkeypatch.setattr(anthropic, "handler", lambda _: httpx.Response(503))
+    with run(routine=anthropic, default_target="claude-routine:routine:claude") as (core, client, block, claw):
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1))
+        [queued] = core.audit.recent(action="routed", outcome="queued")
+        [item] = [item for item in payload(call(client, STATIC_KEY, "inbox"))["items"] if item["kind"] == "message"]
+        assert item["handle"] == queued["ref"] and item["kind"] == "message"
+        assert core.store.one("SELECT handle FROM chat_relays")["handle"] == item["handle"]
+        assert not core.store.one("SELECT 1 FROM chat_pending")
 
 
 def test_wechat_project_route_and_main_command_use_the_space_row(run):

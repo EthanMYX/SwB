@@ -1,0 +1,10 @@
+{
+  "about.blocks.enabled.other": "{count} integrations",
+  "about.blocks.heading": "Integrations",
+  "agents.setup.heading": "Connect",
+  "appGroups.assistants": "Assistants",
+  "appGroups.terminalAgents": "Terminal agents",
+  "appGroups.agentWorkspaces": "Agent workspaces",
+  "appGroups.chatPlatforms": "Chat platforms",
+  "appGroups.events": "Events"
+}

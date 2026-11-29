@@ -64,6 +64,12 @@ class Inbox:
     def participant(handle: dict[str, Any], source: str) -> bool:
         return handle["owner"] == source or (handle["destination"] == "mailbox" and handle["ref"] == source)
 
+    def has_final_reply(self, handle: dict[str, Any]) -> bool:
+        return handle["status"] == "answered" or (handle["ref"] == "owner" and self.store.one(
+            "SELECT 1 FROM handles WHERE ref = ? AND json_extract(meta, '$.in_reply_to') = ? "
+            "AND json_extract(meta, '$.final') = 1 LIMIT 1", (handle["owner"], handle["handle"]),
+        ) is not None)
+
     @staticmethod
     def scope_filter(column: str, scopes: tuple[str, ...] | None) -> tuple[str, tuple[str, ...]]:
         if scopes is None or "*" in scopes:
@@ -437,9 +443,10 @@ class Inbox:
         return {"cursor": r["id"], "handle": r["handle"], "owner": r["owner"], "destination": r["destination"], "kind": r["kind"],
                 "at": iso(r["at"]), **data, "message_id": Inbox.message_id(r["id"])}
 
-    def item(self, item_id: int) -> dict[str, Any] | None:
-        row = self.store.one("""SELECT i.* FROM inbox i JOIN handles h ON h.handle = i.handle
-            WHERE i.id = ? AND json_extract(h.meta, '$.owner_archived') IS NOT 1""", (item_id,))
+    def item(self, item_id: int, *, scopes: tuple[str, ...] | None = None) -> dict[str, Any] | None:
+        clause, args = self.scope_filter("h.project", scopes)
+        row = self.store.one(f"""SELECT i.* FROM inbox i JOIN handles h ON h.handle = i.handle
+            WHERE i.id = ? AND json_extract(h.meta, '$.owner_archived') IS NOT 1 AND {clause}""", (item_id, *args))
         return {**self._item(row), "owner": row["owner"]} if row is not None else None
 
     def read(self, *, owner: str | None, handle: str | None = None, since: int | None = None, destination: str | None = None,

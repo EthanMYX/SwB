@@ -29,7 +29,7 @@ from typing import TYPE_CHECKING, Any, AsyncIterator
 from .. import Address, Block, BlockError
 from ...auth import Principal
 from ...chat_routing import (
-    LEGACY_SLUG, Ambiguous, ChannelCaps, Hit, Literal, OneOff, RoutingStore, Selection, Use, ambiguous_answer, answer_command, away_answer,
+    LEGACY_SLUG, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, Use, ambiguous_answer, answer_command, away_answer,
     continue_conversation, migrate, no_route_answer, parse_command, resolve_name, resolve_target,
 )
 from ...modes import ChatDrop, chat_target_drop
@@ -220,7 +220,12 @@ class SlackIntake(Block):
                 if push.get("_skip_delegate") and push["addressed_to_us"] and target is not None and target.kind == "agent":
                     item["targeted_elsewhere"] = True
                 handle = self._handle(agent, push["workspace"])
-            await self.core.inbox.add(handle, "slack_event", item)
+            cursor = await self.core.inbox.add(handle, "slack_event", item)
+            if target and target.kind == "agent" and target.id == agent and push["addressed_to_us"] and not push.get("_skip_delegate"):
+                rt = engine.runtime(push["workspace"])
+                if item["trust"] == "owner" or engine.sender_allowed(rt, push, "work"):
+                    principal = replace(self.principal, trust=item["trust"], visibility_who=engine.who(rt, push))
+                    await self.core.wake_chat_item(principal, handle, cursor)
         if (target is None and push["addressed_to_us"] and "channel_mode" not in push and not push.get("_skip_delegate")
                 and not engine.sink_accepts(push["workspace"], push)):
             self._drop(push, chat_target_drop("work", bool(push.get("target"))))
@@ -491,13 +496,13 @@ class SlackIntake(Block):
                     if engine.store.claim_event(push):
                         self._command_refused(push)
                     return True, None
-            elif mode in ("assist", "triage"):
-                if isinstance(match, Ambiguous) and engine.reaches(rt, push):
-                    match = resolve_name(command.name, self._candidates(rt, push))
-                    if isinstance(match, Ambiguous):
-                        if engine.store.claim_event(push):
-                            await engine.tell_sender(push, escape(ambiguous_answer(match.names), quote=False))
-                        return True, None
+            elif mode in ("assist", "triage") and engine.reaches(rt, push):
+                visible = resolve_name(command.name, self._candidates(rt, push))
+                match = match if isinstance(visible, Miss) and isinstance(match, Hit) else visible
+                if isinstance(match, Ambiguous):
+                    if engine.store.claim_event(push):
+                        await engine.tell_sender(push, escape(ambiguous_answer(match.names), quote=False))
+                    return True, None
                 if isinstance(match, Hit):
                     explicit, target_ref = command, match.slug
         if legacy and not explicit and (mode != "watch" or trust == "owner" or (push["is_bot"] and trust != "known")):
@@ -536,6 +541,10 @@ class SlackIntake(Block):
         reference_reaches = target_ref not in engine.targets or engine.reaches(rt, {**push, "target": target_ref})
         target_reaches = target is not None and engine.reaches(rt, push)
         if explicit and (not reference_reaches or (target is not None and not target_reaches)):
+            candidate = engine.targets[target_ref] if not reference_reaches else target
+            if candidate.kind == "agent":
+                self._drop(push, ChatDrop.TARGET_RESTRICTED)
+                return True, None
             if not engine.store.claim_event(push):
                 return True, None
             if not reference_reaches:
@@ -751,7 +760,11 @@ class SlackIntake(Block):
             await self._presence(push, target, offline=False)
         if not listen_project and not scoped:
             engine.store.add_relay(out["handle"], space, chat, root, slug)
-        engine.store.audit(f"agent:{AGENT}", "routed", space, message=push["id"], target=slug, handle=out["handle"])
+        outcome = "queued" if out.get("fired") is False else "ok"
+        engine.store.audit(f"agent:{AGENT}", "routed", space, message=push["id"], target=slug, handle=out["handle"], outcome=outcome)
+        if outcome == "queued":
+            self.core.audit.record(origin="slack", source=AGENT, client=self.principal.client_id, destination=self.name,
+                                   action="routed", outcome=outcome, ref=out["handle"], target=slug)
         return True
 
     async def _pending_loop(self) -> None:
@@ -771,7 +784,9 @@ class SlackIntake(Block):
                 project = (push.get("channel_mode") or {}).get("project") or self.mapped_project(push)
                 global_route = payload.get("global_route", False)
                 route = self._route_at(project, global_route) if payload["route"] else None
+                current_target = self._target(target.slug)
                 if (push.get("trust") != "owner" or rt.cfg.trust_of(push["user"]) != "owner"
+                        or not current_target or current_target.address != target.address
                         or not self.engine.reaches(rt, push) or (payload["route"] and str(route) != payload["route"])):
                     self._drop(push, ChatDrop.ROUTE_CHANGED)
                 elif not await self.delegate(push, target, route=route, main=True, global_route=global_route,
