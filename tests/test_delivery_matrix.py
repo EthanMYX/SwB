@@ -420,7 +420,7 @@ async def test_capy_native_delivery_matrix(matrix, capy, monkeypatch, form):
         posts = [body for method, path, body in capy.requests if method == "POST" and path.endswith(f"/{CAPTAIN}/message")]
         assert len(posts) == (2 if form == "reply" else 1) and TASK in posts[-1]["text"]
         assert len(sent) == 2 and sent[0] == sent[1]
-        assert bool(posts[-1].get("clientKey")) is (form != "reply")
+        assert posts[-1]["clientKey"]
         assert not core.inbox.read(owner="capy", since=0, advance=False)["items"]
 
 
