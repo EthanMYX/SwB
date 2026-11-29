@@ -1,0 +1,20 @@
+---
+title: Feishu / Lark verbinden
+description: Verbinden Sie eine eigene App mit SwB.
+---
+
+<SetupPrompt name="lark" lang="de" />
+
+Fügen Sie den Einrichtungstext in einen Agenten mit SwB-Inhaberzugriff ein.
+
+Öffnen Sie die Entwicklerkonsole für [Feishu](https://open.feishu.cn/app) oder [Lark](https://open.larksuite.com/app).
+
+Erstellen Sie eine eigene App. Fügen Sie die Bot-Funktion hinzu. Erteilen Sie die Berechtigungen aus dem Einrichtungstext.
+
+Öffnen Sie `/connections/lark` auf Ihrem SwB-Server. Speichern Sie die vier Zugangsdaten im Formular.
+
+Kopieren Sie die Anfrage-URL auf dieser Seite. Wählen Sie unter **Events & Callbacks** die Option **Send events to the developer’s server**.
+
+Speichern Sie die Anfrage-URL auf der Plattform. Fügen Sie das Ereignis `im.message.receive_v1` hinzu. Veröffentlichen Sie eine App-Version.
+
+Senden Sie dem Bot eine private Nachricht. Bestätigen Sie Ihre Open ID mit Ihrem Agenten. Wählen Sie den antwortenden Agenten.
