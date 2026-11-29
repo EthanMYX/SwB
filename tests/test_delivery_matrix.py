@@ -57,14 +57,8 @@ MAILBOX_FORMS = ("slug", "agent", "alias", "captain-alias", "canonical", "owner"
                  "forward-final", "connect", "channel", "watch")
 
 
-class ChannelRoutineWakeMissing(AssertionError):
-    pass
-
-
 MAILBOX_CASES = [
-    pytest.param(transport, form, id=f"{transport}-{form}", marks=(
-        pytest.mark.xfail(strict=True, reason="channel intake PR", raises=ChannelRoutineWakeMissing),
-    ) if form == "channel" and transport in ("claude", "grok") else ())
+    pytest.param(transport, form, id=f"{transport}-{form}")
     for transport in ("claude", "grok", "events", "sse", "muse")
     for form in (*MAILBOX_FORMS, *(("channel-native",) if transport in ("claude", "grok") else ()))
 ]
@@ -345,15 +339,18 @@ async def test_mailbox_delivery_matrix(matrix, monkeypatch, transport, form):
         if transport in ("claude", "grok"):
             requests, backoffs = await bind_routine(core, transport, monkeypatch)
             handle = await deliver(core, client, agent, form, slug=slug, canonical=canonical)
-            if form == "channel" and core.inbox.handle(handle)["destination"] == "telegram" and not requests:
-                raise ChannelRoutineWakeMissing("Addressed channel work was stored as a Telegram event and never reached the routine.")
-            await eventually(lambda: core.inbox.handle(handle)["state"].get("routine_wake") == "fired")
+            channel_event = form == "channel" and core.inbox.handle(handle)["destination"] == "telegram"
+            if channel_event:
+                claim = core.store.one("SELECT cursor, open FROM chat_wakes WHERE handle = ?", (handle,))
+                assert claim["open"] == 1
+                assert await core.wake_chat_item(core.blocks["telegram"].principal, handle, claim["cursor"]) == {}
+            else:
+                await eventually(lambda: core.inbox.handle(handle)["state"].get("routine_wake") == "fired")
+                assert (await core.wake_mailbox(handle))["already_fired"]
             assert len(requests) == 2 and requests[0] == requests[1] and backoffs == [0.25]
             assert handle.encode() in requests[0]
             if form in ("owner", "watch"):
                 assert TASK.encode() not in requests[0]
-            assert (await core.wake_mailbox(handle))["already_fired"]
-            assert len(requests) == 2
         elif transport == "events":
             handle = await observe_events(core, client, agent, form, slug=slug, canonical=canonical)
         elif transport == "sse":

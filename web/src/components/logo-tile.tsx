@@ -1,5 +1,6 @@
 import { Bot, Terminal, UserRound, Webhook } from "lucide-react"
 import { useState } from "react"
+import amp from "../../../src/switchboard/slack/avatars/amp.png?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
 import chatgpt from "../../../src/switchboard/slack/avatars/chatgpt.png?no-inline"
 import claudeCode from "../../../src/switchboard/slack/avatars/claude-code.png?no-inline"
@@ -11,6 +12,9 @@ import gemini from "../../../src/switchboard/slack/avatars/gemini.png?no-inline"
 import grok from "../../../src/switchboard/slack/avatars/grok.png?no-inline"
 import grokBot from "../../../src/switchboard/slack/avatars/grok-bot.png?no-inline"
 import muse from "../../../src/switchboard/slack/avatars/muse.png?no-inline"
+import openclaw from "../../../src/switchboard/slack/avatars/openclaw.png?no-inline"
+import orca from "../../../src/switchboard/slack/avatars/orca.png?no-inline"
+import paseo from "../../../src/switchboard/slack/avatars/paseo.png?no-inline"
 import swb from "../../../src/switchboard/slack/avatars/swb.png?no-inline"
 import discord from "@/assets/discord.svg?no-inline"
 import github from "@/assets/github.svg?no-inline"
@@ -19,11 +23,15 @@ import opencode from "@/assets/opencode.svg?no-inline"
 import opencodeDark from "@/assets/opencode-dark.svg?no-inline"
 import telegram from "@/assets/telegram.svg?no-inline"
 import wechat from "@/assets/wechat.svg?no-inline"
+import { agentToolKind } from "@/lib/agent-identity"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
 const images: Record<string, string> = { discord, github, goose, telegram, wechat }
-const avatars: Record<string, string> = { capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, gemini, grok, "grok-bot": grokBot, muse, swb }
+const avatars: Record<string, string> = {
+  amp, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, gemini, grok, "grok-bot": grokBot,
+  muse, openclaw, orca, paseo, swb,
+}
 const aliases = [
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
@@ -44,7 +52,8 @@ function AvatarImage({ src, fallback, captain }: { src?: string; fallback?: stri
 
 export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind: string; className?: string; avatarUrl?: string | null; fallbackLetter?: string }) {
   const id = kind.toLowerCase().replaceAll(/[_ ]/g, "-")
-  const mark = connectorKind(id) ?? aliases.find(([prefix]) => id === prefix || id.startsWith(`${prefix}-`) || id.startsWith(`${prefix}:`))?.[1]
+  const mark = agentToolKind(id) ?? connectorKind(id)
+    ?? aliases.find(([prefix]) => id === prefix || id.startsWith(`${prefix}-`) || id.startsWith(`${prefix}:`))?.[1]
   const captain = mark === "captain" || mark === "capy" && avatarUrl !== undefined
   const bundled = mark && avatars[mark]
   const canonical = bundled ? `/avatars/${mark}.png` : undefined

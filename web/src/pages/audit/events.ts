@@ -1,3 +1,4 @@
+import { agentToolLabel } from "../../lib/agent-identity.js"
 import { connectorKind } from "../../lib/connector-kind.js"
 import { displayReference } from "../../lib/display-reference.js"
 
@@ -86,7 +87,7 @@ export function auditProject({ action, target, project }: AuditEvent): string | 
 export function auditActor({ source }: AuditEvent) {
   if (source === "owner" || source.startsWith("admin:")) return "you"
   if (source === "auto") return "SwB"
-  return !source || source === "-" ? null : displayReference(source)
+  return !source || source === "-" ? null : agentToolLabel(displayReference(source))
 }
 
 export function auditActorKind({ origin, source }: AuditEvent) {

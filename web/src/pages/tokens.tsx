@@ -9,6 +9,7 @@ import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { LogoTile } from "@/components/logo-tile"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
+import { agentToolKind, agentToolLabel } from "@/lib/agent-identity"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
@@ -72,8 +73,8 @@ function memoryScopeLabel(scope: string) {
 function Identity({ row }: { row: Stored }) {
   return (
     <span className="flex items-center gap-2">
-      <LogoTile kind={row.revoke_id ? connectorKind(row.label) ?? row.kind : row.kind} />
-      <span className="min-w-0 wrap-anywhere">{row.name}, {row.label}</span>
+      <LogoTile kind={row.revoke_id ? agentToolKind(row.label) ?? connectorKind(row.label) ?? row.kind : row.kind} />
+      <span className="min-w-0 wrap-anywhere">{row.name}, {agentToolLabel(row.label)}</span>
     </span>
   )
 }
