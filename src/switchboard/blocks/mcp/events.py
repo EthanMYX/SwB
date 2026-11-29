@@ -32,6 +32,7 @@ from mcp.shared.exceptions import MCPError
 from mcp_types import RequestParams
 
 from ...auth import Principal
+from ...delivery_health import record_push
 from ...sealed import key_material, open_aes
 from ...webhook_signing import signing_key
 from .policy import can_read_conversation
@@ -517,8 +518,7 @@ class EventsExtension(Extension):
         )
         db.execute("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (job["event_id"],))
 
-    def _can_deliver(self, row: Row, job: Row) -> bool:
-        conversation = json.loads(job["body"])["data"]["conversation"]
+    def _can_deliver(self, row: Row, conversation: str) -> bool:
         return can_read_conversation(self.core, self._saved_principal(row), self.core.inbox.handle(conversation))
 
     def _deactivate(self, row: Row, status: str, error: str | None = None, *, reason: str | None = None) -> None:
@@ -532,7 +532,7 @@ class EventsExtension(Extension):
             dead_lettered = False
             if reason:
                 for job in db.execute("SELECT * FROM mcp_event_deliveries WHERE subscription_id = ?", (sid,)).fetchall():
-                    if self._can_deliver(row, job):
+                    if self._can_deliver(row, json.loads(job["body"])["data"]["conversation"]):
                         self._dead_letter(db, job, reason)
                         dead_lettered = True
             db.execute("DELETE FROM mcp_event_deliveries WHERE subscription_id = ?", (sid,))
@@ -553,7 +553,9 @@ class EventsExtension(Extension):
         if not self._active(row):
             self._deactivate(row, "inactive")
             return
-        if not self._can_deliver(row, job):
+        data = json.loads(job["body"])["data"]
+        conversation = data["conversation"]
+        if not self._can_deliver(row, conversation):
             self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
             return
         if job["attempts"] > len(RETRY):
@@ -581,7 +583,7 @@ class EventsExtension(Extension):
             if not self._active(pending):
                 self._deactivate(pending, "inactive")
                 return False
-            if not self._can_deliver(pending, job):
+            if not self._can_deliver(pending, conversation):
                 self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
                 return False
             keys = (self._open(sid, pending["secret"]),)
@@ -604,7 +606,7 @@ class EventsExtension(Extension):
         if not self._active(row):
             self._deactivate(row, "inactive")
             return
-        if not self._can_deliver(row, job):
+        if not self._can_deliver(row, conversation):
             self.store.x("DELETE FROM mcp_event_deliveries WHERE event_id = ?", (event_id,))
             return
         status = outcome.status
@@ -621,6 +623,8 @@ class EventsExtension(Extension):
             if success:
                 db.execute("UPDATE mcp_event_subscriptions SET consecutive_failures = 0, last_status = ?, last_delivery_at = ?, "
                            "last_error = NULL, failed_since = NULL WHERE id = ?", (str(status), now, sid))
+                if row["source"] == row["mailbox"] and (item := self.core.inbox.message_cursor(data["message_id"])) is not None:
+                    record_push(self.core, item, "mcp_events")
             else:
                 db.execute("UPDATE mcp_event_subscriptions SET consecutive_failures = consecutive_failures + 1, last_status = ?, "
                            "last_error = ?, failed_since = COALESCE(failed_since, ?) WHERE id = ?",
