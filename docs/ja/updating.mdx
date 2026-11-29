@@ -22,6 +22,58 @@ curl -fsS https://swb.example.com/healthz
 
 インストール済みのコマンドのバージョンを確認するには、`swb --version` を実行してください。
 
+## 自動更新 [#automatic-updates]
+
+SwB 1.0.0 から初めて更新する場合は、このページの手動更新手順に従ってください。
+
+SwB は 6 時間ごとに新しいバージョンを確認します。初期設定では、バージョン番号の最初の数字が同じ安定版をインストールします。この数字が変わる更新では、所有者に承認を求めます。
+
+SwB はサーバーが 60 秒間アイドル状態になってから更新します。更新後のバージョンがローカルの動作確認に失敗した場合は、前のバージョンに戻します。
+
+すぐに更新を確認するには、所有者としてサインインしてください。**Settings** を開き、**About** を選んでください。**Version** の **Update** 行を確認してください。その行で **Check and update** または **Update** を選んでください。
+
+### ローカルのパッケージ
+
+Linux または macOS では、`uvx`、`uv tool install` または `pipx` のパッケージを `swb up` または `swb serve` で実行してください。自動更新を使うには、localhost またはすべてのアドレスで接続を受け付けるように設定してください。`swb up` が開いたトンネルは更新中も接続を保ちます。他のパッケージや Windows、特定のネットワークインターフェースで接続を受け付けるサーバーでは、元のインストール方法で更新してください。
+
+通常の再起動では、最後に確認したパッケージを使います。以前のパッケージを起動するには、対応するバックアップを復元してください。その起動時に `SWB_UPDATE_SUPERVISOR=0` を設定してください。
+
+### Docker Compose
+
+Docker を実行するホストに [uv](https://docs.astral.sh/uv/) をインストールしてください。Compose の `.env` に `SWB_UPDATE_IMAGE_SUPERVISED=1` を設定してください。この設定で SwB サービスを作り直してください。
+
+ホスト上のリポジトリのルートで更新プログラムを実行してください。サービス管理ツールで実行を続けてください。
+
+```sh
+uv sync --locked --no-dev --no-install-project
+uv run --no-sync python deploy/compose/update.py --layout root --watch
+```
+
+Caddy を使う公式構成では、ソースの構成に代えて `--layout caddy` を指定してください。Docker ソケットはホスト側に置いてください。Watchtower の代わりにこの更新プログラムを使ってください。手動更新やサービスの設定変更については、[Compose の保守手順](https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#update-docker-compose)を参照してください。
+
+### 所有者への通知
+
+単体の Docker、Fly.io、Render、Railway、Koyeb、独自の Cloudflare 環境では、デプロイは各環境のツールで行います。対応が必要な場合、SwB は稼働中のエージェントかプロジェクトのメインルートを通じて、所有者に更新手順を送ります。
+
+Cloudflare Tunnel を使う場合は、SwB を実行しているマシンで更新してください。トンネルはそのまま使います。
+
+### 設定
+
+[設定ファイル](/ja/docs/config)の `updates` セクションを使ってください。
+
+```yaml
+updates:
+  automatic: false
+  channel: '1.0'
+  owner_project: my-project
+```
+
+`updates.automatic` を `false` にすると、更新の確認だけを自動で行います。`updates.channel` を `'1.0'` にすると、自動更新の対象が 1.0 系に限られます。既定のチャンネルは `stable` です。所有者への通知先を指定する場合は、`updates.owner_project` にプロジェクトの短い名前を設定してください。
+
+### macOS の SwB Companion
+
+macOS 版の Companion アプリは、サーバーとは別に更新します。SwB はダウンロードの署名と Apple の公証を確認します。公証は Apple によるアプリの安全性チェックです。アプリの更新に失敗した場合は、SwB が所有者に通知します。
+
 ## uvx [#uvx]
 
 キャッシュは uvx が再利用できるように、ローカルに保存したコピーです。`uvx swb.one up` はキャッシュにある以前のリリースを使うことがあります。

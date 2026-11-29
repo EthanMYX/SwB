@@ -13,6 +13,7 @@ from .store import Store
 
 log = logging.getLogger("switchboard.audit")
 REFUSAL_AUDIT_INTERVAL_S = 600
+UPDATE_IDLE_ACTIONS = frozenset({"update_attempt", "update_check", "owner_delivery", "auth_failure", "rate_limited", "tool_refused"})
 CONVERSATION_RE = re.compile(r"h_[A-Za-z0-9_-]{1,80}")
 
 
@@ -27,6 +28,7 @@ class Audit:
         self.store = store
         self.tz = ZoneInfo(tz)
         self.tz_name = tz
+        self.last_update_activity = 0.0
         self._refusal_audited_at: OrderedDict[tuple[str, str, str, str, str | None, str], float] = OrderedDict()
 
     def today(self) -> str:
@@ -49,10 +51,13 @@ class Audit:
     def record(self, *, origin: str, source: str, client: str, destination: str, action: str, outcome: str,
                target: str | None = None, ref: str | None = None, title: str | None = None, excerpt: str = "", detail: str | None = None,
                conversation: str | None = None) -> None:
+        at = self.store.clock()
         self.store.x(
             "INSERT INTO audit(at, day, origin, source, client, destination, action, target, ref, title, excerpt, outcome, detail, conversation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-            (self.store.clock(), self.today(), origin, source, client[:200], destination, action, target, ref, title, excerpt[:300], outcome, detail, conversation),
+            (at, self.today(), origin, source, client[:200], destination, action, target, ref, title, excerpt[:300], outcome, detail, conversation),
         )
+        if action not in UPDATE_IDLE_ACTIONS:
+            self.last_update_activity = max(self.last_update_activity, at)
         context = f"{ref} {detail}" if outcome == "refused" and ref and detail else ref or detail or ""
         log.info("%s.%s %s by %s via %s (%s) -> %s %s", destination, action, outcome, source, origin, client[:60], target or "", context)
 

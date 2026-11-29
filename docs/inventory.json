@@ -611,6 +611,30 @@
       "label": "swb restore"
     },
     {
+      "arguments": [
+        {
+          "choices": [
+            "wake"
+          ],
+          "name": "action"
+        },
+        {
+          "choices": [],
+          "name": "handle"
+        }
+      ],
+      "command": "swb routine",
+      "flags": [
+        "--dir",
+        "--help",
+        "-h"
+      ],
+      "icon": null,
+      "id": "command:routine",
+      "kind": "command",
+      "label": "swb routine"
+    },
+    {
       "arguments": [],
       "command": "swb serve",
       "flags": [
@@ -2412,6 +2436,34 @@
     },
     {
       "icon": null,
+      "id": "config_key:updates",
+      "key": "updates",
+      "kind": "config_key",
+      "label": "updates"
+    },
+    {
+      "icon": null,
+      "id": "config_key:updates.automatic",
+      "key": "updates.automatic",
+      "kind": "config_key",
+      "label": "updates.automatic"
+    },
+    {
+      "icon": null,
+      "id": "config_key:updates.channel",
+      "key": "updates.channel",
+      "kind": "config_key",
+      "label": "updates.channel"
+    },
+    {
+      "icon": null,
+      "id": "config_key:updates.owner_project",
+      "key": "updates.owner_project",
+      "kind": "config_key",
+      "label": "updates.owner_project"
+    },
+    {
+      "icon": null,
       "id": "config_key:version",
       "key": "version",
       "kind": "config_key",
@@ -2983,7 +3035,7 @@
       "name": "agent_rename"
     },
     {
-      "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox (to='claude', 'chatgpt', 'gemini', 'claude-code'). It waits until that agent next calls wait or inbox. You are named as the sender from your sign-in.",
+      "description": "Deprecated alias of send(to='agent:<name>'), kept for this release only; use send(to='agent:<name>'). Leave a message in another agent's mailbox and wake its routine when configured. You are named as the sender from your sign-in.",
       "icon": null,
       "id": "tool:agent_send",
       "input_properties": [
@@ -4230,7 +4282,7 @@
       "name": "status"
     },
     {
-      "description": "Get current SwB guidance for your signed-in role, project and trigger. Set include_docs to read the relevant docs in the same call.",
+      "description": "Read SwB guidance and skill install commands for your role and server version. Set include_docs to read related docs.",
       "icon": null,
       "id": "tool:swb_guide",
       "input_properties": [

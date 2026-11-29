@@ -42,7 +42,9 @@ FIXTURE_STARTUP = """
 import os
 import sys
 
-if os.path.basename(sys.argv[0]) == "swb" and sys.argv[1:2] in (["up"], ["serve"]):
+normal_server = os.path.basename(sys.argv[0]) == "swb" and sys.argv[1:2] in (["up"], ["serve"])
+supervised_worker = sys.argv[0] == "-c" and os.environ.get("SWB_UPDATE_SUPERVISED") == "1"
+if os.environ.get("SWB_UPGRADE_FIXTURES") and (normal_server or supervised_worker):
     try:
         import asyncio
         from pathlib import Path
@@ -258,6 +260,13 @@ class Install:
         else:
             for phase in ("baseline", "upgrade"):
                 self._tools([*self._uvx(phase), "--version"], "Cache the uvx release environment")
+            archive = self.work / "uv-cache" / "archive-v0"
+            sites = sorted(path.parent for path in archive.glob("*/lib/python*/site-packages/switchboard")
+                           if (path / "__init__.py").is_file())
+            if not sites:
+                raise ModeError("Expected SwB site-packages inside the isolated uvx cache")
+            for path in sites:
+                self._fixture_loader(path)
 
     def _pipx_change(self, phase: str) -> None:
         if phase == "upgrade":
@@ -283,9 +292,13 @@ class Install:
     def _pipx_fixture_loader(self) -> None:
         site = Path(self._tools([self._pipx_python(), "-I", "-c",
                                 "import sysconfig; print(sysconfig.get_path('purelib'))"],
-                               "Find the isolated pipx site-packages", capture=True).strip()).resolve()
+                               "Find the isolated pipx site-packages", capture=True).strip())
+        self._fixture_loader(site)
+
+    def _fixture_loader(self, site: Path) -> None:
+        site = site.resolve()
         if not site.is_dir() or not site.is_relative_to(self.work):
-            raise ModeError("Expected site-packages inside the isolated pipx installation")
+            raise ModeError("Expected site-packages inside the isolated installer")
         (site / "swb_upgrade_fixture.pth").write_text(f"{self.work / 'startup'}\n{MODULE.parent}\n", encoding="utf-8")
 
     def _build_image(self, target: str) -> str:

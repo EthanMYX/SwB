@@ -32,7 +32,7 @@ Use [the English release notes](docs/release-notes/1.0.0.md) for the GitHub Rele
 
 ## Prepare the Mac app
 
-Build the app from the release source on a Mac. Use a Developer ID Application identity for team `Q64ZL36CJN`. If you have an Xcode archive, [upload it with your Xcode account](https://help.apple.com/xcode/mac/current/en.lproj/dev88332a81e.html) and export the notarized app.
+Build a new app from the source for each release on a Mac. Use a Developer ID Application identity for team `Q64ZL36CJN`. If you have an Xcode archive, [upload it with your Xcode account](https://help.apple.com/xcode/mac/current/en.lproj/dev88332a81e.html) and export the notarized app.
 
 To use `notarytool`, store the credentials in a local Keychain profile. Enter your Apple Account and an app-specific password at the prompts.
 
@@ -70,8 +70,9 @@ Verify the merge commit on `main`. Replace `<main-merge-commit>` with its full c
 
 ```sh
 git fetch --no-tags origin main
-git tag -a v1.0.0 <main-merge-commit> -m "SwB 1.0.0"
-git push origin refs/tags/v1.0.0
+version="$(python3 -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+git tag -a "v$version" <main-merge-commit> -m "SwB $version"
+git push origin "refs/tags/v$version"
 ```
 
 The tag selects the commit for the release.
@@ -80,14 +81,20 @@ The tag selects the commit for the release.
 
 Make the repository public before you publish the release.
 
-Select `v1.0.0` in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip`. Publish the release.
+Select the version tag in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip` to each release. Publish the release.
 
 The release starts the PyPI and container workflows. The PyPI workflow checks the app's signature and notarization. It pins the attached archive in the Python packages and checks the public download before it uploads them.
+
+The release workflow also attaches the Claude.ai skill upload files. For an immutable release, generate the files before publication and attach them to the draft.
+
+```sh
+python scripts/build_guides.py --check --claude-ai-assets /path/to/release
+```
 
 For retries, keep the same archive attached and select **Re-run failed jobs**.
 
 Keep the signed app asset attached to its release. Each Python package checks for those exact bytes.
 
-The container workflow publishes `1.0.0`, `1.0`, and `latest` for AMD64 and ARM64.
+The container workflow publishes full and minor version tags plus `latest` for AMD64 and ARM64. It publishes the hosting image as `VERSION-paas` from SwB 1.0.1.
 
 Run the container workflow by hand on the private repository to publish a private candidate. Verify package visibility in GitHub Packages.

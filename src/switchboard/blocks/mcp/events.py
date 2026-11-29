@@ -438,6 +438,7 @@ class EventsExtension(Extension):
                 self.wake.set()
 
     async def run(self) -> None:
+        await self.core.updates.wait_until_live()
         while True:
             self.wake.clear()
             job = self.store.one("SELECT * FROM mcp_event_deliveries ORDER BY next_at LIMIT 1")

@@ -289,6 +289,7 @@ class WeChatBlock(ChatBlock):
             self._save(bound, self._cursor, reconnect=True)
 
     async def _poll(self, bound: Session) -> None:
+        await self.core.updates.wait_until_live()
         delay, timeout_ms = 2, 35000
         with contextlib.suppress(WeChatError):
             await self._api.notify(bound, start=True)
