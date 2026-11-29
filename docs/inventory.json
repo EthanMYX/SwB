@@ -431,6 +431,7 @@
           "mcp",
           "hooks",
           "herdr",
+          "rex",
           "codex",
           "opencode",
           "dsh",
@@ -2998,6 +2999,13 @@
       "kind": "prompt",
       "label": "Set up Paseo",
       "name": "setup-paseo"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-rex",
+      "kind": "prompt",
+      "label": "Set up Rex",
+      "name": "setup-rex"
     },
     {
       "icon": null,

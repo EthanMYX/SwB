@@ -26,6 +26,7 @@ const groups = [
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
     ['Paseo', 'paseo', 'paseo.png'],
     ['Herdr', 'herdr', 'public/avatars/herdr.png'],
+    ['Rex', 'rex', 'public/avatars/rex.png'],
   ],
   [
     ['Slack', 'slack', 'marks/slack.svg'],
@@ -106,7 +107,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = article.locator('[data-connect-picker]');
     await expect(picker.getByRole('heading', { level: 2 })).toHaveText(copy.groups);
     await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
-    await expect(picker.getByRole('link')).toHaveCount(29);
+    await expect(picker.getByRole('link')).toHaveCount(30);
 
     const urls = [];
     for (const [index, entries] of groups.entries()) {
@@ -161,7 +162,7 @@ test('a shared Connect URL highlights its app aliases and slugs', async ({ page 
   const picker = page.locator('[data-connect-picker]');
   await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Gemini CLI', 'Capy Captains']);
   await expect(picker.getByRole('link', { name: 'Gemini CLI', exact: true })).toHaveAttribute('href', '/docs/setup/gemini-cli');
-  await expect(picker.getByRole('link')).toHaveCount(29);
+  await expect(picker.getByRole('link')).toHaveCount(30);
 
   await page.goto('/docs/connect');
   await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);

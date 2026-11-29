@@ -360,6 +360,7 @@
   "prompt:setup-openclaw": "docs/en/connect.mdx",
   "prompt:setup-orca": "docs/en/connect.mdx",
   "prompt:setup-paseo": "docs/en/connect.mdx",
+  "prompt:setup-rex": "docs/en/connect.mdx",
   "prompt:setup-slack": "docs/en/connect.mdx",
   "prompt:setup-telegram": "docs/en/connect.mdx",
   "prompt:setup-webhook": "docs/en/setup/webhooks.mdx",

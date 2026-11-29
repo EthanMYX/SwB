@@ -63,6 +63,22 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 Für Antworten aus dem Pane richten Sie den passenden [Status-Hook](#status-hooks) ein. Prüfen Sie, ob ein Ziel `local:session:<companion>:herdr:<session>` erscheint. Senden Sie eine kurze Testnachricht an das Ziel. Prüfen Sie, ob sie im Pane erscheint. Wenn Sie einen Status-Hook eingerichtet haben, prüfen Sie die Antwort mit `result`.
 
+## Rex [#rex]
+
+Rex ist eine Terminal-App von Superlogical. Ein Rex-Server hält Sitzungen am Laufen. Ein Pane ist ein Bereich im Terminal von Rex. Jedes Pane hat eine Block-ID, die gleich bleibt.
+
+Verwenden Sie Rex 0.1.0-preview.25 oder neuer. Der Companion listet die Terminal-Panes des Rex-Servers auf dem Gerät auf.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+Jedes Pane wird zum Ziel `local:session:<companion>:rex:<block uuid>`. Die Block-UUID ist der Teil der Block-ID hinter `block:`. SwB fügt die Nachricht in das Pane ein und drückt die Eingabetaste. SwB stellt eine Nachricht an ein Pane zu, in dem ein bekannter Agent läuft, zum Beispiel Claude Code, Codex oder Gemini CLI. Bei einem Pane mit einer Shell oder einem anderen Programm behält SwB die Nachricht im Postfach.
+
+Für Antworten aus dem Pane richten Sie den passenden [Status-Hook](#status-hooks) ein. Der Hook liest `REX_BLOCK`, das Rex in jedem Pane setzt. Der Zustand einer Sitzung erscheint als `unknown`, bis ein Status-Hook ihn meldet. Senden Sie eine kurze Testnachricht an das Ziel. Prüfen Sie, ob sie im Pane erscheint. Wenn Sie einen Status-Hook eingerichtet haben, prüfen Sie die Antwort mit `result`.
+
+Um Panes auf weiteren Rex-Hosts aufzulisten, setzen Sie `SWB_REX_HOSTS` auf Host-Bezeichnungen aus `rex hosts`, getrennt durch Kommas. Ein Host ist ein Computer, auf dem ein Rex-Server läuft. Status-Hooks laufen dort, wo der Agent läuft. Antworten kommen von Panes auf dem Gerät des Companions. Führen Sie für Antworten auf dem anderen Host einen Companion auf diesem Host aus. Mehr dazu unter [Rex einrichten](/de/docs/setup/rex).
+
 ## Codex
 
 Der Codex-App-Server ist ein Prozess, der anderen Programmen Zugriff auf offene Codex-Sitzungen gibt. Starten Sie ihn in einem Terminal.

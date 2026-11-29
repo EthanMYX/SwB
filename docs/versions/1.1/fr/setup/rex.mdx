@@ -1,0 +1,38 @@
+---
+title: Rex
+description: Connectez les agents des volets Rex à SwB.
+---
+
+Rex est une application de terminal de Superlogical. Un serveur Rex maintient les sessions actives.
+
+SwB peut envoyer des tâches à un agent d'un volet Rex ouvert. Un volet est une zone du terminal dans Rex.
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="rex" lang="fr" />
+
+Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent appelle `connect(what="rex")` pour obtenir le guide de configuration.
+
+L'agent du volet Rex se connecte avec `connect(what="coding-agent")`. Suivez le guide des [agents de terminal](/fr/docs/setup/coding-agent) pour ajouter SwB et les [hooks d'état](/fr/docs/blocks/local-sessions#hooks-détat) à cet agent. Gardez la clé dans les paramètres privés.
+
+Lancez le compagnon sur l'appareil qui exécute Rex. Utilisez Rex 0.1.0-preview.25 ou une version plus récente.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+[Appairez l’appareil](/fr/docs/companion#appairer-un-appareil). Saisissez son code à usage unique à l’invite.
+
+Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(block="local")`. Cherchez une cible au format `local:session:<companion>:rex:<block uuid>`. Envoyez un message de test à cette cible. Lisez la réponse avec `result`.
+
+## Référence [#reference]
+
+Chaque volet de terminal du serveur Rex de l'appareil devient une cible. L'ID de bloc est l'ID stable que Rex attribue à un volet. La cible reprend la partie de l'ID de bloc qui suit `block:`.
+
+SwB colle le message dans le volet et appuie sur Entrée. SwB remet un message à un volet qui exécute un agent connu, par exemple Claude Code, Codex ou Gemini CLI. Pour un volet qui exécute un shell ou un autre programme, SwB garde le message dans une boîte aux lettres.
+
+Les réponses passent par les hooks d'état de `channel/hooks/hooks.json` pour Claude Code et de `integrations/codex/hooks.json` pour Codex. Le hook lit `REX_BLOCK`, que Rex définit dans chaque volet. L'état d'une session apparaît comme `unknown` jusqu'à ce qu'un hook d'état le signale.
+
+Le compagnon trouve `rex` dans le chemin de recherche des commandes ou dans `REX_BIN_DIR`, que Rex définit dans ses propres terminaux. La commande `rex version --json` doit indiquer la révision 24 de l'API ou une révision plus récente. Si `rex` est absent, `swb companion status` affiche `Rex is unavailable on this device.` Avec un Rex plus ancien, il affiche `Update Rex to API revision 24 or later to use it with SwB.`
+
+Pour lister les volets d'autres hôtes Rex, définissez `SWB_REX_HOSTS` avec les noms d'hôte de `rex hosts`, séparés par des virgules. Un hôte est un ordinateur qui exécute un serveur Rex. Les hooks d'état s'exécutent là où l'agent s'exécute. Les réponses viennent des volets de l'appareil du compagnon. Lancez un compagnon sur l'autre hôte pour y recevoir des réponses.
