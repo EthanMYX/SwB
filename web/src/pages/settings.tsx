@@ -4,7 +4,7 @@ import { Apple, ChevronRight, ExternalLink, KeyRound, LogOut, Monitor, PanelsTop
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import { PRODUCT_NAME } from "@/app/brand"
-import { connectionNames, type ConnectionPlatform } from "@/app/navigation"
+import { connectionGroup, connectionNames, type ConnectionPlatform } from "@/app/navigation"
 import { preloadOnTouch } from "@/app/route-pages"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { ConfirmAction } from "@/components/console/confirm-action"
@@ -16,6 +16,7 @@ import { LogoTile } from "@/components/logo-tile"
 import { StatusDot } from "@/components/status-dot"
 import { ThemePicker } from "@/components/theme-picker"
 import { Button } from "@/components/ui/button"
+import { appGroupMessages } from "@/i18n/app-groups"
 import { ApiError, markSignedOut, requestJson, sessionQuery, SignedOutError } from "@/lib/api"
 import { companionsQuery, connectionQuery, disconnectCompanion, pairCompanion } from "@/lib/connections"
 import { consoleDocs } from "@/lib/console-docs"
@@ -60,12 +61,14 @@ function date(value: string) {
 }
 
 export function SettingsPage() {
+  const { locale, messages } = appGroupMessages()
   const client = useQueryClient()
   const { data: session } = useQuery(sessionQuery)
   const settings = useQuery(settingsQuery)
   const passkeys = useQuery(passkeysQuery)
   const connections = useQueries({ queries: connectionPlatforms.map(connectionQuery) })
   const companions = useQuery(companionsQuery)
+  const devices = companions.data?.companions ?? []
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState("")
   const csrf = session?.csrf ?? null
@@ -202,25 +205,8 @@ export function SettingsPage() {
             </Button>
           </div>
         )}
-        <ul className="mt-2">
-          {connectionPlatforms.map((platform, index) => {
-            const connection = connections[index]
-            const state = connection.data?.state ?? (connection.isPending ? "loading" : "unavailable")
-            return (
-              <li key={platform}>
-                <Link to={`/connections/${platform}`} {...preloadOnTouch(`/connections/${platform}`)}
-                  className="console-pressable group grid min-h-row grid-cols-fill-auto-auto items-center gap-3 rounded-sm border-b py-2 text-body-sm">
-                  <span className="flex items-center gap-2.5">
-                    <LogoTile kind={platform} />
-                    <span className="group-hover:underline">{connectionNames[platform]}</span>
-                  </span>
-                  <ConnectionStatus state={state} />
-                  <ChevronRight aria-hidden className="size-3.5" />
-                </Link>
-              </li>
-            )
-          })}
-          {companions.data?.companions.map(companion => (
+        {devices.length > 0 && <ul className="mt-2">
+          {devices.map(companion => (
             <li key={companion.id}
               className="grid min-h-row grid-cols-fill-auto items-center gap-x-3 border-b py-2 text-body-sm sm:grid-cols-fill-fill-auto">
               <span className="flex min-w-0 items-center gap-2.5">
@@ -228,8 +214,8 @@ export function SettingsPage() {
                 <span className="min-w-0 wrap-anywhere">{companion.name}</span>
                 <Lamp state={companion.online ? "on" : "off"} label={companion.online ? "Online" : "Offline"} />
               </span>
-              <span className="order-last col-span-2 wrap-anywhere ps-8.5 text-muted-foreground sm:order-none sm:col-span-1 sm:ps-0">
-                {companion.capabilities.join(", ")}
+              <span lang={locale} className="order-last col-span-2 wrap-anywhere ps-8.5 text-muted-foreground sm:order-none sm:col-span-1 sm:ps-0">
+                {companion.capabilities.map(capability => capability === "ade" ? messages["appGroups.agentWorkspaces"] : capability).join(", ")}
               </span>
               <ConfirmAction title={`Disconnect ${companion.name}?`} action="Disconnect" onConfirm={() => disconnect.mutate(companion.id)}>
                 <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={!csrf || disconnect.isPending}
@@ -239,10 +225,35 @@ export function SettingsPage() {
               </ConfirmAction>
             </li>
           ))}
-        </ul>
+        </ul>}
         {companions.isError && !companions.data && (
           <DataState kind="error" message="Devices unavailable" onRetry={() => void companions.refetch()} />
         )}
+        {(["chatPlatforms", "events"] as const).map(group => (
+          <section key={group} className="mt-4" aria-labelledby={`settings-${group}`}>
+            <h3 id={`settings-${group}`} className="text-label-sm" lang={locale}>{messages[`appGroups.${group}`]}</h3>
+            <ul>
+              {connectionPlatforms.map((platform, index) => {
+                if (connectionGroup(platform) !== group) return null
+                const connection = connections[index]
+                const state = connection.data?.state ?? (connection.isPending ? "loading" : "unavailable")
+                return (
+                  <li key={platform}>
+                    <Link to={`/connections/${platform}`} {...preloadOnTouch(`/connections/${platform}`)}
+                      className="console-pressable group grid min-h-row grid-cols-fill-auto-auto items-center gap-3 rounded-sm border-b py-2 text-body-sm">
+                      <span className="flex items-center gap-2.5">
+                        <LogoTile kind={platform} />
+                        <span className="group-hover:underline">{connectionNames[platform]}</span>
+                      </span>
+                      <ConnectionStatus state={state} />
+                      <ChevronRight aria-hidden className="size-3.5" />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
       </section>
 
       {settings.data && (
