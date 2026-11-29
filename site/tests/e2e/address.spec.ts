@@ -329,8 +329,9 @@ test('keeps server HTML, RSC, Markdown, llms text and all prompt files canonical
   expect(indexText).toContain('/prompts/claude.md');
   expect(indexText).toContain('/prompts/wechat.md');
   const files = readdirSync(promptDirectory).filter((file) => file.endsWith('.md'));
-  expect(files).toHaveLength(25);
+  expect(files).toHaveLength(26);
   expect(files).toContain('openclaw.md');
+  expect(files).toContain('rex.md');
   for (const file of files) {
     expect(indexText).toContain(`/prompts/${file}`);
     const response = await request.get(`/prompts/${file}?swb=${encodeURIComponent(origin)}`);
