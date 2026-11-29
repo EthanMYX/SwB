@@ -69,6 +69,11 @@
     "luminance": 0,
     "chroma": 0
   },
+  "avatars/herdr.png": {
+    "tone": "none",
+    "luminance": 0.504,
+    "chroma": 0.008
+  },
   "avatars/muse.png": {
     "tone": "light",
     "luminance": 1,
