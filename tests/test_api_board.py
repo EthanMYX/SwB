@@ -136,6 +136,7 @@ def test_board_uses_project_scoped_placements_and_real_counts(make, capy):
     [placement] = details["routes"]
     assert placement["id"] == str(route.id) and placement["from"]["label"] == "Codex"
     assert placement["to"]["label"] == "Captain" and placement["by"]["label"] == "Owner"
+    assert placement["by"]["identity"] == {"kind": "owner"}
     assert [item["handle"] for item in details["conversations"]] == [handle]
     assert [item["action"] for item in details["history"]] == ["reply", "connect_redeem", "route_set"]
     assert [item["key"] for item in details["memory"]] == ["build"]

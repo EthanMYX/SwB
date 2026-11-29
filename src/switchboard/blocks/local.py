@@ -227,6 +227,11 @@ class LocalBlock(Block):
                 await asyncio.gather(*(discover(companion) for companion in devices))
         return self._rows(framed=True)
 
+    def agent_active(self, agent: str, since: float) -> bool:
+        self._expire()
+        return any(row.at >= since and self._agent(row.value.harness, row.value.agent) == agent
+                   for row in self.sessions.values())
+
     def page_rows(self) -> list[tuple[str, str, str, bool | None]]:
         return [(row["name"], row["harness"], row["state"], row["state"] not in ("blocked", "unknown")) for row in self._rows(framed=False)]
 
