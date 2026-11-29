@@ -3,15 +3,19 @@
 // into the open Claude Code session. It reads the SwB inbox over SSE (GET /inbox/events) and turns each
 // item into a notifications/claude/channel event. Events arrive only while the session is open; items that
 // came in meanwhile are delivered on the next start, from the cursor saved in ~/.claude/channels/switchboard/.
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs"
+import { createHash, randomUUID } from "node:crypto"
+import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { basename, dirname, join } from "node:path"
+import { dirname, join } from "node:path"
 import { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { version } from "./package.json"
 
 const log = (msg: string) => process.stderr.write(`[switchboard-channel] ${msg}\n`)
 const userAgent = `SwB/${version} (channel)`
+const bootstrapWindow = 1000n
+
+class FeedError extends Error {}
 
 const mcp = new Server(
   { name: "swb", title: "SwB", version },
@@ -24,27 +28,51 @@ const mcp = new Server(
       "This channel delivers events to Claude Code.",
   },
 )
+const initialized = new Promise<void>((resolve) => { mcp.oninitialized = resolve })
 
-function readCursor(file: string): string | null {
+type CursorRead = { kind: "missing" | "invalid" } | { kind: "saved"; cursor: string }
+
+function asCursor(value: unknown): string | null {
+  if (typeof value === "number" && Number.isSafeInteger(value)) value = String(value)
+  return typeof value === "string" && /^(?:0|[1-9]\d{0,18})$/.test(value) && BigInt(value) <= 9223372036854775807n
+    ? value
+    : null
+}
+
+function readCursor(file: string): CursorRead {
   try {
-    const v = readFileSync(file, "utf8").trim()
-    return /^\d+$/.test(v) ? v : null
-  } catch {
-    return null
+    const cursor = asCursor(readFileSync(file, "utf8").trim())
+    return cursor === null ? { kind: "invalid" } : { kind: "saved", cursor }
+  } catch (e) {
+    return { kind: (e as NodeJS.ErrnoException).code === "ENOENT" ? "missing" : "invalid" }
   }
+}
+
+function namespace(url: string, agent: string): string {
+  return createHash("sha256").update(JSON.stringify([new URL(url).href.replace(/\/+$/, ""), agent])).digest("hex")
+}
+
+export function cursorPath(stateDir: string, url: string, agent: string): string {
+  return join(stateDir, `cursor-${namespace(url, agent)}`)
 }
 
 function saveCursor(file: string, v: string): void {
   mkdirSync(dirname(file), { recursive: true, mode: 0o700 })
-  writeFileSync(file, v + "\n", { mode: 0o600 })
+  const tmp = `${file}.${randomUUID()}.tmp`
+  try {
+    writeFileSync(tmp, v + "\n", { mode: 0o600, flag: "wx", flush: true })
+    renameSync(tmp, file)
+  } finally {
+    rmSync(tmp, { force: true })
+  }
 }
 
 type Item = { cursor: number; handle: string; owner: string; kind: string; text?: string; thread_id?: string; status?: string; pull_requests?: string[] }
 
-export function toEvent(item: Item): { content: string; meta: Record<string, string> } {
+export function toEvent(item: Item, eventId = String(item.cursor)): { content: string; meta: Record<string, string> } {
   const prs = item.pull_requests?.length ? "\n\nPull requests:\n" + item.pull_requests.map((u) => "- " + u).join("\n") : ""
   const body = item.text ?? (item.status ? `Thread status: ${item.status}` : "")
-  const meta: Record<string, string> = { kind: item.kind, handle: item.handle, agent: item.owner, cursor: String(item.cursor) }
+  const meta: Record<string, string> = { kind: item.kind, handle: item.handle, agent: item.owner, cursor: String(item.cursor), event_id: eventId }
   if (item.thread_id) meta.thread_id = item.thread_id
   if (item.status) meta.status = item.status
   return { content: body + prs, meta }
@@ -56,69 +84,120 @@ export async function* sseFrames(body: ReadableStream<Uint8Array>): AsyncGenerat
   let event = "message"
   let id: string | undefined
   let data: string[] = []
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) return
-    buf += value
-    let nl: number
-    while ((nl = buf.indexOf("\n")) >= 0) {
-      const line = buf.slice(0, nl).replace(/\r$/, "")
-      buf = buf.slice(nl + 1)
-      if (line === "") {
-        if (data.length) yield { event, id, data: data.join("\n") }
-        event = "message"
-        id = undefined
-        data = []
-      } else if (!line.startsWith(":")) {
-        const i = line.indexOf(":")
-        const name = i < 0 ? line : line.slice(0, i)
-        const val = i < 0 ? "" : line.slice(i + 1).replace(/^ /, "")
-        if (name === "event") event = val
-        else if (name === "data") data.push(val)
-        else if (name === "id") id = val
+  try {
+    for (;;) {
+      const { value, done } = await reader.read()
+      if (done) return
+      buf += value
+      let nl: number
+      while ((nl = buf.indexOf("\n")) >= 0) {
+        const line = buf.slice(0, nl).replace(/\r$/, "")
+        buf = buf.slice(nl + 1)
+        if (line === "") {
+          if (data.length) yield { event, id, data: data.join("\n") }
+          event = "message"
+          id = undefined
+          data = []
+        } else if (!line.startsWith(":")) {
+          const i = line.indexOf(":")
+          const name = i < 0 ? line : line.slice(0, i)
+          const val = i < 0 ? "" : line.slice(i + 1).replace(/^ /, "")
+          if (name === "event") event = val
+          else if (name === "data") data.push(val)
+          else if (name === "id") id = val
+        }
       }
     }
+  } finally {
+    await reader.cancel().catch(() => {})
+    reader.releaseLock()
   }
 }
 
+async function feed(url: string, key: string, agent: string, cursor?: string): Promise<ReadableStream<Uint8Array>> {
+  const q = new URLSearchParams()
+  if (agent) q.set("agent", agent)
+  if (cursor !== undefined) q.set("after", cursor)
+  const res = await fetch(`${url}/inbox/events?${q}`, {
+    headers: { Authorization: `Bearer ${key}`, Accept: "text/event-stream", "User-Agent": userAgent },
+  })
+  if (!res.ok || !res.body) {
+    await res.body?.cancel()
+    if (res.status === 401) throw new FeedError("SwB rejected the channel key (401)")
+    throw new FeedError(`SwB answered ${res.status}`)
+  }
+  return res.body
+}
+
+async function bootstrap(url: string, key: string, agent: string): Promise<{ agent: string; cursor: string }> {
+  for await (const frame of sseFrames(await feed(url, key, agent))) {
+    if (frame.event !== "ready") throw new FeedError("SwB sent an invalid channel greeting")
+    const ready = JSON.parse(frame.data)
+    const head = asCursor(ready.cursor)
+    const unread = asCursor(ready.unread_cursor)
+    if (head === null || typeof ready.agent !== "string" || !ready.agent || (agent && agent !== ready.agent)) {
+      throw new FeedError("SwB sent an invalid channel greeting")
+    }
+    return { agent: ready.agent, cursor: unread !== null && BigInt(unread) <= BigInt(head)
+      ? unread
+      : String(BigInt(head) > bootstrapWindow ? BigInt(head) - bootstrapWindow : 0n) }
+  }
+  throw new FeedError("SwB closed the channel before its greeting")
+}
+
 async function follow(url: string, key: string, agent: string, stateDir: string): Promise<never> {
-  const cursorFile = join(stateDir, "cursor")
-  let cursor = readCursor(cursorFile)
-  let previous = cursor === null && stateDir === process.env.CLAUDE_PLUGIN_DATA && basename(stateDir) === "swb-swb"
-    ? readCursor(join(dirname(stateDir), "switchboard-switchboard", "cursor"))
-    : null
+  let cursor: string | undefined
+  let warned = false
+  let writeWarned = false
   let delay = 1000
+  function checkpoint(file: string): CursorRead {
+    const saved = readCursor(file)
+    if (saved.kind === "invalid" && !warned) {
+      log(cursor === undefined ? "The channel checkpoint is unreadable. Repair it to resume."
+        : "The channel checkpoint is unreadable. Keeping the last known position.")
+      warned = true
+    }
+    return saved
+  }
   for (;;) {
     try {
-      if (previous !== null) {
-        saveCursor(cursorFile, previous)
-        cursor = previous
-        previous = null
+      const discovered = agent ? undefined : await bootstrap(url, key, agent)
+      agent = discovered?.agent ?? agent
+      const file = cursorPath(stateDir, url, agent)
+      const saved = checkpoint(file)
+      if (saved.kind === "saved") {
+        if (cursor === undefined || BigInt(saved.cursor) > BigInt(cursor)) cursor = saved.cursor
+      } else if (saved.kind === "missing" && cursor === undefined) {
+        cursor = (discovered ?? await bootstrap(url, key, agent)).cursor
       }
-      const q = new URLSearchParams()
-      if (agent) q.set("agent", agent)
-      if (cursor) q.set("after", cursor)
-      const res = await fetch(`${url}/inbox/events?${q}`, {
-        headers: { Authorization: `Bearer ${key}`, Accept: "text/event-stream", "User-Agent": userAgent },
-      })
-      if (res.status === 401) throw new Error("SwB rejected the channel key (401)")
-      if (!res.ok || !res.body) throw new Error(`SwB answered ${res.status}`)
-      log("Connected to SwB")
-      for await (const f of sseFrames(res.body)) {
-        delay = 1000
-        if (f.event === "ready" && !cursor) {
-          cursor = String(JSON.parse(f.data).cursor)
-          saveCursor(cursorFile, cursor)
+      if (cursor !== undefined) {
+        const stream = await feed(url, key, agent, cursor)
+        const identity = namespace(url, agent)
+        log("Connected to SwB")
+        for await (const f of sseFrames(stream)) {
+          if (f.event === "heartbeat") delay = 1000
+          if (f.event !== "item") continue
+          const item = JSON.parse(f.data) as Item
+          const id = asCursor(f.id ?? item.cursor)
+          if (id === null || item.owner !== agent) throw new FeedError("SwB sent an invalid channel item")
+          if (BigInt(id) <= BigInt(cursor)) continue
+          await initialized
+          await mcp.notification({ method: "notifications/claude/channel", params: toEvent(item, `${identity}:${id}`) })
+          cursor = id
+          delay = 1000
+          try {
+            const durable = checkpoint(file)
+            if (durable.kind !== "saved" || BigInt(durable.cursor) < BigInt(id)) saveCursor(file, id)
+            writeWarned = false
+          } catch {
+            if (!writeWarned) log("Could not save the channel checkpoint. Keeping it in memory.")
+            writeWarned = true
+          }
         }
-        if (f.event !== "item") continue
-        const item = JSON.parse(f.data) as Item
-        await mcp.notification({ method: "notifications/claude/channel", params: toEvent(item) })
-        cursor = f.id ?? String(item.cursor)
-        saveCursor(cursorFile, cursor)
+        log("stream closed; reconnecting")
       }
-      log("stream closed; reconnecting")
     } catch (e) {
-      log(`${(e as Error).message}; retrying in ${Math.round(delay / 1000)}s`)
+      log(`${e instanceof FeedError ? e.message : "SwB stream unavailable"}; retrying in ${Math.round(delay / 1000)}s`)
     }
     await new Promise((r) => setTimeout(r, delay))
     delay = Math.min(delay * 2, 60_000)
