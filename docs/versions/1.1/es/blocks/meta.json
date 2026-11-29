@@ -12,6 +12,7 @@
     "discord",
     "telegram",
     "wechat",
+    "imessage",
     "github",
     "webhooks"
   ]

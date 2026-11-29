@@ -20,7 +20,7 @@ def _path() -> str:
     return os.pathsep.join(p for p in os.get_exec_path() if Path(p).is_absolute()) or os.defpath
 
 
-def launch_agent(label: str, argv: list[str], path: str, log: Path, home: Path) -> bytes:
+def launch_agent(label: str, argv: list[str], path: str, log: Path, home: Path, *, bundle_id: str | None = None) -> bytes:
     return plistlib.dumps({
         "Label": label,
         "ProgramArguments": argv,
@@ -33,6 +33,7 @@ def launch_agent(label: str, argv: list[str], path: str, log: Path, home: Path) 
         "StandardOutPath": str(log),
         "StandardErrorPath": str(log),
         "Umask": 0o077,
+        **({"AssociatedBundleIdentifiers": [bundle_id]} if bundle_id else {}),
     })
 
 
@@ -217,14 +218,14 @@ class Service:
         print("Service installed" if installed else "Service absent")
         print("Service running" if installed and self._running() else "Service stopped")
 
-    def install(self, argv: list[str], *, restart: bool = False) -> None:
+    def install(self, argv: list[str], *, restart: bool = False, bundle_id: str | None = None) -> None:
         if self.platform == "linux":
             self._linux_ready()
             definition = systemd_unit(argv, _path(), self.label)
         elif self.platform == "darwin":
             self.log.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.close(private_log(self.log))
-            definition = launch_agent(self.name, argv, _path(), self.log, self.working_dir or self.home)
+            definition = launch_agent(self.name, argv, _path(), self.log, self.working_dir or self.home, bundle_id=bundle_id)
         else:
             definition = scheduled_task(self.sid, [*argv, str(self.log)], self.working_dir or self.home, self.label)
         previous = self.file.read_bytes() if self.file.is_file() else None

@@ -237,6 +237,8 @@ async def _execute(
             await _post(client, "results", {"job_id": job_id, "progress": data})
         except httpx.HTTPError:
             health.change("progress_post", True)
+            if (capability, action) == ("imessage", "watch"):
+                raise CapabilityError("SwB could not accept iMessage progress.") from None
         else:
             health.change("progress_post", False)
 

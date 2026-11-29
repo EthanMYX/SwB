@@ -35,6 +35,7 @@ BLOCKS = {
     "discord": "switchboard.blocks.discord:DiscordBlock",
     "telegram": "switchboard.blocks.telegram:TelegramBlock",
     "wechat": "switchboard.blocks.wechat:WeChatBlock",
+    "imessage": "switchboard.blocks.imessage:IMessageBlock",
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
     "conductor": "switchboard.blocks.conductor:ConductorBlock",

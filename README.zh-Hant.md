@@ -91,6 +91,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Discord | 機器人權杖 | 在討論串中回覆 |
 | Telegram | 機器人權杖 | 在討論串中回覆 |
 | WeChat ClawBot | 用 WeChat 掃描行動條碼 | 在擁有者的一對一聊天中傳送文字回覆 |
+| iMessage | Mac 上的 SwB Companion | 在一對一聊天中接收文字回覆 |
 | **事件來源** | | |
 | GitHub | Webhook 密鑰 | 附有簽章的 Webhook |
 | Webhooks | 簽署密鑰或共用密鑰 | 接收事件並傳送附有簽章的訊息 |

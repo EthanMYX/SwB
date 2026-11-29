@@ -91,6 +91,7 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 | Discord | 봇 토큰 | 스레드에 답변 |
 | Telegram | 봇 토큰 | 스레드에 답변 |
 | WeChat ClawBot | WeChat에서 QR 코드 스캔 | 소유자와의 일대일 채팅에서 텍스트로 답장 |
+| iMessage | Mac의 SwB Companion | 일대일 채팅에 텍스트 답장 |
 | **이벤트** | | |
 | GitHub | 웹훅 비밀 키 | 서명된 웹훅 |
 | Webhooks | 서명용 비밀 키 또는 공유 비밀 키 | 이벤트를 받고 서명된 메시지를 보냄 |
