@@ -1,5 +1,9 @@
+import { heroApps, createHeroSequence } from '../../lib/live.ts';
+
 export const locales = ['en', 'de', 'es', 'fr', 'ja', 'ko', 'zh-Hans', 'zh-Hant'];
 export const themes = ['light', 'dark'];
+
+export const animation = { hold: 2500, fade: 300, steps: 3 };
 
 export const canvas = { width: 896, scale: 2, trim: false };
 
@@ -64,27 +68,23 @@ export const darkRing = { kinds: ['chatgpt', 'grok', 'grok-bot', 'conductor', 'o
 
 export const tiles = { zoom: { orca: 1.3 }, radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
 
-export const button = {
-  height: 40, padding: 16, radius: 6, size: 14, lineHeight: 20, weight: 500,
-  light: { background: '#333338', foreground: '#fafafa' },
-  dark: { background: '#e4e4e7', foreground: '#18181b' },
-};
-
 export const banner = {
+  pairs: Array.from({ length: heroApps.length / 2 }, createHeroSequence(() => 0.99999, { a: 'github', b: 'muse' })),
+  pairColors: [['intake', 'route'], ['sink', 'intake'], ['route', 'sink']],
   height: 360,
   text: {
     width: 420,
     eyebrow: { size: 16.3, lineHeight: 22 },
     title: {
       size: 42.6, cjkSize: 38, sizes: {}, weight: 700, tracking: -0.045, leading: 1.08, gap: 7.5, inset: 14,
-      tones: { light: ['#3f3f46', '#52525b', '#63636b', '#71717a', '#82828b'], dark: ['#d4d4d8', '#b9b9c0', '#a1a1aa', '#8d8d96', '#7a7a83'] },
+      tones: { light: ['#3f3f46', '#55555e', '#6b6b74', '#82828b'], dark: ['#d4d4d8', '#b4b4bb', '#96969e', '#7a7a83'] },
     },
     between: { size: 12.8, lineHeight: 20, gap: 13.5 },
     chips: { height: 23, size: 11.5, mark: 13, gap: 4.5, kinds: ['github', 'muse'] },
     footnote: { size: 10.5, lineHeight: 16, gap: 13 },
   },
   plugs: {
-    right: 544, height: 31, size: 16, mark: 14,
+    right: 584, height: 28, size: 14, mark: 13,
     items: [
       { kind: 'github', y: 143.5, color: 'intake', end: -8, beads: [0.5] },
       { kind: 'muse', y: 217.5, color: 'route', end: 7, beads: [] },
