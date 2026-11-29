@@ -49,13 +49,23 @@ class Runtime:
     def __init__(self, path: Path, companion_id: str) -> None:
         self.path = path.with_suffix(".runtime")
         self.companion_id = companion_id
+        self._connection = "Connecting"
+        self._problems: list[str] = []
 
     def connection(self, connection: str) -> None:
+        self._connection = connection
+        self._write()
+
+    def problems(self, problems: list[str]) -> None:
+        self._problems = problems
+        self._write()
+
+    def _write(self) -> None:
         with suppress(OSError):
             with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=self.path.parent, delete=False) as stream:
                 temporary = Path(stream.name)
                 try:
-                    json.dump({"id": self.companion_id, "connection": connection}, stream)
+                    json.dump({"id": self.companion_id, "connection": self._connection, "problems": self._problems}, stream)
                     stream.close()
                     temporary.replace(self.path)
                 finally:
@@ -92,3 +102,16 @@ def status(path: Path, companion_id: str) -> tuple[bool, str]:
     except FileNotFoundError:
         return False, "Offline"
     return True, "Starting"
+
+
+def problems(path: Path, companion_id: str) -> list[str]:
+    from . import DEVICE_PROBLEMS
+
+    try:
+        with path.with_suffix(".runtime").open(encoding="utf-8") as stream:
+            data = json.loads(stream.read(4096))
+        if isinstance(data, dict) and data.get("id") == companion_id and isinstance(data.get("problems"), list):
+            return [DEVICE_PROBLEMS[key] for key in data["problems"] if isinstance(key, str) and key in DEVICE_PROBLEMS]
+    except (OSError, ValueError, RecursionError):
+        pass
+    return []

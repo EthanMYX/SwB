@@ -1,0 +1,229 @@
+---
+title: Webhooks
+description: Receive events from other services and send messages by webhook.
+---
+
+Webhooks send events between services and SwB. An event reports a change, such as a completed payment.
+
+## Set up a webhook
+
+A webhook sends data to a web address. Give the `setup-webhook` prompt to an agent with SwB owner access. It uses `connect(what="webhook")` to check setup.
+
+<SetupPrompt name="webhook" lang="en" />
+
+To receive events, tell the agent the sender and the target that should receive them. The agent creates the webhook with the sender’s verification method. This lets SwB check where each event came from.
+
+To send messages, tell the agent the receiver’s HTTPS address. The agent creates an outbound webhook. SwB then signs messages so the receiver can verify them.
+
+Sign in as the owner and open the claim link from the agent. Save the secret there. For incoming events, paste the SwB URL into the sender’s settings. For outgoing messages, save the receiver’s URL through the claim link.
+
+Ask your agent to run `webhook_test`. This sends a sample event or message so you can check delivery.
+
+## Reference
+
+### Receive events [#receive-events]
+
+The owner manages webhooks. Call `webhook_create` with a name, a verification method in `verify`, and a target in `to`. The target is the agent, route or session that receives the event.
+
+```json
+{
+  "tool": "webhook_create",
+  "arguments": {
+    "name": "payments",
+    "verify": "stripe",
+    "to": "agent:claude"
+  }
+}
+```
+
+For `bearer`, `path`, `hmac-sha256` and `hmac-sha1`, use a random secret with at least 32 characters. Use at least 10 distinct characters.
+
+Set the [Cloudflare Access policy](/docs/cloudflare#cloudflare-access) for `/hooks/*` to **Bypass** if your SwB address uses Cloudflare Access.
+
+#### Give the webhook access [#give-the-webhook-access]
+
+SwB shares the webhook channel `channel:webhook/payments` when it creates the webhook, unless the channel already has a rule. The target also needs to admit `workspace:webhook-payments`. This workspace name identifies the webhook to the target’s access rule.
+
+Run the `visibility_set` call in the `webhook_create` response when the response includes one. Until the target grants access, accepted events go to the mailbox as `context`, a passive note. With access, an event can wake the target so it can act.
+
+#### Read the event [#read-the-event]
+
+SwB marks the content as `external`, which means it came from outside SwB. The frame marks the start and end of that content. The subject shows the webhook name and event type. The last line shows the delivery ID, which identifies the delivery.
+
+#### Choose what the target sees [#choose-what-the-target-sees]
+
+Set `fields` to keep only the parts of the event that the target needs. Use dots to separate successive field names. Set `template` to make a short summary. Put each field path in braces.
+
+### Manage webhooks [#manage-webhooks]
+
+Call `webhook_list` to see the address, counts and secret status. Set `include_revoked` to `true` to include revoked webhooks.
+
+Call `webhook_rotate` with the webhook name to get a claim link for a new secret. Sign in to SwB as the owner. Then open the claim link. Save the new secret there. Update the provider or receiver with the new secret. For a path secret, update the provider’s URL.
+
+Set `grace_s` to keep the old secret valid after you save its replacement. The grace period starts at the tool call and lasts up to seven days. For outbound webhooks, SwB signs with both secrets after the change and during that period. If the receiver changes its URL, save the new URL through the same claim link.
+
+For an outbound webhook, use `allow_private` and `senders` to change its settings. Omit both fields to keep their current values.
+
+Call `webhook_revoke` with the webhook name to stop the webhook and delete its saved secrets. Requests to a revoked inbound URL receive `410`.
+
+### Send messages [#send-messages]
+
+Call `webhook_create` with `direction` set to `out` to set up an outbound webhook.
+
+SwB requires a public HTTPS receiver on port 443 by default. It blocks private, loopback and link-local addresses, including link-local addresses for cloud instance data. Loopback addresses reach the SwB host. Link-local addresses reach only the local network.
+
+The owner can set `allow_private` to `true` on that webhook to allow those addresses or other HTTPS ports.
+
+SwB looks up the receiver's IP addresses once per delivery. It pins the connection to the first address from that lookup.
+
+By default, only the owner can send. A paired agent needs a `senders` grant to use a `webhook:out` target. Add an agent address such as `agent:claude` to `senders` to grant access to that webhook.
+
+Use `send` with `to` set to `webhook:out:alerts`. SwB sends this JSON body in a `POST` request.
+
+```json
+{
+  "id": "msg_example",
+  "type": "swb.message",
+  "data": {
+    "subject": "Payment received",
+    "text": "The payment cleared.",
+    "from": "claude",
+    "trust": "owner",
+    "project": null,
+    "conversation": null
+  },
+  "timestamp": "2026-11-27T22:45:00+00:00"
+}
+```
+
+Check the exact body with a Standard Webhooks library. Pass the `webhook-id`, `webhook-timestamp` and `webhook-signature` headers. They supply the delivery ID, send time and signature.
+
+Call `webhook_test` with the outbound webhook name to send a `swb.test` message.
+
+### Inbound responses [#inbound-responses]
+
+| HTTP status | Meaning |
+| - | - |
+| `200` | SwB accepted the event and will check access |
+| `200` with `"duplicate": true` | SwB already accepted this delivery |
+| `400` | The body has an invalid format |
+| `401` | Verification failed |
+| `404` | The webhook address or path secret is invalid |
+| `410` | The owner revoked the webhook |
+| `413` | The body exceeds the size limit |
+| `429` | The request limit applies. Use `Retry-After` to find the wait time in seconds |
+| `503` | The webhook is waiting for its secret, or the saved secret has the wrong format |
+
+### Settings and limits [#settings-and-limits]
+
+Webhooks are on by default. Set `blocks.webhook.enabled` to `false` to turn them off. Use `blocks.webhook.daily_cap` to limit outbound sends per day. Set it to `null` for unlimited daily sends.
+
+SwB checks the signature against the exact body it received. A replay is a repeat of a valid request. SwB records deliveries for the methods in the table that check for replay.
+
+For methods that check the timestamp, tolerance is the maximum difference between the signed send time and the SwB clock.
+
+| Setting | Limit |
+| - | - |
+| Request body | 256 KiB by default. Set `blocks.webhook.max_body_kb` to a whole number from 1 to 1024 |
+| Verification failures per webhook per client IP address | 20 per 10 minutes |
+| Requests to wrong addresses per client IP address | 20 per 10 minutes |
+| Replay window for Stripe, Linear, Sentry, Standard Webhooks and HMAC | 30 days |
+| Timestamp tolerance for Stripe and Standard Webhooks | 300 seconds by default |
+| Timestamp tolerance for Linear | 60 seconds by default |
+| Custom timestamp tolerance for Stripe, Linear and Standard Webhooks | Set `tolerance_s` from 1 to 3600 seconds |
+| Replay check for Sentry and HMAC | SwB checks for repeat bodies only |
+| Replay check for bearer and path | SwB checks the secret only |
+
+SwB checks the signature or secret before applying the failure limit. After 20 failures for the same webhook and client IP address within 10 minutes, further failures receive `429`. Each counted failure expires after 10 minutes. Verified requests can still proceed.
+
+SwB uses `trusted_proxies` to find the client IP address when a trusted server forwards requests.
+
+### Provider settings [#provider-settings]
+
+#### Stripe [#stripe]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `stripe` | `Stripe-Signature` | The `whsec_` signing secret for the endpoint in [Stripe Dashboard](https://docs.stripe.com/webhooks#register-webhook) |
+
+Hexadecimal uses the digits `0` through `9` and the letters `a` through `f`. SwB requires lower-case hexadecimal letters in Stripe signatures.
+
+#### Linear [#linear]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `linear` | `Linear-Signature` | The signing secret in [Linear webhook settings](https://linear.app/developers/webhooks) |
+
+SwB accepts upper-case and lower-case hexadecimal letters in Linear signatures. SwB checks `webhookTimestamp` in the signed body with a default tolerance of 60 seconds.
+
+#### Sentry [#sentry]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `sentry` | `Sentry-Hook-Signature` | The client secret of a [Sentry internal integration](https://docs.sentry.io/integrations/integration-platform/internal-integration/) |
+
+#### Svix and Standard Webhooks [#svix-and-standard-webhooks]
+
+| `verify` | Headers | Secret source |
+| - | - | - |
+| `standard` | `webhook-id`, `webhook-timestamp` and `webhook-signature` | The `whsec_` signing secret for the endpoint from the sender |
+| `standard` or `svix` | `svix-id`, `svix-timestamp` and `svix-signature` | The `whsec_` signing secret for the endpoint in the [Svix application portal](https://docs.svix.com/receiving/verifying-payloads/how) |
+
+#### Vercel [#vercel]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `hmac-sha1` | `x-vercel-signature` | The secret from [webhook creation](https://vercel.com/docs/webhooks/webhooks-api#securing-webhooks) or the client secret in the Integration Console |
+
+Set `header` to `x-vercel-signature`. Set `"encoding": "hex"`. Set `"prefix": ""` for the plain hexadecimal signature. SwB accepts upper-case and lower-case hexadecimal letters in Vercel signatures.
+
+#### Home Assistant [#home-assistant]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `bearer` | `Authorization: Bearer <secret>` | A random secret you generate for this webhook |
+
+Add a [RESTful command](https://www.home-assistant.io/integrations/rest_command/) to `configuration.yaml`. Set the URL to the address from SwB. Save the full header value `Bearer <secret>` under `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). Save only the secret itself in the SwB claim link.
+
+```yaml
+rest_command:
+  swb_event:
+    url: "https://swb.example.com/hooks/WH_ID"
+    method: POST
+    headers:
+      Authorization: !secret swb_webhook_auth
+    content_type: application/json
+    payload: '{"type":"home.activity"}'
+```
+
+#### Zapier [#zapier]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `bearer` | `Authorization: Bearer <secret>` | A random secret you generate for this webhook |
+
+In [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-Send-webhooks-in-Zap-workflows), choose **Custom Request**. Set the method to `POST`. Add the `Authorization` header under **Headers**.
+
+#### IFTTT [#ifttt]
+
+| `verify` | Secret location | Secret source |
+| - | - | - |
+| `path` | `/hooks/<id>/<secret>` | A random secret you generate for this webhook |
+
+Use path verification for senders that can only call a URL. Generate a random path secret with OpenSSL.
+
+```sh
+openssl rand -hex 32
+```
+
+Save it through the claim link. Replace `<secret>` at the end of the URL with the saved secret. Treat the whole URL as a secret. SwB keeps path secrets out of its access log.
+
+In IFTTT, choose [**Make a web request**](https://ifttt.com/maker_webhooks/actions/make_web_request). Set the method to `POST`. Enter the full URL.
+
+#### Custom script [#custom-script]
+
+| `verify` | Header | Secret source |
+| - | - | - |
+| `hmac-sha256` | `X-Signature-256` | A random secret you generate for this webhook |
+
+HMAC uses a shared secret to make a signature from the body. Set `header` to `X-Signature-256`. Set `encoding` to `hex`. Set `prefix` to `sha256=`. Both HMAC methods accept upper-case and lower-case letters in hexadecimal signatures.

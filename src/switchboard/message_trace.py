@@ -4,6 +4,7 @@ import re
 from typing import TYPE_CHECKING, Any
 
 from .audit import CONVERSATION_RE, iso
+from .delivery_health import WAKE_REASONS, push_receipts, stuck_handles
 from .refusals import OWNER_NOTE_REQUIRED
 from .routes import route_audit_name
 
@@ -86,5 +87,21 @@ def message_trace(core: Switchboard, conversation: str) -> dict[str, Any]:
         events.append(event)
         if action in DELIVERY_ACTIONS:
             delivery[block] = outcome
+    health: dict[str, Any] = {}
+    if handle is not None and handle["destination"] == "mailbox":
+        state = handle["state"]
+        wake = "fired" if state.get("routine") is not None else state.get("routine_wake")
+        if wake in ("pending", "fired", "failed", "ambiguous", "skipped"):
+            health["routine_wake"] = {"status": wake}
+            if type(at := state.get("routine_wake_at")) in (int, float):
+                health["routine_wake"]["at"] = iso(at)
+            if isinstance(target := state.get("routine_wake_target"), str) and re.fullmatch(r"[a-z0-9_-]+:routine:[a-z0-9_-]+", target):
+                health["routine_wake"]["target"] = target
+            if isinstance(reason := state.get("routine_wake_reason"), str) and reason in WAKE_REASONS:
+                health["routine_wake"]["reason"] = reason
+        if pending := stuck_handles(core, handle=conversation):
+            health["stuck"] = pending[0]
+        if receipts := push_receipts(core, conversation):
+            health["push_receipts"] = receipts
     return {"conversation": conversation, "route": route, "delivery": delivery, "refusals": refusals,
-            "events": events, "more_events": cursor is not None or len(rows) > TRACE_LIMIT}
+            "events": events, "more_events": cursor is not None or len(rows) > TRACE_LIMIT, **health}

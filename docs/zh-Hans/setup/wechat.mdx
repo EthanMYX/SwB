@@ -3,16 +3,47 @@ title: 微信 ClawBot
 description: 将微信 ClawBot 连接到你自己托管的 SwB 服务器。
 ---
 
+微信是供人们互相收发消息的聊天平台。ClawBot 将微信连接到你的智能体。
+
+## 连接微信 ClawBot
+
 以所有者身份登录 SwB。将下面的提示词发给有所有者权限的智能体。
 
 <SetupPrompt name="wechat" lang="zh-Hans" />
 
-智能体调用 `connect(what="wechat")` 获取连接指引。如果智能体工具已在使用 ClawBot，请告诉智能体。这种情况需要保留原有连接。若由 SwB 管理 ClawBot，请选择回复消息的智能体。
+智能体调用 `connect(what="wechat")` 获取设置说明。如果已有 ClawBot 连接，请保留原有连接。
 
 在 SwB 控制台打开 `/connections/wechat`。选择 **Connect**。用微信扫描二维码。在微信中确认连接。如果微信要求输入 PIN 码，请在 SwB 控制台输入该码。
 
+扫描二维码会将微信账号连接到 SwB。确认连接的微信账号会成为该连接的所有者。
+
+## 检查连接
+
 在与 ClawBot 的单聊中发送一条文字消息。查看同一聊天中的文字回复。
 
-如果微信结束会话，请打开同一个页面。选择 **Reconnect**。扫描新的二维码。
+## 重新连接
 
-[微信 ClawBot 模块](/zh-Hans/docs/blocks/wechat)
+如果微信结束会话，请返回同一页面。选择 **Reconnect** 后扫描新的二维码，即可恢复连接。
+
+## 参考
+
+### 选择回复者 [#选择回复者]
+
+SwB 在单聊中与 ClawBot 收发文字消息。每台 SwB 服务器可连接一个 ClawBot。
+
+在微信 ClawBot 连接页面的 Answers here 中选择智能体。
+
+[选择聊天中的回复者](/zh-Hans/docs/chat-answers)
+
+### 设置 [#模块设置]
+
+SwB 通过腾讯的 iLink 服务连接 ClawBot。 请参阅[腾讯 iLink v2.4.10 文档](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol_zh_CN.md)、[腾讯 PIN 码说明](https://github.com/Tencent/openclaw-weixin/discussions/381)。
+
+| 键 | 用途 |
+| - | - |
+| `blocks.wechat` | 微信 ClawBot 的设置 |
+| `blocks.wechat.use` | 设为 `wechat` |
+| `blocks.wechat.enabled` | 设为 `true` 以打开连接 |
+| `blocks.wechat.project` | 单聊使用的 SwB 项目 |
+| `blocks.wechat.default_target` | 单聊消息的默认目标 |
+| `blocks.wechat.agents` | 可以接收消息和回复的智能体。为每个智能体授予 `owner` 单聊的访问权限。 |

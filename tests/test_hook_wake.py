@@ -16,7 +16,8 @@ from starlette.datastructures import Headers
 from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, error_text, new_core, payload, sign_in
 from switchboard.__main__ import _NoQuery
 from switchboard.app import create_app
-from switchboard.hook_wake import FAIL_LIMIT, HOOK_ID, POLL_DEFAULT_S, SCRIPT_TIMEOUT_S, STATE_LIMIT, WORKER_PROMPT
+from switchboard.auth import Principal
+from switchboard.hook_wake import FAIL_LIMIT, HOOK_ID, POLL_DEFAULT_S, SCRIPT_TIMEOUT_S, STALE_S, STATE_LIMIT, WORKER_PROMPT
 
 MUSE_KEY = "m" * 32
 SECRET = "Launch code TOPSECRET-4471 for the board"
@@ -212,6 +213,36 @@ def test_hook_test_message_wakes_the_hook(make):
     assert len(items) == 1 and "hook test" in items[0]["text"]
 
 
+def test_stale_hook_health_requires_a_waiting_item(hooked):
+    core, client, _, path = hooked
+    etag = client.get(path).headers["etag"]
+    core.clock.t += STALE_S
+    assert core.hook_wake.problems() == []
+    send_to_muse(client)
+    status = payload(call(client, MUSE_KEY, "muse_hook_status"))
+    assert status["last_check_age_s"] == STALE_S
+    assert core.hook_wake.problems() == [status["problem"]]
+    assert "muse" in status["problem"] and SECRET not in status["problem"]
+    assert client.get(path, headers={"If-None-Match": etag}).status_code == 200
+    assert core.hook_wake.problems() == []
+
+
+def test_stale_hook_problem_appears_only_in_owner_status(hooked):
+    core, client, _, path = hooked
+    assert client.get(path).status_code == 200
+    core.clock.t += STALE_S
+    send_to_muse(client)
+    [problem] = core.hook_wake.problems()
+    owner = core.auth.verify_bearer(STATIC_KEY)
+    restricted = Principal("muse", "key:muse", "key", scopes=("general",))
+    assert owner is not None and owner.is_unrestricted_owner
+    assert problem in core.status(owner)["problems"]
+    assert problem not in core.status(restricted)["problems"]
+    assert problem not in core.status(owner, public=True)["problems"]
+    assert client.get(path).status_code == 200
+    assert problem not in core.status(owner)["problems"]
+
+
 def test_muse_signed_in_through_oauth_sets_up_and_acks(make):
     core, client = make(config=config(), env=env())
     token = sign_in(client, redirect="https://agent.meta.ai/api/hatch/oauth/callback")["access_token"]
@@ -292,10 +323,15 @@ def live(tmp_path, capy):
     port = free_port()
     app = create_app(core)
     user_agents = []
+    invalid = threading.Event()
 
     async def capture(scope, receive, send):
         if scope["type"] == "http" and scope["path"].startswith("/hooks/muse/"):
             user_agents.append(Headers(scope=scope).get("user-agent"))
+            if invalid.is_set():
+                from starlette.responses import JSONResponse
+                await JSONResponse({"pending": "invalid", "cursor": 0})(scope, receive, send)
+                return
         await app(scope, receive, send)
 
     server = uvicorn.Server(uvicorn.Config(capture, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
@@ -335,7 +371,7 @@ def live(tmp_path, capy):
         (state / "state").write_text(json.dumps({**saved(), **values}))
 
     yield {"core": core, "client": client, "run": run, "saved": saved, "edit": edit, "state": state, "server": server,
-           "user_agents": user_agents}
+           "user_agents": user_agents, "invalid": invalid}
     client.close()
     server.should_exit = True
     thread.join(timeout=10)
@@ -388,4 +424,18 @@ def test_script_reports_a_stale_listener_once(live):
     live["edit"](last_ok=0)
     stale = run()
     assert stale["action"] == "wake" and stale["payload"]["event"] == "stale" and stale["payload"]["since"] == 0
+    assert run()["action"] == "silent"
+
+
+def test_script_counts_invalid_success_responses_as_failed_checks(live):
+    run = live["run"]
+    assert run()["payload"]["event"] == "idle"
+    saved = live["saved"]()
+    live["invalid"].set()
+    invalid = run()
+    assert invalid["action"] == "silent" and invalid["payload"]["http"] == 200
+    assert live["saved"]() == saved
+    live["edit"](last_ok=0)
+    stale = run()
+    assert stale["action"] == "wake" and stale["payload"] == {"event": "stale", "since": 0, "http": 200}
     assert run()["action"] == "silent"

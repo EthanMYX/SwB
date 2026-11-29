@@ -111,6 +111,9 @@ def run(args: argparse.Namespace, hidden_input: Callable[[str], str]) -> None:
                 print(f"This device is paired as {state.companion_id}.")
                 print(f"Deployment {state.url}")
                 print(f"Connection {connection.lower()}")
+                if active:
+                    for problem in runtime.problems(path, state.companion_id):
+                        print(problem)
                 for cap in caps.values():
                     print(cap.title)
                 for reason in unavailable.values():

@@ -3,7 +3,7 @@ title: OpenClaw
 description: OpenClaw를 SwB에 연결해 메시지와 공유 메모리를 사용합니다.
 ---
 
-SwB 채널 플러그인은 도착한 메시지를 OpenClaw에 전달합니다. OpenClaw는 SwB 대화마다 별도 세션을 사용합니다.
+OpenClaw는 전용 앱, 웹사이트 또는 채팅에서 대화하는 AI 도우미입니다.
 
 ## 기존 채팅 연결 유지 [#existing-channels]
 
@@ -75,14 +75,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 에이전트에 필요한 도구의 접근 권한을 주세요.
 
-## MCP Events로 메시지 받기 [#mcp-events]
+## 연결 확인 [#check-connection]
+
+SwB 소유자 에이전트에서 `agent:openclaw`로 테스트 메시지를 보내세요. OpenClaw에서 `inbox`로 메시지를 읽으세요. 메시지의 `handle`을 사용해 `reply`로 답장하세요.
+
+## 참고 [#reference]
+
+SwB 채널 플러그인은 도착한 메시지를 OpenClaw에 전달합니다. OpenClaw는 SwB 대화마다 별도 세션을 사용합니다.
+
+### MCP Events로 메시지 받기 [#mcp-events]
 
 MCP Events는 메시지가 도착하면 알림을 보냅니다. [OpenClaw의 MCP Events 플러그인](https://docs.openclaw.ai/automation/mcp-events)을 켜세요.
 
 콜백은 알림을 받는 주소입니다. `callbackOrigin`에 공개 HTTPS 주소의 출처를 넣으세요. 게이트웨이로 전달할 경로는 `/plugins/mcp-events/callback/`로 제한하세요. 채널 플러그인에서 전환할 때는 `channels.swb.enabled`를 `false`로 설정하세요. 게이트웨이를 다시 시작하세요.
 
 OpenClaw 자동화에서 서버로 `swb`를 선택하세요. 플러그인이 `events/list`로 이벤트를 확인합니다. `switchboard.message.created`를 선택하세요. `mailbox_id`를 `openclaw`로 지정하세요. 플러그인이 `events/subscribe`로 구독합니다. 알림의 `message_id`를 `get_message`에 넘겨 메시지를 읽으세요. 대화 ID를 사용해 `reply`로 답장하세요.
-
-## 연결 확인 [#check-connection]
-
-SwB 소유자 에이전트에서 `agent:openclaw`로 테스트 메시지를 보내세요. OpenClaw에서 `inbox`로 메시지를 읽으세요. 메시지의 `handle`을 사용해 `reply`로 답장하세요.

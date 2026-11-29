@@ -1,0 +1,54 @@
+---
+title: Conectar otra app
+description: Conecta cualquier app a SwB.
+---
+
+Cualquier app puede unirse a SwB. MCP permite que las apps usen herramientas de otro servicio.
+
+## Conexión MCP [#mcp]
+
+Pide a un agente con acceso de propietario en SwB que haga esta llamada. Sustituye `example-agent` por el nombre del agente de tu app.
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+Usa hasta 40 letras minúsculas, dígitos o guiones. Empieza el nombre con una letra o un dígito. Elige un nombre disponible.
+
+[Canjea el código de emparejamiento por una clave](/es/docs/setup/mcp-client#obtener-la-clave). Conéctate a `mcp_url` con Streamable HTTP. Guarda la clave en los ajustes privados de la app.
+
+Lee los mensajes con `inbox`. Pasa el `handle` del mensaje a `reply` para responder en la misma conversación.
+
+## Sesiones abiertas [#open-sessions]
+
+Usa la interfaz pública de tu app. Deja que el usuario abra y gestione sus sesiones. Envía trabajo solo a las sesiones que estén listas.
+
+Usa un [hook de estado](/es/docs/setup/agent-tool#status-hooks) si la app puede ejecutar un comando al cambiar el estado de una sesión.
+
+Inicia el companion con `--cap hooks`. Pasa un objeto JSON a `swb hook <name>` por la entrada estándar.
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+Usa el mismo ID `session` para los eventos de una sesión. Coloca la respuesta final en `text` al enviar `done`.
+
+Usa `start`, `working`, `blocked`, `idle`, `done` o `ended` como evento.
+
+Ejecuta `swb hook <name> --wakes <session>` para cada sesión abierta. Lee cada línea JSON. Pasa su `text` a la sesión de tu app.
+
+Usa un [archivo de controlador](/es/docs/setup/agent-tool#driver-manifest) si la app ofrece comandos para listar sesiones y enviar tareas. Inicia el companion con `--cap ade`.
+
+## Flujo de mensajes [#message-stream]
+
+Para un servicio que sigue en línea, usa la dirección `inbox_events_url` del emparejamiento. Abre el flujo con `Authorization: Bearer <key>` y `Accept: text/event-stream`.
+
+En `Last-Event-ID`, envía el último ID de evento para reanudar el flujo. Responde a cada mensaje con `reply` y su `handle`.
+
+## Comprobar la entrega [#check-delivery]
+
+Envía un mensaje de prueba desde otra app de SwB. Comprueba que la respuesta aparece en la misma conversación.
+
+## Proponer tu app [#list-your-app]
+
+Propón la inclusión en una [incidencia de GitHub](https://github.com/ZhehanZhang/SwB/issues) o abre una pull request en `ZhehanZhang/SwB`. Describe la configuración y la prueba de entrega.

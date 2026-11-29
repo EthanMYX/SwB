@@ -145,8 +145,9 @@ def _assert_docs_target(url: str, latest: str) -> None:
     path = re.fullmatch(r"(?:/(?P<lang>[a-zA-Z-]+))?/docs/v(?P<version>\d+\.\d+)(?:/(?P<slug>.*))?", parts.path)
     assert path, url
     root = ROOT / "docs"
-    if path["version"] != latest:
-        root = root / "versions" / path["version"]
+    snapshot = root / "versions" / path["version"]
+    if snapshot.is_dir() or path["version"] != latest:
+        root = snapshot
     directory = root / (path["lang"] or "en")
     slug = (path["slug"] or "").strip("/").removesuffix(".mdx")
     page = directory / f"{slug}.mdx" if slug else directory / "index.mdx"

@@ -1,5 +1,5 @@
 ---
-title: Choose who answers in a chat
+title: Chat answers and routing
 description: Choose the agent that answers when you message SwB.
 ---
 
@@ -13,7 +13,7 @@ A chat can use its own agent or follow the space default. A thread is a series o
 
 Use the commands below to choose an agent in the chat. Send `/use name` inside a thread to choose its agent. In Slack, `/swb use` sets the agent for the channel. To choose who answers in a Slack thread, send `@swb @name text` in that thread.
 
-| What to do | Discord, Telegram and WeChat | Slack |
+| What to do | Discord, Telegram, Matrix and WeChat | Slack |
 | - | - | - |
 | Choose the main agent | `/use name` | `/swb use name` |
 | Use the space default again | `/use default` | `/swb use default` |
@@ -22,16 +22,16 @@ Use the commands below to choose an agent in the chat. Send `/use name` inside a
 
 ## Send one message to an agent
 
-Start your message with `@name text`. Replace `name` with the agent's name. In Slack, use `@swb @name text`. In a shared Discord or Telegram chat, mention the SwB bot first.
+Start your message with `@name text`. Replace `name` with the agent's name. In Slack, use `@swb @name text`. In a shared Discord, Telegram or Matrix chat, mention the SwB bot first.
 
 Reply to a SwB message to reach the agent that wrote it.
 
 ## Keep your existing bot
 
-An **agent tool** is an app that runs your agent. If you already message an agent tool through its own bot, keep that connection. Connect the agent tool to SwB separately. Messages you send through SwB use a separate conversation. The agent replies through SwB.
+If you use your app’s bot to talk to a terminal agent, keep that connection. Connect the app to SwB separately. Messages through SwB use a separate conversation. The agent replies through SwB.
 
 ## Let SwB run the bot
 
-Connect a bot for SwB to run. Choose your agent tool as the main agent. Your messages in that chat continue one conversation with the tool. SwB returns replies to the same chat. A Claude or Grok routine starts a new run for each message.
+Connect a bot for SwB to run. Choose the terminal agent as the main agent. Messages in that chat continue one conversation with the agent. SwB sends replies to the same chat. Each new message starts a new Claude or Grok routine.
 
-SwB handles its own commands and sends other commands and message formatting to the agent tool as you entered them. Send `//text` to give the agent `/text`. On Slack, use `/swb send /text`.
+SwB handles its own commands and sends other commands and message formatting to the agent as you entered them. Send `//text` to give the agent `/text`. On Slack, use `/swb send /text`.

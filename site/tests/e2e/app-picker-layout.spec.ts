@@ -44,8 +44,8 @@ for (const locale of locales) {
       await tab.setViewportSize({ width: sizes[0][0], height: 900 });
     }));
     await Promise.all([
-      page.goto(localize(locale, '/docs/get-started')),
-      setup.goto(localize(locale, '/docs/setup')),
+      page.goto(localize(locale, '/docs/v1.1/get-started')),
+      setup.goto(localize(locale, '/docs/v1.1/setup')),
     ]);
     await expect(page.locator('[data-get-started]')).toHaveAttribute('data-ready', 'true');
     await expect(setup.locator('html')).toHaveAttribute('lang', locale);
@@ -77,7 +77,7 @@ for (const locale of locales) {
 }
 
 test('keyboard selection keeps each picker’s own behavior', async ({ page }) => {
-  await page.goto('/docs/get-started');
+  await page.goto('/docs/v1.1/get-started');
   await expect(page.locator('[data-get-started]')).toHaveAttribute('data-ready', 'true');
   const toggle = page.locator('[data-app-picker="toggle"]').getByRole('button', { name: 'Claude', exact: true });
   await toggle.press('Space');
@@ -85,14 +85,14 @@ test('keyboard selection keeps each picker’s own behavior', async ({ page }) =
   await expect(page).toHaveURL(/agents=claude&run=local$/);
   await expect(page.getByRole('region', { name: 'Claude', exact: true })).toBeVisible();
 
-  await page.goto('/docs/setup');
+  await page.goto('/docs/v1.1/setup');
   const picker = page.locator('[data-setup-picker]');
   const checkbox = picker.getByRole('checkbox', { name: 'Claude', exact: true });
   const preview = picker.getByRole('textbox', { name: 'Setup prompt' });
   await checkbox.press('Space');
   await expect(checkbox).toBeChecked();
   await expect(preview).toHaveValue(/### Claude/);
-  await expect(page).toHaveURL('/docs/setup');
+  await expect(page).toHaveURL('/docs/v1.1/setup');
   await checkbox.press('Space');
   await expect(checkbox).not.toBeChecked();
   await expect(preview).toHaveValue('');

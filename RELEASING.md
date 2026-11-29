@@ -14,6 +14,8 @@ scripts/smoke-fresh-install.sh
 
 Use [the English release notes](docs/release-notes/1.1.0.md) for the GitHub Release draft.
 
+Set the version in the static GHCR badge in all eight README files. Use the new release version.
+
 ## Repository owner actions
 
 | Where | Action |

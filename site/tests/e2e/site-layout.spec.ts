@@ -24,29 +24,29 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#nd-nav [data-theme-toggle]')).toHaveCount(0);
     const home = await headerGeometry(page);
-    const tabs = width === 390 ? [] : ['docs', 'setup', 'about'];
-    const rest = width === 390 ? ['menu'] : [];
+    const compact = width < 768;
     const search = width < 1024 ? 'search-icon' : 'search';
-    expect(Object.keys(home)).toEqual([
-      'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
-    ]);
+    const items = compact
+      ? ['search-icon', 'menu']
+      : ['docs', 'setup', 'about', search, 'version', 'address', 'language', 'github'];
+    expect(Object.keys(home)).toEqual(['header', 'brand', ...items]);
 
     for (const path of ['/docs', '/docs/install']) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator('#nd-nav [data-theme-toggle]')).toHaveCount(0);
       const docs = await headerGeometry(page);
-      const { version } = docs;
-      expect(version.height).toBe(home.language.height);
-      const expectedVersionWidth = width < 640 ? 58 : await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
-        const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
-        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
-        return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
-      });
-      expect(version.width).toBe(expectedVersionWidth);
-      expect(Object.keys(docs)).toEqual([
-        'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
-      ]);
+      if (!compact) {
+        const { version } = docs;
+        expect(version.height).toBe(home.language.height);
+        const expectedVersionWidth = await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
+          const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
+          const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
+          return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
+        });
+        expect(version.width).toBe(expectedVersionWidth);
+      }
+      expect(Object.keys(docs)).toEqual(['header', 'brand', ...items]);
       for (const item of Object.keys(home)) {
         for (const edge of ['x', 'y', 'width', 'height'] as const) {
           expect(Math.abs(docs[item][edge] - home[item][edge]), `${width}px ${path} ${item} ${edge}`).toBeLessThanOrEqual(0.5);
@@ -59,13 +59,13 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
 test('landing, About and docs render matching header control gaps before hydration', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
   const width = page.viewportSize()!.width;
-  const gap = width < 640 ? 0 : 8;
+  const compact = width < 768;
+  const gap = 8;
   let right: number | undefined;
   for (const path of ['/', '/about', '/docs/install']) {
     await page.goto(path);
     const cluster = page.locator('[data-header-controls]');
-    await expect(cluster.locator('[data-header-item="address"]')).toBeVisible();
-    const docs = path.startsWith('/docs/');
+    await expect(cluster.locator('[data-header-item="address"]')).toBeVisible({ visible: !compact });
     await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(1);
     const layout = await cluster.evaluate((element) => {
       const items = [...element.querySelectorAll<HTMLElement>('[data-header-item]')]
@@ -79,11 +79,11 @@ test('landing, About and docs render matching header control gaps before hydrati
         last: controls.at(-1)!.right,
       };
     });
-    expect(layout.order, path).toEqual([
-      width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github', ...(width < 640 ? ['menu'] : []),
-    ]);
-    expect(layout.gaps).toHaveLength(width < 640 ? 5 : 4);
-    expect(layout.columns).toBe(layout.gaps.length + 1);
+    expect(layout.order, path).toEqual(compact
+      ? ['search-icon', 'menu']
+      : [width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github']);
+    expect(layout.gaps).toHaveLength(compact ? 1 : 4);
+    if (!compact) expect(layout.columns).toBe(layout.gaps.length + 1);
     for (const measured of layout.gaps) expect(Math.abs(measured - gap), path).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.last - layout.right), path).toBeLessThanOrEqual(1);
     right ??= layout.right;
@@ -153,12 +153,11 @@ test('a streamed header keeps the search control in its final position', async (
     await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
     const control = page.locator(`#nd-nav [data-header-item="${item}"]`);
     await expect(control).toBeVisible();
-    await expect(page.locator('#nd-nav [data-header-item="version"]')).toHaveCount(0);
-    await expect(page.locator('#nd-nav [data-header-item="github"]')).toHaveCount(0);
+    const late = page.viewportSize()!.width < 768 ? ['menu'] : ['version', 'github'];
+    for (const id of late) await expect(page.locator(`#nd-nav [data-header-item="${id}"]`)).toHaveCount(0);
     const before = await control.boundingBox();
     documentResponse!.end(html.slice(split));
-    await expect(page.locator('#nd-nav [data-header-item="version"]')).toBeVisible();
-    await expect(page.locator('#nd-nav [data-header-item="github"]')).toBeVisible();
+    for (const id of late) await expect(page.locator(`#nd-nav [data-header-item="${id}"]`)).toBeVisible();
     await page.waitForLoadState();
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     expect(await control.boundingBox()).toEqual(before);
@@ -360,7 +359,7 @@ test('commands, keycaps and docs previews share one preloaded mono stack', async
   const stacks: string[] = [];
   for (const [path, selectors] of [
     ['/', ['[data-install-chip] code', '[data-deploy-option] pre', '[data-search-full] kbd']],
-    ['/docs/get-started', ['[data-start-run="local"] pre']],
+    ['/docs/v1.1/get-started', ['[data-start-run="local"] pre']],
     ['/docs/setup/claude', ['.swb-prompt pre', 'figure.shiki pre']],
   ] as const) {
     await page.goto(path);
@@ -375,15 +374,15 @@ test('commands, keycaps and docs previews share one preloaded mono stack', async
 
 test('shared actions use the correct leading icon size', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const mobile = page.viewportSize()!.width < 640;
-  for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/setup', '/docs/setup/claude']) {
+  const compact = page.viewportSize()!.width < 768;
+  for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/connect', '/docs/v1.1/setup', '/docs/setup/claude']) {
     await page.goto(path);
     const actions = page.locator('.swb-button:visible');
     const assertIcons = async () => {
-      expect(await actions.count()).toBeGreaterThan(0);
+      if (!compact) expect(await actions.count()).toBeGreaterThan(0);
       for (const action of await actions.all()) {
         const icon = action.locator(':scope > svg').first();
-        const size = mobile && await action.getAttribute('data-header-item') === 'github' ? '20px' : '16px';
+        const size = '16px';
         await expect(icon, await action.innerText()).toHaveCSS('width', size);
         await expect(icon).toHaveCSS('height', size);
         if (await action.evaluate((node) => getComputedStyle(node).fontSize === '0px')) {

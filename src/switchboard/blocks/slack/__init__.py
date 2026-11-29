@@ -13,6 +13,7 @@ from .. import Manifest, TargetKind
 from ...bot_identity import DEFAULT_ICON, DEFAULT_NAME
 from ...slack.config import parse_config
 from ...slack.engine import SlackEngine
+from ...slack.push import notice_label
 from ...slack.slack import BotPostIdentity
 from .actions import SlackActions
 from .credentials import TOKEN_LABELS, TOKEN_PREFIXES, check_slack_auth, slack_workspace, validate_token
@@ -65,8 +66,11 @@ class SlackBlock(SlackIntake, SlackActions):
                 for name in names:
                     if value := core.secret(name):
                         env[name] = value
+            name = str(config.get("_name") or self.manifest.id)
+            namespace = "slack" if name == "slack" else f"slack:{notice_label(name)}"
             self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
-                                      credential_observer=self._observe_credential, **core.slack_options)
+                                      credential_observer=self._observe_credential, owner_notice=core.owner_notice,
+                                      owner_notice_clear=core.owner_notice_clear, notice_namespace=namespace, **core.slack_options)
         super().__init__(core, config)
 
     def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:
@@ -186,6 +190,8 @@ class SlackBlock(SlackIntake, SlackActions):
     def status(self) -> dict[str, Any]:
         status = super().status()
         status["modes"] = self.core.modes.status(block=self.name)
+        status["poll_health"] = self.poll_health()
+        status["refresh_health"] = self._refresh_health.status()
         status.update(self.core.modes.chat_drop_status(self.name))
         return status
 

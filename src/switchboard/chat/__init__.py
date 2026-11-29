@@ -29,9 +29,9 @@ from typing import TYPE_CHECKING, Any
 
 from ..auth import Principal
 from ..blocks import Action, Address, Block, BlockError, Call
-from ..chat_routing import (COMMAND_REFUSED_ANSWER, Agents, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, Use, Who as WhoCommand,
-                            ambiguous_answer, answer_command, away_answer, continue_conversation, migrate as migrate_routing,
-                            no_route_answer, parse_command, resolve_name, resolve_target, target_for)
+from ..chat_routing import (COMMAND_REFUSED_ANSWER, Agents, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, TransportHealth, Use, Who as WhoCommand,
+                            ambiguous_answer, answer_command, away_answer, channel_notice, continue_conversation, migrate as migrate_routing,
+                            no_route_answer, parse_command, problem_key, relay_batch, relay_followup, relay_handle, resolve_name, resolve_target, target_for, wake_outcome)
 from ..claims import CLAIM_TTL_S
 from ..deployment import OWNER_KEY
 from ..env import env_value
@@ -139,6 +139,7 @@ class ChatBlock(Block):
         self._avatar_status = {"file": avatar, "applied": False, "error": None}
         migrate(core.store)
         self.routing = RoutingStore(core.store)
+        self._refresh_health = TransportHealth(core, self.name, "targets", "refresh")
         self.spaces = {label: self._space(label, raw) for label, raw in (config.get("spaces") or {}).items()}
         grants = config.get("agents") or {}
         if not isinstance(grants, dict):
@@ -288,6 +289,7 @@ class ChatBlock(Block):
                 "spaces": {s.label: {"owners": len(self.owners(s)), "listen": sorted(s.listen), "default_target": s.default_target, "project": s.project}
                            for s in self.spaces.values()},
                 "targets": len(self.targets_by_slug), "refreshed_at": self.refreshed_at,
+                "refresh_health": self._refresh_health.status(),
                 "modes": self.core.modes.status(block=self.name), **self.core.modes.chat_drop_status(self.name)}
 
     @property
@@ -322,11 +324,13 @@ class ChatBlock(Block):
         while True:
             try:
                 await self.refresh()
+                self._refresh_health.success()
                 self.core.store.x("DELETE FROM chat_events WHERE block = ? AND at < ?", (self.name, self.core.clock() - RETENTION_S))
             except asyncio.CancelledError:
                 raise
             except Exception:
-                log.exception("%s targets refresh failed", self.name)
+                self._refresh_health.failure()
+                log.warning("%s targets refresh failed", self.name)
             await asyncio.sleep(self.refresh_s)
 
     async def refresh(self) -> None:
@@ -387,8 +391,9 @@ class ChatBlock(Block):
             return ""
         return msg.thread or (msg.mode_channel.rsplit(":", 1)[1] if self.platform == "telegram" and msg.mode_channel else "")
 
-    def _drop(self, msg: Incoming, reason: ChatDrop) -> None:
-        self.core.modes.chat_drop(self.name, msg.space, msg.mode_channel or msg.thread or msg.channel, reason, dm=msg.dm)
+    def _drop(self, msg: Incoming, reason: ChatDrop, *, setup: str | None = None, project: str | None = None) -> None:
+        self.core.modes.chat_drop(self.name, msg.space, msg.mode_channel or msg.thread or msg.channel, reason,
+                                  dm=msg.dm, setup=setup, project=project)
 
     def may_command(self, space: Space, user: str) -> bool:
         return user in self.owners(space) or bool(self.caps and not self.caps.owner_only and user in space.command_senders)
@@ -429,6 +434,19 @@ class ChatBlock(Block):
             else:
                 post_root = msg.thread if self.platform == "discord" else root
                 await self.send_text(msg.space, msg.channel, text, root=post_root, reply_to=msg.message)
+
+    async def _tell_owner(self, msg: Incoming, text: str, *, respond: Callable[[str], Awaitable[None]] | None = None) -> bool:
+        with contextlib.suppress(Exception):
+            if msg.dm:
+                if respond:
+                    await respond(text)
+                else:
+                    await self.post(msg.space, msg.channel, text, reply_to=msg.message)
+                return True
+            if dm := await self.open_dm(msg.space, msg.user):
+                await self.post(msg.space, dm, text)
+                return True
+        return False
 
     def _start_typing(self, msg: Incoming, handle: str, *, offline: bool = False) -> None:
         if not self.caps or not self.caps.typing:
@@ -478,6 +496,24 @@ class ChatBlock(Block):
 
     async def ingest(self, msg: Incoming, *, respond: Callable[[str], Awaitable[None]] | None = None) -> dict[str, Any] | None:
         """Classify, dedupe, stamp trust, route and fan out one platform message. Returns the event, or None if dropped."""
+        key = self.name, msg.space, msg.channel, msg.message
+        claimed = False
+
+        def claim() -> bool:
+            nonlocal claimed
+            claimed = bool(self.core.store.n("INSERT OR IGNORE INTO chat_events(block, space, channel, message, at) VALUES (?,?,?,?,?)",
+                                             (*key, self.core.clock())))
+            return claimed
+
+        try:
+            return await self._ingest(msg, claim, respond=respond)
+        except BaseException:
+            if claimed:
+                self.core.store.x("DELETE FROM chat_events WHERE block=? AND space=? AND channel=? AND message=?", key)
+            raise
+
+    async def _ingest(self, msg: Incoming, claim: Callable[[], bool], *,
+                      respond: Callable[[str], Awaitable[None]] | None) -> dict[str, Any] | None:
         space = self.spaces.get(msg.space)
         if space is None or not msg.user:
             return None
@@ -502,8 +538,7 @@ class ChatBlock(Block):
         if self.caps and not (msg.is_bot and sender_class == "external"):
             self.routing.observe_chat(self.name, msg.space, msg.channel, msg.channel_name, msg.dm)
         if control or refused:
-            if not self.core.store.n("INSERT OR IGNORE INTO chat_events(block, space, channel, message, at) VALUES (?,?,?,?,?)",
-                                     (self.name, msg.space, msg.channel, msg.message, self.core.clock())):
+            if not claim():
                 return None
             event_id = f"{msg.space}:{msg.channel}:{msg.message}"
             if not allowed:
@@ -582,8 +617,7 @@ class ChatBlock(Block):
                 channel_mode.update(parent=msg.channel, channel_name=msg.channel_name, dm=msg.dm)
         elif not addressed and not listened:
             return None
-        if not self.core.store.n("INSERT OR IGNORE INTO chat_events(block, space, channel, message, at) VALUES (?,?,?,?,?)",
-                                 (self.name, msg.space, msg.channel, msg.message, self.core.clock())):
+        if not claim():
             return None
         self.record_message(msg)
         text, slug = msg.text or "", None
@@ -632,11 +666,12 @@ class ChatBlock(Block):
                 else slug or (sticky["target"] if sticky else None) or work_target or space.default_target)
         if (slug or "").casefold() == CAPTAIN_SLUG and CAPTAIN_SLUG not in self.targets_by_slug:
             self._drop(msg, ChatDrop.CAPTAIN_TARGET)
-            if addressed and sender_class == "owner":
-                with contextlib.suppress(Exception):
-                    dm = msg.channel if msg.dm else await self.open_dm(msg.space, msg.user)
-                    if dm:
-                        await self.post(msg.space, dm, self.captain_error)
+            if owner_work and not msg.is_bot and self.routing.notice(self.name, msg.space, "", "captain", 3600):
+                if await self._tell_owner(msg, self.captain_error, respond=respond):
+                    self.core.owner_notice_clear(problem_key(self.name, msg.space, "captain"))
+                else:
+                    channel_notice(self.core, problem_key(self.name, msg.space, "captain"), f"{self.name} needs a Captain",
+                                   f"{self.name} space {msg.space}. Choose a Captain by alias or full address.", project=project)
             return None
         if selection and selection.level in ("project", "instance") and slug:
             if selection.level == "instance":
@@ -675,9 +710,12 @@ class ChatBlock(Block):
                     reason = ChatDrop.TARGET_RESTRICTED
                 else:
                     reason = chat_target_drop(channel_mode["mode"], bool(slug))
-                self._drop(msg, reason)
+                admitted = False
                 if address is None or address.block != "agent":
-                    await self.note_context(space, msg, event, target)
+                    admitted = await self.note_context(space, msg, event, target)
+                setup = (f"Set an available {channel_mode['mode']} target for {self.name} space {msg.space}."
+                         if addressed and sender_class == "known" and not msg.is_bot and admitted else None)
+                self._drop(msg, reason, setup=setup, project=project)
             elif explicit and (target["id"] if target["kind"] == "project" else target.get("project")) not in (None, project):
                 self._drop(msg, ChatDrop.PROJECT_MISMATCH)
             elif explicit and target["kind"] == "project" and not (
@@ -686,6 +724,7 @@ class ChatBlock(Block):
                 self._drop(msg, ChatDrop.TARGET_RESTRICTED)
                 await self.note_context(space, msg, event, target)
             elif self._admit_sender(msg, event, audit=False):
+                self.core.modes.chat_target_ready(self.name, msg.space, msg.channel)
                 await self.delegate(space, msg, event, target, root, channel_mode, route_project=project if routed else None)
             else:
                 self._drop(msg, ChatDrop.SENDER_LIMIT)
@@ -696,11 +735,23 @@ class ChatBlock(Block):
             await self.note_context(space, msg, event, target)
             return event
         if addressed and target is None:
-            self._drop(msg, chat_target_drop("work", bool(slug)))
-            if owner_routing and self.routing.notice(self.name, msg.space, msg.channel, "unrouted", 3600):
-                await self._answer(msg, no_route_answer(native), root=root)
+            reason = chat_target_drop("work", bool(slug))
+            setup = None
+            if owner_work and not msg.is_bot:
+                hint = no_route_answer(native)
+                kind = reason.name.lower()
+                if self.routing.notice(self.name, msg.space, msg.channel, kind, 3600):
+                    if await self._tell_owner(msg, hint, respond=respond):
+                        self.core.owner_notice_clear(problem_key(self.name, msg.space, kind))
+                    else:
+                        setup = hint
+            self._drop(msg, reason, setup=setup, project=project)
             if owner_routing:
                 return event
+        if addressed and target is not None and not msg.is_bot:
+            self.core.modes.chat_target_ready(self.name, msg.space, msg.channel)
+            if (slug or "").casefold() == CAPTAIN_SLUG or target["kind"] == "captain":
+                self.core.owner_notice_clear(problem_key(self.name, msg.space, "captain"))
         if owner_routing and (scope := self._scope(msg)) and target:
             self.core.store.x("INSERT OR IGNORE INTO chat_threads VALUES (?,?,?,?,?,?)",
                               (self.name, msg.space, msg.channel, scope, "", self.core.clock()))
@@ -719,7 +770,7 @@ class ChatBlock(Block):
             if target["kind"] == "agent":
                 agents.discard(target["id"])
             for agent in sorted(agents):
-                await self.core.inbox.add(self._handle(agent, msg.space), f"{self.platform}_event", event)
+                await self.routing.add_event(self.core.inbox, self._handle(agent, msg.space), f"{self.platform}_event", event)
             if target["kind"] == "agent" and not routed:
                 await self._deliver_mailbox(space, msg, event, target, root, project)
             else:
@@ -738,9 +789,9 @@ class ChatBlock(Block):
         for agent in sorted(agents):
             thread = (msg.channel, root) if addressed else None
             handle = self._handle(agent, msg.space, thread)
-            cursor = await self.core.inbox.add(handle, f"{self.platform}_event", event)
+            cursor = await self.routing.add_event(self.core.inbox, handle, f"{self.platform}_event", event)
             if agent == wake_agent:
-                await self.core.wake_chat_item(replace(self.principal, trust=trust, visibility_who=who), handle, cursor)
+                await self.routing.wake(self.core, replace(self.principal, trust=trust, visibility_who=who), self.name, msg.space, handle, cursor)
         if addressed and target is not None and (routed or target["kind"] != "agent"):
             await self.delegate(space, msg, event, target, root, route_project=project if routed else None)
         return event
@@ -771,17 +822,17 @@ class ChatBlock(Block):
         scope = self._scope(msg)
         handle = self._handle(target["id"], msg.space, (msg.channel, scope or "chat"), project=project, rolling=True)
         self.routing.set_conversation(self.name, msg.space, msg.channel, scope, target["address"], handle)
-        implicit_wechat_grant = self.platform == "wechat" and target["id"] in self.grants and event["route_level"] == "instance"
+        implicit_wechat_grant = self.platform == "wechat" and target["id"] in self.grants and event.get("route_level") == "instance"
         self._track_mailbox_reply(handle, root, msg.message, event, prefix_first=not implicit_wechat_grant)
-        cursor = await self.core.inbox.add(handle, f"{self.platform}_event", event)
+        cursor = await self.routing.add_event(self.core.inbox, handle, f"{self.platform}_event", event)
         principal = replace(self.principal, trust=event["trust"], visibility_who=self.who(space, msg.user, event["trust"]))
-        wake = await self.core.wake_chat_item(principal, handle, cursor)
+        wake = await self.routing.wake(self.core, principal, self.name, msg.space, handle, cursor)
         offline = self.core.mailbox_offline(target["id"])
         self._start_typing(msg, handle, offline=offline)
         await self._away(msg, root, target["address"], self._target_name(event["target"]), offline=offline)
         self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
-                               action="routed", outcome="queued" if wake.get("fired") is False else "ok",
-                               ref=handle, target=event["target"], detail=event["route_level"])
+                               action="routed", outcome=wake_outcome(wake) if wake else "queued",
+                               ref=handle, target=event["target"], detail=event.get("route_level"))
 
     def _track_mailbox_reply(self, handle: str, root: str, message: str, event: dict[str, Any], *, prefix_first: bool = True) -> None:
         self.core.store.x("INSERT OR IGNORE INTO chat_mailbox_replies VALUES (?,?,?,?,?,?)",
@@ -796,23 +847,25 @@ class ChatBlock(Block):
         for row in self.core.store.q("SELECT * FROM chat_mailbox_replies WHERE handle=? ORDER BY rowid", (handle,)):
             if self.can_reply_to(space, channel, row["message"]):
                 return row
+            self._relay_problem(space, handle, "context expired")
             self._finish_mailbox_reply(handle, row["message"])
         return None
 
-    async def note_context(self, space: Space, msg: Incoming, event: dict[str, Any], target: dict[str, Any] | None) -> None:
+    async def note_context(self, space: Space, msg: Incoming, event: dict[str, Any], target: dict[str, Any] | None) -> bool:
         """A non-owner's message to something private: a context item for the agents behind its target. It wakes
         nobody, is never delegated or answered, and is rate limited per sender."""
         if not self._admit_sender(msg, event):
-            return
+            return False
         agents = self.core.target_agents(Address(target["block"], target["kind"], target["id"])) if target is not None else set()
         if not agents:
             agents = {a for a, labels in self.grants.items() if "*" in labels or msg.space in labels}
         item = {**event, "note": CONTEXT_NOTE}
         item.pop("raw_text", None)
         for agent in sorted(agents):
-            await self.core.inbox.add(self._handle(agent, msg.space), "context", item)
+            await self.routing.add_event(self.core.inbox, self._handle(agent, msg.space), "context", item)
         self.core.audit.record(origin=self.platform, source=f"{self.platform}:{msg.user}", client=self.principal.client_id, destination=self.name, action="context_noted",
                                outcome="ok", ref=event["event_id"], target=event.get("target"))
+        return True
 
     def _admit_sender(self, msg: Incoming, event: dict[str, Any], *, audit: bool = True) -> bool:
         now = self.core.clock()
@@ -830,14 +883,22 @@ class ChatBlock(Block):
         from ..core import CoreError
 
         before = self.core.store.one("SELECT paused_at FROM conversation_turns WHERE root = ?", (key,))
+        space = key.split(":", 2)[1]
         try:
             self.core.turn(key, self.principal)
             return True
         except CoreError as exc:
             if before is None or before["paused_at"] is None:
-                task = asyncio.ensure_future(self.dm_owner(str(exc)))
+                task = asyncio.ensure_future(self._tell_turn_cap(space, key, str(exc)))
                 task.add_done_callback(lambda t: t.exception())
             return False
+
+    async def _tell_turn_cap(self, space: str, root: str, text: str) -> None:
+        with contextlib.suppress(Exception):
+            if await self.dm_owner(text):
+                return
+        channel_notice(self.core, problem_key(self.name, space, "turn_cap"), f"{self.name} conversation paused",
+                       f"A conversation in {self.name} space {space} reached the turn limit. Start a new conversation.", paused_root=root)
 
     async def dm_owner(self, text: str) -> bool:
         for destination in self.spaces.values():
@@ -872,6 +933,7 @@ class ChatBlock(Block):
         trust = event["trust"]
         kw: dict[str, Any] = {"task": task, "title": title,
                               "handle_meta": {"chat_trust": trust, "display_subject": display_subject(None, event["text"], ""),
+                                              "chat_wake_block": self.name,
                                               "display_from": event["from"], **({"boundary": project} if project else {}),
                                               **({"chat_raw_text": event["raw_text"]} if "raw_text" in event else {})}}
         if mode:
@@ -898,10 +960,10 @@ class ChatBlock(Block):
         if prior and (row := self.core.inbox.handle(prior)) and row["project"] == kw.get("project") and row["status"] != "cancelled":
             if target["block"] == "agent" and row["destination"] == "mailbox":
                 self._track_mailbox_reply(prior, root, msg.message, event)
-                cursor = await self.core.inbox.add(prior, "message", {**event, "text": task, "project": project})
-                wake = await self.core.wake_chat_item(principal, prior, cursor)
+                cursor = await self.routing.add_event(self.core.inbox, prior, "message", {**event, "text": task, "project": project})
+                wake = await self.routing.wake(self.core, principal, self.name, msg.space, prior, cursor)
                 self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
-                                       action="routed", outcome="queued" if wake.get("fired") is False else "ok",
+                                       action="routed", outcome=wake_outcome(wake) if wake else "queued",
                                        ref=prior, target=event["target"], detail=event.get("route_level"))
                 offline = self.core.mailbox_offline(target["id"])
                 self._start_typing(msg, prior, offline=offline)
@@ -911,9 +973,11 @@ class ChatBlock(Block):
                 previous = self.core.store.one("SELECT * FROM chat_relays WHERE handle=?", (prior,))
                 self.core.store.x("UPDATE chat_relays SET root=?, reply_to=?, target=?, at=? WHERE handle=?",
                                   (root, msg.message, event["target"], self.core.clock(), prior))
-                if await continue_conversation(self.core, principal, prior, task):
-                    self._start_typing(msg, prior)
-                    await self._away(msg, root, target["address"], name, offline=False)
+                if outcome := await continue_conversation(self.core, principal, prior, task):
+                    self._start_typing(msg, prior, offline=outcome != "ok")
+                    await self._away(msg, root, target["address"], name, offline=outcome != "ok")
+                    self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
+                                           action="routed", outcome=outcome, ref=prior, target=event["target"], detail=event.get("route_level"))
                     return True
                 if previous:
                     self.core.store.x("UPDATE chat_relays SET root=?, reply_to=?, target=?, at=? WHERE handle=?",
@@ -936,12 +1000,17 @@ class ChatBlock(Block):
                 if retry:
                     self.routing.dequeue(self.name, msg.space, msg.channel, msg.message)
                 self.routing.set_conversation(*conv, handle)
+                self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
+                                       action="routed", outcome="queued", ref=handle, target=event["target"])
                 return True
             self.core.store.x("DELETE FROM chat_relays WHERE handle = ?", (handle,))
             self.core.store.x("DELETE FROM chat_mailbox_replies WHERE handle = ?", (handle,))
             log.warning("%s %s: routing %s to %s failed", self.name, msg.space, msg.message, event["target"])
             self._drop(msg, ChatDrop.DELIVERY_FAILED)
-            if rolling and not retry and target["block"] != "agent":
+            if trust == "owner":
+                channel_notice(self.core, problem_key(self.name, msg.space, "dispatch"), f"{self.name} delivery pending",
+                               f"Delivery to {event['target']} for {self.name} space {msg.space} failed. Handle {handle}.", project=project)
+            if rolling and not retry:
                 self.routing.queue(self.name, msg.space, msg.channel, msg.message,
                                    {"msg": asdict(msg), "event": event, "target": target, "root": root, "route_project": route_project,
                                     "global_route": global_route, "reserved": handle, "route_snapshot": route_snapshot, "dispatch": kw})
@@ -959,12 +1028,28 @@ class ChatBlock(Block):
             offline = target["block"] == "agent" and self.core.mailbox_offline(target["id"])
             self._start_typing(msg, out["handle"], offline=offline)
             await self._away(msg, root, target["address"], name, offline=offline)
+        outcome = wake_outcome(out)
         self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name, action="routed",
-                               outcome="queued" if out.get("fired") is False else "ok",
+                               outcome=outcome,
                                ref=out["handle"], target=event["target"], detail=event.get("route_level"))
+        if outcome == "ok":
+            self.core.owner_notice_clear(problem_key(self.name, msg.space, "dispatch"))
         return True
 
     async def _retry_pending(self) -> None:
+        for row in self.routing.wake_retries(self.name):
+            handle, cursor = row["handle"], row["cursor"]
+            item = self.core.inbox.item(cursor)
+            if item and (space := self.spaces.get(item["from"]["space"])):
+                sender, trust = item["from"], item["trust"]
+                who = self.who(space, sender["user"], trust)
+                if ((self.trust_of(space, sender["user"]) == "owner") == (trust == "owner")
+                        and self._visible_target(who, item["target"])
+                        and self.core.visibility.allows(who, *self.channel_resources(space.label, sender["channel"], sender["channel_name"]))):
+                    await self.routing.retry_wake(self.core, replace(self.principal, trust=trust, visibility_who=who),
+                                                  self.name, space.label, handle, cursor)
+                    continue
+            self.routing.drop_wake_retry(handle, cursor)
         for row, payload in self.routing.pending(self.name):
             msg = Incoming(**payload.pop("msg"))
             space = self.spaces.get(msg.space)
@@ -1008,13 +1093,11 @@ class ChatBlock(Block):
     async def _relay_loop(self) -> None:
         while True:
             try:
-                got = await self.core.inbox.wait(owner=self.platform, timeout=60, reader=f"{self.name}-relay")
-                for item in got.get("items", []):
-                    await self.relay(item)
+                await relay_batch(self.core, self.platform, f"{self.name}-relay", self.relay, on_error=self._relay_failed)
             except asyncio.CancelledError:
                 raise
             except Exception:
-                log.exception("%s relay failed", self.name)
+                log.warning("%s relay failed", self.name)
                 await asyncio.sleep(5)
 
     def channel_shared(self, space: str, channel: str) -> bool:
@@ -1075,35 +1158,56 @@ class ChatBlock(Block):
                 persona = None
         return await self.send_text(space, channel, text, root=root, reply_to=reply_to, persona=persona, strict=strict, target=address)
 
-    async def relay(self, item: dict[str, Any]) -> None:
+    async def relay(self, item: dict[str, Any]) -> str | None:
         """Post a final reply to a routed message back in its thread, as the target's persona."""
         kind = item.get("kind")
         data = item.get("data") if isinstance(item.get("data"), dict) else item
-        handle = (data.get("in_reply_to") if kind == "message" else None) or item.get("handle")
-        if not isinstance(handle, str):
+        if not (handle := relay_handle(item)):
             return
         final = (kind in TERMINAL_RELAY_STATES or data.get("status") in TERMINAL_RELAY_STATES
                  or (kind == "message" and data.get("final", True)))
         if kind in ("final", "message"):
-            posted = False
+            result = None
             try:
-                posted = await self._relay_answer(handle, item, data, final=final)
+                result = await self._relay_answer(handle, item, data, final=final)
+                return result
             finally:
-                if final or not posted:
+                if final or result != "sent":
                     self._stop_typing(handle)
         elif final or kind not in ("status", "reply", "ask", "progress"):
             self._stop_typing(handle)
 
-    async def _relay_answer(self, handle: str, item: dict[str, Any], data: dict[str, Any], *, final: bool) -> bool:
+    def _relay_problem(self, space: str, handle: str, reason: str, *, disposition: str = "withheld") -> str:
+        row = self.core.inbox.handle(handle)
+        self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
+                               action=f"reply_{disposition}", outcome="refused", ref=handle, detail=reason)
+        channel_notice(self.core, problem_key(self.name, space, f"reply_{disposition}"), f"{self.name} reply {disposition}",
+                       f"Reply for {self.name} space {space} and handle {handle}. Reason {reason}.",
+                       project=row["project"] if row else None)
+        return disposition
+
+    def _clear_relay_problems(self, space: str) -> None:
+        for disposition in ("withheld", "failed"):
+            self.core.owner_notice_clear(problem_key(self.name, space, f"reply_{disposition}"))
+
+    def _relay_failed(self, item: dict[str, Any]) -> None:
+        if handle := relay_handle(item):
+            if row := self.core.store.one("SELECT space FROM chat_relays WHERE handle=? AND block=?", (handle, self.name)):
+                self._relay_problem(row["space"], handle, "relay processing failed", disposition="failed")
+
+    async def _relay_answer(self, handle: str, item: dict[str, Any], data: dict[str, Any], *, final: bool) -> str | None:
         r = self.core.store.one("SELECT * FROM chat_relays WHERE handle = ? AND block = ?", (handle, self.name))
-        if r is None or r["space"] not in self.spaces:
-            return False
-        pending = self._pending_mailbox_reply(r["space"], r["channel"], handle)
+        text = data.get("raw_text") or item.get("text") or ""
+        if r is None or not text.strip():
+            return None
+        space = r["space"]
+        if space not in self.spaces:
+            return self._relay_problem(space, handle, "space removed")
+        pending = self._pending_mailbox_reply(space, r["channel"], handle)
         if pending:
             r = {**dict(r), "root": pending["root"], "reply_to": pending["message"], "target": pending["target"], "trust": pending["trust"]}
-        text = data.get("raw_text") or item.get("text") or ""
-        if not text.strip():
-            return False
+        if r["reply_to"] and not self.can_reply_to(space, r["channel"], r["reply_to"]):
+            return self._relay_problem(space, handle, "context expired")
         if target_row := target_for(self.core, self.targets_by_slug, r["target"]):
             self.routing.clear_notice(self.name, r["space"], r["channel"], f"away:{target_row['address']}")
         h = self.core.inbox.handle(handle)
@@ -1115,17 +1219,16 @@ class ChatBlock(Block):
                 current, _, actions, _ = self.core.modes.resolve(self.name, mode["space"], mode["channel"], mode["project"],
                                                                 parent=mode.get("parent"), name=mode.get("channel_name"))
             if current not in ("assist", "triage") or (current == "triage" and "reply" not in actions):
-                self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
-                                       action="reply_withheld", outcome="refused", ref=handle, target=r["target"], detail=f"channel is now {current}")
-                return False
+                return self._relay_problem(space, handle, f"channel is now {current}")
             mode = {**mode, "mode": current, "actions": list(actions)}
         if not self._count_turn(self._thread_key(r["space"], r["channel"], r["root"])):
-            return False
-        place = await self.reply_place(r["space"], r["channel"], r["root"], r["target"], r["trust"])
+            return self._relay_problem(space, handle, "conversation paused")
+        try:
+            place = await self.reply_place(space, r["channel"], r["root"], r["target"], r["trust"])
+        except BlockError:
+            return self._relay_problem(space, handle, "private reply destination unavailable")
         if place is None:
-            self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name, action="reply_withheld",
-                                   outcome="refused", ref=handle, target=r["target"], detail="private target, shared channel, no owner DM")
-            return False
+            return self._relay_problem(space, handle, "private target, shared channel, no owner DM")
         channel, root, to_dm = place
         target = target_for(self.core, self.targets_by_slug, r["target"])
         if mode and mode["mode"] == "assist":
@@ -1136,13 +1239,16 @@ class ChatBlock(Block):
             await self._send_answer(r["space"], channel, text, root=root, reply_to=None if to_dm else r["reply_to"],
                                     selector=r["target"], strict=bool(mode))
         except BlockError:
-            return False
+            return self._relay_problem(space, handle, "provider post failed", disposition="failed")
         if pending and final:
-            self._finish_mailbox_reply(handle, pending["message"])
-            await self.core.finish_wake(self.principal, handle)
-        if mode and item.get("kind") == "final":
-            self.core.modes.audit_action(self.principal, mode, "reply")
-        return True
+            with relay_followup(self.name, handle):
+                self._finish_mailbox_reply(handle, pending["message"])
+                await self.core.finish_wake(self.principal, handle)
+        with relay_followup(self.name, handle):
+            self._clear_relay_problems(space)
+            if mode and item.get("kind") == "final":
+                self.core.modes.audit_action(self.principal, mode, "reply")
+        return "sent"
 
     # Out: actions and tools ----------------------------------------------------------------
 
@@ -1193,6 +1299,7 @@ class ChatBlock(Block):
                     destination, root, to_dm = place
                     result = await self._send_answer(space, destination, text, root=root, reply_to=None if to_dm else pending["message"],
                                                      selector=pending["target"], prefix_first=bool(pending["prefix_first"]))
+                    self._clear_relay_problems(space)
                     if final:
                         self._finish_mailbox_reply(ref, pending["message"])
                     self.routing.clear_notice(self.name, space, channel, f"away:agent:{handle['owner']}")

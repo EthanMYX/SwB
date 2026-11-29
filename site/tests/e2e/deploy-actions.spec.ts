@@ -108,7 +108,7 @@ test('landing commands use matching copy controls and copy the exact text', asyn
 });
 
 test('Get started uses one width and aligned actions for every run location', async ({ page }) => {
-  await page.goto('/docs/get-started');
+  await page.goto('/docs/v1.1/get-started');
   const run = page.getByRole('region', { name: 'Where SwB runs' });
   const field = run.getByRole('textbox', { name: 'Your SwB address' });
   const switcher = run.getByRole('group', { name: 'Where SwB runs' });
@@ -134,7 +134,7 @@ test('Get started uses one width and aligned actions for every run location', as
 
 test('provider tiles share one design and visible deploy affordances on landing and docs', async ({ page }) => {
   let chrome: unknown;
-  for (const [path, selector] of [['/', 'section[aria-labelledby="landing-deploy"]'], ['/docs/get-started?run=cloud', '[data-start-run="cloud"]'], ['/docs/deploy', '.swb-mdx']]) {
+  for (const [path, selector] of [['/', 'section[aria-labelledby="landing-deploy"]'], ['/docs/v1.1/get-started?run=cloud', '[data-start-run="cloud"]'], ['/docs/deploy', '.swb-mdx']]) {
     await page.goto(path);
     const grid = page.locator(selector).locator('[data-deploy-providers]');
     const tiles = grid.getByRole('link');

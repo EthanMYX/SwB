@@ -24,6 +24,10 @@ class DiscordHTTPError(BlockError):
         super().__init__(f"Discord REST returned HTTP {status}")
 
 
+class DiscordRequestError(BlockError):
+    pass
+
+
 async def request(transport: httpx.AsyncBaseTransport, method: str, path: str, token: str | None,
                   *, json: dict[str, Any] | None = None, params: dict[str, str] | None = None, retry: bool = True) -> Any:
     """Use the transport directly so the HTTP client never logs credential-bearing webhook URLs."""
@@ -69,5 +73,5 @@ async def request(transport: httpx.AsyncBaseTransport, method: str, path: str, t
         except DiscordHTTPError:
             raise
         except Exception:
-            raise BlockError("Discord REST request failed") from None
+            raise DiscordRequestError("Discord REST request failed") from None
         await asyncio.sleep(delay)

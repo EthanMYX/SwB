@@ -15,7 +15,7 @@ Une clé appairée utilise ces outils dans les limites de l'accès que le propri
 | Mémoire et projets | Utilisez `context_pack` et `project_list` dans les limites de l'accès que votre clé permet. Utilisez les outils de mémoire dans les portées autorisées |
 | Routes | Utilisez `routes_list` et `routes_resolve`. Pour `routes_set` et `routes_remove`, indiquez votre propre nom d'agent dans `agent`. Choisissez un projet dans les portées de votre clé |
 | Configuration | Vérifiez l'état avec `switchboard_status` et `modes_status`. Obtenez les instructions du client avec `connect`. Utilisez la connexion du propriétaire pour configurer les blocs et créer des codes d'appairage |
-| Blocs | Utilisez les outils des blocs dans les limites de votre accès, avec les actions que le mode de canal permet |
+| Connexions | Utilisez les outils des blocs dans les limites de votre accès, avec les actions que le mode de canal permet |
 
 La connexion propriétaire complète est obligatoire pour `login_link`, `connect_code`, `connect_list`, `connect_revoke`, `visibility_list` et `visibility_set`. Utilisez-la aussi pour `project_create`, `project_update`, `project_sync` et `space_mode`. Elle donne également accès à `memory_promote`, `routine_register`, `routine_add`, `routine_remove`, `discord_provision` et `telegram_provision`.
 
@@ -123,7 +123,7 @@ Un projet privé nécessite une autorisation qui le nomme, ou l'accès propriét
 
 ### swb_guide
 
-L’outil renvoie les instructions SwB à jour pour l’agent qui l’appelle. SwB détermine le rôle selon la connexion. Il attribue `captain` aux Captains Capy et aux coordinateurs. Il attribue `coding-agent` aux agents de code et `routine` aux autres agents.
+L’outil renvoie les instructions SwB à jour pour l’agent qui l’appelle. SwB détermine le rôle selon la connexion. Il attribue `captain` aux Captains Capy et aux coordinateurs. Il attribue `coding-agent` aux agents de terminal et `routine` aux autres agents.
 
 Le paramètre facultatif `trigger` accepte `wake`, `message`, `handoff` ou `setup`. Sa valeur par défaut est `wake`. Le paramètre facultatif `include_docs` vaut `false` par défaut. Avec `true`, `docs` contient les pages liées de cette version de SwB.
 
@@ -165,7 +165,7 @@ Une route choisit une cible pour `send`. Choisissez un bloc qui accepte les rout
 
 Utilisez `block` pour vérifier ou supprimer la route d'une destination. Par défaut, `routes_resolve` vérifie d'abord l'agent et le projet ensemble. Il vérifie ensuite le projet, puis l'agent, puis la route globale. À chaque niveau, il vérifie les blocs dans l'ordre, puis `agent`. Par défaut, `routes_remove` suit le même ordre de destinations pour l'agent et le projet exacts.
 
-## Outils des blocs
+## Outils de connexion [#outils-des-blocs]
 
 ### Capy
 
@@ -254,7 +254,7 @@ Pour les actions de conversation GitHub, passez l'ID de la conversation SwB dans
 | `github_notify_owner` | Achemine un message pour le propriétaire avec un lien vers le ticket ou la pull request |
 | `github_reply` | Répond dans le fil de discussion GitHub à l'origine de la conversation SwB |
 
-### [Webhooks](/fr/docs/blocks/webhooks)
+### [Webhooks](/fr/docs/setup/webhooks)
 
 | Outil | Usage |
 | - | - |

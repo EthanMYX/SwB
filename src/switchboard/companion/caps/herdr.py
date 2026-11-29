@@ -188,7 +188,7 @@ class HerdrCapability(Capability):
             while True:
                 panes = await self._watch(ctx, path, panes)
 
-        await reconnect(listen)
+        await reconnect(listen, ctx)
 
     async def _watch(self, ctx: CompanionContext, path: Path, panes: set[str]) -> set[str]:
         subscriptions = [
@@ -204,6 +204,7 @@ class HerdrCapability(Capability):
                     if drain.done():
                         await drain
                     sessions = await _list_sessions(path)
+                    ctx.health("capability_loop", False)
                     if drain.done():
                         await drain
                     for pane, session in sessions.items():

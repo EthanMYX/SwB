@@ -13,7 +13,7 @@ Use the MCP address shown at startup. Use a public HTTPS address for a hosted cl
 | Claude Code | Run `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` with your MCP address. |
 | Other clients | Add a Streamable HTTP MCP server named `swb`. Run `swb connect mcp-client --choose agent=CLIENT` to get the settings. |
 
-## Coding agents
+## Terminal agents
 
 Run `swb connect coding-agent --choose agent=codex`, or ask your MCP client to call `connect(what="coding-agent")`.
 Leave out the choice to list the clients. Each snippet adds a remote MCP server and uses OAuth when available:

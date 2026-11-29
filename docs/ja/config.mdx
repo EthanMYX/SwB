@@ -45,9 +45,9 @@ SwB は環境変数だけでも動きます。MCP ブロックは既定で起動
 
 Linux と macOS では、SwB はデータフォルダーの権限を `0700` に、データベースファイルの権限を `0600` に設定します。どちらも所有者だけがアクセスできる権限です。
 
-## ブロック
+## 接続の設定 [#ブロック]
 
-一部のブロックは、環境にある認証情報から起動できます。セットアップについては[ブロック](/ja/docs/blocks)をご覧ください。名前付きのワークスペースとルーティンで使う認証情報の名前は、[リリースの環境変数の例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)にあります。
+一部のブロックは、環境にある認証情報から起動できます。セットアップについては[接続](/ja/docs/connect)をご覧ください。名前付きのワークスペースとルーティンで使う認証情報の名前は、[リリースの環境変数の例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)にあります。
 
 ### Conductor Cloud [#conductor]
 
@@ -177,7 +177,7 @@ Slack では、`channel:home/#agents` はチャンネルのルールです。Git
 | `blocks.github.owner_ids` | オーナーとして信頼する、数値の GitHub ユーザー ID の既定のリスト |
 | `blocks.github.spaces.*.owner_ids` | このスペースで既定のリストを置き換える、数値の GitHub ユーザー ID のリスト |
 
-GitHub は `owner` と `external` の信頼レベルを使います。Slack、Discord、Telegram では、`known` を使って、SwB が受け入れるメッセージの送信者を選びます。ほかの送信者からのメッセージは `external` のままです。Work モードの設定については[オーナーのアカウント](/ja/docs/blocks/github#オーナーのアカウント)をご覧ください。
+GitHub は `owner` と `external` の信頼レベルを使います。Slack、Discord、Telegram では、`known` を使って、SwB が受け入れるメッセージの送信者を選びます。ほかの送信者からのメッセージは `external` のままです。Work モードの設定については[オーナーのアカウント](/ja/docs/setup/github#オーナーのアカウント)をご覧ください。
 
 ## MCP
 

@@ -15,7 +15,7 @@ description: SwB 为智能体提供的 MCP 工具。
 | 记忆和项目 | 在密钥允许的访问权限内使用 `context_pack` 和 `project_list`。在已授权的范围内使用记忆工具 |
 | 路由 | 使用 `routes_list` 和 `routes_resolve`。调用 `routes_set` 和 `routes_remove` 时，把 `agent` 设为你自己的智能体名称，并使用密钥范围内的项目 |
 | 设置 | 用 `switchboard_status` 和 `modes_status` 检查状态。用 `connect` 获取客户端的操作说明。设置模块和签发配对码要使用所有者的登录身份 |
-| 模块 | 在获得的访问权限和频道模式允许的操作内使用模块工具 |
+| 连接 | 在获得的访问权限和频道模式允许的操作内使用模块工具 |
 
 `login_link`、`connect_code`、`connect_list`、`connect_revoke`、`visibility_list` 和 `visibility_set` 需要权限完整的所有者登录。`project_create`、`project_update`、`project_sync` 和 `space_mode` 也用它来调用。它还可以使用 `memory_promote`、`routine_register`、`routine_add`、`routine_remove`、`discord_provision` 和 `telegram_provision`。
 
@@ -123,7 +123,7 @@ description: SwB 为智能体提供的 MCP 工具。
 
 ### swb_guide
 
-返回调用工具的智能体所需的最新指引。SwB 根据登录身份确定角色。Capy Captain 和协调者使用 `captain`。编程智能体使用 `coding-agent`。其他智能体使用 `routine`。
+返回调用工具的智能体所需的最新指引。SwB 根据登录身份确定角色。Capy Captain 和协调者使用 `captain`。终端智能体使用 `coding-agent`。其他智能体使用 `routine`。
 
 可选参数 `trigger` 支持 `wake`、`message`、`handoff` 和 `setup`。默认值为 `wake`。可选参数 `include_docs` 的默认值为 `false`。设为 `true` 时，`docs` 会返回链接指向的页面，内容与当前 SwB 版本一致。
 
@@ -165,7 +165,7 @@ description: SwB 为智能体提供的 MCP 工具。
 
 用 `block` 可以检查或移除某一个目的地的路由。默认情况下，`routes_resolve` 先检查同时匹配智能体和项目的路由，再依次检查项目、智能体和全局路由。在每一层，它先按顺序检查各个模块，再检查 `agent`。默认情况下，`routes_remove` 针对完全一致的智能体和项目，按同样的目的地顺序检查。
 
-## 模块工具
+## 连接工具 [#模块工具]
 
 ### Capy
 
@@ -255,7 +255,7 @@ description: SwB 为智能体提供的 MCP 工具。
 | `github_notify_owner` | 投递发给所有者的消息，并附上议题或 Pull Request 的链接 |
 | `github_reply` | 在发起该 SwB 对话的 GitHub 议题或 Pull Request 下回复 |
 
-### [Webhooks](/zh-Hans/docs/blocks/webhooks)
+### [Webhooks](/zh-Hans/docs/setup/webhooks)
 
 | 工具 | 用途 |
 | - | - |

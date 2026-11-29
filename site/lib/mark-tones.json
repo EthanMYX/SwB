@@ -1,0 +1,112 @@
+{
+  "avatars/amp.png": {
+    "tone": "dark",
+    "luminance": 0.02,
+    "chroma": 0.069
+  },
+  "avatars/capy-96.webp": {
+    "tone": "none",
+    "luminance": 0.103,
+    "chroma": 0.212
+  },
+  "avatars/chatgpt-96.webp": {
+    "tone": "light",
+    "luminance": 0.913,
+    "chroma": 0
+  },
+  "avatars/chatgpt.png": {
+    "tone": "dark",
+    "luminance": 0,
+    "chroma": 0
+  },
+  "avatars/claude-code-96.webp": {
+    "tone": "dark",
+    "luminance": 0.051,
+    "chroma": 0.028
+  },
+  "avatars/claude-code.png": {
+    "tone": "none",
+    "luminance": 0.286,
+    "chroma": 0.51
+  },
+  "avatars/claude.png": {
+    "tone": "none",
+    "luminance": 0.286,
+    "chroma": 0.51
+  },
+  "avatars/codex-96.webp": {
+    "tone": "dark",
+    "luminance": 0.051,
+    "chroma": 0.027
+  },
+  "avatars/codex.png": {
+    "tone": "light",
+    "luminance": 1,
+    "chroma": 0
+  },
+  "avatars/conductor.png": {
+    "tone": "dark",
+    "luminance": 0.006,
+    "chroma": 0.016
+  },
+  "avatars/dots.png": {
+    "tone": "light",
+    "luminance": 0.947,
+    "chroma": 0
+  },
+  "avatars/gemini.png": {
+    "tone": "light",
+    "luminance": 1,
+    "chroma": 0
+  },
+  "avatars/grok-bot.png": {
+    "tone": "dark",
+    "luminance": 0.003,
+    "chroma": 0
+  },
+  "avatars/grok.png": {
+    "tone": "dark",
+    "luminance": 0,
+    "chroma": 0
+  },
+  "avatars/herdr.png": {
+    "tone": "none",
+    "luminance": 0.504,
+    "chroma": 0.008
+  },
+  "avatars/muse.png": {
+    "tone": "light",
+    "luminance": 1,
+    "chroma": 0
+  },
+  "avatars/openclaw.png": {
+    "tone": "none",
+    "luminance": 0.189,
+    "chroma": 0.621
+  },
+  "avatars/orca.png": {
+    "tone": "dark",
+    "luminance": 0.002,
+    "chroma": 0
+  },
+  "avatars/paseo.png": {
+    "tone": "dark",
+    "luminance": 0,
+    "chroma": 0
+  },
+  "avatars/swb.png": {
+    "tone": "dark",
+    "luminance": 0.034,
+    "chroma": 0.02
+  },
+  "marks/captain.webp": {
+    "tone": "light",
+    "luminance": 0.913,
+    "chroma": 0
+  },
+  "slack-avatars/capy.png": {
+    "tone": "dark",
+    "luminance": 0,
+    "chroma": 0
+  }
+}

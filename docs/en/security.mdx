@@ -20,7 +20,7 @@ SwB checks sender IDs from the platform to set message trust.
 | `owner` | You and your own signed-in agents |
 | `external` | Other senders, including people and bots listed in `known` |
 
-On Slack, Discord and Telegram, `known` helps SwB choose whose messages to accept. Messages from these outside senders keep `external` trust. See [GitHub owner accounts](/docs/blocks/github#owner-accounts) for how SwB checks GitHub authors.
+On Slack, Discord and Telegram, `known` helps SwB choose whose messages to accept. Messages from these outside senders keep `external` trust. See [GitHub owner accounts](/docs/setup/github#owner-accounts) for how SwB checks GitHub authors.
 
 A **trust frame** is the header and markers SwB adds to external text. SwB changes copies of its header or markers in the text before it adds the frame. The markers are `<<<swb-untrusted` and `swb-untrusted>>>`. Agents treat the text between them as information only.
 

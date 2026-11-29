@@ -3,7 +3,7 @@ title: OpenClaw
 description: OpenClaw を SwB に接続して、メッセージと共有メモリを使います。
 ---
 
-SwB のチャンネルプラグインは、届いたメッセージを OpenClaw に渡します。OpenClaw は SwB の会話ごとにセッションを分けます。
+OpenClaw は、専用のアプリ、Web サイト、チャットで話しかける AI アシスタントです。
 
 ## 既存のチャット接続を維持する [#existing-channels]
 
@@ -75,14 +75,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 エージェントに、使わせたいツールへのアクセスを許可してください。
 
-## MCP Events で受信する [#mcp-events]
+## 接続を確認する [#check-connection]
+
+SwB のオーナー用エージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。
+
+## リファレンス [#reference]
+
+SwB のチャンネルプラグインは、届いたメッセージを OpenClaw に渡します。OpenClaw は SwB の会話ごとにセッションを分けます。
+
+### MCP Events で受信する [#mcp-events]
 
 MCP Events はメッセージの到着を通知します。[OpenClaw の MCP Events プラグイン](https://docs.openclaw.ai/automation/mcp-events)を有効にしてください。
 
 コールバックは通知を受け取るアドレスです。`callbackOrigin` に公開 HTTPS オリジンを指定してください。ゲートウェイに転送するパスは `/plugins/mcp-events/callback/` に限定してください。チャンネルプラグインから切り替える場合は、`channels.swb.enabled` を `false` に設定してください。ゲートウェイを再起動してください。
 
 OpenClaw の自動処理でサーバーに `swb` を選んでください。プラグインは `events/list` でイベントを取得します。`switchboard.message.created` を選んでください。`mailbox_id` に `openclaw` を指定してください。プラグインは `events/subscribe` で購読します。通知の `message_id` を `get_message` に渡してメッセージを読んでください。会話の識別子を使って `reply` で返信してください。
-
-## 接続を確認する [#check-connection]
-
-SwB のオーナー用エージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。

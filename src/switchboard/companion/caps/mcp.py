@@ -218,6 +218,7 @@ class MCPCapability(Capability):
             logger.setLevel(logging.CRITICAL + 1)
         self._connected = True
         try:
+            ctx.health("capability_loop", False)
             await asyncio.Future()
         finally:
             self._connected = False

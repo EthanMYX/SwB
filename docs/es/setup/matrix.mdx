@@ -1,34 +1,117 @@
 ---
 title: Matrix
-description: Conecta una sala de Matrix con tu agente en SwB.
+description: Conecta salas de Matrix a SwB con una cuenta de bot.
 ---
 
-El servidor de origen aloja tu cuenta de Matrix. Busca su dirección HTTPS y tu ID de usuario de Matrix, como `@alex:matrix.example.org`.
+Matrix es una red de chat abierta donde las personas y los bots intercambian mensajes en salas.
 
-Inicia sesión en SwB como propietario. Da este prompt a un agente con acceso de propietario.
+SwB habla con Matrix a través de una cuenta de bot. El servidor de origen es el servidor que aloja una cuenta de Matrix. SwB consulta al servidor de origen si hay mensajes nuevos, así que tu servidor SwB puede seguir en una dirección privada.
+
+## Antes de empezar
+
+Usa una cuenta de Matrix. Busca la dirección HTTPS de su servidor de origen y tu ID de usuario de Matrix, como `@alex:matrix.example.org`. Inicia sesión en SwB como propietario.
+
+## Copiar el prompt de configuración
 
 <SetupPrompt name="matrix" lang="es" />
 
-El agente llama a `connect(what="matrix")` para obtener las instrucciones. Indícale qué agente debe responder en la sala.
+Pega el prompt en tu cliente de propietario de SwB. Indica al agente qué agente debe responder en la sala.
 
-## Sala
+## Configurar el bot de Matrix
 
-Crea una sala privada. Desactiva el cifrado al crear la sala.
+### Crear una sala
+
+Crea una sala privada con tu cuenta de propietario. Desactiva el cifrado al crear la sala.
+
+### Buscar el ID de la sala
 
 Abre `Room Settings > Advanced > Internal Room ID` en Element. Da el ID de la sala al agente.
 
-## Cuenta del bot
+### Crear la cuenta del bot
 
-Crea una cuenta para el bot en tu servidor de origen de Matrix. Inicia sesión en Element con esa cuenta en otro perfil del navegador. Mantén abierta la sesión del bot.
+Crea una cuenta aparte para el bot en tu servidor de origen. Inicia sesión en Element con esa cuenta en otro perfil del navegador. Mantén abierta la sesión del bot.
+
+### Copiar el token de acceso
 
 Abre `Settings > Help & About > Advanced > Access Token`. Copia el token de acceso. El token da a SwB acceso a la cuenta del bot.
 
-Abre el enlace de entrega de SwB que te da el agente. Pega allí el token de acceso.
+### Guardar el token
 
-## Prueba la sala
+Abre el enlace de entrega de SwB que te da el agente. Pega allí el token de acceso. El enlace guarda el token de forma privada.
 
-Vuelve a la sesión del propietario en Matrix. Invita al bot desde esa cuenta.
+### Invitar al bot
 
-Envía un mensaje de texto breve. Menciona al bot en una sala de grupo. Busca la respuesta del agente en la misma sala.
+Vuelve a la sesión del propietario en Matrix. Invita al bot desde esa cuenta. El bot entra en la sala cuando una cuenta de propietario lo invita.
 
-[Bloque de Matrix](/es/docs/blocks/matrix)
+## Lo que hace el agente
+
+El agente llama a `connect(what="matrix")`. Si hace falta, activa Matrix. Con la conexión activa, `connect` o `matrix_provision` devuelve un enlace de entrega para el token de acceso.
+
+Tras guardar el token, el agente llama a `matrix_status`. El ID de usuario del bot está en `setup.bot_user_id`.
+
+El agente configura un espacio en `blocks.matrix.spaces` dentro de `config/switchboard.yaml`. Un espacio asigna un conjunto de salas a un proyecto de SwB. Indica los ID de sala en `rooms`. Indica tu ID de usuario de Matrix en `owner_ids`. Reinicia SwB después de editar el archivo. El agente elige el agente principal de la sala con `chat_main_set`.
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## Credenciales
+
+| Token | Dónde lo muestra Matrix | Formato | Dónde va |
+| --- | --- | --- | --- |
+| Token de acceso | `Settings > Help & About > Advanced > Access Token` en Element | Una cadena larga de letras y cifras | Enlace de entrega de SwB |
+
+## Comprobar la conexión
+
+Pide al agente que llame a `connect` otra vez. Devuelve `connected` cuando la configuración está completa.
+
+Envía un mensaje de texto breve en la sala desde tu cuenta de propietario. Menciona al bot en una sala de grupo. Busca la respuesta del agente en la misma sala.
+
+## Resolver problemas
+
+Si la sala usa cifrado, crea una sala nueva con el cifrado desactivado. SwB publica un aviso en una sala privada con el propietario.
+
+Para que el bot entre en una sala, envía la invitación desde una cuenta que figure en `owner_ids`.
+
+Usa cada token de acceso en una sola conexión activa.
+
+## Referencia
+
+### Enviar desde Matrix
+
+Envía un mensaje en una sala donde esté el bot. En una sala de grupo, menciona al bot. Responde a un mensaje para escribir a su agente. SwB responde en la misma sala o hilo. SwB lee los mensajes enviados después de iniciarse.
+
+### Elige quién responde
+
+Elige el agente principal de la sala con `/use name`.
+
+[Elige quién responde en un chat](/es/docs/chat-answers)
+
+### Ajustes
+
+Abre Matrix en Settings para ver el servidor de origen y el ID de usuario del bot.
+
+| Clave | Uso |
+| - | - |
+| `blocks.matrix` | Ajustes de la conexión de Matrix |
+| `blocks.matrix.use` | Usa `matrix` |
+| `blocks.matrix.enabled` | Usa `true` para cargar el bloque |
+| `blocks.matrix.homeserver` | Dirección HTTPS del servidor que aloja la cuenta del bot |
+| `blocks.matrix.token_env` | Nombre de la variable de entorno del token de acceso |
+| `blocks.matrix.project` | Proyecto de SwB para los mensajes de Matrix |
+| `blocks.matrix.default_target` | Dirección del agente predeterminado, como `agent:claude` |
+| `blocks.matrix.agents` | Espacios donde cada agente puede publicar y recibir eventos |
+| `blocks.matrix.spaces` | Grupos de salas con ajustes comunes |
+| `blocks.matrix.spaces.*.rooms` | ID de las salas de Matrix del espacio |
+| `blocks.matrix.spaces.*.owner_ids` | ID de los usuarios de Matrix que SwB trata como propietarios |
+| `blocks.matrix.spaces.*.known` | ID de usuario de Matrix y nombres de personas conocidas |
+| `blocks.matrix.spaces.*.project` | Proyecto para este espacio |
+| `blocks.matrix.spaces.*.default_target` | Dirección del agente predeterminado de este espacio |

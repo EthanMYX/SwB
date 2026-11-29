@@ -3,23 +3,39 @@ title: Orca
 description: Orca 터미널과 봇을 SwB에 연결합니다.
 ---
 
+Orca는 에이전트 팀을 실행하고 지휘하는 앱입니다.
+
+SwB는 열린 Orca 터미널에 작업을 보낼 수 있습니다.
+
 ## 설정 프롬프트 복사 [#setup-prompt]
 
 <SetupPrompt name="orca" lang="ko" />
 
-이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요.
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 `connect(what="orca")`를 호출해 설정을 가져옵니다.
 
 페어링 코드를 받으면 [에이전트 키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. 이 키를 받으면 같은 이름의 세션에 메시지를 보낼 수 있습니다.
 
 <Tabs items={['터미널', '봇']}>
 <Tab value="터미널">
-[Orca 로컬 세션](/ko/docs/blocks/local-sessions#orca)의 안내를 따르세요.
+Orca에서 작업을 받을 에이전트를 여세요. `orca` 명령을 쓸 수 있는 별도의 Orca 터미널에서 컴패니언을 시작하세요.
 
-[코딩 에이전트](/ko/docs/setup/coding-agent)의 안내를 따르세요.
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[기기를 페어링하세요](/ko/docs/companion#기기-페어링). 입력 화면에서 기기용 일회용 코드를 입력하세요.
+
+[터미널 에이전트](/ko/docs/setup/coding-agent)의 안내를 따르세요.
+
+소유자 권한이 있는 에이전트에 `targets(block="local")` 호출을 요청하세요. 결과에 나온 열린 세션에 테스트 메시지를 보내세요. `result`로 답장을 읽으세요.
 </Tab>
 <Tab value="봇">
-Orca에서 봇 채팅을 여세요. 돌려받은 MCP 설정으로 SwB을 그 봇의 서버로 추가하세요. 봇에 별도 이름을 주려면 [에이전트 도구](/ko/docs/setup/agent-tool)에 따라 페어링하세요. 봇에게 `inbox`로 메시지를 읽고 `reply`로 답장하도록 요청하세요.
-
-봇에 웹훅 URL이 있다면 [발신 웹훅](/ko/docs/blocks/webhooks#메시지-보내기)을 추가할 수 있습니다. 봇에게 `data.conversation`의 값으로 `reply`를 호출하도록 요청하세요.
+Orca에서 봇 채팅을 여세요. 돌려받은 MCP 설정으로 SwB을 그 봇의 서버로 추가하세요. 봇에 별도 이름을 주려면 [앱 페어링](/ko/docs/setup/agent-tool)에 따라 페어링하세요. 봇에게 `inbox`로 메시지를 읽고 `reply`로 답장하도록 요청하세요.
 </Tab>
 </Tabs>
+
+## 참고 [#reference]
+
+SwB은 Orca의 메시지 기능으로 열린 에이전트에 작업을 전달합니다. 에이전트의 답장은 원래 대화로 돌아갑니다.
+
+봇에 웹훅 URL이 있다면 [발신 웹훅](/ko/docs/setup/webhooks#메시지-보내기)을 추가할 수 있습니다. 봇에게 `data.conversation`의 값으로 `reply`를 호출하도록 요청하세요.

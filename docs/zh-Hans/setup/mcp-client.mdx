@@ -3,15 +3,15 @@ title: MCP 客户端
 description: 用本地所有者密钥或配对码连接 MCP 客户端。
 ---
 
-MCP 是应用使用外部工具的标准方式。按本页操作，可以用密钥把应用与 SwB 配对。
+MCP 客户端将应用连接到 SwB 等工具。
 
 ## 开始之前
 
-使用支持 Streamable HTTP 远程 MCP 的应用。这种方式让应用通过网络调用工具。应用还需要支持自定义请求头，用来携带密钥。你需要一个 SwB 所有者客户端，或 SwB 所在电脑上的终端。
+使用支持 Streamable HTTP 远程 MCP 的应用。将授权请求头保存在应用的私有设置中。
 
 要在应用所在的电脑上启动 SwB，在一个空文件夹中运行 `uvx swb.one up`，然后打开终端中显示的一次性登录链接。更多选项见[安装](/zh-Hans/docs/install)。
 
-Claude、ChatGPT、Grok 和编程智能体各有专门的页面，使用 OAuth 登录。连接这些应用时，按对应的页面操作。
+如需接入 Claude、ChatGPT、Grok 或[终端智能体](/zh-Hans/docs/setup/coding-agent)，请参阅对应的应用指南。
 
 ## 复制设置提示词
 
@@ -58,6 +58,10 @@ bash -c '
 
 在应用的私有设置中添加请求头 `Authorization: Bearer <key>`。保存密钥后，删除 `.swb-pairing.json`。
 
+## 检查连接
+
+让新智能体调用 `inbox`。让以所有者身份登录的智能体调用 `connect_list`，查看新密钥的最近调用时间。让所有者智能体向 `agent:notes-bot` 发送一条测试消息。让新智能体用 `inbox` 读取，再用 `reply` 回复。
+
 ## 智能体会做什么
 
 智能体以所有者登录身份调用 `connect(what="mcp-client")`。SwB 返回 MCP 地址，并询问应用名称。智能体带上 `choose={"agent":"notes-bot"}` 再次调用 `connect`。
@@ -74,10 +78,6 @@ SwB 为这个名称生成配对码，并返回 `POST /connect` 步骤。配对�
 | 智能体密钥 | `POST /connect` 的响应，只返回一次 | 以 `swb_` 开头 | 应用私有设置中的 `Authorization` 请求头 |
 
 把密钥保存在应用的私有设置中。SwB 只保存密钥的哈希值。
-
-## 检查连接
-
-让新智能体调用 `inbox`。让以所有者身份登录的智能体调用 `connect_list`，查看新密钥的最近调用时间。让所有者智能体向 `agent:notes-bot` 发送一条测试消息。让新智能体用 `inbox` 读取，再用 `reply` 回复。
 
 ## 排查问题
 

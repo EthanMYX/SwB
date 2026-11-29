@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test"
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { Client } from "@modelcontextprotocol/sdk/client/index.js"
@@ -8,7 +8,7 @@ import type { Notification } from "@modelcontextprotocol/sdk/types.js"
 import marketplace from "../.claude-plugin/marketplace.json"
 import plugin from "./.claude-plugin/plugin.json"
 import pkg from "./package.json"
-import { sseFrames, toEvent } from "./switchboard-channel.ts"
+import { cursorPath, sseFrames, toEvent } from "./switchboard-channel.ts"
 
 const command = [process.execPath, "--no-env-file", "./switchboard-channel.ts"]
 
@@ -68,6 +68,8 @@ test.each([false, true])("uses legacy names only when needed with either standal
     expect(new URL(req.url).searchParams.toString()).toBe("agent=fixture-agent&after=28")
     expect(req.headers.get("Authorization")).toBe("Bearer fixture-key")
     expect(req.headers.get("User-Agent")).toBe(`SwB/${pkg.version} (channel)`)
+    expect(readFileSync(cursorPath(state, String(server.url), "fixture-agent"), "utf8")).toBe("28\n")
+    expect(readFileSync(join(state, "cursor.migrated"), "utf8")).toBe("28\n")
   } finally {
     child.kill()
     await child.exited
@@ -86,20 +88,19 @@ test.each([false, true])("uses legacy names only when needed with either standal
   expect(stderr).not.toContain(String(server.url))
 })
 
-test.each([undefined, 84])("uses the saved plugin cursor or carries forward the old one (%s)", async (current) => {
+test.each(["saved", "head", "unread", "damaged", "cold", "prior"])("resumes an isolated plugin cursor (%s)", async (mode) => {
   const data = mkdtempSync(join(tmpdir(), "swb-plugin-"))
   const previous = join(data, "switchboard-switchboard")
   const state = join(data, "swb-swb")
+  const agent = "claude-code"
   mkdirSync(previous)
-  writeFileSync(join(previous, "cursor"), "41\n")
-  if (current !== undefined) {
-    mkdirSync(state)
-    writeFileSync(join(state, "cursor"), `${current}\n`)
-  }
-  const start = current ?? 41
+  if (mode === "prior") writeFileSync(join(previous, "cursor"), "41\n")
+  else mkdirSync(state)
+  const start = mode === "saved" || mode === "damaged" ? 84 : mode === "unread" ? 71 : mode === "prior" ? 41 : 2000
   const next = start + 1
   const item = { cursor: next, handle: "h_1", owner: "claude-code", kind: "final", text: "Done" }
   const send = Promise.withResolvers<void>()
+  const close = Promise.withResolvers<void>()
   const request = Promise.withResolvers<Request>()
   const reconnect = Promise.withResolvers<Request>()
   const event = Promise.withResolvers<Notification>()
@@ -108,6 +109,10 @@ test.each([undefined, 84])("uses the saved plugin cursor or carries forward the 
     hostname: "127.0.0.1",
     port: 0,
     async fetch(req) {
+      if (!new URL(req.url).searchParams.has("after")) {
+        const unread_cursor = mode === "unread" || mode === "damaged" || mode === "cold" ? 71 : undefined
+        return new Response(`event: ready\ndata: ${JSON.stringify({ agent, cursor: 2000, unread_cursor })}\n\n`)
+      }
       if (connected) {
         reconnect.resolve(req)
         return new Response(null, { status: 204 })
@@ -115,11 +120,22 @@ test.each([undefined, 84])("uses the saved plugin cursor or carries forward the 
       connected = true
       request.resolve(req)
       await send.promise
-      return new Response(`event: ready\ndata: {"cursor":${next}}\n\nevent: item\nid: ${next}\ndata: ${JSON.stringify(item)}\n\n`, {
-        headers: { "Content-Type": "text/event-stream" },
-      })
+      return new Response(new ReadableStream({
+        async start(stream) {
+          stream.enqueue(new TextEncoder().encode(`event: item\nid: ${next}\ndata: ${JSON.stringify(item)}\n\n`))
+          await close.promise
+          stream.close()
+        },
+      }), { headers: { "Content-Type": "text/event-stream" } })
     },
   })
+  const file = cursorPath(state, String(server.url), agent)
+  if (mode === "saved" || mode === "damaged") writeFileSync(file, `${start}\n`)
+  if (mode === "cold") writeFileSync(file, "broken\n")
+  if (mode !== "prior") {
+    writeFileSync(cursorPath(state, String(server.url), "other-agent"), "3084\n")
+    writeFileSync(cursorPath(state, "https://another.example.test", agent), "2084\n")
+  }
   const client = new Client({ name: "test", version: "1.0.0" })
   client.fallbackNotificationHandler = async (message) => event.resolve(message)
   const transport = new StdioClientTransport({
@@ -135,21 +151,41 @@ test.each([undefined, 84])("uses the saved plugin cursor or carries forward the 
     },
     stderr: "pipe",
   })
+  let stderr = ""
+  transport.stderr?.on("data", (chunk) => { stderr += chunk.toString() })
   try {
     await client.connect(transport)
     expect(client.getServerVersion()).toEqual({ name: "swb", title: "SwB", version: pkg.version })
     expect(client.getServerCapabilities()?.experimental).toEqual({ "claude/channel": {} })
     const req = await request.promise
     expect(new URL(req.url).searchParams.get("after")).toBe(String(start))
+    expect(new URL(req.url).searchParams.get("agent")).toBe(agent)
     expect(req.headers.get("Authorization")).toBe("Bearer fixture-key")
-    expect(readFileSync(join(state, "cursor"), "utf8")).toBe(`${start}\n`)
+    expect(readFileSync(file, "utf8")).toBe(`${start}\n`)
     send.resolve()
-    expect(await event.promise).toEqual({ jsonrpc: "2.0", method: "notifications/claude/channel", params: toEvent(item) })
-    expect(new URL((await reconnect.promise).url).searchParams.get("after")).toBe(String(next))
-    expect(readFileSync(join(state, "cursor"), "utf8")).toBe(`${next}\n`)
-    expect(readFileSync(join(previous, "cursor"), "utf8")).toBe("41\n")
+    const stable = `${file.split("cursor-").at(-1)}:${next}`
+    expect(await event.promise).toEqual({ jsonrpc: "2.0", method: "notifications/claude/channel", params: toEvent(item, stable) })
+    for (let attempt = 0; attempt < 50; attempt++) {
+      if (await Bun.file(file).text().catch(() => "") === `${next}\n`) break
+      await Bun.sleep(10)
+    }
+    expect(readFileSync(file, "utf8")).toBe(`${next}\n`)
+    expect(readdirSync(state).filter((name) => name.endsWith(".tmp"))).toBeEmpty()
+    if (mode === "damaged") writeFileSync(file, "broken\n")
+    close.resolve()
+    const resumed = mode === "damaged" ? 2000 : next
+    expect(new URL((await reconnect.promise).url).searchParams.get("after")).toBe(String(resumed))
+    expect(readFileSync(file, "utf8")).toBe(`${resumed}\n`)
+    if (mode === "damaged" || mode === "cold") {
+      const backups = readdirSync(state).filter((name) => name.startsWith(`${file.split("/").at(-1)}.corrupt-`))
+      expect(backups).toHaveLength(1)
+      expect(readFileSync(join(state, backups[0]), "utf8")).toBe("broken\n")
+      expect(stderr.match(/checkpoint is unreadable/g)).toHaveLength(1)
+    }
+    if (mode === "prior") expect(readFileSync(join(previous, "cursor.migrated"), "utf8")).toBe("41\n")
   } finally {
     send.resolve()
+    close.resolve()
     if (transport.pid !== null) process.kill(transport.pid)
     await client.close()
     server.stop(true)
@@ -177,6 +213,6 @@ test("parses SSE frames split across chunks", async () => {
 test("turns an inbox item into a channel event with identifier meta keys", () => {
   const e = toEvent({ cursor: 7, handle: "h_1", owner: "claude-code", kind: "final", text: "Done", thread_id: "jam_X", pull_requests: ["https://github.com/example-org/example-repo/pull/1"] })
   expect(e.content).toBe("Done\n\nPull requests:\n- https://github.com/example-org/example-repo/pull/1")
-  expect(e.meta).toEqual({ kind: "final", handle: "h_1", agent: "claude-code", cursor: "7", thread_id: "jam_X" })
+  expect(e.meta).toEqual({ kind: "final", handle: "h_1", agent: "claude-code", cursor: "7", event_id: "7", thread_id: "jam_X" })
   for (const k of Object.keys(e.meta)) expect(/^[A-Za-z0-9_]+$/.test(k)).toBe(true)
 })

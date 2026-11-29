@@ -1,7 +1,7 @@
 import { DocsBody, DocsPage, DocsTitle, PageFooter, ViewOptionsPopover } from 'fumadocs-ui/layouts/notebook/page';
 import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
-import { latestDocsVersion } from '@/lib/docs-version';
+import { latestDocsKey } from '@/lib/docs-version';
 import { docsLoaders, markdownUrl, repository, siteUrl, type DocsPage as DocumentPage } from '@/lib/source';
 import { releaseBranch } from '@/lib/urls';
 import { MdxLink } from '@/lib/mdx-address';
@@ -11,17 +11,18 @@ import footerStyles from './docs-footer.module.css';
 import { DocsNavigation } from './docs-navigation';
 import styles from './page-actions.module.css';
 import { PersonalizedMarkdownCopy } from './personalized-docs';
+import { SetupPrompt } from './setup-prompt';
 import { TranslationNote } from './translation-note';
 
-export function Document({ page, version = latestDocsVersion }: { page: DocumentPage; version?: string }) {
+export function Document({ page, version = latestDocsKey }: { page: DocumentPage; version?: string }) {
   const { body: MDX, title, toc, full } = page.data;
   const hasToc = Boolean(toc?.length);
   const versionLoader = docsLoaders.get(version)!;
-  const latest = version === latestDocsVersion;
+  const latest = version === latestDocsKey;
   const markdown = latest ? markdownUrl(page) : undefined;
   const sourcePath = latest ? page.path : `versions/${version}/${page.path}`;
   const githubUrl = `${repository}/blob/${releaseBranch}/docs/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
-  const startNext = page.slugs.join('/') === 'get-started' ? versionLoader.getPage([], page.locale) : undefined;
+  const startNext = page.slugs.join('/') === 'get-started' ? versionLoader.getPage(latest ? ['install'] : [], page.locale) : undefined;
 
   return (
     <DocsPage toc={toc} full={full} data-swb-toc={hasToc || undefined}
@@ -44,6 +45,7 @@ export function Document({ page, version = latestDocsVersion }: { page: Document
       <TranslationNote lang={page.locale ?? 'en'} url={page.url} />
       <DocsBody className="swb-mdx">
         <MDX components={useMDXComponents({
+          SetupPrompt: (props) => <SetupPrompt {...props} frozen={!latest} />,
           a: createRelativeLink(versionLoader, { ...page, path: page.path.split('/').slice(1).join('/') }, MdxLink),
         })} />
       </DocsBody>

@@ -1,0 +1,56 @@
+---
+title: Gemini CLI
+description: Verbinden Sie Gemini CLI mit SwB.
+---
+
+Gemini CLI ist ein KI-Agent. Er läuft im Terminal auf Ihrem Computer und kann Code ändern.
+
+Mit MCP können Apps Werkzeuge eines anderen Dienstes nutzen.
+
+Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf. Verwenden Sie die von SwB angegebene Anmeldemethode.
+
+```text
+connect(what="coding-agent", choose={"agent":"gemini-cli"})
+```
+
+Wenn SwB einen Kopplungscode ausgibt, [rufen Sie den Schlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Verwenden Sie die Einstellungen von SwB.
+
+## Bei SwB anmelden [#sign-in]
+
+Fügen Sie diesen Eintrag in `~/.gemini/settings.json` ein. Ersetzen Sie die Beispieladresse durch Ihre SwB-MCP-Adresse.
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "httpUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Starten Sie Gemini CLI. Geben Sie `/mcp auth swb` ein. Klicken Sie auf der Seite **Connect to SwB** auf **Approve**.
+
+## Verbindung prüfen [#check-connection]
+
+Prüfen Sie mit diesem Befehl, ob die Liste `swb` enthält.
+
+```sh
+gemini mcp list
+```
+
+Bitten Sie Gemini CLI um einen Aufruf von `inbox`. Senden Sie eine Testnachricht aus einer anderen SwB-App. Bitten Sie Gemini CLI um eine Antwort mit `reply`.
+
+## Referenz [#reference]
+
+Starten Sie Gemini CLI nach einer Änderung der Einstellungen neu. Tragen Sie die SwB-Adresse in `httpUrl` ein. Lesen Sie Nachrichten mit `wait` oder `inbox`.
+
+### Status-Hooks [#status-hooks]
+
+Richten Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) ein, damit SwB den Status der Sitzung anzeigt.
+
+Installieren Sie die SwB-Erweiterung aus einer lokalen Kopie des SwB-Repositorys.
+
+```sh
+gemini extensions install /path/to/SwB/integrations/gemini
+```

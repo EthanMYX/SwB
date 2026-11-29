@@ -3,6 +3,8 @@ title: Discord
 description: Verbinden Sie einen Discord-Server über einen Bot mit SwB.
 ---
 
+Discord ist eine Chatplattform, auf der Menschen Nachrichten austauschen.
+
 SwB meldet sich als Bot bei Discord an. Neue Nachrichten erhält SwB über das Discord Gateway, eine Verbindung, die SwB zu Discord aufbaut.
 
 ## Voraussetzungen
@@ -15,39 +17,63 @@ Verwenden Sie ein Discord-Konto mit der Berechtigung **Manage Server** auf dem S
 
 Fügen Sie den Prompt in Ihren Inhaber-Client von SwB ein.
 
+<span id="bot-erstellen" />
+
 ## Discord-Bot einrichten
 
 ### Anwendung erstellen
 
 Öffnen Sie https://discord.com/developers/applications. Klicken Sie auf **New Application**.
+
 ### Anwendung benennen
 
 Geben Sie einen Namen ein. Klicken Sie auf **Create**.
+
 ### Bot-Token zurücksetzen
 
-Klicken Sie auf **Bot** → **Reset Token**. Bestätigen Sie das Zurücksetzen.
+Klicken Sie auf **Bot** → **Reset Token**. Bestätigen Sie das Zurücksetzen. Mit diesem Token meldet sich SwB als Bot an.
 
 ### Bot-Token kopieren
 
 Klicken Sie auf **Copy**, solange Discord das Token anzeigt. Discord zeigt es nur einmal.
+
 ### Message Content Intent aktivieren
 
-Aktivieren Sie auf der Seite **Bot** unter **Privileged Gateway Intents** die Option **Message Content Intent**. Klicken Sie auf **Save Changes**.
+Aktivieren Sie auf der Seite **Bot** unter **Privileged Gateway Intents** die Option **Message Content Intent**. Klicken Sie auf **Save Changes**. Damit kann der Bot Nachrichtentexte und weitere Antworten lesen.
 
 ### Token speichern
 
-Öffnen Sie den Claim-Link von SwB, den Ihnen Ihr Agent gibt. Fügen Sie das Token in das Feld ein.
+Öffnen Sie den Claim-Link von SwB, den Ihnen Ihr Agent gibt. Fügen Sie das Token in das Feld ein. Der Link speichert das Token geschützt.
+
+<span id="bot-zu-einem-server-hinzufügen" />
+
 ### Bot einladen
 
-Öffnen Sie den Einladungslink von Ihrem Agenten. Wählen Sie Ihren Server aus, wenn Discord danach fragt. Klicken Sie auf **Authorize**.
+Öffnen Sie den Einladungslink von Ihrem Agenten. Wählen Sie Ihren Server aus, wenn Discord danach fragt. Klicken Sie auf **Authorize**. Die Freigabe gibt dem Bot Zugriff auf Ihren Server.
 
 ## Das macht der Agent
 
-Der Agent ruft `connect(what="discord")` auf. Bei Bedarf aktiviert er den Block `discord`. Bei aktivem Block geben `connect` oder `discord_provision` einen Claim-Link für das Bot-Token zurück.
+Der Agent ruft `connect(what="discord")` auf. Bei Bedarf aktiviert er die Verbindung `discord`. Bei aktiver Verbindung geben `connect` oder `discord_provision` einen Claim-Link für das Bot-Token zurück.
 
 Nachdem Sie das Token gespeichert haben, ruft der Agent `discord_status` auf. Er prüft den Bot, die Gateway-Verbindung und den Server. Er gibt Ihnen den Einladungslink aus `setup.invite_url`.
 
 Der Agent konfiguriert den Server unter `blocks.discord.spaces` in `config/switchboard.yaml`. Ein Raum verbindet einen Server mit einem SwB-Projekt. Der Agent setzt `guild_id` und `owner_ids`. Damit ein Agent `discord_post` aufrufen darf, geben Sie ihm unter `blocks.discord.agents` Zugriff. Starten Sie SwB nach der Bearbeitung der Datei neu.
+
+Die Server-ID finden Sie in `discovered.guilds` in `discord_status`. Tragen Sie die Server-ID in einen Raum in Ihrer Konfiguration ein. Ein Raum enthält die Einstellungen für einen Discord-Server.
+
+```yaml
+blocks:
+  discord:
+    use: discord
+    spaces:
+      home:
+        guild_id: "100000000000000001"
+        owner_ids: ["100000000000000002"]
+        default_target: claude
+    agents: {claude: [home]}
+```
+
+Um den Inhaber festzulegen, senden Sie dem Bot eine Direktnachricht. Ihre Benutzer-ID finden Sie in `discovered.dm_users` in `discord_status`. Tragen Sie diese ID in `owner_ids` ein.
 
 ## Zugangsdaten
 
@@ -69,3 +95,65 @@ Bei Gateway-Code `4014` aktivieren Sie **Message Content Intent**. Um Erwähnung
 Bei Gateway-Code `4004` setzen Sie das Bot-Token in Discord zurück. Wenn das Token aus der Serverumgebung stammt, ersetzen Sie es dort und starten Sie SwB neu. Andernfalls verwenden Sie einen neuen Claim-Link.
 
 Wenn der Bot auf dem Server ist, aber in einem Kanal stumm bleibt, prüfen Sie die Berechtigungen dieses Kanals.
+
+## Referenz
+
+### Aus Discord senden [#aus-discord-senden]
+
+Erwähnen Sie den Bot und nennen Sie den Kurznamen des Ziels, zum Beispiel `@swb claude check the build`. Bei aktiven Threads kann SwB aus Ihrer Nachricht einen Thread starten und Sie hinzufügen. SwB postet die Antwort dort. Folgenachrichten können das Ziel des Threads erneut verwenden. Bei aktiven Personas tragen passende Antworten den Namen und das Bild des Agenten.
+
+### Agenten zum Antworten wählen [#agenten-zum-antworten-wählen]
+
+Wählen Sie mit `/use name` den Hauptagenten des Chats. Geben Sie den Befehl in einem Thread ein, um dort einen Agenten zu wählen. Discord zeigt Antworten auf Befehle nur Ihnen.
+
+[Wer im Chat antwortet](/de/docs/chat-answers)
+
+### Mit anderen Personen teilen [#mit-anderen-personen-teilen]
+
+Kanäle und Ziele sind standardmäßig privat. Um anderen Zugriff zu geben, geben Sie sowohl den Kanal als auch das Ziel frei. Verwenden Sie `channel:<space>/<channel id>` und `target:<slug>`. Für eine bestimmte Person fügen Sie `discord:<user id>` zur Zugriffsliste hinzu.
+
+### Einstellungen [#blockeinstellungen]
+
+Öffnen Sie unter **Settings** den Eintrag Discord, um den Namen und das Bild des Bots zu ändern. Verwenden Sie eine Raumidentität für einen bestimmten Server. Geben Sie dem Bot die Berechtigung Change Nickname, damit er seinen Namen auf dem Server festlegen kann.
+
+Aktivieren Sie **Post every agent as this bot**, um die Raumidentität für alle Antworten von Agenten auf diesem Server zu verwenden. **Audit** zeigt den Agenten, der die jeweilige Antwort gesendet hat.
+
+| Schlüssel | Zweck |
+| - | - |
+| `blocks.discord` | Einstellungen für den Discord-Bot und seine Räume |
+| `blocks.discord.use` | Lädt die Verbindung `discord` |
+| `blocks.discord.enabled` | `true` lädt die Verbindung, `false` schaltet ihn ab |
+| `blocks.discord.token_env` | Name der Umgebungsvariablen für das Bot-Token |
+| `blocks.discord.application_id` | Discord-Application-ID für den Einladungslink. SwB kann die ID auch bei Discord abfragen |
+| `blocks.discord.connect` | `true` empfängt Live-Ereignisse von Discord. `false` testet nur API-Aufrufe |
+| `blocks.discord.message_content` | `true` liest Nachrichteninhalte, auch Folgenachrichten in Threads. Aktivieren Sie Message Content Intent im Developer Portal |
+| `blocks.discord.threads` | `true` startet für eine Antwort in einem Server-Textkanal einen öffentlichen Thread |
+| `blocks.discord.personas` | `true` verwendet Agentennamen und Bilder für Serverbeiträge über Webhooks. Geben Sie dem Bot die Berechtigung Manage Webhooks |
+| `blocks.discord.avatar` | Dateiname des Bildes für das Bot-Profil |
+| `blocks.discord.ack_reaction` | Emoji, mit dem SwB den Empfang einer Nachricht an den Bot bestätigt. `null` schaltet diese Reaktion ab |
+| `blocks.discord.dm_space` | Raum, dessen Routing- und Inhabereinstellungen für Direktnachrichten gelten. Standard ist der erste konfigurierte Raum |
+| `blocks.discord.dm_mode` | Modus für Direktnachrichten anderer Personen. `watch` sammelt eine Zusammenfassung, `off` überspringt sie |
+| `blocks.discord.daily_cap` | Tageslimit für jede Aktion, die über ein Tool postet oder antwortet. `null` hebt das Limit auf |
+| `blocks.discord.refresh_minutes` | Minuten zwischen Aktualisierungen der Zielliste. Standard ist `30` |
+| `blocks.discord.target_aliases` | Ordnet zusätzliche Zielnamen vorhandenen Zielen zu |
+| `blocks.discord.agents` | Räume, in denen jeder Agent posten und Ereignisse empfangen darf. `*` steht für alle Räume |
+
+Mit [Kanalmodi](/de/docs/channel-modes) wecken Sie einen Agenten über eine Projektroute.
+
+### Räume und Kanäle [#räume-und-kanäle]
+
+| Schlüssel | Zweck |
+| - | - |
+| `blocks.discord.spaces` | Ordnet die in SwB verwendeten Namen den Einstellungen für Discord-Server zu |
+| `blocks.discord.spaces.*.guild_id` | ID des Discord-Servers. Lassen Sie sie in einem Raum weg, damit SwB den Server automatisch zuordnet. Dafür braucht SwB genau einen verfügbaren Server, der einem Inhaber des Raums gehört |
+| `blocks.discord.spaces.*.owner_ids` | Discord-Benutzer-IDs, die als Inhaber gelten. Standard ist der Inhaber der Discord-App |
+| `blocks.discord.spaces.*.known` | Ordnet bekannte Discord-Benutzer-IDs Anzeigenamen zu |
+| `blocks.discord.spaces.*.default_target` | Ziel für eine neue Nachricht an SwB, wenn der Zielname fehlt |
+| `blocks.discord.spaces.*.project` | Standardprojekt in SwB für diesen Raum |
+| `blocks.discord.spaces.*.channel_projects` | Legt das SwB-Projekt nach Kanal-ID oder nach einem Namen mit `#` am Anfang fest |
+| `blocks.discord.spaces.*.mode` | Modus für den Raum. Ein Kanal- oder Thread-Modus kann ihn überschreiben |
+| `blocks.discord.spaces.*.channels` | Legt einen Modus oder genauere Einstellungen nach Kanal- oder Thread-ID fest |
+| `blocks.discord.spaces.*.channels.*.mode` | Modus für einen Kanal oder Thread |
+| `blocks.discord.spaces.*.channels.*.actions` | Erlaubte Aktionen im Modus `triage`, zum Beispiel `reply` und `notify_owner` |
+| `blocks.discord.spaces.*.listen` | Ältere Einstellung für Kanal- oder Thread-IDs mit dem Modus `assist` |
+| `blocks.discord.spaces.*.bot_posts_per_hour` | Höchstzahl an Bot-Beiträgen pro Thread und Stunde. Standard ist `20` |

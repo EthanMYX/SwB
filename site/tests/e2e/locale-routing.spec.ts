@@ -159,6 +159,7 @@ test('permanently redirects the retired policy in all locales and formats', asyn
 for (const [retired, current] of [
   ['/docs/self-hosting', '/docs/deploy'],
   ['/docs/setup/cloudflare', '/docs/cloudflare'],
+  ['/docs/setup/connect-another-agent-app', '/docs/setup/connect-another-app'],
 ]) {
   test(`permanently redirects ${retired} in all locales and formats`, async ({ request }) => {
     for (const prefix of ['', ...locales.map((lang) => `/${lang}`)]) {

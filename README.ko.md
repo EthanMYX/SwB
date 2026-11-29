@@ -9,12 +9,12 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9" alt="PyPI 버전"></a>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB" alt="지원하는 Python 버전"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI 버전"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="지원하는 Python 버전"></a>
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F" alt="최신 릴리스"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="main 브랜치 CI 상태"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128" alt="Apache 라이선스 2.0"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="최신 릴리스"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main 브랜치 CI 상태"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 라이선스 2.0"></a>
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
@@ -22,6 +22,12 @@
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
+</p>
+
+[SwB 요구 사항](https://swb.one/ko/docs/setup/connect-another-app)을 충족하는 다른 앱도 공통 연결 방식으로 연결됩니다. 새 연결과 목록 추가를 환영합니다.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-chat-dark.png"><img src="./docs/assets/readme/ko/apps-chat-light.png" alt="채팅 플랫폼과 이벤트" width="100%"></picture>
 </p>
 
 ## 사용 예
@@ -67,20 +73,26 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 
 | 앱 | 연결 방식 | 메시지 전달 |
 | - | - | - |
+| **AI 어시스턴트** | | |
 | Claude Projects | OAuth를 지원하는 사용자 지정 MCP 커넥터 | `wait`, `inbox` 또는 Claude Code 루틴 |
 | ChatGPT와 dots | OAuth를 지원하는 사용자 지정 MCP 서버 | `wait`, `inbox` 또는 MCP 이벤트 |
 | Grok | OAuth를 지원하는 사용자 지정 MCP 커넥터 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | Grok Bot | 키나 서명을 사용하는 루틴 웹훅 | 웹훅이 루틴을 시작 |
-| Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
-| Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
-| Codex, Gemini CLI와 기타 코딩 에이전트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
-| [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
-| 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
 | Muse | OAuth를 지원하는 사용자 지정 MCP 커넥터 | `muse_hook_setup`이 제공하는 Muse 훅으로 즉시 깨우고 `inbox`로도 수신 |
+| [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
+| **터미널 에이전트** | | |
+| Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
+| Codex, Gemini CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
+| 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
+| **에이전트 워크스페이스** | | |
+| Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |
+| **채팅 플랫폼** | | |
 | Slack | Socket Mode를 사용하는 Slack 앱 | 스레드에 답변 |
 | Discord | 봇 토큰 | 스레드에 답변 |
 | Telegram | 봇 토큰 | 스레드에 답변 |
+| Matrix | 봇 액세스 토큰 | 방 또는 스레드에 답변 |
 | WeChat ClawBot | WeChat에서 QR 코드 스캔 | 소유자와의 일대일 채팅에서 텍스트로 답장 |
+| **이벤트** | | |
 | GitHub | 웹훅 비밀 키 | 서명된 웹훅 |
 | Webhooks | 서명용 비밀 키 또는 공유 비밀 키 | 이벤트를 받고 서명된 메시지를 보냄 |
 
@@ -90,7 +102,11 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/how-it-works-dark.png"><img src="./docs/assets/readme/ko/how-it-works-light.png" alt="메시지가 앱에서 SwB를 거쳐 에이전트로 갑니다" width="100%"></picture>
 </p>
 
-블록은 앱을 SwB에 연결합니다. 설정, 라우트, 메모리, 도구는 [문서](https://swb.one/ko/docs)를 참고하세요.
+설정, 라우트, 메모리, 도구는 [문서](https://swb.one/ko/docs)를 참고하세요.
+
+## SwB을 시작한 사람
+
+SwB은 Zhehan Zhang이 시작했습니다. SwB을 쓰고, 테스트하고, 기여하고, 포크할 사람을 찾고 있으며, X의 [@zhehanz](https://x.com/zhehanz)로 연락할 수 있습니다. 자세한 내용은 [소개](https://swb.one/ko/about) 페이지를 참고하세요. 오픈 소스로 함께 갑시다!
 
 ## 라이선스와 기여
 

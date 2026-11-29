@@ -55,9 +55,13 @@ def add_server_commands(sub: argparse._SubParsersAction) -> None:
         nested.append(command)
     targets = sub.add_parser("targets", help="every target send can reach, with slugs and levels")
     routine = sub.add_parser("routine", help="manage routine wakes")
-    wake = routine.add_subparsers(dest="action", required=True).add_parser("wake", help="wake a routine for a delivered mailbox message")
-    wake.add_argument("handle", metavar="HANDLE")
-    nested.append(wake)
+    routine_actions = routine.add_subparsers(dest="action", required=True)
+    stuck = routine_actions.add_parser("stuck", help="list mailbox messages waiting for pickup")
+    wake = routine_actions.add_parser("wake", help="wake a routine for a delivered mailbox message")
+    selection = wake.add_mutually_exclusive_group(required=True)
+    selection.add_argument("handle", nargs="?", metavar="HANDLE")
+    selection.add_argument("--stuck", action="store_true", help="retry eligible stuck handles")
+    nested.extend((stuck, wake))
     dir_help = "instance directory for config, data and .env"
     for command in (serve, exp, log, cfg, blk, targets, routine):
         command.add_argument("--dir", type=Path, help=dir_help)
@@ -195,19 +199,41 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
     if args.cmd == "routine":
         import asyncio
 
-        async def wake() -> dict:
+        from .delivery_health import stuck_handles
+
+        async def run_routine() -> list[dict]:
             try:
-                return await core.wake_mailbox(args.handle)
+                if args.action == "stuck":
+                    return stuck_handles(core)
+                if args.stuck:
+                    return await core.wake_stuck()
+                return [{"handle": args.handle, **await core.wake_mailbox(args.handle)}]
             finally:
                 await core.aclose()
 
-        result = asyncio.run(wake())
-        if result["fired"]:
-            print(f"Woke {result['routine']} for {args.handle}.")
-        elif result.get("already_fired"):
-            print(result["note"])
-        else:
-            parser.exit(1, f"swb: {result['note']}\n")
+        results = asyncio.run(run_routine())
+        if args.action == "stuck":
+            print(f"Stuck handles: {len(results)}")
+            for row in results:
+                project = f" [{row['project']}]" if row["project"] else ""
+                print(f"{row['handle']} {row['agent']}{project} {row['age']}s ({row['reason'].replace('_', ' ')})")
+            return
+        if not results:
+            print("Stuck handles ready to wake: 0")
+        failed = False
+        for result in results:
+            handle = result["handle"]
+            if result["fired"]:
+                print(f"Woke {result.get('routine') or 'a routine'} for {handle}.")
+            elif result.get("already_fired") and not args.stuck:
+                print(result["note"])
+            elif not args.stuck:
+                parser.exit(1, f"swb: {result['note']}\n")
+            else:
+                print(f"{handle} {result.get('note') or 'Routine wake skipped.'}")
+                failed = failed or not result.get("already_fired")
+        if failed:
+            parser.exit(1)
         return
 
     if args.cmd == "blocks":

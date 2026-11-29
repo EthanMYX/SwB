@@ -3,7 +3,7 @@
 import { Settings2, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { MarkTile } from './mark-tile';
+import { MarkTile, markTone } from './mark-tile';
 import { agentNames, exchangeCopy, exchangeScenes, type ExchangeScene } from '@/lib/exchange-copy';
 import type { Locale } from '@/lib/i18n';
 import { getStartedHref } from '@/lib/setup';
@@ -80,7 +80,7 @@ function ExchangeWindow({ scene: { app, messages }, lang, index }: { scene: Exch
       <div className="min-w-0">
         <p className="text-sm font-semibold">
           {name(speaker)}
-          {speaker !== 'you' && speaker !== app && <img src="/avatars/swb.png" className="swb-win-bot" alt="SwB" title="SwB" />}
+          {speaker !== 'you' && speaker !== app && <img src="/avatars/swb.png" className="swb-win-bot mark-halo" data-tone={markTone('avatars/swb.png')} alt="SwB" title="SwB" />}
         </p>
         <p className="text-sm leading-5">{text[lang]}</p>
       </div>
