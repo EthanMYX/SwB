@@ -15,6 +15,17 @@ permissions:
   contents: read
 
 jobs:
+  installer-parity:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/check_installer_parity.sh || echo "::warning::Installer files differ from main. Publish them on main after the release."
+        env:
+          PARITY_REF: origin/main
+
   python:
     runs-on: ubuntu-latest
     strategy:
