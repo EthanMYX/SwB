@@ -135,6 +135,7 @@ class Gateway:
                             discovery = await self.block._request("GET", "/gateway/bot", token)
                         except DiscordHTTPError as exc:
                             if exc.status == 401:
+                                self.block._gateway_health.failure()
                                 self.fatal_code = 4004
                                 return
                             raise
@@ -153,6 +154,7 @@ class Gateway:
                                 async with asyncio.timeout(2):
                                     await socket.close(code=4000)
                 except _Reconnect as exc:
+                    self.block._gateway_health.failure()
                     if exc.code in _FATAL_CODES:
                         if exc.code == 4004:
                             self.block._credential_result(token, False)
@@ -162,6 +164,7 @@ class Gateway:
                         self._clear_session()
                     delay = exc.delay
                 except Exception:
+                    self.block._gateway_health.failure()
                     log.warning("Discord Gateway connection failed; retrying")
                 if delay is None:
                     delay = random.uniform(backoff / 2, backoff)
@@ -193,6 +196,7 @@ class Gateway:
         loop = asyncio.get_running_loop()
         interval = interval_ms / 1000
         next_heartbeat = loop.time() + random.random() * interval
+        ready_deadline = loop.time() + 30
         pending: deque[float] = deque()
 
         async def heartbeat() -> float:
@@ -221,13 +225,15 @@ class Gateway:
 
         while True:
             now = loop.time()
-            if pending and pending[0] <= now:
+            if (not self.ready and ready_deadline <= now) or (pending and pending[0] <= now):
                 raise _Reconnect()
             if next_heartbeat <= now:
                 next_heartbeat = await heartbeat()
                 continue
 
             deadline = min(next_heartbeat, pending[0]) if pending else next_heartbeat
+            if not self.ready:
+                deadline = min(deadline, ready_deadline)
             receive_timeout = asyncio.timeout_at(deadline)
             try:
                 async with receive_timeout:
@@ -243,6 +249,8 @@ class Gateway:
             elif op == _HEARTBEAT_ACK:
                 if pending:
                     pending.popleft()
+                    if self.ready:
+                        self.block._gateway_health.success()
             elif op == _DISPATCH:
                 event = payload.get("t")
                 if isinstance(event, str) and isinstance(data, dict):
@@ -258,6 +266,7 @@ class Gateway:
                     if event in ("READY", "RESUMED"):
                         self.block._credential_result(token, True)
                         self.ready = True
+                        self.block._gateway_health.success()
                 seq = payload.get("s")
                 if type(seq) is int:
                     self._seq = seq
@@ -265,7 +274,12 @@ class Gateway:
     async def _dispatch(self, queue: asyncio.Queue[tuple[str, dict[str, Any]]]) -> None:
         while True:
             event, data = await queue.get()
-            try:
-                await self.block.dispatch(event, data)
-            except Exception:
-                log.warning("Discord Gateway event dispatch failed")
+            for attempt in range(2 if event == "MESSAGE_CREATE" else 1):
+                try:
+                    await self.block.dispatch(event, data)
+                except Exception:
+                    log.warning("Discord Gateway event dispatch failed")
+                    if attempt == 0 and event == "MESSAGE_CREATE":
+                        await asyncio.sleep(1)
+                else:
+                    break

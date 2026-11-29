@@ -228,6 +228,37 @@ def test_wechat_direct_agent_wakes_the_configured_routine_on_the_rolling_handle(
         assert len(anthropic.fired) == 2 and "hello 3" in anthropic.fired[-1][1] and handle in anthropic.fired[-1][1]
 
 
+def test_wechat_addressed_routine_retries_without_a_second_inbox_item(run, monkeypatch):
+    anthropic = Anthropic()
+    handler = anthropic.handler
+    attempts = []
+
+    def fail_once(request):
+        attempts.append(request)
+        return httpx.Response(503) if len(attempts) == 1 else handler(request)
+
+    monkeypatch.setattr(anthropic, "handler", fail_once)
+    with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
+        clock = Clock(core.clock())
+        monkeypatch.setattr(core, "clock", clock)
+        monkeypatch.setattr(core.store, "clock", clock)
+        _bind_wechat(client, block, claw)
+        _wechat_messages(client, claw, message(1), message(1))
+        assert len(attempts) == 1 and not anthropic.fired
+        [item] = core.inbox.read(owner="claude", advance=False)["items"]
+        assert core.audit.recent(action="routed", outcome="queued")[0]["ref"] == item["handle"]
+        clock.t += 61
+        client.portal.call(block._retry_pending)
+        assert len(attempts) == 2 and len(anthropic.fired) == 1
+        assert item["handle"] in anthropic.fired[0][1]
+        _wechat_messages(client, claw, message(1))
+        clock.t += 61
+        client.portal.call(block._retry_pending)
+        assert len(attempts) == 2
+        assert core.inbox.read(owner="claude", advance=False)["items"] == [item]
+        assert not core.owner_notices()
+
+
 def test_wechat_final_reply_wakes_the_deferred_message(run):
     anthropic = Anthropic()
     with run(routine=anthropic, default_target="agent:claude") as (core, client, block, claw):
@@ -360,11 +391,11 @@ def test_mailbox_offline_notice_resets_after_poll(run, monkeypatch):
 
 
 def test_wechat_expired_reply_context_does_not_block_a_later_reply(run):
-    with run() as (_, client, block, claw):
+    with run() as (core, client, block, claw):
         _bind_wechat(client, block, claw)
         _wechat_messages(client, claw, message(1))
         [first] = payload(call(client, STATIC_KEY, "inbox"))["items"]
-        client.portal.call(block._contexts.clear)
+        core.store.x("UPDATE wechat_reply_contexts SET expires_at = 0")
         _wechat_messages(client, claw, message(2))
         [second] = payload(call(client, STATIC_KEY, "inbox"))["items"]
         assert first["handle"] == second["handle"]

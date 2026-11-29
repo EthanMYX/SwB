@@ -16,7 +16,7 @@ from PIL import Image
 
 from .. import BlockError, Manifest
 from ...chat import ChatBlock, Incoming, Persona
-from ...chat_routing import ChannelCaps
+from ...chat_routing import ChannelCaps, TransportHealth, problem_key
 from ...env import env_value
 from . import rest
 from .gateway import Gateway
@@ -115,6 +115,8 @@ class DiscordBlock(ChatBlock):
         self._post_lock = asyncio.Lock()
         self._connect_lock = asyncio.Lock()
         self._transport = config.get("transport") or httpx.AsyncHTTPTransport()
+        self._gateway_health = TransportHealth(core, self.name, "connection", "gateway")
+        self._owner_health = TransportHealth(core, self.name, "connection", "owner lookup")
         self._gateway = self._new_gateway()
         self._gateway_task: asyncio.Task[None] | None = None
         self._owner_task: asyncio.Future[None] | None = None
@@ -170,20 +172,37 @@ class DiscordBlock(ChatBlock):
 
     def status(self) -> dict[str, Any]:
         return {**super().status(), "discovered": self.discovered(),
+                "transport_health": self._gateway_health.status(), "owner_lookup_health": self._owner_health.status(),
                 **({"personas": "missing Manage Webhooks"} if self._webhook_denied else {})}
 
     async def _load_owner(self) -> None:
         token = self.token()
-        try:
-            app = await self.request("GET", "/oauth2/applications/@me")
-        except Exception:
-            return
-        if self.token() != token:
-            return
-        team = app.get("team") or {}
-        owner = team.get("owner_user_id") if team else (app.get("owner") or {}).get("id")
-        self.app_owner_ids = frozenset({str(owner)}) if owner and self.id_re.fullmatch(str(owner)) else frozenset()
-        self.application_id = self._application_id or app.get("id") or self.application_id
+        delay = 1
+        while token:
+            try:
+                app = await self.request("GET", "/oauth2/applications/@me")
+                if not isinstance(app, dict):
+                    raise BlockError("Invalid Discord application response")
+            except BlockError as exc:
+                if self.token() != token:
+                    return
+                self._owner_health.failure()
+                if isinstance(exc, rest.DiscordHTTPError) and 400 <= exc.status < 500 and exc.status != 429:
+                    return
+                await asyncio.sleep(delay)
+                if self.token() != token:
+                    return
+                delay = min(60, delay * 2)
+            else:
+                if self.token() != token:
+                    return
+                team, app_owner = app.get("team"), app.get("owner")
+                owner = team.get("owner_user_id") if isinstance(team, dict) and team else (
+                    app_owner.get("id") if isinstance(app_owner, dict) else None)
+                self.app_owner_ids = frozenset({str(owner)}) if owner and self.id_re.fullmatch(str(owner)) else frozenset()
+                self.application_id = self._application_id or app.get("id") or self.application_id
+                self._owner_health.success()
+                return
 
     def _invite(self) -> str | None:
         if not self.application_id:
@@ -248,6 +267,10 @@ class DiscordBlock(ChatBlock):
             self._gateway_task.cancel()
             await asyncio.gather(self._gateway_task, return_exceptions=True)
             self._gateway_task = None
+        if self._owner_task is not None:
+            self._owner_task.cancel()
+            await asyncio.gather(self._owner_task, return_exceptions=True)
+            self._owner_task = None
 
     def _start_gateway(self) -> None:
         if self.connect and (token := self.token()):
@@ -282,10 +305,6 @@ class DiscordBlock(ChatBlock):
             return
         async with self._connect_lock:
             await self._stop_gateway()
-            if self._owner_task is not None:
-                self._owner_task.cancel()
-                await asyncio.gather(self._owner_task, return_exceptions=True)
-                self._owner_task = None
             self._gateway = self._new_gateway()
             self._rejected = False
             self.user_id = self.bot_name = None
@@ -382,7 +401,10 @@ class DiscordBlock(ChatBlock):
     async def _channel(self, channel: str) -> Channel:
         if channel in self.channels:
             return self.channels[channel]
-        return self._cache_channel(await self.request("GET", f"/channels/{channel}"))
+        data = await self.request("GET", f"/channels/{channel}")
+        if not isinstance(data, dict) or data.get("id") != channel or type(data.get("type")) is not int:
+            raise BlockError("Invalid Discord channel response")
+        return self._cache_channel(data)
 
     def caps_for(self, chat: str) -> ChannelCaps:
         place = self.channels.get(chat)
@@ -496,38 +518,72 @@ class DiscordBlock(ChatBlock):
         return None
 
     async def _message(self, data: dict[str, Any]) -> dict[str, Any] | None:
-        author, guild = data["author"], data.get("guild_id")
-        if (author["id"] == self.user_id or data.get("webhook_id") in self.webhook_ids
+        author, guild = data.get("author"), data.get("guild_id")
+        channel, message = data.get("channel_id"), data.get("id")
+        user = author.get("id") if isinstance(author, dict) else None
+        if (not all(isinstance(i, str) and self.id_re.fullmatch(i) for i in (user, channel, message))
+                or (guild is not None and not (isinstance(guild, str) and self.id_re.fullmatch(guild)))):
+            return None
+        if (user == self.user_id or data.get("webhook_id") in self.webhook_ids
                 or (self.application_id and data.get("application_id") == self.application_id)):
             return None
         dm = guild is None
         if dm and len(self.dm_users) < 50:
-            self.dm_users[author["id"]] = author.get("global_name") or author.get("username")
+            self.dm_users[user] = author.get("global_name") or author.get("username")
         space = self.dm_space if dm else self.space_for(guild)
-        if space is None:
-            return None
-        channel, message = data["channel_id"], data["id"]
-        if dm:
-            place = self.channels.setdefault(channel, Channel(None, None, 1))
-        else:
-            place = await self._channel(channel)
-        thread = channel if place.type in THREAD_TYPES else None
-        if thread and not place.parent_id:
-            return None
-        parent = place.parent_id if thread else channel
-        name = (await self._channel(parent)).name if thread else place.name
         text = data.get("content") or ""
+        if not isinstance(text, str):
+            return None
         mention = False
         if self.user_id:
             bot = rf"<@!?{re.escape(self.user_id)}>"
-            mention = any(user.get("id") == self.user_id for user in data.get("mentions", [])) or bool(re.search(bot, text))
+            mentions = data.get("mentions")
+            mention = bool(re.search(bot, text)) or (isinstance(mentions, list) and any(
+                isinstance(mentioned, dict) and mentioned.get("id") == self.user_id for mentioned in mentions))
             text = re.sub(rf"^\s*{bot}\s*", "", text, count=1)
-        ref = data.get("message_reference") or {}
-        reply_to = ref.get("message_id") if ref.get("type", 0) == 0 and ref.get("channel_id", channel) == channel else None
-        return await self.ingest(Incoming(space=space, channel=parent, message=message, user=author["id"], text=text,
+        ref, referenced = data.get("message_reference"), data.get("referenced_message")
+        reply_to = ref.get("message_id") if isinstance(ref, dict) and ref.get("type", 0) == 0 and ref.get("channel_id", channel) == channel else None
+        replied_to = referenced.get("author") if isinstance(referenced, dict) else None
+        bot_reply = bool(reply_to and self.user_id and isinstance(replied_to, dict) and replied_to.get("id") == self.user_id)
+        is_bot = bool(author.get("bot") or data.get("webhook_id"))
+        addressed = not is_bot and (mention or ((dm or bot_reply) and bool(text.strip())))
+        placement_key = problem_key(self.name, guild or "dm", "placement")
+        if space is None:
+            if addressed:
+                candidates = [self.spaces[self.auto_space]] if self.auto_space and not dm else self.spaces.values()
+                if any(user in self.owners(s) for s in candidates) or (not self.spaces and user in self.app_owner_ids):
+                    hint = ("Choose a space for Discord direct messages in SwB." if dm
+                            else f"Connect Discord server {guild} to a space in SwB.")
+                    await self._placement_hint(placement_key, user, hint)
+            return None
+        parent_key = problem_key(self.name, space, "channel_location")
+        try:
+            place = self.channels.setdefault(channel, Channel(None, None, 1)) if dm else await self._channel(channel)
+            thread = channel if place.type in THREAD_TYPES else None
+            parent = place.parent_id if thread else channel
+            if not isinstance(parent, str) or not self.id_re.fullmatch(parent):
+                raise BlockError("Invalid Discord thread parent")
+            parent_place = await self._channel(parent) if thread else place
+            if parent_place.guild_id and parent_place.guild_id != guild:
+                raise BlockError("Discord thread parent belongs to another server")
+        except BlockError:
+            if addressed and user in self.owners(self.spaces[space]):
+                await self._placement_hint(parent_key, user, f"Check the bot's access to Discord channel {channel} in SwB.",
+                                           project=self.spaces[space].project)
+            return None
+        if addressed and user in self.owners(self.spaces[space]):
+            self.core.owner_notice_clear(placement_key)
+            self.core.owner_notice_clear(parent_key)
+        return await self.ingest(Incoming(space=space, channel=parent, message=message, user=user, text=text,
                                           user_name=(data.get("member") or {}).get("nick") or author.get("global_name") or author.get("username"),
-                                          channel_name=name, is_bot=bool(author.get("bot") or data.get("webhook_id")), mention=mention, dm=dm,
+                                          channel_name=parent_place.name, is_bot=is_bot, mention=mention, dm=dm,
                                           thread=thread, reply_to=reply_to, link=f"https://discord.com/channels/{guild or '@me'}/{channel}/{message}"))
+
+    async def _placement_hint(self, key: str, user: str, hint: str, *, project: str | None = None) -> None:
+        if self.core.owner_notice(key, "Discord space setup", hint, project=project):
+            with contextlib.suppress(BlockError):
+                if private := await self.open_dm("", user):
+                    await self.post("", private, hint)
 
     async def _thread(self, channel: str, root: str, create: bool) -> str | None:
         async with self._post_lock:
