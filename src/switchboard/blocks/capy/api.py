@@ -6,6 +6,8 @@ from typing import Any
 
 import httpx
 
+from .stream import retry_after
+
 MAX_ULID = "7ZZZZZZZZZZZZZZZZZZZZZZZZZ"
 PR_RE = re.compile(r"https://github\.com/[\w.-]+/[\w.-]+/pull/\d+")
 
@@ -33,25 +35,36 @@ class CapyAPI:
         await self._client.aclose()
         await self._upload.aclose()
 
-    async def request(self, method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None) -> Any:
+    async def request(self, method: str, path: str, *, json: Any = None, params: dict[str, Any] | None = None,
+                      idempotent: bool = False) -> Any:
         params = {k: v for k, v in (params or {}).items() if v is not None}
+        safe = method == "GET" or idempotent
         for attempt in range(3):
-            r = await self._client.request(method, path.lstrip("/"), json=json, params=params)
-            if r.status_code == 429 and attempt < 2:
-                wait = min(float(r.headers.get("retry-after", "2") or 2), 10.0)
-                await asyncio.sleep(wait)
-                continue
-            break
-        if r.status_code >= 400:
-            tag, msg = "capy/Error", ""
+            delay = None
             try:
-                body = r.json()
+                r = await self._client.request(method, path.lstrip("/"), json=json, params=params)
+                if r.status_code < 400:
+                    return r.json() if r.content else None
+            except (httpx.RequestError, OSError, ValueError) as e:
+                if not safe or attempt == 2:
+                    raise CapyError(0, "capy/RequestFailed", type(e).__name__) from e
+            else:
+                if attempt == 2 or not (r.status_code == 429 or safe and (r.status_code == 408 or r.status_code >= 500)):
+                    raise self._error(r)
+                delay = retry_after(r.headers.get("retry-after"), 10.0)
+            await asyncio.sleep(delay if delay is not None else 2 ** attempt)
+
+    @staticmethod
+    def _error(r: httpx.Response) -> CapyError:
+        tag, msg = "capy/Error", ""
+        try:
+            body = r.json()
+            if isinstance(body, dict):
                 tag = body.get("_tag", tag)
                 msg = body.get("message", "") or ""
-            except ValueError:
-                msg = r.text[:200]
-            raise CapyError(r.status_code, tag, msg)
-        return r.json() if r.content else None
+        except ValueError:
+            msg = r.text[:200]
+        return CapyError(r.status_code, tag, msg)
 
     # Threads and messages
 
@@ -64,7 +77,7 @@ class CapyAPI:
             body["captainId"] = captain_id
         if model:
             body["model"] = {"modelId": model}
-        return await self.request("POST", "threads", json=body)
+        return await self.request("POST", "threads", json=body, idempotent=True)
 
     async def send_message(self, thread_id: str, text: str, *, files: list[dict[str, str]] | None = None, delivery: str | None = None,
                            client_key: str | None = None, model: str | None = None) -> dict[str, Any]:
@@ -77,7 +90,7 @@ class CapyAPI:
             body["delivery"] = delivery
         if client_key:
             body["clientKey"] = client_key
-        return await self.request("POST", f"threads/{thread_id}/message", json=body)
+        return await self.request("POST", f"threads/{thread_id}/message", json=body, idempotent=client_key is not None)
 
     async def get_thread(self, thread_id: str) -> dict[str, Any]:
         return await self.request("GET", f"threads/{thread_id}")
