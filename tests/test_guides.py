@@ -24,7 +24,8 @@ from switchboard.guidance import guide_bundle, guide_role
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = Path("scripts/build_guides.py")
 BUNDLE = Path("src/switchboard/guides/bundle.json")
-ROLES = {"nightly": "Routine", "claude-code": "Coding agent", "coordinator": "Captain"}
+ROLES = [("nightly", "routine", "Routine"), ("claude-code", "coding-agent", "Terminal agent"),
+         ("coordinator", "captain", "Captain")]
 
 
 @pytest.fixture
@@ -44,11 +45,10 @@ def guides(make):
     return core, client, pair, scoped_keys
 
 
-@pytest.mark.parametrize("agent, heading", ROLES.items())
+@pytest.mark.parametrize("agent, role, heading", ROLES)
 @pytest.mark.parametrize("trigger", ["wake", "message", "handoff", "setup"])
-def test_guide_for_each_role_and_trigger(guides, agent, heading, trigger):
+def test_guide_for_each_role_and_trigger(guides, agent, role, heading, trigger):
     core, client, pair, _ = guides
-    role = heading.lower().replace(" ", "-")
     out = payload(call(client, pair(agent), "swb_guide", {"trigger": trigger}))
     bundle = guide_bundle()["guides"]
     expected = bundle["baseline"]["text"].rstrip() + "\n\n" + bundle[role]["sections"][trigger]
