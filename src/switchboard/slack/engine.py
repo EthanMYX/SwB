@@ -568,7 +568,7 @@ class SlackEngine:
             for action in payload.get("actions") or []:
                 rid = action.get("value")
                 if (action.get("action_id") in (APPROVE_ACTION, REJECT_ACTION) and isinstance(rid, str)
-                        and self.store.get_request(rid) is not None):
+                        and (req := self.store.get_request(rid)) is not None and req["status"] in ("pending", "approved")):
                     self.gate.owner_notice(f"slack:approval:{rid}:response", "Slack approval response issue",
                                            f"Slack feedback for request {rid} did not arrive. Check its current status in SwB.")
         return False

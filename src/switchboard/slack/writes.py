@@ -204,16 +204,37 @@ class WriteGate:
         for row in store._exec(
             "SELECT id FROM write_requests"
             " WHERE status='pending' AND json_extract(notice,'$.open') IN ('pending','posting','failed')"
-            " OR status IN ('sent','rejected','expired','failed') AND json_extract(notice,'$.open') IS NOT NULL"
-            " AND COALESCE(json_extract(notice,'$.close'),'pending') IN ('pending','failed')",
+            " OR status IN ('sent','rejected','expired','failed') AND ("
+            " json_extract(notice,'$.open') IS NOT NULL AND COALESCE(json_extract(notice,'$.close'),'pending') IN ('pending','failed')"
+            " OR ? AND json_extract(notice,'$.close') IN ('sent','fallback') AND COALESCE(json_extract(notice,'$.cleared'),0)=0)",
+            (self.core.owner_notice_clear is not None,),
         ).fetchall():
             req = store.get_request(row["id"])
             if req is not None:
-                await self._deliver_notice(req, "open" if req["status"] == "pending" else "close")
+                if req["status"] == "pending":
+                    await self._deliver_notice(req, "open")
+                else:
+                    await self._close_notice(req)
         return expired
 
     async def _close_notice(self, req: dict[str, Any]) -> None:
         await self._deliver_notice(req, "close")
+        if (clear := self.core.owner_notice_clear) is None:
+            return
+        rid, store = req["id"], self.core.store
+        current = store.get_request(rid)
+        if current is None or current["status"] not in ("sent", "rejected", "expired", "failed"):
+            return
+        notice = current["notice"] or {}
+        if notice.get("close") not in ("sent", "fallback") or notice.get("cleared"):
+            return
+        try:
+            for phase in ("open", "close", "response"):
+                clear(f"slack:approval:{rid}:{phase}")
+        except Exception:
+            log.warning("Slack approval notices could not be cleared")
+            return
+        store.set_request_notice(rid, {**notice, "cleared": True})
 
     def owner_notice(self, key: str, subject: str, text: str) -> bool:
         callback = self.core.owner_notice

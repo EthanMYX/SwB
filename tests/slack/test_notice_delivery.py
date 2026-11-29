@@ -17,11 +17,14 @@ async def test_approval_without_dm_persists_one_private_fallback(make_core, cloc
     config.pop("approvals")
     core = await make_core(config)
     notices = []
+    cleared = []
     core.owner_notice = lambda *args: notices.append(args) or True
+    core.owner_notice_clear = cleared.append
     rid = await submit(core)
     req = core.store.get_request(rid)
     assert req["status"] == "pending"
     assert req["notice"] == {"open": "fallback", "open_error": "Slack approver DM is unavailable"}
+    assert cleared == []
     if status == "rejected":
         await core.gate.decide(rid, False, Actor("admin", "owner"))
     else:
@@ -29,6 +32,8 @@ async def test_approval_without_dm_persists_one_private_fallback(make_core, cloc
     await core.gate.sweep()
     req = core.store.get_request(rid)
     assert req["status"] == status and req["notice"]["close"] == "fallback"
+    assert req["notice"]["cleared"] is True
+    assert cleared == [f"slack:approval:{rid}:{phase}" for phase in ("open", "close", "response")]
     [(key, _, text)] = notices
     assert key == f"slack:approval:{rid}:open"
     assert rid in text and "private message" not in text
@@ -156,6 +161,64 @@ async def test_response_url_checks_status_and_falls_back_for_verified_request(ma
     assert "fixture-private-token" not in caplog.text
     assert await core._respond({**p, "team": {"id": "TFOREIGN"}}, "private decision detail") == (status == 200)
     assert len(notices) == (0 if status == 200 else 1)
+
+
+@pytest.mark.parametrize("close_fails", [False, True])
+async def test_settled_approval_clears_notice_keys_and_late_click_does_not_reopen_them(make_core, hooks, world, close_fails):
+    core = await make_core()
+    history, active = [], set()
+
+    def notify(key, subject, text):
+        history.append(key)
+        active.add(key)
+        return True
+
+    core.owner_notice = notify
+    core.owner_notice_clear = active.discard
+    if close_fails:
+        world.canned["chat_update"] = lambda *_: {"ok": False}
+    rid = await submit(core)
+    key = f"slack:approval:{rid}"
+    p = payload("a_block_actions_approve.json")["payload"]
+    p["response_url"] = "https://hooks.slack.com/actions/fixture-private-token"
+    p["actions"][0]["value"] = rid
+    hooks.status = 503
+    assert not await core._respond(p, "Approval feedback")
+    assert active == {f"{key}:response"}
+
+    await core.gate.decide(rid, False, Actor("admin", "owner"))
+    notice = core.store.get_request(rid)["notice"]
+    assert notice["close"] == ("fallback" if close_fails else "sent")
+    assert notice["cleared"] is True
+    assert active == set()
+    assert not await core._respond(p, "Request already rejected")
+    core.store.set_request_notice(rid, {})
+    assert not await core._respond(p, "Legacy request already rejected")
+    assert history == ([f"{key}:response", f"{key}:close"] if close_fails else [f"{key}:response"])
+    assert active == set()
+
+
+async def test_sweep_clears_legacy_settled_notice_after_storage_recovers(make_core):
+    core = await make_core()
+    rid = await submit(core)
+    await core.gate.decide(rid, False, Actor("admin", "owner"))
+    assert core.store.get_request(rid)["notice"]["close"] == "sent"
+    cleared = []
+
+    def clear(key):
+        if not cleared:
+            cleared.append(key)
+            raise RuntimeError("fixture clear failure")
+        cleared.append(key)
+
+    core.owner_notice_clear = clear
+    await core.gate.sweep()
+    assert "cleared" not in core.store.get_request(rid)["notice"]
+    await core.gate.sweep()
+    assert core.store.get_request(rid)["notice"]["cleared"] is True
+    await core.gate.sweep()
+    key = f"slack:approval:{rid}"
+    assert cleared == [f"{key}:open", f"{key}:open", f"{key}:close", f"{key}:response"]
 
 
 async def test_tell_sender_checks_slack_result_without_notifying_for_untrusted_sender(make_core, world):
