@@ -118,8 +118,9 @@ let localeChange = 0
 const listeners = new Set<() => void>()
 
 function writeLocale(locale: Locale) {
-  const secure = location.protocol === "https:" ? "; Secure" : ""
-  document.cookie = `${localeCookie}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
+  const attributes = [`${localeCookie}=${locale}`, "Path=/", "Max-Age=31536000", "SameSite=Lax"]
+  if (location.protocol === "https:") attributes.push("Secure")
+  document.cookie = attributes.join(`; `)
 }
 
 export async function initializeLocale() {

@@ -408,7 +408,7 @@
   "connections.copyDiscordInvite": "{discord} の招待リンクをコピー",
   "connections.directMessages": "ダイレクトメッセージ",
   "connections.direction": "方向",
-  "connections.disconnected": "接続解除",
+  "connections.disconnected": "未接続",
   "connections.emptyWebhooks": "Webhook {count} 件",
   "connections.events": "イベント",
   "connections.hiddenUrl": "非表示",

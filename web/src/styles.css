@@ -110,6 +110,10 @@
   }
 }
 
+:root:lang(ja) {
+  word-break: auto-phrase;
+}
+
 @container list (width < 50rem) {
   .inbox-project-column:lang(ja) {
     @apply w-20;
