@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Document } from '@/components/document';
 import { docsLoaders, docsPage, latestPageHref } from '@/lib/source';
-import { latestDocsVersion, previewDocsVersion } from '@/lib/docs-version';
+import { latestDocsVersion } from '@/lib/docs-version';
 import { isLocale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/metadata';
 
@@ -27,15 +27,12 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props) {
   const { lang, page, version, versionLoader } = await getPage(params);
-  return {
-    ...pageMetadata(lang, page.url, page.data.title, page.data.description, {
-      url: page.url,
-      hrefFor: (locale) => versionLoader.getPage(page.slugs, locale)?.url,
-      defaultHref: version === latestDocsVersion ? undefined : latestPageHref(page.slugs),
-      markdown: version === latestDocsVersion,
-    }),
-    ...(version === previewDocsVersion && { robots: { index: false } }),
-  };
+  return pageMetadata(lang, page.url, page.data.title, page.data.description, {
+    url: page.url,
+    hrefFor: (locale) => versionLoader.getPage(page.slugs, locale)?.url,
+    defaultHref: version === latestDocsVersion ? undefined : latestPageHref(page.slugs),
+    markdown: version === latestDocsVersion,
+  });
 }
 
 export default async function Page({ params }: Props) {
