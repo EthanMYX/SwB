@@ -23,7 +23,7 @@ SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "gemini-cli", "cursor", "
 CODING_AGENTS = SKILLS_CLI_AGENTS | {"coding-agent", "kiro", "dsh", "orca", "paseo", "conductor"}
 SKILLS_REPO = "ZhehanZhang/SwB"
 SKILLS_RELEASE_BRANCH = "release/1.0"
-FIRST_SKILLS_RELEASE = (1, 0, 1)
+FIRST_SKILLS_RELEASE = (1, 1, 0)
 
 
 @cache

@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="PyPI 版本"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="支援的 Python 版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR 映像檔版本"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR 映像檔版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="主分支的持續整合狀態"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Apache 2.0 授權條款"></a>
@@ -47,7 +47,7 @@ pipx install swb.one
 swb up
 ~~~
 
-本機 MCP 位址是 `http://localhost:8870/mcp`。要在伺服器或雲端執行 SwB 並使用公開的 HTTPS 網址，請參閱[安裝](https://swb.one/zh-Hant/docs/install)、[部署](https://swb.one/zh-Hant/docs/deploy)和 [Cloudflare](https://swb.one/zh-Hant/docs/cloudflare)。從 [v1.0.0 發布頁面](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)下載 macOS 版 Companion。
+本機 MCP 位址是 `http://localhost:8870/mcp`。要在伺服器或雲端執行 SwB 並使用公開的 HTTPS 網址，請參閱[安裝](https://swb.one/zh-Hant/docs/install)、[部署](https://swb.one/zh-Hant/docs/deploy)和 [Cloudflare](https://swb.one/zh-Hant/docs/cloudflare)。從 [v1.1.0 發布頁面](https://github.com/ZhehanZhang/SwB/releases/tag/v1.1.0)下載 macOS 版 Companion。
 
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="部署到 Render" height="40"></a>
