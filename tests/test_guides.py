@@ -88,9 +88,8 @@ def test_guide_returns_skill_install_for_the_platform(guides, monkeypatch, agent
         "Open Plugins. In the older layout, open Customize > Plugins. Select Add > Add marketplace. "
         "Enter `ZhehanZhang/SwB`. Select SwB and choose Add."
     )
-    fallback = install["claude_ai"]["fallback"]
-    assert fallback["download_url"] == f"https://github.com/ZhehanZhang/SwB/releases/download/v1.1.0/{skill}.zip"
-    assert "Upload a skill" in fallback["instructions"]
+    assert set(install["claude_ai"]) == {"instructions"}
+    assert ".zip" not in json.dumps(install).lower()
 
 
 @pytest.mark.parametrize(("version", "agent"), [
@@ -108,9 +107,8 @@ def test_guide_uses_release_branch_for_old_or_unreleased_versions(guides, monkey
     assert install["ref"] == "release/1.0"
     assert install["claude_code"]["install"][0] == "/plugin marketplace add ZhehanZhang/SwB#release/1.0"
     assert install["skills_cli"] == f"npx skills add 'ZhehanZhang/SwB#release/1.0' --skill swb-coding-agent -a {agent}"
-    fallback = install["claude_ai"]["fallback"]
-    assert fallback["source_url"] == "https://github.com/ZhehanZhang/SwB/tree/release/1.0/skills/swb-coding-agent"
-    assert "download_url" not in fallback
+    assert set(install["claude_ai"]) == {"instructions"}
+    assert ".zip" not in json.dumps(install).lower()
 
 
 def test_wake_and_handoff_return_different_sections(guides):
