@@ -411,9 +411,18 @@ class Switchboard:
     health = status
 
     def block_setup(self) -> dict[str, dict[str, Any]]:
+        from .chat import ChatBlock
+
         blocks = self.visible_blocks()
+
+        def has_credential(name: str, key: str) -> bool:
+            block = blocks.get(name)
+            if isinstance(block, ChatBlock) and key == block.token_env:
+                return bool(block.token())
+            return bool(self.secret(key))
+
         return {name: {"enabled": name in self.blocks,
-                       "missing_env": [key for key in dict.fromkeys(keys) if not self.secret(key)]}
+                       "missing_env": [key for key in dict.fromkeys(keys) if not has_credential(name, key)]}
                 for name, keys in self.cfg.block_env.items()
                 if name in blocks or (name not in self.blocks and name not in ON_DEMAND_BLOCKS)}
 
