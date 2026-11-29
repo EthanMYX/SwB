@@ -71,6 +71,7 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | Capy Captain | Capy API keys | Messages in a Capy thread |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
 | Codex, Gemini CLI and other coding agents | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
 | Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
 | Muse | Custom MCP connector with OAuth | Real-time wake through the Muse hook from `muse_hook_setup`, and `inbox` |
 | Slack | Slack app, Socket Mode | Replies in the thread |

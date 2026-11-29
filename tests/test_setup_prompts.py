@@ -29,6 +29,7 @@ def test_setup_prompts_and_resources_match_docs(make):
     assert set(prompts) == {f"setup-{path.stem}" for path in sources}
     assert set(resources) == {f"swb://setup/{path.stem}" for path in sources}
     assert prompts["setup-grok-bot"]["title"] == "Set up Grok Bot"
+    assert prompts["setup-openclaw"]["title"] == "Set up OpenClaw"
     for path in sources:
         text = rewrite_doc_links(path.read_bytes().decode("utf-8"))
         name, uri = f"setup-{path.stem}", f"swb://setup/{path.stem}"
@@ -55,7 +56,9 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
     assert resource["contents"] == [{"uri": uri, "mimeType": "text/markdown", "text": text}]
 
 
-@pytest.mark.parametrize(("what", "kind"), [("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("webhook", "webhook")])
+@pytest.mark.parametrize(("what", "kind"), [
+    ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("webhook", "webhook"), ("openclaw", "openclaw"),
+])
 def test_connect_returns_setup_guide(make, what, kind):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     out = payload(call(client, STATIC_KEY, "connect", {"what": what}))
