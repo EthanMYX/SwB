@@ -28,13 +28,9 @@ Use the published package name `swb.one` in install commands. The docs, prompts,
 
 Switch docs versions from every site page and open docs at a versioned address. Ask your own agent for help in place of the site's Ask AI feature. [#74](https://github.com/ZhehanZhang/SwB/pull/74), [#97](https://github.com/ZhehanZhang/SwB/pull/97), [#125](https://github.com/ZhehanZhang/SwB/pull/125)
 
-<<<<<<< HEAD
-Install SwB skills through the plugin marketplace or the Skills CLI. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
-=======
 The 1.1 docs include the OpenClaw setup guide. [#129](https://github.com/ZhehanZhang/SwB/pull/129)
 
-Install SwB skills through the plugin marketplace or the Skills CLI. GitHub Release assets provide ZIPs for Claude.ai workspaces that use file uploads. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
->>>>>>> origin/release/1.0
+Install SwB skills through the plugin marketplace or the Skills CLI. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
 
 Agents paired through Orca, Paseo, Amp, or another agent tool connect flow get the coding agent guidance from `swb_guide`. [#117](https://github.com/ZhehanZhang/SwB/pull/117)
 
