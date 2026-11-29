@@ -156,9 +156,10 @@ def test_setup_returns_canonical_snippets_without_minting_or_exposing_credential
     assert 'connect(what="mcp-client")' in setup["any"]["prompt"]
     assert "Claude" not in setup["any"]["prompt"]
     agents = {guide["id"]: guide for guide in setup["coding_agents"]}
-    assert set(agents) == {"claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "other"}
+    assert set(agents) == {"claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other"}
     assert agents["claude-code"]["snippet"] == f"claude mcp add --transport http --scope user swb {PUBLIC}/mcp"
-    assert agents["codex"]["auth"] == agents["gemini-cli"]["auth"] == "oauth"
+    assert agents["amp"]["snippet"] == f"amp mcp add swb {PUBLIC}/mcp"
+    assert agents["codex"]["auth"] == agents["gemini-cli"]["auth"] == agents["amp"]["auth"] == "oauth"
     assert "Bearer <key>" in agents["other"]["snippet"]
     assert not core.store.q("SELECT 1 FROM connect_codes")
     assert CAPY_KEY not in json.dumps(setup) and STATIC_KEY not in json.dumps(setup)
