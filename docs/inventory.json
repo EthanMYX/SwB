@@ -96,14 +96,14 @@
       "id": "avatar:openclaw.png",
       "kind": "avatar",
       "label": "OpenClaw",
-      "sha256": "846c233be110b1f05e1be9c4f1da6e307d8fbb7a619fa30ebffed2428b0f8827"
+      "sha256": "b7d16fb32b9055e3c0114c414b6d1c441fd7bdb48a2198407768bfa00edff7d7"
     },
     {
       "icon": "src/switchboard/slack/avatars/orca.png",
       "id": "avatar:orca.png",
       "kind": "avatar",
       "label": "orca",
-      "sha256": "2f4a81bf9cdb35a1d27a878322492f8c62ff7c691b16aa60d4faa52d72a20dcf"
+      "sha256": "cfa4888ccaac7107fcff537d36cb864d04f8507867d1510a373b4df269ee6b5c"
     },
     {
       "icon": "src/switchboard/slack/avatars/paseo.png",
