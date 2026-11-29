@@ -81,6 +81,11 @@ class Principal:
     visibility_who: Who | None = field(default=None, repr=False)
     project: str | None = None
     local_tool: bool = False
+    route_agent: str | None = field(default=None, repr=False)
+
+    @property
+    def routing_identity(self) -> str:
+        return self.source if self.route_agent is None else self.route_agent
 
     @property
     def is_memory_owner(self) -> bool:
