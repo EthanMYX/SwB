@@ -26,6 +26,7 @@
     "setup/orca",
     "setup/conductor",
     "setup/paseo",
+    "setup/rex",
     "---チャットサービス---",
     "setup/slack",
     "setup/discord",

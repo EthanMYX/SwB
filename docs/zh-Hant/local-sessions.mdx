@@ -63,6 +63,22 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 如果要從窗格取得回覆，設定適用的[狀態掛鉤](#狀態掛鉤)。確認出現 `local:session:<companion>:herdr:<session>` 目標，傳送一則簡短的測試訊息給它，再確認訊息出現在窗格中。如果設定了狀態掛鉤，用 `result` 查看回覆。
 
+## Rex [#rex]
+
+Rex 是 Superlogical 的終端機應用程式。Rex 伺服器讓工作階段持續執行。窗格是 Rex 終端機中的一塊區域，每個窗格都有穩定的區塊 ID。
+
+使用 Rex 0.1.0-preview.25 或更新版本。Companion 會列出裝置上 Rex 伺服器的終端機窗格。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+每個窗格對應目標 `local:session:<companion>:rex:<block uuid>`。區塊 UUID 是區塊 ID 中 `block:` 後面的部分。SwB 把訊息貼到窗格中，再按下 Enter 鍵。SwB 會把訊息交給執行已知代理的窗格，例如 Claude Code、Codex 或 Gemini CLI。對於執行 shell 或其他程式的窗格，SwB 會把訊息保存在信箱中。
+
+如果要從窗格取得回覆，設定適用的[狀態掛鉤](#狀態掛鉤)。掛鉤會讀取 Rex 在每個窗格中設定的 `REX_BLOCK`。在狀態掛鉤回報之前，工作階段狀態顯示為 `unknown`。傳送一則簡短的測試訊息給這個目標，再確認訊息出現在窗格中。如果設定了狀態掛鉤，用 `result` 查看回覆。
+
+如果要同時列出其他 Rex 主機上的窗格，把 `SWB_REX_HOSTS` 設為 `rex hosts` 中的主機標籤，用逗號分隔。主機是執行 Rex 伺服器的電腦。狀態掛鉤在代理執行的位置運作。回覆來自 Companion 所在裝置上的窗格。如果要在另一台主機上取得回覆，請在那台主機上執行 Companion。詳見 [Rex 設定](/zh-Hant/docs/setup/rex)。
+
 ## Codex
 
 Codex app server 是一個處理程序，讓其他程式能存取開啟中的 Codex 工作階段。在一個終端機中啟動它。

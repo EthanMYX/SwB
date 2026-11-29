@@ -2925,6 +2925,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-rex",
+      "kind": "prompt",
+      "label": "Set up Rex",
+      "name": "setup-rex"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-slack",
       "kind": "prompt",
       "label": "Set up Slack",

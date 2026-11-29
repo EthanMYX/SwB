@@ -32,3 +32,7 @@ Conductor
 The Conductor letter mark is from the official Conductor brand kit at https://www.conductor.build/brandkit.
 https://www.conductor.build/brandkit/conductor-letter-light.svg
 The SVG is rendered unchanged in white on a round tile in the color of the Conductor app icon. Conductor retains its trademark rights.
+
+Rex
+The Rex app icon is from Superlogical's Rex docs. It is cropped and clipped to a circle. Superlogical retains its trademark rights.
+https://www.superlogical.com/rex/docs/Icon@3x.webp

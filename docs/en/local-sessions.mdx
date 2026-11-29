@@ -63,6 +63,22 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 For replies from the pane, set up the applicable [status hook](#status-hooks). Check for a `local:session:<companion>:herdr:<session>` target. Send a short test message to the target. Check that it appears in the pane. If you set up a status hook, check the reply with `result`.
 
+## Rex [#rex]
+
+Rex is a terminal app from Superlogical. A Rex server keeps sessions running. A pane is one terminal area in Rex, and each pane has a block ID that stays the same.
+
+Use Rex 0.1.0-preview.25 or later. The companion lists the terminal panes of the Rex server on the device.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+Each pane becomes the target `local:session:<companion>:rex:<block uuid>`. The block uuid is the part of the block ID after `block:`. SwB pastes the message into the pane and presses Enter. SwB delivers a message to a pane that runs a known agent, such as Claude Code, Codex, or Gemini CLI. For a pane with a shell or another program, SwB keeps the message in a mailbox.
+
+For replies from the pane, set up the applicable [status hook](#status-hooks). The hook reads `REX_BLOCK`, which Rex sets in each pane. The state of a session shows as `unknown` until a status hook reports it. Send a short test message to the target. Check that it appears in the pane. If you set up a status hook, check the reply with `result`.
+
+To list panes on other Rex hosts, set `SWB_REX_HOSTS` to host labels from `rex hosts`, separated by commas. A host is a computer that runs a Rex server. Status hooks run where the agent runs. Replies come from panes on the companion's own device. Run a companion on the other host for replies there. See [Rex setup](/docs/setup/rex).
+
 ## Codex
 
 The Codex app server is a process that gives other programs access to open Codex sessions. Start it in one terminal.
