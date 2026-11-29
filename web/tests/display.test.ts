@@ -108,7 +108,7 @@ test("inbox preserves participant labels and uses provider and agent identities 
   assert.equal(senderIdentity({ kind: "capy_thread", title: "ChatGPT" })?.mark, "capy")
 })
 
-test("agent apps have canonical names and logos and keep custom mailbox names", () => {
+test("local agent tools have canonical names and logos and keep custom mailbox names", () => {
   for (const [kind, label] of [["amp", "Amp"], ["conductor", "Conductor"], ["openclaw", "OpenClaw"], ["orca", "Orca"], ["paseo", "Paseo"]]) {
     assert.equal(principalLabel(kind), label)
     assert.equal(agentLogo(kind), kind)

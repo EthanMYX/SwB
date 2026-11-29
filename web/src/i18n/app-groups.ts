@@ -8,7 +8,7 @@ import ko from "./messages/ko.json" with { type: "json" }
 import zhHans from "./messages/zh-Hans.json" with { type: "json" }
 import zhHant from "./messages/zh-Hant.json" with { type: "json" }
 
-export const appGroups = ["assistants", "terminalAgents", "agentApps", "chatPlatforms", "events"] as const
+export const appGroups = ["assistants", "terminalAgents", "agentWorkspaces", "chatPlatforms", "events"] as const
 const catalogs = { de, en, es, fr, ja, ko, "zh-Hans": zhHans, "zh-Hant": zhHant } satisfies Record<
   ReturnType<typeof selectDocsLocale>, Record<keyof typeof en, string>
 >

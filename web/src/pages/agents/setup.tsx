@@ -21,10 +21,11 @@ const choices = [
     .filter(id => !sharedChoiceIds.has(id))
     .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
 ]
+const agentWorkspaces = new Set(["capy-captain", "conductor", "orca", "paseo"])
 const choiceGroups = appGroups.map(group => ({
   group,
   choices: choices.filter(({ id, prompt }) => group === (isConnectionPlatform(id) ? connectionGroup(id)
-    : Object.hasOwn(agentToolNames, id) ? "agentApps" : prompt === "coding-agent" ? "terminalAgents" : "assistants")),
+    : agentWorkspaces.has(id) ? "agentWorkspaces" : id === "amp" || prompt === "coding-agent" ? "terminalAgents" : "assistants")),
 }))
 
 function setupDocs(prompt: string, origin: string, version: string) {

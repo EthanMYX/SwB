@@ -64,7 +64,7 @@ test("About and page metadata use the shared tagline", async ({ page }) => {
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", TAGLINE.en)
 })
 
-test("the console shows the name and mark of each local agent app", async ({ page }, testInfo) => {
+test("the console shows the name and mark of each local agent tool", async ({ page }, testInfo) => {
   const tools = [
     ["orca", "Orca", "Terminal"],
     ["paseo", "Paseo", "Workspace"],
@@ -118,9 +118,9 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
-    ["Assistants", ["Claude Project", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "Capy Captain"]],
-    ["Terminal agents", ["Claude Code", "Codex", "Gemini CLI"]],
-    ["Agent apps", ["OpenClaw", "Amp", "Conductor", "Orca", "Paseo"]],
+    ["Assistants", ["Claude Project", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
+    ["Terminal agents", ["Claude Code", "Codex", "Gemini CLI", "Amp"]],
+    ["Agent workspaces", ["Capy Captain", "Conductor", "Orca", "Paseo"]],
     ["Chat platforms", ["Slack", "Discord", "Telegram", "WeChat ClawBot"]],
     ["Events", ["GitHub", "Webhooks"]],
   ] as const
@@ -129,8 +129,7 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
     await expect(group.getByRole("listitem")).toHaveCount(members.length)
     for (const name of members) await expect(group.getByText(name, { exact: true })).toBeVisible()
   }
-  const card = (name: string) => setup.getByRole("region", { name: "Agent apps", exact: true })
-    .getByRole("listitem").filter({ hasText: name })
+  const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
   for (const name of tools) {
     await expect(card(name)).toHaveCount(1)
@@ -152,8 +151,8 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
 })
 
 for (const [locale, labels] of [
-  ["zh-CN", ["AI 助手", "终端智能体", "智能体应用", "聊天平台", "事件来源"]],
-  ["zh-TW", ["AI 助理", "終端機代理", "代理應用程式", "聊天平台", "事件來源"]],
+  ["zh-CN", ["AI 助手", "终端智能体", "智能体工作台", "聊天平台", "事件来源"]],
+  ["zh-TW", ["AI 助理", "終端機代理", "代理工作台", "聊天平台", "事件來源"]],
 ] as const) {
   test.describe(locale, () => {
     test.use({ locale })
@@ -356,7 +355,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   await expect(mac.getByText("notify", { exact: true })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "linux" })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "Offline" })).toBeVisible()
-  await expect(laptop.getByText("Agent apps", { exact: true })).toBeVisible()
+  await expect(laptop.getByText("Agent workspaces", { exact: true })).toBeVisible()
   await expect(pairingCode).toHaveCount(0)
   await connections.screenshot({ path: testInfo.outputPath("connections-desktop.png") })
 

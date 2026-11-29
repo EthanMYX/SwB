@@ -215,7 +215,7 @@ export function SettingsPage() {
                 <Lamp state={companion.online ? "on" : "off"} label={companion.online ? "Online" : "Offline"} />
               </span>
               <span lang={locale} className="order-last col-span-2 wrap-anywhere ps-8.5 text-muted-foreground sm:order-none sm:col-span-1 sm:ps-0">
-                {companion.capabilities.map(capability => capability === "ade" ? messages["appGroups.agentApps"] : capability).join(", ")}
+                {companion.capabilities.map(capability => capability === "ade" ? messages["appGroups.agentWorkspaces"] : capability).join(", ")}
               </span>
               <ConfirmAction title={`Disconnect ${companion.name}?`} action="Disconnect" onConfirm={() => disconnect.mutate(companion.id)}>
                 <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={!csrf || disconnect.isPending}

@@ -4,7 +4,7 @@
   "agents.setup.heading": "Verbinden",
   "appGroups.assistants": "Assistenten",
   "appGroups.terminalAgents": "Terminal-Agenten",
-  "appGroups.agentApps": "Agenten-Apps",
+  "appGroups.agentWorkspaces": "Agenten-Arbeitsbereiche",
   "appGroups.chatPlatforms": "Chatplattformen",
   "appGroups.events": "Ereignisse"
 }

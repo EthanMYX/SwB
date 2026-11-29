@@ -4,7 +4,7 @@
   "agents.setup.heading": "Conectar",
   "appGroups.assistants": "Asistentes",
   "appGroups.terminalAgents": "Agentes de terminal",
-  "appGroups.agentApps": "Aplicaciones de agentes",
+  "appGroups.agentWorkspaces": "Espacios de agentes",
   "appGroups.chatPlatforms": "Plataformas de chat",
   "appGroups.events": "Eventos"
 }

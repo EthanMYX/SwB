@@ -4,7 +4,7 @@
   "agents.setup.heading": "接続",
   "appGroups.assistants": "アシスタント",
   "appGroups.terminalAgents": "ターミナルエージェント",
-  "appGroups.agentApps": "エージェントアプリ",
+  "appGroups.agentWorkspaces": "エージェントワークスペース",
   "appGroups.chatPlatforms": "チャットサービス",
   "appGroups.events": "イベント"
 }
