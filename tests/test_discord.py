@@ -651,8 +651,45 @@ def test_gateway_retries_dispatch_without_resuming_past_pending_events(discord, 
         client.portal.call(drive)
 
 
-@pytest.mark.parametrize("notice_storage_fails", [False, True])
-def test_gateway_records_metadata_only_on_retry_exhaustion_and_keeps_dispatching(discord, monkeypatch, caplog, notice_storage_fails):
+def test_gateway_reports_first_exception_even_when_chat_claim_dedupes_the_retry(discord, monkeypatch):
+    socket = Socket()
+    monkeypatch.setattr(gateway, "_DISPATCH_RETRY_DELAYS", (0, 0))
+    with discord(sockets=Sockets(socket)) as (core, client, block, api):
+        async def drive():
+            async with asyncio.timeout(3):
+                await finish_ready(socket, block)
+                dispatch = block.dispatch
+                retrying, release = asyncio.Event(), asyncio.Event()
+                recorded = []
+
+                def fail_after_claim(msg):
+                    recorded.append(msg.message)
+                    raise RuntimeError("post-claim failure")
+
+                async def hold_retry(event, data):
+                    if recorded:
+                        retrying.set()
+                        await release.wait()
+                    return await dispatch(event, data)
+
+                monkeypatch.setattr(block, "record_message", fail_after_claim)
+                monkeypatch.setattr(block, "dispatch", hold_retry)
+                socket.feed(0, message(), t="MESSAGE_CREATE", s=3)
+                await retrying.wait()
+                assert block._gateway._session.processed_seq == 2
+                assert core.store.one("SELECT message FROM chat_events WHERE block = ? AND message = ?", (block.name, ROOT))
+                assert [notice["key"] for notice in core.owner_notices()] == ["discord:discord:dispatch"]
+                release.set()
+                while block._gateway._session.processed_seq != 3:
+                    await asyncio.sleep(0)
+                assert recorded == [ROOT] and not api.routines
+                assert core.owner_notices() == []
+
+        client.portal.call(drive)
+
+
+@pytest.mark.parametrize("notice_storage_failure", [None, "record", "clear"])
+def test_gateway_dedupes_metadata_only_dispatch_notices_until_a_success(discord, monkeypatch, caplog, notice_storage_failure):
     first, second = Socket(), Socket()
     monkeypatch.setattr(gateway, "_DISPATCH_RETRY_DELAYS", (0, 0))
     private_text = "private Discord body"
@@ -665,7 +702,7 @@ def test_gateway_records_metadata_only_on_retry_exhaustion_and_keeps_dispatching
             async with asyncio.timeout(3):
                 await finish_ready(first, block)
                 attempts, watermarks = [], []
-                notice = core.owner_notice
+                notice, clear = core.owner_notice, core.owner_notice_clear
 
                 async def fail_channel(channel_id):
                     attempts.append(channel_id)
@@ -673,36 +710,58 @@ def test_gateway_records_metadata_only_on_retry_exhaustion_and_keeps_dispatching
 
                 def record_failure(*args, **kwargs):
                     watermarks.append(block._gateway._session.processed_seq)
-                    if notice_storage_fails:
+                    if notice_storage_failure == "record":
                         raise RuntimeError(failure)
                     return notice(*args, **kwargs)
 
+                def clear_failure(key):
+                    if block._gateway._session.processed_seq == 4 and notice_storage_failure == "clear":
+                        raise RuntimeError(failure)
+                    return clear(key)
+
                 monkeypatch.setattr(block, "_channel", fail_channel)
                 monkeypatch.setattr(core, "owner_notice", record_failure)
+                monkeypatch.setattr(core, "owner_notice_clear", clear_failure)
                 first.feed(0, message(content=private_text), t="MESSAGE_CREATE", s=3)
-                first.feed(0, {"id": "42", "type": 0}, t="CHANNEL_CREATE", s=4)
-                while "42" not in block.channels:
+                first.feed(0, message(id="101", content=private_text), t="MESSAGE_CREATE", s=4)
+                while block._gateway._session.processed_seq != 4:
                     await asyncio.sleep(0)
-                assert attempts == [CHANNEL, CHANNEL, CHANNEL] and watermarks == [2]
+                assert attempts == [CHANNEL] * 6 and watermarks == [2, 3]
+                active = core.owner_notices()
+                assert [row["key"] for row in active] == ([] if notice_storage_failure == "record" else ["discord:discord:dispatch"])
+                first.feed(0, {"id": "42", "type": 0}, t="CHANNEL_CREATE", s=5)
+                while block._gateway._session.processed_seq != 5:
+                    await asyncio.sleep(0)
+                assert "42" in block.channels
+                last_seq = 5
+                if notice_storage_failure == "clear":
+                    assert core.owner_notices() == active
+                    first.feed(0, {"id": "43", "type": 0}, t="CHANNEL_CREATE", s=6)
+                    while block._gateway._session.processed_seq != 6:
+                        await asyncio.sleep(0)
+                    assert "43" in block.channels
+                    last_seq = 6
+                assert core.owner_notices() == []
                 first.feed(7)
                 resume = await second.outgoing.get()
-                assert resume["op"] == 6 and resume["d"]["seq"] == 4
+                assert resume["op"] == 6 and resume["d"]["seq"] == last_seq
 
         client.portal.call(drive)
         for value in (private_text, failure, MOCK_TOKEN, ready()["session_id"]):
             assert value not in caplog.text
-        if notice_storage_fails:
-            assert core.owner_notices() == []
+        items = core.store.q("SELECT owner, data FROM inbox WHERE destination = 'mailbox'")
+        if notice_storage_failure == "record":
+            assert items == []
             assert "dispatch failure notice could not be stored" in caplog.text
             return
-        [notice] = core.owner_notices()
-        assert notice["key"] == f"discord:discord:dispatch:message:{ROOT}"
-        [item] = core.store.q("SELECT owner, data FROM inbox WHERE handle = ?", (notice["handle"],))
+        if notice_storage_failure == "clear":
+            assert "dispatch failure notice could not be cleared" in caplog.text
+        [item] = items
         assert item["owner"] == "claude"
         data = json.loads(item["data"])
         assert data["subject"] == "Discord dispatch failed"
         assert f"Gateway sequence 3. Discord message {ROOT}." in data["text"]
-        assert "exhausted 3 attempts" in data["text"]
+        assert "failed on attempt 1 of 3" in data["text"]
         for value in (private_text, failure, MOCK_TOKEN, ready()["session_id"]):
             assert value not in item["data"]
 

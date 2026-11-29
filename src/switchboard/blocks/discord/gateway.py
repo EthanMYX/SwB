@@ -13,7 +13,6 @@ from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
 from dataclasses import dataclass, field
-from hashlib import sha256
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -290,19 +289,32 @@ class Gateway:
                     self.ready = True
 
     async def _dispatch(self, queue: asyncio.Queue[_Dispatch]) -> None:
+        name = self.block.name
+        notice_key = f"discord:{name}:dispatch"
+        notice_cleared = False
         while True:
             session, seq, event, data = await queue.get()
             try:
                 if event is not None and data is not None:
-                    for delay in (*_DISPATCH_RETRY_DELAYS, None):
+                    for attempt, delay in enumerate((*_DISPATCH_RETRY_DELAYS, None), 1):
                         try:
                             await self.block.dispatch(event, data)
                         except Exception:
+                            if attempt == 1:
+                                notice_cleared = False
+                                self._notice_dispatch_failure(notice_key, seq, event, data)
                             if delay is None:
-                                self._notice_dispatch_failure(session, seq, event, data)
+                                log.warning("Discord Gateway dispatch exhausted %s attempts for block %s at sequence %s", attempt, name, seq)
                                 break
                             await asyncio.sleep(delay)
                         else:
+                            if not notice_cleared:
+                                try:
+                                    self.block.core.owner_notice_clear(notice_key)
+                                except Exception:
+                                    log.warning("Discord Gateway dispatch failure notice could not be cleared for block %s at sequence %s", name, seq)
+                                else:
+                                    notice_cleared = True
                             break
                 if seq is not None:
                     session.processed_seq = seq
@@ -310,21 +322,16 @@ class Gateway:
             finally:
                 queue.task_done()
 
-    def _notice_dispatch_failure(self, session: _Session, seq: int | None, event: str, data: dict[str, Any]) -> None:
+    def _notice_dispatch_failure(self, key: str, seq: int | None, event: str, data: dict[str, Any]) -> None:
         name = self.block.name
         attempts = len(_DISPATCH_RETRY_DELAYS) + 1
         message_id = data.get("id") if event == "MESSAGE_CREATE" else None
-        text = f"Discord gateway dispatch for {name} exhausted {attempts} attempts."
+        text = f"Discord gateway dispatch for {name} failed on attempt 1 of {attempts}. Delivery may be incomplete."
         if seq is not None:
             text += f" Gateway sequence {seq}."
         if isinstance(message_id, str) and re.fullmatch(r"[0-9]{1,20}", message_id):
-            key = f"message:{message_id}"
             text += f" Discord message {message_id}."
-        else:
-            digest = sha256((session.id or "").encode("utf-8", "surrogatepass")).hexdigest()
-            key = f"session:{digest}:{seq}"
-        log.warning("Discord Gateway dispatch exhausted %s attempts for block %s at sequence %s", attempts, name, seq)
         try:
-            self.block.core.owner_notice(f"discord:{name}:dispatch:{key}", "Discord dispatch failed", text)
+            self.block.core.owner_notice(key, "Discord dispatch failed", text)
         except Exception:
             log.warning("Discord Gateway dispatch failure notice could not be stored for block %s at sequence %s", name, seq)
