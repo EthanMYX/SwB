@@ -7,6 +7,7 @@ import logging
 import re
 import sqlite3
 from collections import OrderedDict
+from collections.abc import Awaitable, Callable
 from typing import TYPE_CHECKING, Any
 
 import aiohttp
@@ -43,7 +44,7 @@ from .api import (
     repo_name,
     validate_app_id,
 )
-from .delivery import DELIVERY_TTL_S, MAX_DELIVERIES, RETRY_DELAYS, Sink, initialize, wait_due
+from .delivery import DELIVERY_TTL_S, MAX_DELIVERIES, MUTATION_ECHO_TTL_S, RETRY_DELAYS, Sink, initialize, wait_due
 
 if TYPE_CHECKING:
     from ...core import Switchboard
@@ -152,9 +153,19 @@ def snapshot(event: str, delivery: str, data: dict[str, Any]) -> dict[str, Any]:
     echo = provider_id(issue.get("id")) if event == "issues" and action == "opened" else (
         provider_id(comment.get("id")) if event in {"issue_comment", "pull_request_review_comment"} and action == "created" else None
     )
+    mutation = None
+    if event in {"issues", "pull_request"}:
+        item = issue if event == "issues" else _object(data.get("pull_request"))
+        number = provider_id(item.get("number"))
+        if number and action == "labeled":
+            name = _object(data.get("label")).get("name")
+            if isinstance(name, str) and 0 < len(name) <= 50:
+                mutation = (number, name)
+        elif number and action == "closed" and item.get("state") == "closed":
+            mutation = (number, "closed")
     return {**out, "payload": payload,
             "authors": {key: {"id": provider_id(author.get("id")), "bot": author.get("type") == "Bot"} for key, author in authors.items()},
-            "user_id": provider_id(_object(data.get("sender")).get("id")), "echo": echo,
+            "user_id": provider_id(_object(data.get("sender")).get("id")), "echo": echo, "mutation_echo": mutation,
             "pull_request": event.startswith("pull_request") or bool(issue.get("pull_request")),
             "review_comment": provider_id(comment.get("in_reply_to_id") or comment.get("id"))
             if event in {"pull_request_review_comment", "pull_request_review_thread"} else None}
@@ -254,7 +265,7 @@ class GitHubBlock(Block):
         self._senders: OrderedDict[str, list[float]] = OrderedDict()
         self._delivery_changed = asyncio.Event()
         self._inflight: dict[str, asyncio.Event] = {}
-        self._creating: dict[str, tuple[int, asyncio.Event]] = {}
+        self._echo_writes: dict[str, tuple[int, asyncio.Event]] = {}
         self.dropped = 0
         self.refused = 0
         self.http: aiohttp.ClientSession | None = None
@@ -591,45 +602,86 @@ class GitHubBlock(Block):
         call.note(ref=meta.get("permalink") if meta else None, target=repo)
         return meta
 
+    async def _record_echoes(self, repo: str, path: str, data: dict[str, Any], response: dict[str, Any],
+                             actor: str | None, started: float, meta: dict[str, Any] | None) -> None:
+        event = ("issues" if path == "/issues" else "pull_request_review_comment" if path.startswith("/pulls/")
+                 else "issue_comment" if path.endswith("/comments") else None)
+        resource = provider_id(response.get("id")) if event else None
+        mutations = []
+        requested = {label.casefold() for label in data.get("labels", ())} if actor else set()
+        labels = response.get("labels") if requested else None
+        canonical = {
+            name for label in labels
+            if isinstance(name := _object(label).get("name"), str) and name.casefold() in requested
+        } if isinstance(labels, list) else set()
+        if canonical and path == "/issues":
+            if number := provider_id(response.get("number")):
+                mutations.extend(("issues", "labeled", number, label) for label in canonical)
+        elif actor and (match := re.fullmatch(r"/issues/([0-9]+)(/labels)?", path)):
+            number = match[1]
+            if match[2] and canonical:
+                issue_event = ("pull_request" if meta.get("pull_request") else "issues") if (
+                    meta and provider_id(meta.get("number")) == number
+                ) else await self.api.issue_event(repo, number, actor)
+                mutations.extend((issue_event, "labeled", number, label) for label in canonical)
+            elif not match[2] and data.get("state") == response.get("state") == "closed":
+                issue_event = "pull_request" if "pull_request" in response else "issues"
+                mutations.append((issue_event, "closed", number, "closed"))
+        if not resource and not mutations:
+            return
+        now = self.core.clock()
+
+        def write(db: sqlite3.Connection) -> None:
+            if resource:
+                db.execute("DELETE FROM github_echoes WHERE at <= ?", (now - DELIVERY_TTL_S,))
+                db.execute("INSERT OR REPLACE INTO github_echoes(repo, event, resource, at) VALUES (?, ?, ?, ?)",
+                           (repo, event, resource, now))
+                db.execute("DELETE FROM github_echoes WHERE rowid <= (SELECT max(rowid) - ? FROM github_echoes)", (MAX_DELIVERIES,))
+            if mutations:
+                db.execute("DELETE FROM github_mutation_echoes WHERE at <= ?", (now - DELIVERY_TTL_S,))
+                db.executemany("INSERT INTO github_mutation_echoes(repo, event, action, number, value, actor, started, at) "
+                               "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                               ((repo, *mutation, actor, started, now) for mutation in mutations))
+                db.execute("DELETE FROM github_mutation_echoes WHERE rowid <= (SELECT max(rowid) - ? FROM github_mutation_echoes)",
+                           (MAX_DELIVERIES,))
+
+        self.core.store.tx(write)
+
     async def _write(self, call: Call, action: str, repo: str, path: str, data: dict[str, Any], handle: str | None,
                      *, permissions: tuple[str, ...] = ("issues",), meta: dict[str, Any] | None = None,
                      followups: tuple[tuple[str, str, dict[str, Any]], ...] = ()) -> dict[str, Any]:
-        """Correlate issue and comment creations by their resource IDs. Label and close mutations lack a unique webhook ID."""
         repo = repo_name(repo)
         if not repo:
             raise BlockError("Pass a GitHub repository as owner/repo")
         if meta is None:
             meta = self._check(call, handle, action, repo)
+
+        async def send(method: str, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
+            started = self.core.clock()
+            response, actor = await self.api.write(repo, endpoint, payload, permissions, method=method)
+            try:
+                await self._record_echoes(repo, endpoint, payload, response, actor, started, meta)
+            except Exception as exc:
+                log.warning("Could not record GitHub write echo: %s", type(exc).__name__)
+            return response
+
+        count, finished = self._echo_writes.get(repo) or (0, asyncio.Event())
+        self._echo_writes[repo] = count + 1, finished
         try:
-            operation = ("issues" if path == "/issues" else "pull_request_review_comment" if path.startswith("/pulls/")
-                         else "issue_comment" if path.endswith("/comments") else None)
-            if operation:
-                count, finished = self._creating.get(repo) or (0, asyncio.Event())
-                self._creating[repo] = count + 1, finished
-                try:
-                    response = await self.api.write(repo, path, data, permissions)
-                    if resource := provider_id(response.get("id")):
-                        now = self.core.clock()
-                        self.core.store.n("DELETE FROM github_echoes WHERE at <= ?", (now - DELIVERY_TTL_S,))
-                        self.core.store.n("INSERT OR REPLACE INTO github_echoes(repo, event, resource, at) VALUES (?, ?, ?, ?)",
-                                          (repo, operation, resource, now))
-                        self.core.store.n("DELETE FROM github_echoes WHERE rowid <= (SELECT max(rowid) - ? FROM github_echoes)",
-                                          (MAX_DELIVERIES,))
-                finally:
-                    count, finished = self._creating[repo]
-                    if count == 1:
-                        self._creating.pop(repo)
-                        finished.set()
-                    else:
-                        self._creating[repo] = count - 1, finished
-            else:
-                response = await self.api.write(repo, path, data, permissions)
+            response = await send("POST", path, data)
             for method, endpoint, payload in followups:
-                response = await self.api.write(repo, endpoint, payload, permissions, method=method)
+                response = await send(method, endpoint, payload)
         except BlockError:
             if meta:
                 self.core.modes.audit_action(call.principal, meta, action, "error")
             raise
+        finally:
+            count, finished = self._echo_writes[repo]
+            if count == 1:
+                self._echo_writes.pop(repo)
+                finished.set()
+            else:
+                self._echo_writes[repo] = count - 1, finished
         if meta:
             self.core.modes.audit_action(call.principal, meta, action)
         url = response.get("html_url")
@@ -697,9 +749,11 @@ class GitHubBlock(Block):
 
     def _repo_problem(self, repo: str, project: str | None, problem: str | None) -> None:
         key = f"github:{self.name}:repo:{repo}"
+        overflow_key = f"{key}:overflow"
         if problem is None:
             self.core.store.n("UPDATE github_repo_state SET problem = NULL WHERE repo = ? AND problem IS NOT NULL", (repo,))
             self.core.owner_notice_clear(key)
+            self.core.owner_notice_clear(overflow_key)
             return
         step = {
             "placement_missing": "Check the repository space or linked project.",
@@ -707,10 +761,11 @@ class GitHubBlock(Block):
             "target_unavailable": "Check the wake target for this repository.",
             "not_woken": "Check the wake target connection.",
             "dispatch_exhausted": "Check the wake target and delivery status.",
-            "dispatch_overflow": "The delivery queue is full. Check the wake target before sending more events.",
+            "dispatch_overflow": "The delivery queue is full. Check the wake target. Redeliver the failed event from GitHub.",
         }[problem]
         project = project if any(p.slug == project for p in self.core.projects.list()) else None
-        self.core.owner_notice(key, "GitHub repository needs attention", f"GitHub delivery for {repo} needs attention. {step}", project=project)
+        self.core.owner_notice(overflow_key if problem == "dispatch_overflow" else key, "GitHub repository needs attention",
+                               f"GitHub delivery for {repo} needs attention. {step}", project=project)
         self.core.store.n("INSERT INTO github_repo_state(repo, project, problem) VALUES (?, ?, ?) "
                           "ON CONFLICT(repo) DO UPDATE SET project = excluded.project, problem = excluded.problem",
                           (repo, project, problem))
@@ -793,22 +848,44 @@ class GitHubBlock(Block):
         processing = self._inflight[delivery] = asyncio.Event()
         try:
             attempts = job["attempts"] + 1
+            finalize_wake = None
             try:
-                state = await self.dispatch(job)
-            except sqlite3.Error:
-                raise
+                result = await self.dispatch(job)
+                if isinstance(result, tuple):
+                    state, finalize_wake = result
+                else:
+                    state = result
             except Exception as exc:
-                self.core.audit.record(origin=self.name, source="github", client=job["ip"], destination=self.name, action="webhook",
-                                       outcome="error", target=job["repo"], ref=delivery, detail=type(exc).__name__)
-                if attempts < len(RETRY_DELAYS):
-                    self.core.store.n("UPDATE github_deliveries SET due = ?, attempts = ? WHERE delivery = ?",
-                                      (self.core.clock() + RETRY_DELAYS[attempts], attempts, delivery))
+                try:
+                    self.core.audit.record(origin=self.name, source="github", client=job["ip"], destination=self.name, action="webhook",
+                                           outcome="error", target=job["repo"], ref=delivery, detail=type(exc).__name__)
+                except sqlite3.Error as audit_error:
+                    log.warning("GitHub delivery audit storage unavailable: %s", type(audit_error).__name__)
+                state = None if attempts < len(RETRY_DELAYS) else "failed"
+            storage_retries = 0
+            while True:
+                try:
+                    if finalize_wake:
+                        try:
+                            await finalize_wake()
+                        except sqlite3.Error:
+                            raise
+                        except Exception as exc:
+                            log.warning("Could not reconcile GitHub wake: %s", type(exc).__name__)
+                        finalize_wake = None
+                    if state is None:
+                        self.core.store.n("UPDATE github_deliveries SET due = ?, attempts = ? WHERE delivery = ?",
+                                          (self.core.clock() + RETRY_DELAYS[attempts], attempts, delivery))
+                    else:
+                        if state == "failed" and job["expected"] and job["repo"]:
+                            self._repo_problem(job["repo"], job["project"], "dispatch_exhausted")
+                        self.core.store.n("UPDATE github_deliveries SET outcome = ?, attempts = ?, payload = NULL WHERE delivery = ?",
+                                          (state, attempts + storage_retries, delivery))
                     return
-                if job["expected"] and job["repo"]:
-                    self._repo_problem(job["repo"], job["project"], "dispatch_exhausted")
-                state = "failed"
-            self.core.store.n("UPDATE github_deliveries SET outcome = ?, attempts = ?, payload = NULL WHERE delivery = ?",
-                              (state, attempts, delivery))
+                except sqlite3.Error as exc:
+                    log.warning("GitHub delivery storage unavailable: %s", type(exc).__name__)
+                    storage_retries += 1
+                    await asyncio.sleep(RETRY_DELAYS[min(storage_retries, len(RETRY_DELAYS) - 1)])
         finally:
             self._inflight.pop(delivery)
             processing.set()
@@ -862,7 +939,7 @@ class GitHubBlock(Block):
             return refuse("delivery queue full", 503)
         return JSONResponse({"ok": True}, background=BackgroundTask(self._run_accepted, delivery) if accepted == "accepted" else None)
 
-    async def dispatch(self, job: sqlite3.Row) -> str:
+    async def dispatch(self, job: sqlite3.Row) -> str | tuple[str, Callable[[], Awaitable[None]]]:
         from ...core import CoreError
 
         event, delivery, repo, ip = (job[k] for k in ("event", "delivery", "repo", "ip"))
@@ -942,12 +1019,19 @@ class GitHubBlock(Block):
             return drop("work mode requires an owner event")
         if not user_id or payload.get("is_bot"):
             return drop("sender ignored")
-        if resource := data["echo"]:
-            if creating := self._creating.get(repo):
-                await creating[1].wait()
-            if self.core.store.one("SELECT 1 FROM github_echoes WHERE repo = ? AND event = ? AND resource = ? AND at > ?",
-                                   (repo, event, resource, now - DELIVERY_TTL_S)):
-                return drop("SwB write echo")
+        resource, mutation = data.get("echo"), data.get("mutation_echo")
+        if (resource or mutation) and (writing := self._echo_writes.get(repo)):
+            await writing[1].wait()
+        if resource and self.core.store.one("SELECT 1 FROM github_echoes WHERE repo = ? AND event = ? AND resource = ? AND at > ?",
+                                           (repo, event, resource, self.core.clock() - DELIVERY_TTL_S)):
+            return drop("SwB write echo")
+        if mutation and self.core.store.n(
+            "UPDATE github_mutation_echoes SET delivery = ? WHERE rowid = ("
+            "SELECT rowid FROM github_mutation_echoes WHERE repo = ? AND event = ? AND action = ? AND number = ? AND value = ? "
+            "AND actor = ? AND started <= ? AND at > ? AND (delivery IS NULL OR delivery = ?) ORDER BY delivery IS NULL, rowid LIMIT 1)",
+            (delivery, repo, event, action, *mutation, user_id, job["accepted_at"], job["accepted_at"] - MUTATION_ECHO_TTL_S, delivery),
+        ):
+            return drop("SwB write echo")
         who = Who(owner=actor_is_owner, id=sender_id, workspace=space)
         if not self.core.visibility.allows(who, *self.channel_resources(space, repo)):
             return drop("channel access restricted")
@@ -1052,17 +1136,27 @@ class GitHubBlock(Block):
             if actionable:
                 self._repo_problem(repo, project, "target_unavailable")
             return "not_woken"
+
         actual_handle = out.get("handle") or out.get("conversation") or handle
-        if actual_handle != handle:
-            self.core.store.n("UPDATE github_deliveries SET handle = ? WHERE delivery = ?", (actual_handle, delivery))
         if str(out.get("status", "")).startswith("pending"):
-            return "pending"
-        if out.get("woke") is False or (out.get("fired") is False and not out.get("already_fired")) or out.get("delivered") is False:
-            if not self.core.inbox.handle(actual_handle):
-                await note_context(addr)
-            self.core.audit.record(origin=self.name, source="github", client=ip, destination=self.name, action="webhook",
-                                   outcome="not_woken", target=repo, ref=delivery, conversation=actual_handle)
-            self._repo_problem(repo, project, "not_woken")
-            return "not_woken"
-        self._repo_problem(repo, project, None)
-        return "delivered" if out.get("mailbox") and not (out.get("woke") or out.get("fired") or out.get("already_fired")) else "woke"
+            state = "pending"
+        elif out.get("woke") is False or (out.get("fired") is False and not out.get("already_fired")) or out.get("delivered") is False:
+            state = "not_woken"
+        else:
+            state = "delivered" if out.get("mailbox") and not (out.get("woke") or out.get("fired") or out.get("already_fired")) else "woke"
+
+        async def finalize_wake() -> None:
+            if actual_handle != handle:
+                self.core.store.n("UPDATE github_deliveries SET handle = ? WHERE delivery = ?", (actual_handle, delivery))
+            if state == "pending":
+                return
+            if state == "not_woken":
+                if not self.core.inbox.handle(actual_handle):
+                    await note_context(addr)
+                self._repo_problem(repo, project, "not_woken")
+                self.core.audit.record(origin=self.name, source="github", client=ip, destination=self.name, action="webhook",
+                                       outcome="not_woken", target=repo, ref=delivery, conversation=actual_handle)
+            else:
+                self._repo_problem(repo, project, None)
+
+        return state, finalize_wake

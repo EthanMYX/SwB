@@ -16,6 +16,7 @@ if TYPE_CHECKING:
     from ...core import Switchboard
 
 DELIVERY_TTL_S = 86400
+MUTATION_ECHO_TTL_S = 60
 MAX_DELIVERIES = 100_000
 MAX_PENDING = 1000
 RETRY_DELAYS = (0.0, 0.5, 1.0, 2.0)
@@ -52,6 +53,12 @@ SCHEMA = (
         PRIMARY KEY(repo, event, resource)
     )""",
     "CREATE INDEX IF NOT EXISTS github_echoes_at ON github_echoes(at)",
+    """CREATE TABLE IF NOT EXISTS github_mutation_echoes (
+        repo TEXT NOT NULL, event TEXT NOT NULL, action TEXT NOT NULL, number TEXT NOT NULL,
+        value TEXT NOT NULL, actor TEXT NOT NULL, started REAL NOT NULL, at REAL NOT NULL, delivery TEXT
+    )""",
+    "CREATE INDEX IF NOT EXISTS github_mutation_echoes_match ON github_mutation_echoes(repo, event, action, number, value, actor)",
+    "CREATE INDEX IF NOT EXISTS github_mutation_echoes_at ON github_mutation_echoes(at)",
 )
 
 

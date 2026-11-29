@@ -700,6 +700,105 @@ async def test_dispatch_exhaustion_notifies_owner_without_payload(github, monkey
         assert failure.await_count == 2 * len(github_delivery.RETRY_DELAYS)
 
 
+@pytest.mark.parametrize("exhaust", [False, True])
+async def test_dispatch_sqlite_errors_back_off_and_count_attempts(github, monkeypatch, exhaust, caplog):
+    clock = Clock()
+    async with github(github_config("work"), clock=clock) as (core, client):
+        route_owner(core)
+        block = core.blocks["github"]
+        dispatch = block.dispatch
+        calls = []
+
+        async def flaky(job):
+            calls.append(clock())
+            if len(calls) == 1 or exhaust:
+                raise sqlite3.OperationalError("private SQLite diagnostic")
+            return await dispatch(job)
+
+        monkeypatch.setattr(block, "dispatch", flaky)
+        assert (await send(client, sender={"id": 42})).status_code == 200
+        total = len(github_delivery.RETRY_DELAYS) if exhaust else 2
+        for attempt in range(1, total):
+            job = delivery_job(core, "example-1")
+            assert job["attempts"] == attempt and job["outcome"] is None and job["payload"]
+            assert job["due"] == clock() + github_delivery.RETRY_DELAYS[attempt]
+            await block._run_accepted("example-1")
+            assert len(calls) == attempt
+            clock.t = job["due"]
+            block._delivery_changed.set()
+            await eventually(lambda: delivery_job(core, "example-1")["attempts"] == attempt + 1)
+        job = delivery_job(core, "example-1")
+        assert job["outcome"] == ("failed" if exhaust else "delivered") and job["payload"] is None
+        assert len(calls) == total
+        assert [row["detail"] for row in core.audit.recent(action="webhook", outcome="error")] == [
+            "OperationalError",
+        ] * (total if exhaust else 1)
+        [item] = core.inbox.read(owner="claude")["items"]
+        assert ("Check the wake target" in item["text"]) is exhaust
+        assert "private SQLite diagnostic" not in item["text"] + caplog.text
+
+
+@pytest.mark.parametrize("statement", ["UPDATE github_deliveries SET outcome", "UPDATE github_repo_state SET problem = NULL"])
+async def test_dispatch_persistence_retry_does_not_repeat_a_successful_wake(github, monkeypatch, caplog, statement):
+    async with github(github_config("work")) as (core, client):
+        block = core.blocks["github"]
+        dispatch = AsyncMock(wraps=block.dispatch)
+        monkeypatch.setattr(block, "dispatch", dispatch)
+        update = core.store.n
+        persistence_attempts = []
+
+        def flaky(sql, args=()):
+            if sql.startswith(statement):
+                persistence_attempts.append(args)
+                if len(persistence_attempts) == 1:
+                    raise sqlite3.OperationalError("private outcome storage diagnostic")
+            return update(sql, args)
+
+        monkeypatch.setattr(core.store, "n", flaky)
+        responses = asyncio.create_task(send(client, sender={"id": 42}))
+        assert await eventually(lambda: persistence_attempts)
+        assert delivery_job(core, "example-1")["outcome"] is None
+        assert dispatch.await_count == len(persistence_attempts) == 1
+        assert (await responses).status_code == 200
+        assert dispatch.await_count == 1 and len(persistence_attempts) == 2
+        assert delivery_job(core, "example-1")["outcome"] == "delivered"
+        assert delivery_job(core, "example-1")["attempts"] == 2
+        assert "GitHub delivery storage unavailable: OperationalError" in caplog.text
+        assert "private outcome storage diagnostic" not in caplog.text
+
+
+async def test_dispatch_overflow_tells_owner_to_redeliver_and_admits_same_delivery_later(github, monkeypatch):
+    monkeypatch.setattr(github_delivery, "MAX_PENDING", 1)
+    async with github(github_config("work")) as (core, client):
+        route_owner(core)
+        block = core.blocks["github"]
+        block._repo_problem("acme/app", None, "target_unavailable")
+        dispatch = block.dispatch
+        entered, release = asyncio.Event(), asyncio.Event()
+
+        async def paused(job):
+            if job["delivery"] == "running":
+                entered.set()
+                await release.wait()
+            return await dispatch(job)
+
+        monkeypatch.setattr(block, "dispatch", paused)
+        running = asyncio.create_task(send(client, delivery="running", sender={"id": 42}))
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=1)
+            for _ in range(2):
+                assert (await send(client, delivery="overflow", sender={"id": 42})).status_code == 503
+                assert not delivery_job(core, "overflow")
+            notices = [item for item in core.inbox.read(owner="claude")["items"] if "Redeliver" in item["text"]]
+            [notice] = notices
+            assert "Redeliver the failed event from GitHub." in notice["text"]
+        finally:
+            release.set()
+            assert (await running).status_code == 200
+        assert (await send(client, delivery="overflow", sender={"id": 42})).status_code == 200
+        assert delivery_job(core, "overflow")["outcome"] == "delivered"
+
+
 async def test_shared_github_assist_wakes_local_session_and_keeps_context_on_refusal(github, monkeypatch):
     repo = "acme/app"
     config = {"spaces": {repo: {"mode": "assist"}}}
@@ -1714,6 +1813,168 @@ async def test_pat_manual_activity_reaches_agent_and_only_swb_created_events_are
                                     if any(f"GitHub delivery {key}." in item["text"] for item in items)} == {
             "manual-issue", "manual-edit", "manual-comment", "review-comment",
         }
+
+
+async def test_pat_mutation_echoes_match_exactly_and_preserve_manual_activity(github):
+    def api(request):
+        path = request.url.path
+        if path == "/user":
+            return httpx.Response(200, json={"id": 42})
+        if request.method == "GET":
+            number = int(path.rsplit("/", 1)[1])
+            return httpx.Response(200, json={"number": number, **({"pull_request": {}} if number == 8 else {})})
+        if path.endswith("/labels"):
+            return httpx.Response(200, json=[{"name": label.lower()} for label in json.loads(request.content)["labels"]])
+        if path.endswith("/comments"):
+            return httpx.Response(201, json={"id": 200})
+        if request.method == "PATCH":
+            return httpx.Response(200, json={"number": 7, "state": "closed"})
+        return httpx.Response(201, json={"id": 100, "number": 9, "labels": [{"name": "created-with"}, {"name": "expired"}]})
+
+    clock = Clock()
+    config = github_config("triage")
+    config["owner_ids"].append(43)
+    config["spaces"]["other"] = {"repo": "acme/other", "mode": "triage", "target": "agent:claude"}
+    env = {"GITHUB_WEBHOOK_SECRET": SECRET, "GITHUB_TOKEN": "fixture-mutation-pat"}
+    fake = httpx.MockTransport(api)
+    async with github(config, env, clock=clock, http_transport=fake) as (core, _):
+        owner = Principal("owner", "test", "key")
+        block = core.blocks["github"]
+        for action, args in (
+            ("label", {"number": 7, "labels": ["Triaged", "TRIAGED"]}),
+            ("label", {"number": 8, "labels": ["reviewed"]}),
+            ("link_duplicate", {"number": 7, "duplicate_of": 3}),
+            ("open_issue", {"title": "New issue", "labels": ["Created-With", "expired"]}),
+        ):
+            result = await core.invoke(owner, "github", block.action(action), {"repo": "Acme/App", **args})
+            assert result["ok"]
+
+    async with github(config, env, clock=clock, http_transport=fake) as (core, client):
+        async def mutation(delivery, *, event="issues", action="labeled", number=7, label="triaged",
+                           repo="acme/app", state="open", actor=42, sender_type="User", outcome="delivered"):
+            target = "issue" if event == "issues" else "pull_request"
+            item = {**(ISSUE if target == "issue" else PR), "number": number, "state": state}
+            response = await send(client, event, repo, delivery, sender={"id": actor, "type": sender_type}, action=action,
+                                  label={"name": label}, **{target: item})
+            assert response.status_code == 200
+            assert delivery_job(core, delivery)["outcome"] == outcome
+
+        await mutation("different-actor", actor=43)
+        await mutation("different-repo", repo="acme/other")
+        await mutation("different-event", event="pull_request")
+        await mutation("different-action", action="unlabeled")
+        await mutation("different-number", number=10)
+        await mutation("different-label", label="Triaged")
+        await mutation("different-state", action="closed", state="open")
+        await mutation("bot-not-claimed", sender_type="Bot", outcome="ignored")
+        await mutation("label-echo", outcome="ignored")
+        await mutation("pr-label-echo", event="pull_request", number=8, label="reviewed", outcome="ignored")
+        await mutation("duplicate-label-echo", label="duplicate", outcome="ignored")
+        await mutation("close-echo", action="closed", state="closed", outcome="ignored")
+        await mutation("creation-label-echo", number=9, label="created-with", outcome="ignored")
+        await mutation("manual-label-after-echo")
+        await mutation("manual-reopen", action="reopened")
+        await mutation("manual-close-after-reopen", action="closed", state="closed")
+        clock.t += github_delivery.MUTATION_ECHO_TTL_S + 1
+        await mutation("manual-label-after-expiry", number=9, label="expired")
+        assert {row["ref"] for row in core.audit.recent(action="webhook", outcome="dropped")} == {
+            "bot-not-claimed", "label-echo", "pr-label-echo", "duplicate-label-echo", "close-echo", "creation-label-echo",
+        }
+
+
+async def test_unverified_pat_does_not_claim_label_or_close_echoes(github):
+    def api(request):
+        if request.url.path == "/user":
+            return httpx.Response(503)
+        return httpx.Response(200, json={"id": 100, "number": 7})
+
+    env = {"GITHUB_WEBHOOK_SECRET": SECRET, "GITHUB_TOKEN": "fixture-unverified-pat"}
+    async with github(github_config("triage"), env, http_transport=httpx.MockTransport(api)) as (core, client):
+        block = core.blocks["github"]
+        owner = Principal("owner", "test", "key")
+        result = await core.invoke(owner, "github", block.action("link_duplicate"),
+                                   {"repo": "acme/app", "number": 7, "duplicate_of": 3})
+        assert result["ok"]
+        sender = {"id": 42, "type": "User"}
+        assert (await send(client, delivery="label", sender=sender, action="labeled", label={"name": "duplicate"})).status_code == 200
+        assert (await send(client, delivery="close", sender=sender, action="closed", issue={**ISSUE, "state": "closed"})).status_code == 200
+        assert delivery_job(core, "label")["outcome"] == delivery_job(core, "close")["outcome"] == "delivered"
+
+
+async def test_pat_echo_waits_for_a_write_already_in_flight(github):
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def api(request):
+        if request.url.path == "/user":
+            return httpx.Response(200, json={"id": 42})
+        if request.method == "GET":
+            return httpx.Response(200, json={"number": 7})
+        entered.set()
+        await release.wait()
+        return httpx.Response(200, json=[{"name": "triaged"}])
+
+    env = {"GITHUB_WEBHOOK_SECRET": SECRET, "GITHUB_TOKEN": "fixture-inflight-pat"}
+    async with github(github_config("triage"), env, http_transport=httpx.MockTransport(api)) as (core, client):
+        block = core.blocks["github"]
+        owner = Principal("owner", "test", "key")
+        write = asyncio.create_task(core.invoke(owner, "github", block.action("label"),
+                                               {"repo": "acme/app", "number": 7, "labels": ["triaged"]}))
+        webhook = None
+        try:
+            await asyncio.wait_for(entered.wait(), timeout=1)
+            webhook = asyncio.create_task(send(client, sender={"id": 42}, action="labeled", label={"name": "triaged"}))
+            assert (await eventually(lambda: delivery_job(core, "example-1")))["outcome"] is None
+        finally:
+            release.set()
+            assert (await write)["ok"]
+        assert webhook is not None and (await webhook).status_code == 200
+        assert delivery_job(core, "example-1")["outcome"] == "ignored"
+
+
+@pytest.mark.parametrize("operation", ["lookup", "write"])
+async def test_echo_bookkeeping_failure_preserves_provider_success(github, monkeypatch, caplog, operation):
+    wrote = False
+
+    def api(request):
+        nonlocal wrote
+        if request.url.path == "/user":
+            return httpx.Response(200, json={"id": 42})
+        if request.method == "GET":
+            return httpx.Response(200, json={"number": 7})
+        wrote = True
+        return httpx.Response(200, json=[{"name": "triaged"}])
+
+    env = {"GITHUB_WEBHOOK_SECRET": SECRET}
+    async with github(github_config("triage"), env, http_transport=httpx.MockTransport(api)) as (core, client):
+        core.claims.save_secret("GITHUB_TOKEN", "fixture-bookkeeping-pat")
+        block = core.blocks["github"]
+        owner = Principal("owner", "test", "key")
+        with monkeypatch.context() as patch:
+            if operation == "lookup":
+                read = core.store.one
+
+                def fail_read(sql, args=()):
+                    if wrote and "FROM secrets" in sql and args == ("GITHUB_TOKEN",):
+                        raise sqlite3.OperationalError("private echo bookkeeping diagnostic")
+                    return read(sql, args)
+
+                patch.setattr(core.store, "one", fail_read)
+            else:
+                transaction = core.store.tx
+
+                def fail_write(write):
+                    if wrote and write.__qualname__.startswith("GitHubBlock._record_echoes."):
+                        raise sqlite3.OperationalError("private echo bookkeeping diagnostic")
+                    return transaction(write)
+
+                patch.setattr(core.store, "tx", fail_write)
+            result = await core.invoke(owner, "github", block.action("label"),
+                                       {"repo": "acme/app", "number": 7, "labels": ["triaged"]})
+        assert wrote and result == {"ok": True, "repo": "acme/app"}
+        assert "Could not record GitHub write echo: OperationalError" in caplog.text
+        assert "private echo bookkeeping diagnostic" not in caplog.text
+        assert (await send(client, sender={"id": 42}, action="labeled", label={"name": "triaged"})).status_code == 200
+        assert delivery_job(core, "example-1")["outcome"] == "delivered"
 
 
 async def test_delivery_storage_failure_refuses_ack_and_can_be_retried(github, monkeypatch):
