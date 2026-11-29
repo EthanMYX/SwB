@@ -1,0 +1,34 @@
+---
+title: Herdr
+description: Herdr のペインを SwB に接続します。
+---
+
+Herdr は、エージェントのチームを実行し、指揮するアプリです。
+
+SwB は開いている Herdr のペインに作業を送れます。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントは、セットアップガイドと Herdr 用のローカルセッション設定を読み取ります。
+
+## ペインを接続する [#connect-pane]
+
+Herdr のペインでターミナルエージェントを開いてください。ペインとは、ターミナル内の 1 つの領域です。同じデバイスでコンパニオンを起動してください。コンパニオンは、`~/.config/herdr/herdr.sock` の [Herdr TUI のソケット](https://herdr.dev/tui/)からセッションのイベントを読み取ります。ソケットとは、同じデバイス上のプログラム同士が使う接続です。
+
+```sh
+swb companion connect https://swb.example.com --cap herdr --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
+
+## 接続したあと [#after-connect]
+
+オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。`local:session:<companion>:herdr:<session>` の送信先を探してください。その送信先に短いテストメッセージを送ってください。メッセージがペインに表示されます。
+
+[ステータスフック](/ja/docs/local-sessions#ステータスフック)が、ペインの返信を SwB に返します。`result` で返信を確認してください。
+
+## リファレンス [#reference]
+
+名前付きのセッションや独自のソケットのパスについては、[ローカルセッションの Herdr](/ja/docs/local-sessions#herdr) をご覧ください。Herdr の詳細は [herdr.dev](https://herdr.dev) をご覧ください。

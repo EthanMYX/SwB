@@ -13,6 +13,7 @@ const avatars = {
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
   conductor: '/avatars/conductor.png',
+  herdr: '/avatars/herdr.png',
 };
 const glyphs = { mcp: Terminal };
 
@@ -42,6 +43,7 @@ const groups = {
     ['Orca', 'orca', 'orca'],
     ['Conductor', 'conductor', 'conductor'],
     ['Paseo', 'paseo', 'paseo'],
+    ['Herdr', 'herdr', 'herdr'],
   ],
   chat: [
     ['Slack', 'slack', 'slack'],
@@ -98,7 +100,7 @@ const aliases = new Map([
 
 function ConnectMark({ mark }: { mark: Mark }) {
   const className = `${styles.mark} rounded-full!`;
-  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'conductor') {
+  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'conductor' || mark === 'herdr') {
     return (
       <span className={`swb-mark-tile swb-mark-avatar ${className}`} aria-hidden="true">
         <img src={avatars[mark]} alt="" />

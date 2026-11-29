@@ -17,7 +17,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
     'Apps',
     'Assistants', 'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
     'Terminal agents', 'Claude Code', 'Codex', 'Gemini CLI', 'Amp', 'MCP client',
-    'Agent workspaces', 'Capy Captains', 'Orca', 'Conductor', 'Paseo',
+    'Agent workspaces', 'Capy Captains', 'Orca', 'Conductor', 'Paseo', 'Herdr',
     'Chat platforms', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot',
     'Events', 'GitHub', 'Webhooks', 'Connect another app',
     'Concepts', 'How it works', 'Channel modes', 'Chat answers and routing', 'Security', 'Memory', 'Companion', 'Local sessions', 'SwB',
