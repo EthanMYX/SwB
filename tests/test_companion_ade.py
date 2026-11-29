@@ -429,3 +429,89 @@ def test_paseo_turn_boundary_refuses_an_unrelated_final(has_caller):
     answer = {"type": "assistant_message", "text": "unrelated"}
     assert not isinstance(selector.select({"items": [start, unrelated, answer]}, {"caller": "caller", "text": "wake"}), str)
     assert not isinstance(selector.select({"items": [unrelated, answer]}, {"caller": "caller", "text": "wake"}), str)
+
+
+@pytest.mark.parametrize("accepted", [True, False], ids=["reply-accepted", "reply-refused"])
+async def test_two_sequential_owner_sends_to_one_idle_session(isolated, monkeypatch, poll_clock, accepted):
+    _, monitor = isolated
+    driver = manifest(json.dumps(sample()).encode())
+    key = ["ade:sample-ade:s_1"]
+    sent, replies = [], []
+
+    async def run(_, command, bindings):
+        if command is driver.list:
+            return {"threads": [{"id": "s_1", "status": "open"}]}
+        assert command is driver.send
+        sent.append(bindings["text"])
+        return {"threadId": "s_1", "reply": "ANSWER: " + bindings["text"]}
+
+    async def emit(kind, payload):
+        if kind == "ade.reply":
+            replies.append(payload["conversation"])
+            if not accepted:
+                raise CapabilityError("SwB could not accept the device event.")
+        return {}
+
+    monkeypatch.setattr(ade, "_run", run)
+    cap = AdeCapability()
+    cap._loaded = True
+    cap._drivers[driver.name] = driver
+    task = asyncio.create_task(cap.run(CompanionContext("device", emit)))
+    try:
+        await asyncio.sleep(0)
+        for conversation in ("h_first", "h_second"):
+            prompt = wake("sample-ade", "s_1", conversation, conversation=conversation)
+            assert await cap.invoke("prompt", prompt, None) == {"queued": True}
+            async with asyncio.timeout(2):
+                while cap._active:
+                    await asyncio.sleep(0)
+            pending = monitor.pending(key)
+            assert (pending and pending.conversation) == (None if accepted else conversation)
+        assert sent == ["h_first", "h_second"]
+        assert replies == ["h_first", "h_second"]
+        assert poll_clock.now == 0
+    finally:
+        for retry in [*monitor._retries, task]:
+            retry.cancel()
+        with suppress(asyncio.CancelledError):
+            await task
+
+
+async def test_idle_session_releases_an_unanswered_wake(isolated, monkeypatch, poll_clock):
+    _, monitor = isolated
+    data = sample()
+    data["send"] = {"argv": ["sample-cli", "{session}", "--", "{text}"]}
+    data["read"] = {"argv": ["sample-cli", "{session}", "--json"], "reply": "/text"}
+    driver = manifest(json.dumps(data).encode())
+    key = ["ade:sample-ade:s_1"]
+    first_read, release = asyncio.Event(), asyncio.Event()
+
+    async def run(_, command, bindings):
+        if command is driver.list:
+            return {"threads": [{"id": "s_1", "status": "open"}]}
+        if command is driver.send:
+            return {}
+        if monitor.pending(key).conversation == "h_wake":
+            first_read.set()
+            await release.wait()
+            return {"text": "Stale answer."}
+        return {"text": "Second answer."}
+
+    monkeypatch.setattr(ade, "_run", run)
+    cap = AdeCapability()
+    cap._loaded = True
+    cap._drivers[driver.name] = driver
+    async with connected(cap) as events:
+        assert await cap.invoke("prompt", wake("sample-ade", "s_1"), None) == {"delivered": True}
+        await asyncio.wait_for(first_read.wait(), 2)
+        with pytest.raises(CapabilityError, match="already pending"):
+            await cap.invoke("prompt", wake("sample-ade", "s_1", conversation="h_later"), None)
+        poll_clock.now = ade._IDLE_HOLD_S
+        assert await cap.invoke("prompt", wake("sample-ade", "s_1", conversation="h_later"), None) == {"delivered": True}
+        release.set()
+        assert [event["conversation"] for event in await until_reply(events)] == ["h_later"]
+        async with asyncio.timeout(2):
+            while cap._active:
+                await asyncio.sleep(0)
+        assert [event["text"] for kind, event in events if kind == "ade.reply"] == ["Second answer."]
+        assert monitor.pending(key) is None
