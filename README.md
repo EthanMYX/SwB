@@ -47,7 +47,7 @@ pipx install swb.one
 swb up
 ~~~
 
-The local MCP address is `http://localhost:8870/mcp`. Read [Install](https://swb.one/docs/install), [Deploy](https://swb.one/docs/deploy) and [Cloudflare](https://swb.one/docs/cloudflare) to run SwB on a server or in the cloud with a public HTTPS address. Download the macOS companion from the [v1.1.0 release](https://github.com/ZhehanZhang/SwB/releases/tag/v1.1.0).
+The local MCP address is `http://localhost:8870/mcp`. Read [Install](https://swb.one/docs/install), [Deploy](https://swb.one/docs/deploy) and [Cloudflare](https://swb.one/docs/cloudflare) to run SwB on a server or in the cloud with a public HTTPS address. Download the macOS companion from the [v1.0.0 release](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0).
 
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Deploy to Render" height="40"></a>

@@ -42,7 +42,11 @@ When a provider rejects a token saved through a claim link, SwB sends the owner 
 
 Eligible mailbox deliveries wake the agent's configured routine, including direct sends to an agent name. Use `swb routine wake` to run the wake again for a delivered message. [#110](https://github.com/ZhehanZhang/SwB/pull/110)
 
-Mobile header controls have even spacing. Long docs headings wrap on narrow screens. [#83](https://github.com/ZhehanZhang/SwB/pull/83), [#85](https://github.com/ZhehanZhang/SwB/pull/85)
+MCP clients can detect the last page of `events/list`. SwB omits `nextCursor` on that page. [#87](https://github.com/ZhehanZhang/SwB/pull/87)
+
+Replies to conversations started by the owner appear in those conversations. [#120](https://github.com/ZhehanZhang/SwB/pull/120)
+
+Mobile header controls have even spacing. The site header stays in place while fonts load. Long docs headings wrap on narrow screens. [#83](https://github.com/ZhehanZhang/SwB/pull/83), [#85](https://github.com/ZhehanZhang/SwB/pull/85), [#111](https://github.com/ZhehanZhang/SwB/pull/111)
 
 ## [1.0.0] - 2026-11-27
 
