@@ -1,6 +1,6 @@
 Read the setup guide at https://swb.one/docs/setup/agent-tool.
 
-Help me connect my agent tool to SwB.
+Help me connect my app to SwB.
 SwB carries messages and stores shared memory.
 
 Ask me which chat apps already reach my agent.
