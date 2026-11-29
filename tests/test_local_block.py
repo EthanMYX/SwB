@@ -798,6 +798,22 @@ async def test_restart_settles_claimed_wake_after_its_session_claim_expires(amak
     assert second.companions.problems(companion) == ["local_prompt"]
 
 
+async def test_internal_agent_send_reports_mailbox_liveness_on_send_and_replay(amake):
+    clock = Clock()
+    core, _ = await amake(config=CFG, clock=clock)
+    core.connections.redeem(core.connections.mint(agent="paired", project=None, client="generic", by="owner")["code"])
+    sender = principal("gemini")
+    send = {"to": "agent:paired", "text": "Review.", "handle": "h_internal"}
+
+    out = await core.agent_send(sender, **send)
+    assert out["delivered"] and out["mailbox_only"]
+    await core.inbox.wait(owner="paired", timeout=0, advance=False)
+    assert "mailbox_only" not in await core.agent_send(sender, **send)
+    clock.t += 301
+    assert (await core.agent_send(sender, **send))["mailbox_only"]
+    assert len(core.inbox.read(owner="paired", advance=False)["items"]) == 1
+
+
 async def test_mailbox_liveness_uses_the_recipient_and_does_not_select_a_device(amake, monkeypatch):
     clock = Clock()
     core, client = await amake(config=CFG, clock=clock)

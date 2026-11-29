@@ -621,8 +621,9 @@ class Switchboard:
                 "mailbox", to, principal.source, project_slug, f"agent:{to}"
             ) or existing["meta"].get("for_owner") or self._mailbox_message(handle) != data:
                 raise CoreError("that handle belongs to another delivery")
-            return {"to": to, "handle": handle, "conversation": handle, "delivered": True, "mailbox": True, "project": project_slug,
-                    **(await self._wake_mailbox(principal, existing, address=_wake_address) if _wake else {})}
+            out = {"to": to, "handle": handle, "conversation": handle, "delivered": True, "mailbox": True, "project": project_slug,
+                   **(await self._wake_mailbox(principal, existing, address=_wake_address) if _wake else {})}
+            return self.companions.mailbox_result(out, to) if _wake else out
         if root is not None:
             self.turn(root, principal)
         if for_owner:
@@ -643,8 +644,9 @@ class Switchboard:
                           outcome="ok" if recipient else "pending", target=recipient, ref=handle,
                            excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
         wake = await self._wake_mailbox(principal, self.inbox.handle(handle), address=_wake_address) if _wake else {}
-        return {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
-                "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+        out = {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
+               "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+        return self.companions.mailbox_result(out, recipient or to) if _wake else out
 
     def _mailbox_message(self, handle: str) -> dict[str, Any] | None:
         row = self.store.one("SELECT data FROM inbox WHERE handle = ? AND destination = 'mailbox' AND kind = 'message' ORDER BY id LIMIT 1", (handle,))

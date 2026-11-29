@@ -233,8 +233,6 @@ class Kit:
         if wait_s and not TASK_MODE.get() and out.get("block") and out.get("handle") and not out.get("mailbox"):
             got = await self.core.inbox.wait(owner=p.source, handle=out["handle"], timeout=self.wait_caps.clamp(p.source, wait_s))
             out["replies"], out["cursor"], out["timed_out"] = got["items"], got["cursor"], got["timed_out"]
-        if (to := out.get("to", "")).startswith("agent:"):
-            return self.core.companions.mailbox_result(out, to.removeprefix("agent:"))
         return out
 
     async def wait(self, p: "Principal", *, handle: str | None, timeout_s: float | None, project: str | None, block: str | None = None,
@@ -537,5 +535,4 @@ class Kit:
                 kit.need(p, kit.pscope(project))
             if p.targets is not None:
                 await kit.run(core.check_target(p, f"agent:{to.strip().lower().removeprefix('agent:')}", project))
-            out = await kit.run(core.agent_send(p, to=to, text=text, project=project))
-            return core.companions.mailbox_result(out, out["to"])
+            return await kit.run(core.agent_send(p, to=to, text=text, project=project))
