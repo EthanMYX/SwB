@@ -64,12 +64,14 @@ export const darkRing = { kinds: ['chatgpt', 'grok', 'grok-bot', 'conductor', 'o
 
 export const tiles = { zoom: { orca: 1.3 }, radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
 
+export const wordmark = { size: 60, lineHeight: 60 };
+
 export const banner = {
   height: 360,
   text: {
     width: 420,
     eyebrow: { size: 16.3, lineHeight: 22 },
-    title: { size: 42.6, cjkSize: 38, weight: 700, tracking: -0.045, lineHeight: 44.5, gap: 7.5 },
+    title: { size: 48, cjkSize: 44, sizes: { de: 44 }, weight: 700, tracking: -0.045, lineHeight: 52, gap: 8 },
     between: { size: 12.8, lineHeight: 20, gap: 13.5 },
     chips: { height: 23, size: 11.5, mark: 13, gap: 4.5, kinds: ['github', 'muse'] },
     footnote: { size: 10.5, lineHeight: 16, gap: 13 },

@@ -89,6 +89,7 @@ try {
           }
           if (maxX < 0) throw new Error('Render is empty');
           if (!trim) [minX, maxX] = [0, bitmap.width - 1];
+          if (trim === 'right') minX = 0;
           canvas.width = maxX - minX + 1;
           [minY, maxY] = [0, bitmap.height - 1];
           canvas.height = maxY - minY + 1;
@@ -96,7 +97,7 @@ try {
           context.fillRect(0, 0, canvas.width, canvas.height);
           context.drawImage(bitmap, -minX, -minY);
           return { png: canvas.toDataURL('image/png').split(',')[1], width: canvas.width, height: canvas.height };
-        }, { png: shot.toString('base64'), fill: config.background[theme], trim: config.canvas.trim });
+        }, { png: shot.toString('base64'), fill: config.background[theme], trim: component.trim ?? config.canvas.trim });
         const file = component.localized ? join(locale, name + '-' + theme + '.png') : name + '-' + theme + '.png';
         await mkdir(join(out, component.localized ? locale : ''), { recursive: true });
         await writeFile(join(out, file), Buffer.from(data.png, 'base64'));
