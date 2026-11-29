@@ -63,6 +63,22 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 Para recibir respuestas desde el panel, configura el [hook de estado](#hooks-de-estado) que corresponda. Comprueba que existe un destino `local:session:<companion>:herdr:<session>`. Envía un mensaje corto de prueba al destino. Comprueba que aparece en el panel. Si configuraste un hook de estado, comprueba la respuesta con `result`.
 
+## Rex [#rex]
+
+Rex es una app de terminal de Superlogical. Un servidor de Rex mantiene las sesiones en marcha. Un panel es un área de la terminal en Rex, y cada panel tiene un ID de bloque estable.
+
+Usa Rex 0.1.0-preview.25 o posterior. El companion muestra los paneles de terminal del servidor de Rex del dispositivo.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+Cada panel se convierte en el destino `local:session:<companion>:rex:<block uuid>`. El UUID del bloque es la parte del ID de bloque que sigue a `block:`. SwB pega el mensaje en el panel y pulsa Intro. SwB entrega un mensaje a un panel que ejecuta un agente conocido, por ejemplo Claude Code, Codex o Gemini CLI. Para un panel con una shell u otro programa, SwB guarda el mensaje en un buzón.
+
+Para recibir respuestas desde el panel, configura el [hook de estado](#hooks-de-estado) que corresponda. El hook lee `REX_BLOCK`, que Rex define en cada panel. El estado de una sesión aparece como `unknown` hasta que un hook de estado lo informa. Envía un mensaje corto de prueba al destino. Comprueba que aparece en el panel. Si configuraste un hook de estado, comprueba la respuesta con `result`.
+
+Para mostrar los paneles de otros hosts de Rex, define `SWB_REX_HOSTS` con las etiquetas de host de `rex hosts`, separadas por comas. Un host es un equipo que ejecuta un servidor de Rex. Los hooks de estado se ejecutan donde se ejecuta el agente. Las respuestas llegan desde los paneles del propio dispositivo del companion. Ejecuta un companion en el otro host para recibir respuestas allí. Consulta [Configurar Rex](/es/docs/setup/rex).
+
 ## Codex
 
 El servidor de la app Codex es un proceso que da a otros programas acceso a las sesiones abiertas de Codex. Inícialo en una terminal.

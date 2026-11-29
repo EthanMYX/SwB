@@ -1,0 +1,38 @@
+---
+title: Rex
+description: Connect agents in Rex panes to SwB.
+---
+
+Rex is a terminal app from Superlogical. A Rex server keeps sessions running.
+
+SwB can send work to an agent in an open Rex pane. A pane is one terminal area in Rex.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="rex" lang="en" />
+
+Paste the prompt into a SwB owner agent. It calls `connect(what="rex")` to get the setup guide.
+
+The agent in the Rex pane connects with `connect(what="coding-agent")`. Follow [Terminal agents](/docs/setup/coding-agent) to add SwB and the [status hooks](/docs/blocks/local-sessions#status-hooks) to that agent. Keep the key in private settings.
+
+Run the companion on the device that runs Rex. Use Rex 0.1.0-preview.25 or later.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+[Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
+
+Ask a SwB owner agent to call `targets(block="local")`. Find a target in the format `local:session:<companion>:rex:<block uuid>`. Send a test message to that target. Read the answer with `result`.
+
+## Reference [#reference]
+
+Each terminal pane of the Rex server on the device becomes one target. A block ID is the stable ID that Rex gives to a pane. The target uses the part of the block ID after `block:`.
+
+SwB pastes the message into the pane and presses Enter. SwB delivers a message to a pane that runs a known agent, such as Claude Code, Codex, or Gemini CLI. For a pane with a shell or another program, SwB keeps the message in a mailbox.
+
+Replies use the status hooks from `channel/hooks/hooks.json` for Claude Code and `integrations/codex/hooks.json` for Codex. The hook reads `REX_BLOCK`, which Rex sets in each pane. The state of a session shows as `unknown` until a status hook reports it.
+
+The companion finds `rex` on the command search path or in `REX_BIN_DIR`, which Rex sets in its own terminals. The command `rex version --json` must report API revision 24 or later. If `rex` is missing, `swb companion status` prints `Rex is unavailable on this device.` For an older Rex, it prints `Update Rex to API revision 24 or later to use it with SwB.`
+
+To list panes on other Rex hosts, set `SWB_REX_HOSTS` to host labels from `rex hosts`, separated by commas. A host is a computer that runs a Rex server. Status hooks run where the agent runs. Replies come from panes on the companion's own device. Run a companion on the other host for replies there.
