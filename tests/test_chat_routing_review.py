@@ -7,6 +7,7 @@ from starlette.testclient import TestClient
 
 from conftest import CAPTAIN, CAPTAIN2, PUBLIC, SECOND_KEY, STATIC_KEY, Clock, access_verifier, base_config
 from switchboard.app import create_app
+from switchboard.blocks import BlockError
 from switchboard.chat import Incoming
 from switchboard.core import Switchboard
 from switchboard.modes import ChatDrop, Mode
@@ -49,7 +50,7 @@ def test_telegram_command_role_can_use_a_command_without_gaining_work(review_cha
     assert not core.inbox.read(owner="claude")["items"] and len(bot.calls["sendMessage"]) == 1
 
 
-def test_telegram_private_targets_are_hidden_from_command_senders_and_get_context_only(review_chat):
+def test_telegram_private_agent_targets_are_hidden_from_command_senders(review_chat):
     core, client, block, bot = review_chat
     core.modes.cfg = replace(core.modes.cfg, default=Mode("assist", target="claude"))
     client.portal.call(block.ingest, input_msg(1, "/agents"))
@@ -59,15 +60,38 @@ def test_telegram_private_targets_are_hidden_from_command_senders_and_get_contex
     assert bot.calls["sendMessage"][-1]["text"] == "Send /agents to see who can answer."
     assert not block.routing.main(block.name, "home", str(GROUP))
     client.portal.call(block.ingest, input_msg(3, "@second Read my message"))
-    [note] = core.inbox.read(owner="second")["items"]
-    assert note["kind"] == "context" and "Read my message" in note["text"] and "raw_text" not in note
+    assert not core.inbox.read(owner="second")["items"]
     assert not core.store.one("SELECT 1 FROM chat_relays")
-    assert core.audit.recent(action="context_noted", outcome="ok")
+    assert not core.audit.recent(action="context_noted")
+    assert core.modes.chat_drop_status(block.name)["drop_reasons"] == {ChatDrop.TARGET_RESTRICTED: 1}
     client.portal.call(block.ingest, input_msg(4, "@claude Read the shared message"))
     [wake] = core.inbox.read(owner="claude")["items"]
     handle = core.inbox.handle(wake["handle"])
     assert handle["meta"]["channel_mode"]["mode"] == "assist"
     assert wake["from"]["trust"] == "external" and "Read the shared message" in wake["text"] and "raw_text" not in wake
+
+
+def test_telegram_one_off_prefers_visible_candidate_over_private_exact_alias(review_chat):
+    core, client, block, _ = review_chat
+    core.modes.cfg = replace(core.modes.cfg, default=Mode("assist", target="second"))
+    block.targets_by_slug["second-helper"] = block.targets_by_slug["claude"]
+    client.portal.call(block.ingest, input_msg(1, "@second Use the visible target"))
+    [item] = core.inbox.read(owner="claude")["items"]
+    assert "Use the visible target" in item["text"] and "@second" not in item["text"]
+    assert not core.inbox.read(owner="second")["items"]
+
+
+def test_telegram_restricted_channel_is_silent_for_an_allowed_command_sender(review_chat):
+    core, client, block, bot = review_chat
+    core.visibility.set(f"channel:home/{GROUP}", "private", "test", core.clock())
+    responses = []
+
+    async def respond(text):
+        responses.append(text)
+
+    client.portal.call(lambda: block.ingest(input_msg(1, "/agents"), respond=respond))
+    assert not responses and not bot.calls["sendMessage"] and not core.audit.recent(action="command_refused")
+    assert core.modes.chat_drop_status(block.name)["drop_reasons"] == {ChatDrop.CHANNEL_RESTRICTED: 1}
 
 
 def test_telegram_requires_an_address_and_only_refuses_a_resolved_one_off(review_chat):
@@ -188,3 +212,37 @@ def test_telegram_typing_is_scoped_and_stops_after_terminal_or_undeliverable_rep
     client.portal.call(block._start_typing, b, "h_fourth")
     client.portal.call(block.relay, {"kind": "status", "status": "cancelled", "handle": "h_fourth"})
     assert not block._typing_tasks
+
+
+def test_telegram_pending_reply_survives_unsent_finals(review_chat, monkeypatch):
+    core, client, block, bot = review_chat
+    handle = "h_pending"
+    core.store.x("INSERT INTO chat_relays VALUES (?,?,?,?,?,?,?,?,?)",
+                 (handle, block.name, "home", str(GROUP), "10", "11", "claude", "owner", core.clock()))
+    block._track_mailbox_reply(handle, "30", "31", {"target": "claude", "trust": "owner"})
+
+    def reply(text):
+        client.portal.call(block.relay, {"kind": "final", "handle": handle, "text": text})
+        return core.store.one("SELECT message FROM chat_mailbox_replies WHERE handle=?", (handle,))
+
+    assert reply("")["message"] == "31"
+    with monkeypatch.context() as m:
+        m.setattr(block, "_count_turn", lambda _: False)
+        assert reply("Over the cap")["message"] == "31"
+    with monkeypatch.context() as m:
+        async def no_place(*args):
+            return None
+
+        m.setattr(block, "reply_place", no_place)
+        assert reply("No destination")["message"] == "31"
+    with monkeypatch.context() as m:
+        async def fail(*args, **kw):
+            raise BlockError("fake post failure")
+
+        m.setattr(block, "_send_answer", fail)
+        assert reply("Could not send")["message"] == "31"
+    assert not bot.calls["sendMessage"]
+    assert reply("Sent successfully") is None
+    [post] = bot.calls["sendMessage"]
+    assert str(post["chat_id"]) == str(GROUP) and post["reply_parameters"]["message_id"] == 31
+    assert post["text"].endswith("Sent successfully")
