@@ -19,7 +19,7 @@ const marks: Record<string, readonly [label: string, mark: string]> = {
   capy: ["Capy", "capy"], captain: ["Capy Captain", "capy"], capy_thread: ["Capy thread", "capy"],
   chatgpt: ["ChatGPT", "chatgpt"], claude: ["Claude", "claude"], "claude-code": ["Claude Code", "claude-code"],
   codex: ["Codex", "codex"], discord: ["Discord", "discord"], dots: ["Dots", "dots"], dsh: ["DeepSeek", "dsh"], gemini: ["Gemini", "gemini"],
-  "gemini-cli": ["Gemini CLI", "gemini"], github: ["GitHub", "github"], goose: ["Goose", "goose"], grok: ["Grok", "grok"],
+  "antigravity-cli": ["Antigravity CLI", "antigravity"], "gemini-cli": ["Antigravity CLI", "antigravity"], github: ["GitHub", "github"], goose: ["Goose", "goose"], grok: ["Grok", "grok"],
   "grok-bot": ["Grok Bot", "grok-bot"], "grok-routine": ["Grok Bot", "grok-bot"], muse: ["Muse", "muse"],
   opencode: ["OpenCode", "opencode"], slack: ["Slack", "slack"], swb: ["SwB", "swb"], telegram: ["Telegram", "telegram"],
   wechat: ["WeChat", "wechat"], webhook: ["Webhook", "webhook"], xai: ["xAI", "grok"],

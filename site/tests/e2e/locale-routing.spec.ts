@@ -160,6 +160,7 @@ for (const [retired, current] of [
   ['/docs/self-hosting', '/docs/deploy'],
   ['/docs/setup/cloudflare', '/docs/cloudflare'],
   ['/docs/setup/connect-another-agent-app', '/docs/setup/connect-another-app'],
+  ['/docs/setup/gemini-cli', '/docs/setup/antigravity-cli'],
 ]) {
   test(`permanently redirects ${retired} in all locales and formats`, async ({ request }) => {
     for (const prefix of ['', ...locales.map((lang) => `/${lang}`)]) {

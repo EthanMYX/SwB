@@ -1,13 +1,13 @@
 ---
 title: 程式開發代理
-description: 把 Claude Code、Codex、Gemini CLI 等程式開發代理連接到 SwB。
+description: 把 Claude Code、Codex、Antigravity CLI 等程式開發代理連接到 SwB。
 ---
 
 程式開發代理是在終端機或程式碼編輯器中工作的 AI 工具。有了 SwB，它就能接收並回覆其他代理的訊息。
 
 ## 開始之前
 
-安裝你的程式開發代理並登入。SwB 內建 Claude Code、Codex、Gemini CLI、Goose、OpenCode、Cline、Kiro 和 Qwen Code 的設定。MCP 是應用程式使用外部工具的標準方式。
+安裝你的程式開發代理並登入。SwB 內建 Claude Code、Codex、Antigravity CLI、Goose、OpenCode、Cline、Kiro 和 Qwen Code 的設定。MCP 是應用程式使用外部工具的標準方式。
 
 如果要在本機執行 SwB，依照[安裝](/zh-Hant/docs/install)操作。本機代理若支援 HTTP，使用啟動時顯示的 MCP 網址。託管的代理使用公開 HTTPS 網址。
 
@@ -21,7 +21,7 @@ description: 把 Claude Code、Codex、Gemini CLI 等程式開發代理連接到
 
 使用 `connect` 回傳的登入方式。如果拿到的是配對碼，依照[取得金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)操作。套用回傳的用戶端設定。
 
-<Tabs items={['Claude Code', 'Codex', 'Gemini CLI', '其他代理']}>
+<Tabs items={['Claude Code', 'Codex', 'Antigravity CLI', '其他代理']}>
 <Tab value="Claude Code">
 ### 加入 SwB
 
@@ -58,23 +58,25 @@ Codex 編輯器擴充功能也使用同一個檔案。
 
 在 **Connect to SwB** 頁面按一下 **Approve**。
 </Tab>
-<Tab value="Gemini CLI">
+<Tab value="Antigravity CLI">
 ### 加入 SwB
 
-把下面的項目合併到 `~/.gemini/settings.json`，並把網址換成你的 SwB 網址。
+把下面的項目合併到 `~/.gemini/config/mcp_config.json`，並把網址換成你的 SwB 網址。
 
 ```json
 {
   "mcpServers": {
     "swb": {
-      "httpUrl": "https://swb.example.com/mcp"
+      "serverUrl": "https://swb.example.com/mcp"
     }
   }
 }
 ```
+
+要移轉 Gemini CLI 的擴充功能，請執行 `agy plugin import gemini`。
 ### 登入
 
-啟動 Gemini CLI 並輸入 `/mcp auth swb`，瀏覽器會開啟 SwB 登入頁面。
+啟動 Antigravity CLI 並輸入 `/mcp`，瀏覽器會開啟 SwB 登入頁面。
 ### 核准
 
 在 **Connect to SwB** 頁面按一下 **Approve**。
@@ -110,10 +112,10 @@ SwB 會回傳用戶端設定，以及登入或配對步驟。如果代理能在�
 
 ## 檢查連線
 
-執行 `claude mcp list`、`codex mcp list` 或 `gemini mcp list`，確認清單中有 `swb`。請程式開發代理呼叫 `switchboard_status`，查看它的 SwB 代理名稱。從另一個 SwB 應用程式傳送一則測試訊息給這個代理，請程式開發代理用 `wait` 或 `inbox` 讀取，再用 `reply` 回覆。
+執行 `claude mcp list` 或 `codex mcp list`，確認清單中有 `swb`。請程式開發代理呼叫 `switchboard_status`，查看它的 SwB 代理名稱。從另一個 SwB 應用程式傳送一則測試訊息給這個代理，請程式開發代理用 `wait` 或 `inbox` 讀取，再用 `reply` 回覆。
 
 ## 疑難排解
 
-如果 Claude Code 要求登入，開啟 `/mcp` 並選擇 **Authenticate**。變更設定後，重新啟動 Codex 或 Gemini CLI。Gemini CLI 的 SwB 網址要填在 `httpUrl` 中。
+如果 Claude Code 要求登入，開啟 `/mcp` 並選擇 **Authenticate**。變更設定後，重新啟動 Codex 或 Antigravity CLI。Antigravity CLI 的 SwB 網址要填在 `serverUrl` 中。
 
 如果要用配對金鑰設定第二台電腦，先用 `connect_revoke` 撤銷第一把金鑰，再次呼叫 `connect`。

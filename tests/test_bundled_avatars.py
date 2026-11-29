@@ -12,11 +12,13 @@ def test_bundled_avatars_match_manifest_and_public_routes(make):
         )
     )
     assert set(checksums) == {
-        "amp.png", "chatgpt.png", "claude-code.png", "dots.png", "grok-bot.png", "claude.png", "codex.png",
+        "amp.png", "antigravity.png", "chatgpt.png", "claude-code.png", "dots.png", "grok-bot.png", "claude.png", "codex.png",
         "dsh.png", "gemini.png", "grok.png", "muse.png", "openclaw.png", "orca.png", "paseo.png", "swb.png",
     }
     assert agent_avatar_url("Muse") == "/avatars/muse.png"
     assert agent_avatar_url("dsh") == "/avatars/dsh.png"
+    assert agent_avatar_url("antigravity-cli") == agent_avatar_url("gemini-cli") == "/avatars/antigravity.png"
+    assert agent_avatar_url("gemini") == "/avatars/gemini.png"
     for name, digest in checksums.items():
         data = (BUNDLED_AVATARS / name).read_bytes()
         assert hashlib.sha256(data).hexdigest() == digest, name
@@ -27,6 +29,7 @@ def test_bundled_avatars_match_manifest_and_public_routes(make):
 
 def test_agent_tool_avatars_match_site_copies():
     site_avatars = Path(__file__).resolve().parents[1] / "site" / "public" / "avatars"
+    assert (site_avatars / "antigravity.png").read_bytes() == (BUNDLED_AVATARS / "antigravity.png").read_bytes()
     for brand in ("Amp", "OpenClaw", "Orca", "Paseo"):
         filename = f"{brand.lower()}.png"
         assert agent_avatar_url(brand) == f"/avatars/{filename}"

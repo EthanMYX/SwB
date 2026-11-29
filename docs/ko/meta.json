@@ -18,7 +18,7 @@
     "---터미널 에이전트---",
     "setup/claude-code",
     "setup/codex",
-    "setup/gemini-cli",
+    "setup/antigravity-cli",
     "setup/amp",
     "setup/mcp-client",
     "---에이전트 워크스페이스---",

@@ -71,7 +71,7 @@ PROJECTS = [
     ("security-review", "Security review"), ("growth", "Growth"), ("design-system", "Design system"),
     ("data-pipeline", "Data pipeline"), ("support", "Support"), ("onboarding-v2", "Onboarding v2"),
 ]
-AGENTS = ["claude-code", "codex", "chatgpt", "gemini-cli", "grok", "claude", "cursor", "muse",
+AGENTS = ["claude-code", "codex", "chatgpt", "antigravity-cli", "grok", "claude", "cursor", "muse",
           "northwind-procurement-assistant-staging"]
 TITLES = ["Release checklist review", "Deploy canary to the edge", "Rotate the GitHub App key", "Triage issue 4127",
           "Weekly status digest", "Summarize the incident timeline for the regional failover drill on Tuesday night and list every follow up owner",
@@ -106,7 +106,7 @@ SENDERS = [
     lambda c: {"kind": "agent", "agent": "codex", "name": "Codex"},
     lambda c: {"kind": "agent", "agent": "chatgpt", "name": "ChatGPT"},
     lambda c: {"kind": "agent", "agent": "grok", "name": "Grok"},
-    lambda c: {"kind": "agent", "agent": "gemini-cli", "name": "Gemini CLI"},
+    lambda c: {"kind": "agent", "agent": "antigravity-cli", "name": "Antigravity CLI"},
     lambda c: c.blocks["capy"]._from(rng.choice(CAPTAINS[:5])[0], {"source": "assistant"}),
     lambda c: {"kind": "slack", "workspace": "studio", "channel": "C0PLANNING", "channel_name": "planning", "user": "U0ALEX", "user_name": "Alex Rivera"},
     lambda c: {"kind": "discord", "channel": "2001", "channel_name": "deployments", "user": "1001", "user_name": "Morgan Okafor-Lindqvist"},

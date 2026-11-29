@@ -48,6 +48,7 @@ const config: NextConfig = {
         ['/docs/self-hosting', '/docs/deploy'],
         ['/docs/setup/cloudflare', '/docs/cloudflare'],
         ['/docs/setup/connect-another-agent-app', '/docs/setup/connect-another-app'],
+        ['/docs/setup/gemini-cli', '/docs/setup/antigravity-cli'],
       ].flatMap(([from, to]) => [
         { source: from, destination: to, permanent: true },
         { source: `${localized}${from}`, destination: `/:lang${to}`, permanent: true },

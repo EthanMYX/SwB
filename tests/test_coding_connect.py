@@ -12,7 +12,7 @@ from switchboard.auth import Principal
 from switchboard.connect import LOCAL_TOOL_CLIENT, Connections
 from switchboard.store import Store
 
-AGENTS = ("claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other")
+AGENTS = ("claude-code", "codex", "antigravity-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other")
 
 
 def connect(client, agent=None, token=STATIC_KEY):
@@ -71,9 +71,18 @@ def test_coding_agent_snippet_uses_remote_url_and_oauth_where_supported(make, ag
             assert out["next"][-2]["do"] == "Sign in to SwB when Amp opens the browser."
         else:
             config = entry(agent, snippet)
-            assert (config.get("httpUrl") or config.get("url") or config["uri"]) == f"{PUBLIC}/mcp"
-            if agent in {"codex", "gemini-cli", "opencode", "cline"}:
+            assert (config.get("httpUrl") or config.get("serverUrl") or config.get("url") or config["uri"]) == f"{PUBLIC}/mcp"
+            if agent in {"codex", "opencode", "cline"}:
                 assert " swb" in out["next"][-2]["do"]
+            if agent == "antigravity-cli":
+                assert config == {"serverUrl": f"{PUBLIC}/mcp"}
+                assert "~/.gemini/config/mcp_config.json" in setup["do"]
+                assert out["next"][-2]["do"] == "Sign in when Antigravity CLI opens the browser, or open /mcp."
+
+
+def test_gemini_cli_choice_returns_antigravity_cli_settings(make):
+    _, client = make()
+    assert connect(client, "gemini-cli") == connect(client, "antigravity-cli")
 
 
 @pytest.mark.parametrize("agent", AGENTS)

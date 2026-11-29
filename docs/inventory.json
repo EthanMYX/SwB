@@ -8,6 +8,13 @@
       "sha256": "3e504d5122966924f0cede746a3fae7aed77677508c06717b10c5b0ff6646d00"
     },
     {
+      "icon": "src/switchboard/slack/avatars/antigravity.png",
+      "id": "avatar:antigravity.png",
+      "kind": "avatar",
+      "label": "antigravity",
+      "sha256": "c168fbc00510d57881d82cea090615732264e1ce9496f853366fb1017e15fecd"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/capy.png",
       "id": "avatar:capy.png",
       "kind": "avatar",

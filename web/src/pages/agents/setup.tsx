@@ -81,7 +81,7 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
                   <div className="flex min-w-0 items-center gap-2 text-label-sm">
                     {id === "capy-captain" ? <img src={captain} alt="" className="size-6 shrink-0 rounded-md object-cover" /> : <LogoTile kind={mark} />}
                     <span className="wrap-anywhere">{name}</span>
-                    {(registered.has(id) || id === "gemini-cli" && registered.has("gemini")
+                    {(registered.has(id) || id === "antigravity-cli" && registered.has("gemini-cli")
                       || id === "grok-bot" && registered.has("grok-routine")) &&
                       <span className="ms-auto text-muted-foreground" title="Registered"><Check aria-label="Registered" role="img" className="size-4" /></span>}
                   </div>

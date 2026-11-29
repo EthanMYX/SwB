@@ -24,7 +24,7 @@ COALESCE_S = 1.0
 REFRESH_S = 21600
 REPLY_RETRY_MAX_S = 60
 _DRIVER_RESERVED = RESERVED | {
-    "ade", "claude", "claude-code", "codex", "discord", "drop", "dsh", "gemini", "herdr", "hooks", "mcp",
+    "ade", "antigravity", "claude", "claude-code", "codex", "discord", "drop", "dsh", "gemini", "herdr", "hooks", "mcp",
     "notify", "opencode", "owner", "project", "rex", "telegram",
 }
 

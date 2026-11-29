@@ -103,7 +103,7 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   expect(copied).toContain("Use the name of each selected terminal agent in turn.")
   expect(copied).toContain("For Claude Code, run")
   expect(copied).not.toContain("For Codex, run")
-  expect(copied).not.toContain("For Gemini CLI, run")
+  expect(copied).not.toContain("For Antigravity CLI, ")
 })
 
 test("Settings shows the SwB commands and connection groups", async ({ page }, testInfo) => {
