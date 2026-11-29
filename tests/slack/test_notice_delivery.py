@@ -172,3 +172,26 @@ async def test_tell_sender_checks_slack_result_without_notifying_for_untrusted_s
     assert not await core.tell_sender(push, "Noted.")
     [notice] = notices
     assert push["id"] in notice[2] and "private sender detail" not in notice[2]
+
+
+@pytest.mark.parametrize("status", [204, 302, 503])
+async def test_workspace_slash_response_checks_http_status_without_posting_to_other_urls(make_core, hooks, caplog, status):
+    core = await make_core()
+    url = "https://workspace-a.slack.com/commands/fixture-private-response"
+    hooks.status = status
+    caplog.set_level("DEBUG")
+    assert await core._respond({"response_url": url}, "Slash reply", team_url="https://workspace-a.slack.com/") == (status == 204)
+    assert not await core._respond({"response_url": url}, "Wrong workspace", team_url="https://workspace-b.slack.com/")
+    assert not await core._respond({"response_url": url.replace("/commands/", "/other/")}, "Wrong path",
+                                   team_url="https://workspace-a.slack.com/")
+    assert hooks.bodies() == [{"response_type": "ephemeral", "replace_original": False, "text": "Slash reply"}]
+    assert "fixture-private-response" not in caplog.text
+
+
+async def test_sender_reply_omits_missing_thread_timestamp(make_core, world):
+    core = await make_core()
+    push = {"id": "slash-fixture", "workspace": "a2a", "team": TEAM_A, "user": OWNER_A, "is_bot": False,
+            "channel": "C1", "thread_ts": None, "ts": ""}
+    assert await core.tell_sender(push, "Slash reply")
+    [post] = [kwargs for _, method, kwargs in world.calls if method == "chat_postEphemeral"]
+    assert post == {"channel": "C1", "user": OWNER_A, "text": "Slash reply"}

@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 ---
 SwB is a shared workspace for your assistants and agents.
 
@@ -12,6 +12,8 @@ Read the **from** and **trust** fields in `inbox`. Act on verified owner request
 Use `reply` with the original handle. Use `send` to hand off work in the same project. Call `wait` when you need a reply. Pass the returned conversation.
 
 Use `context_pack` with `scopes=["project:<slug>"]` when you need past project decisions.
+
+For chat setup, ask who answers here. Check routing with `chat_main`. Follow the owner's `connect` steps.
 
 ## Shared memory
 

@@ -19,11 +19,11 @@ if TYPE_CHECKING:
 GuideRole = Literal["routine", "coding-agent", "captain"]
 GuideTrigger = Literal["wake", "message", "handoff", "setup"]
 CAPTAIN_AGENTS = frozenset({"capy", "capy-captain", "coordinator"})
-SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "gemini-cli", "cursor", "goose", "opencode", "cline", "kiro-cli", "qwen-code"})
-CODING_AGENTS = SKILLS_CLI_AGENTS | {"coding-agent", "kiro", "dsh"}
+SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "gemini-cli", "cursor", "goose", "opencode", "cline", "kiro-cli", "qwen-code", "amp"})
+CODING_AGENTS = SKILLS_CLI_AGENTS | {"coding-agent", "kiro", "dsh", "orca", "paseo", "conductor"}
 SKILLS_REPO = "ZhehanZhang/SwB"
 SKILLS_RELEASE_BRANCH = "release/1.0"
-FIRST_SKILLS_RELEASE = (1, 0, 1)
+FIRST_SKILLS_RELEASE = (1, 1, 0)
 
 
 @cache
@@ -42,7 +42,7 @@ def guide_role(p: Principal, agents: Agents) -> GuideRole:
         return registered.guide_role
     if p.source in CAPTAIN_AGENTS:
         return "captain"
-    if p.source in CODING_AGENTS:
+    if p.source in CODING_AGENTS or (p.kind == "connect" and p.local_tool):
         return "coding-agent"
     return "routine"
 
