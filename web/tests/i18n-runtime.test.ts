@@ -22,7 +22,7 @@ test("server messages use known catalog keys and safely fall back", () => {
   const key = "server.inbox.title.wake"
   const fallback = "Wake: claude-routine"
   const args = { agent: "claude-routine" }
-  assert.equal(formatServerMessage(t, fallback, key, args), "Wake for claude-routine")
+  assert.equal(formatServerMessage(t, fallback, key, args), "Réveil pour claude-routine")
   assert.equal(formatServerMessage(t, fallback, "future.message", args), fallback)
   assert.equal(formatServerMessage(t, fallback, "__proto__", args), fallback)
   assert.equal(formatServerMessage(t, fallback), fallback)
