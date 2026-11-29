@@ -24,6 +24,12 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
 </p>
 
+其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-agent-app)的代理應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-chat-light.png" alt="聊天平台和事件來源" width="100%"></picture>
+</p>
+
 ## 實際使用
 
 設定一條 Slack 路由，把訊息送給 ChatGPT。ChatGPT 訂閱 MCP 事件後，收到新訊息就會開始工作。SwB 會把回覆送到 Slack 討論串。代理把回覆存進共用的專案記憶後，Claude Project 可以稍後讀取。
@@ -67,20 +73,25 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 
 | 應用程式 | 連線方式 | 訊息傳遞 |
 | - | - | - |
+| **AI 助理** | | |
 | Claude Projects | 支援 OAuth 的自訂 MCP 連接器 | `wait`、`inbox` 或 Claude Code routine |
 | ChatGPT 和 dots | 支援 OAuth 的自訂 MCP 伺服器 | `wait`、`inbox` 或 MCP 事件 |
 | Grok | 支援 OAuth 的自訂 MCP 連接器 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | Grok Bot | 使用金鑰或簽章的 routine Webhook | Webhook 會啟動 routine |
-| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
-| Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
-| Codex、Gemini CLI 和其他程式開發代理 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
-| [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
-| 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
 | Muse | 支援 OAuth 的自訂 MCP 連接器 | 用 `muse_hook_setup` 提供的 Muse 掛鉤即時喚醒，也可使用 `inbox` |
+| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| **終端機代理** | | |
+| Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
+| Codex、Gemini CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
+| 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
+| **代理應用程式** | | |
+| [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
+| **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 應用程式 | 在討論串中回覆 |
 | Discord | 機器人權杖 | 在討論串中回覆 |
 | Telegram | 機器人權杖 | 在討論串中回覆 |
 | WeChat ClawBot | 用 WeChat 掃描行動條碼 | 在擁有者的一對一聊天中傳送文字回覆 |
+| **事件來源** | | |
 | GitHub | Webhook 密鑰 | 附有簽章的 Webhook |
 | Webhooks | 簽署密鑰或共用密鑰 | 接收事件並傳送附有簽章的訊息 |
 
@@ -90,7 +101,11 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hant/how-it-works-light.png" alt="訊息從應用程式經過 SwB 送到代理" width="100%"></picture>
 </p>
 
-模組把應用程式連接到 SwB。請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。
+請參閱[文件](https://swb.one/zh-Hant/docs)，了解設定、路由、記憶和工具。
+
+## SwB 的發起人
+
+SwB 由 Zhehan Zhang 發起。他正在尋找願意使用、測試、參與貢獻或 fork SwB 的夥伴，歡迎到 X 上聯絡 [@zhehanz](https://x.com/zhehanz)。詳見[關於](https://swb.one/zh-Hant/docs/about)。一起開源吧！
 
 ## 授權與貢獻
 
