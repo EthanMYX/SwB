@@ -48,7 +48,7 @@ test.each([false, true])("uses legacy names only when needed with either standal
     },
   })
   mkdirSync(state, { recursive: true })
-  writeFileSync(cursorPath(state, String(server.url), "fixture-agent"), "28\n")
+  writeFileSync(join(state, "cursor"), "28\n")
   const child = Bun.spawn(command, {
     cwd: import.meta.dir,
     env: {
@@ -68,6 +68,8 @@ test.each([false, true])("uses legacy names only when needed with either standal
     expect(new URL(req.url).searchParams.toString()).toBe("agent=fixture-agent&after=28")
     expect(req.headers.get("Authorization")).toBe("Bearer fixture-key")
     expect(req.headers.get("User-Agent")).toBe(`SwB/${pkg.version} (channel)`)
+    expect(readFileSync(cursorPath(state, String(server.url), "fixture-agent"), "utf8")).toBe("28\n")
+    expect(readFileSync(join(state, "cursor.migrated"), "utf8")).toBe("28\n")
   } finally {
     child.kill()
     await child.exited
@@ -86,16 +88,15 @@ test.each([false, true])("uses legacy names only when needed with either standal
   expect(stderr).not.toContain(String(server.url))
 })
 
-test.each(["saved", "backlog", "unread", "damaged"])("resumes an isolated plugin cursor (%s)", async (mode) => {
+test.each(["saved", "head", "unread", "damaged", "cold", "prior"])("resumes an isolated plugin cursor (%s)", async (mode) => {
   const data = mkdtempSync(join(tmpdir(), "swb-plugin-"))
   const previous = join(data, "switchboard-switchboard")
   const state = join(data, "swb-swb")
   const agent = "claude-code"
   mkdirSync(previous)
-  writeFileSync(join(previous, "cursor"), "41\n")
-  mkdirSync(state)
-  writeFileSync(join(state, "cursor"), "82\n")
-  const start = mode === "saved" || mode === "damaged" ? 84 : mode === "unread" ? 71 : 1000
+  if (mode === "prior") writeFileSync(join(previous, "cursor"), "41\n")
+  else mkdirSync(state)
+  const start = mode === "saved" || mode === "damaged" ? 84 : mode === "unread" ? 71 : mode === "prior" ? 41 : 2000
   const next = start + 1
   const item = { cursor: next, handle: "h_1", owner: "claude-code", kind: "final", text: "Done" }
   const send = Promise.withResolvers<void>()
@@ -109,7 +110,8 @@ test.each(["saved", "backlog", "unread", "damaged"])("resumes an isolated plugin
     port: 0,
     async fetch(req) {
       if (!new URL(req.url).searchParams.has("after")) {
-        return new Response(`event: ready\ndata: ${JSON.stringify({ agent, cursor: 2000, unread_cursor: mode === "unread" ? start : undefined })}\n\n`)
+        const unread_cursor = mode === "unread" || mode === "damaged" || mode === "cold" ? 71 : undefined
+        return new Response(`event: ready\ndata: ${JSON.stringify({ agent, cursor: 2000, unread_cursor })}\n\n`)
       }
       if (connected) {
         reconnect.resolve(req)
@@ -129,8 +131,11 @@ test.each(["saved", "backlog", "unread", "damaged"])("resumes an isolated plugin
   })
   const file = cursorPath(state, String(server.url), agent)
   if (mode === "saved" || mode === "damaged") writeFileSync(file, `${start}\n`)
-  writeFileSync(cursorPath(state, String(server.url), "other-agent"), "3084\n")
-  writeFileSync(cursorPath(state, "https://another.example.test", agent), "2084\n")
+  if (mode === "cold") writeFileSync(file, "broken\n")
+  if (mode !== "prior") {
+    writeFileSync(cursorPath(state, String(server.url), "other-agent"), "3084\n")
+    writeFileSync(cursorPath(state, "https://another.example.test", agent), "2084\n")
+  }
   const client = new Client({ name: "test", version: "1.0.0" })
   client.fallbackNotificationHandler = async (message) => event.resolve(message)
   const transport = new StdioClientTransport({
@@ -146,6 +151,8 @@ test.each(["saved", "backlog", "unread", "damaged"])("resumes an isolated plugin
     },
     stderr: "pipe",
   })
+  let stderr = ""
+  transport.stderr?.on("data", (chunk) => { stderr += chunk.toString() })
   try {
     await client.connect(transport)
     expect(client.getServerVersion()).toEqual({ name: "swb", title: "SwB", version: pkg.version })
@@ -154,6 +161,7 @@ test.each(["saved", "backlog", "unread", "damaged"])("resumes an isolated plugin
     expect(new URL(req.url).searchParams.get("after")).toBe(String(start))
     expect(new URL(req.url).searchParams.get("agent")).toBe(agent)
     expect(req.headers.get("Authorization")).toBe("Bearer fixture-key")
+    expect(readFileSync(file, "utf8")).toBe(`${start}\n`)
     send.resolve()
     const stable = `${file.split("cursor-").at(-1)}:${next}`
     expect(await event.promise).toEqual({ jsonrpc: "2.0", method: "notifications/claude/channel", params: toEvent(item, stable) })
@@ -165,10 +173,16 @@ test.each(["saved", "backlog", "unread", "damaged"])("resumes an isolated plugin
     expect(readdirSync(state).filter((name) => name.endsWith(".tmp"))).toBeEmpty()
     if (mode === "damaged") writeFileSync(file, "broken\n")
     close.resolve()
-    expect(new URL((await reconnect.promise).url).searchParams.get("after")).toBe(String(next))
-    expect(readFileSync(file, "utf8")).toBe(mode === "damaged" ? "broken\n" : `${next}\n`)
-    expect(readFileSync(join(state, "cursor"), "utf8")).toBe("82\n")
-    expect(readFileSync(join(previous, "cursor"), "utf8")).toBe("41\n")
+    const resumed = mode === "damaged" ? 2000 : next
+    expect(new URL((await reconnect.promise).url).searchParams.get("after")).toBe(String(resumed))
+    expect(readFileSync(file, "utf8")).toBe(`${resumed}\n`)
+    if (mode === "damaged" || mode === "cold") {
+      const backups = readdirSync(state).filter((name) => name.startsWith(`${file.split("/").at(-1)}.corrupt-`))
+      expect(backups).toHaveLength(1)
+      expect(readFileSync(join(state, backups[0]), "utf8")).toBe("broken\n")
+      expect(stderr.match(/checkpoint is unreadable/g)).toHaveLength(1)
+    }
+    if (mode === "prior") expect(readFileSync(join(previous, "cursor.migrated"), "utf8")).toBe("41\n")
   } finally {
     send.resolve()
     close.resolve()

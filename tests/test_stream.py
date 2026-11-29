@@ -9,7 +9,8 @@ import pytest
 
 from switchboard.destinations.capy.stream import Backoff, StreamClosed, ThreadStream, parse_sse
 from switchboard.destinations.capy import Frame
-from conftest import CAPTAIN, PROJECT, eventually, principal, beacon
+from switchboard.blocks.capy.api import CapyError
+from conftest import CAPTAIN, PROJECT, Clock, eventually, principal, beacon
 
 
 async def delegate(core, task="Do it", source="claude", **kw):
@@ -166,12 +167,13 @@ async def test_open_handles_resume_after_restart(amake, capy, tmp_path):
     assert [t for k, t in kinds(core2)] == ["progress", "all done", "all done"]
 
 
-async def test_forbidden_stream_fails_the_handle(amake, capy):
+async def test_forbidden_stream_notifies_without_closing_the_handle(amake, capy):
     capy.stream_status[CAPTAIN] = 403
     core, _ = await amake()
     h = (await delegate(core))["handle"]
-    await eventually(lambda: not core.inbox.handle(h)["open"])
-    assert core.inbox.handle(h)["status"] == "failed" and "403" in kinds(core)[-1][1]
+    await eventually(lambda: kinds(core))
+    assert core.inbox.handle(h)["open"] and "403" in kinds(core)[-1][1]
+    assert len(core.owner_notices()) == 1
 
 
 async def test_backoff_grows_resets_and_gives_up():
@@ -268,9 +270,47 @@ async def test_persistent_follower_processing_failure_reaches_caller_and_owner(a
     h = (await delegate(core))["handle"]
     await eventually(lambda: h in [n["key"].split(":")[-1] for n in core.owner_notices()])
     assert len(capy.streams(CAPTAIN)) == 3
-    assert core.inbox.handle(h)["status"] == "failed"
+    assert core.inbox.handle(h)["open"]
     assert kinds(core)[0][0] == "error" and "private fixture text" not in kinds(core)[0][1]
     assert len(core.owner_notices()) == 1
+
+
+@pytest.mark.parametrize("deliver", ["reply", "final"])
+async def test_recovery_clears_the_follow_notice(amake, deliver):
+    core, _ = await amake()
+    dest = core.destination("capy")
+    h = core.inbox.open_handle(owner="claude", destination="capy", ref=CAPTAIN, project=None, title=None,
+                               status="working", meta={"mode": "new_thread"})
+    key = f"capy:follow:{h}"
+    core.owner_notice(key, "Fixture notice", f"Fixture stopped on handle {h}.")
+    if deliver == "reply":
+        await dest._on_frame(CAPTAIN, Frame("transcript", {"id": "a", "source": "assistant", "text": "Recovered"}, id="01B"))
+    else:
+        core.inbox.update_handle(h, state={"last_reply": "Recovered"})
+        await dest._on_frame(CAPTAIN, Frame("status", {"status": "idle"}))
+    assert not core.owner_notices()
+    assert kinds(core) == [(deliver, "Recovered")]
+    assert core.inbox.handle(h)["open"] is (deliver == "reply")
+
+
+async def test_follow_retry_budget_resets_when_a_checkpoint_advances(amake):
+    core, _ = await amake()
+    dest = core.destination("capy")
+    h = core.inbox.open_handle(owner="claude", destination="capy", ref=CAPTAIN, project=None, title=None, meta={})
+    attempts = 0
+
+    async def run():
+        nonlocal attempts
+        attempts += 1
+        if attempts in (2, 4):
+            core.inbox.update_handle(h, stream_cursor=f"01B{attempts}")
+        if attempts == 6:
+            core.inbox.update_handle(h, status="completed", open=False)
+            return "finished"
+        raise StreamClosed("fixture interruption")
+
+    await dest._run(CAPTAIN, SimpleNamespace(run=run))
+    assert attempts == 6 and not core.owner_notices() and kinds(core) == []
 
 
 @pytest.mark.parametrize("stale_cursor", [False, True])
@@ -307,6 +347,21 @@ async def test_active_ask_prevents_rest_from_closing_and_dedupes_by_provider_key
         await dest._on_frame(CAPTAIN, Frame("status", {"status": "waiting"}))
         assert core.inbox.handle(h)["open"]
     assert [text for kind, text in kinds(core) if kind == "ask"] == ["Approve?", "Approve?"]
+
+
+async def test_an_unavailable_ask_check_does_not_interrupt_delivery(amake, monkeypatch):
+    core, _ = await amake()
+    dest = core.destination("capy")
+    h = core.inbox.open_handle(owner="claude", destination="capy", ref=CAPTAIN, project=None, title=None,
+                               status="working", meta={"mode": "new_thread"})
+    core.inbox.update_handle(h, state={"last_reply": "Delivered"})
+
+    async def fail(thread_id):
+        raise CapyError(503, "fixture", "")
+
+    monkeypatch.setattr(dest.api, "get_thread", fail)
+    assert await dest._on_frame(CAPTAIN, Frame("status", {"status": "idle"}))
+    assert kinds(core) == [("final", "Delivered")]
 
 
 @pytest.mark.parametrize("kind", ["ask", "final"])
@@ -359,6 +414,37 @@ async def test_existing_follower_can_correlate_a_delegate_before_its_post_return
     h = (await delegate(core, "second", source="chatgpt"))["handle"]
     assert core.inbox.handle(h)["state"]["last_reply"] == "Fast reply"
     assert not kinds(core)
+
+
+async def test_ambiguous_delegate_reuses_its_handle_and_key_on_caller_retry(amake, capy, monkeypatch):
+    clock = Clock()
+    clock.t = datetime(2026, 11, 28, 23, 59, 59, tzinfo=timezone.utc).timestamp()
+    core, _ = await amake(clock=clock)
+    dest = core.destination("capy")
+    original = capy.handler
+    keys = []
+
+    async def handler(req):
+        if req.url.path.endswith(f"/{CAPTAIN}/message") and req.method == "POST":
+            keys.append(json.loads(req.content)["clientKey"])
+            if len(keys) <= 3:
+                return httpx.Response(503, headers={"Retry-After": "0"})
+            [h] = dest._open(CAPTAIN)
+            core.store.x("UPDATE handles SET meta = json_set(meta, '$.fixture', 'keep') WHERE handle = ?", (h["handle"],))
+        return await original(req)
+
+    for api in dest.keys.values():
+        monkeypatch.setattr(api.http._transport, "handler", handler)
+    first = await delegate(core)
+    h = first["handle"]
+    assert first["status"] == "pending" and core.inbox.handle(h)["meta"].get("message_id") is None
+    await eventually(lambda: capy.streams(CAPTAIN))
+    clock.t += 2
+    retried = await delegate(core)
+    assert retried["handle"] == h and len(keys) == 4 and set(keys) == {keys[0]}
+    meta = core.inbox.handle(h)["meta"]
+    assert meta["message_id"] and meta["fixture"] == "keep" and meta["deduped"] is False
+    assert (await delegate(core))["duplicate"] and len(keys) == 4
 
 
 async def test_created_thread_keeps_its_handle_when_attachment_submission_fails(amake, capy, monkeypatch):

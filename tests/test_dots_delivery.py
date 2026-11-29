@@ -102,3 +102,15 @@ async def test_relay_storage_failure_raises_one_redacted_owner_notice(dots, monk
     assert "private" not in raw["data"]
     assert await block.on_relay_event(None, message)
     assert not core.owner_notices()
+
+
+async def test_archived_conversation_advances_timestamp_without_delivery_or_notice(dots, monkeypatch):
+    core, block = dots
+    handle = core.inbox.open_handle(owner="claude", destination="dots", ref=DOT["user_id"], project=None, title=None, meta={"owner_archived": True})
+    core.store.x("INSERT INTO dot_threads(workspace, channel, thread_ts, handle, dot, last_ts) VALUES (?,?,?,?,?,?)",
+                 ("test", "CTEST", "1.000000", handle, DOT["user_id"], "1.000000"))
+    monkeypatch.setattr(block, "from_dot", lambda _: DOT)
+    event = {"channel": "CTEST", "thread_ts": "1.000000", "ts": "2.000000", "text": "Archived reply"}
+    assert await block.on_relay_event(None, event)
+    assert core.store.one("SELECT last_ts FROM dot_threads")["last_ts"] == "2.000000"
+    assert not core.store.q("SELECT 1 FROM inbox WHERE handle = ?", (handle,)) and not core.owner_notices()

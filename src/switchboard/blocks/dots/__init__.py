@@ -625,7 +625,7 @@ class DotsBlock(Block):
             if not updated:
                 return False
             if (handle := inbox.handle(row["handle"])) is None:
-                raise KeyError(row["handle"])
+                return False
             inbox._add(handle, "final", item, connection=db)
             inbox.update_handle(row["handle"], status="answered")
             return True

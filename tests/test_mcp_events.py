@@ -12,7 +12,7 @@ import httpx
 import pytest
 
 from switchboard.auth import sha
-from switchboard.blocks.mcp.events import EVENT
+from switchboard.blocks.mcp.events import DEAD_LETTER_TTL, EVENT
 
 from conftest import Clock, SECOND_KEY, STATIC_KEY, arpc, base_config, default_env, eventually, principal
 
@@ -467,6 +467,36 @@ async def test_terminal_failures_keep_each_event_but_one_owner_notice(amake):
     dead = core.store.q("SELECT reason FROM mcp_event_dead_letters ORDER BY rowid")
     assert [row["reason"] for row in dead] == ["http_400", "http_413"]
     assert len(core.owner_notices()) == 1
+    await send(core)
+    await eventually(lambda: len(receiver.calls) == 4 and not core.owner_notices())
+    assert len(core.store.q("SELECT 1 FROM mcp_event_dead_letters")) == 2
+
+
+async def test_dead_letters_expire_and_unsubscribe_drops_remaining_records(amake):
+    clock = Clock()
+    core, client = await amake(clock=clock)
+    receiver = Receiver()
+    receiver.answers = [400, 400]
+    worker = receiver.bind(core)
+    sid = (await subscribe(client))["result"]["id"]
+    await send(core)
+    await send(core)
+    await eventually(lambda: len(core.store.q("SELECT 1 FROM mcp_event_dead_letters")) == 2)
+    expired, recent = (call[1]["eventId"] for call in receiver.calls[1:])
+    core.store.x("UPDATE mcp_event_dead_letters SET failed_at = ? WHERE event_id = ?", (clock.t - DEAD_LETTER_TTL, expired))
+    clock.t += 86400
+    worker.wake.set()
+    await eventually(lambda: [r["event_id"] for r in core.store.q("SELECT event_id FROM mcp_event_dead_letters")] == [recent])
+    assert (await rpc(client, "events/unsubscribe", {"id": sid}))["result"] == {}
+    assert not core.store.q("SELECT 1 FROM mcp_event_dead_letters") and not core.owner_notices()
+
+
+@pytest.mark.parametrize(("cursor", "expected"), [("0", None), ("21", "msg_21"), ("msg_21", "msg_21")])
+async def test_empty_replay_returns_a_canonical_cursor(amake, cursor, expected):
+    core, client = await amake()
+    Receiver().bind(core)
+    response = (await subscribe(client, params(cursor=cursor)))["result"]
+    assert response["cursor"] == expected and not response["truncated"]
 
 
 async def test_unsubscribe_is_idempotent_and_scoped_to_the_client(amake):

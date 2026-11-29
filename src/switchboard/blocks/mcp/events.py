@@ -44,6 +44,7 @@ OWNER_KINDS = frozenset({"oauth", "key", "connect"})
 DAY = 86_400
 RETRY = (15, 60, 240, 540)
 REPLAY_LIMIT = 200
+DEAD_LETTER_TTL = 30 * DAY
 MAX_BODY = 256 * 1024
 MAX_RESPONSE = 64 * 1024
 TIMEOUT = 10.0
@@ -75,6 +76,8 @@ CREATE TABLE IF NOT EXISTS mcp_event_dead_letters (
     event_id TEXT PRIMARY KEY, subscription_id TEXT NOT NULL, body BLOB NOT NULL,
     attempts INTEGER NOT NULL, failed_at REAL NOT NULL, reason TEXT NOT NULL
 );
+CREATE INDEX IF NOT EXISTS mcp_event_dead_letter_age ON mcp_event_dead_letters(failed_at);
+CREATE INDEX IF NOT EXISTS mcp_event_dead_letter_subscription ON mcp_event_dead_letters(subscription_id);
 """
 
 
@@ -391,8 +394,8 @@ class EventsExtension(Extension):
             for item in backlog[:REPLAY_LIMIT]:
                 if can_read_conversation(self.core, p, self.core.inbox.handle(item["handle"])):
                     self._queue(db, sid, mailbox, item["id"], item["handle"], item["kind"], item["at"], now)
-            last = self.core.inbox.message_id(backlog[min(len(backlog), REPLAY_LIMIT) - 1]["id"]) if backlog else params.cursor
-            return old, last, len(backlog) > REPLAY_LIMIT
+            last = backlog[min(len(backlog), REPLAY_LIMIT) - 1]["id"] if backlog else cursor
+            return old, self.core.inbox.message_id(last) if last else None, len(backlog) > REPLAY_LIMIT
 
         try:
             old, next_cursor, truncated = self.store.tx(save)
@@ -432,6 +435,7 @@ class EventsExtension(Extension):
                                  "RETURNING mailbox", (sid, p.source, p.client_id, p.kind)).fetchone()
             if removed:
                 db.execute("DELETE FROM mcp_event_deliveries WHERE subscription_id = ?", (sid,))
+                db.execute("DELETE FROM mcp_event_dead_letters WHERE subscription_id = ?", (sid,))
             return removed
 
         if (removed := self.store.tx(delete)) is not None:
@@ -471,14 +475,19 @@ class EventsExtension(Extension):
     async def run(self) -> None:
         await self.core.updates.wait_until_live()
         delay = 1.0
+        prune_at = self.store.clock()
         while True:
             try:
                 self.wake.clear()
+                now = self.store.clock()
+                if now >= prune_at:
+                    self.store.x("DELETE FROM mcp_event_dead_letters WHERE failed_at <= ?", (now - DEAD_LETTER_TTL,))
+                    prune_at = now + DAY
                 job = self.store.one("SELECT * FROM mcp_event_deliveries ORDER BY next_at, rowid LIMIT 1")
-                wait = job["next_at"] - self.store.clock() if job is not None else None
-                if wait is not None and wait <= 0:
+                if job is not None and job["next_at"] <= now:
                     await self.deliver(job)
                 else:
+                    wait = min(prune_at, job["next_at"]) - now if job is not None else prune_at - now
                     try:
                         async with asyncio.timeout(wait):
                             await self.wake.wait()
@@ -624,6 +633,8 @@ class EventsExtension(Extension):
         self.store.tx(finish)
         if terminal:
             self._notice(row, reason)
+        elif success:
+            self.core.owner_notice_clear(f"mcp:event:{sid}")
 
     async def _callback(self, url: httpx.URL, sid: str, event_id: str | None = None, body: bytes = b"",
                         keys: tuple[bytes, ...] | Callable[[], tuple[bytes, ...]] = (), *, challenge: str | None = None,

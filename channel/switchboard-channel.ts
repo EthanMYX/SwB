@@ -4,17 +4,15 @@
 // item into a notifications/claude/channel event. Events arrive only while the session is open; items that
 // came in meanwhile are delivered on the next start, from the cursor saved in ~/.claude/channels/switchboard/.
 import { createHash, randomUUID } from "node:crypto"
-import { mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs"
 import { homedir } from "node:os"
-import { dirname, join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import { Server } from "@modelcontextprotocol/sdk/server/index.js"
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js"
 import { version } from "./package.json"
 
 const log = (msg: string) => process.stderr.write(`[switchboard-channel] ${msg}\n`)
 const userAgent = `SwB/${version} (channel)`
-const bootstrapWindow = 1000n
-
 class FeedError extends Error {}
 
 const mcp = new Server(
@@ -64,6 +62,15 @@ function saveCursor(file: string, v: string): void {
     renameSync(tmp, file)
   } finally {
     rmSync(tmp, { force: true })
+  }
+}
+
+function legacyPath(stateDir: string): string | undefined {
+  if (existsSync(stateDir) && readdirSync(stateDir).some((name) => name.startsWith("cursor-"))) return
+  const current = join(stateDir, "cursor")
+  if (existsSync(current)) return current
+  if (stateDir === process.env.CLAUDE_PLUGIN_DATA && basename(stateDir) === "swb-swb") {
+    return join(dirname(stateDir), "switchboard-switchboard", "cursor")
   }
 }
 
@@ -129,7 +136,7 @@ async function feed(url: string, key: string, agent: string, cursor?: string): P
   return res.body
 }
 
-async function bootstrap(url: string, key: string, agent: string): Promise<{ agent: string; cursor: string }> {
+async function bootstrap(url: string, key: string, agent: string): Promise<{ agent: string; head: string; unread: string | null }> {
   for await (const frame of sseFrames(await feed(url, key, agent))) {
     if (frame.event !== "ready") throw new FeedError("SwB sent an invalid channel greeting")
     const ready = JSON.parse(frame.data)
@@ -138,9 +145,7 @@ async function bootstrap(url: string, key: string, agent: string): Promise<{ age
     if (head === null || typeof ready.agent !== "string" || !ready.agent || (agent && agent !== ready.agent)) {
       throw new FeedError("SwB sent an invalid channel greeting")
     }
-    return { agent: ready.agent, cursor: unread !== null && BigInt(unread) <= BigInt(head)
-      ? unread
-      : String(BigInt(head) > bootstrapWindow ? BigInt(head) - bootstrapWindow : 0n) }
+    return { agent: ready.agent, head, unread: unread !== null && BigInt(unread) <= BigInt(head) ? unread : null }
   }
   throw new FeedError("SwB closed the channel before its greeting")
 }
@@ -149,26 +154,41 @@ async function follow(url: string, key: string, agent: string, stateDir: string)
   let cursor: string | undefined
   let warned = false
   let writeWarned = false
+  let headOnly = false
   let delay = 1000
-  function checkpoint(file: string): CursorRead {
-    const saved = readCursor(file)
-    if (saved.kind === "invalid" && !warned) {
-      log(cursor === undefined ? "The channel checkpoint is unreadable. Repair it to resume."
-        : "The channel checkpoint is unreadable. Keeping the last known position.")
+  function archive(file: string): void {
+    if (!warned) {
+      log("The channel checkpoint is unreadable. Starting from the server head.")
       warned = true
     }
-    return saved
+    renameSync(file, `${file}.corrupt-${randomUUID()}`)
   }
   for (;;) {
     try {
       const discovered = agent ? undefined : await bootstrap(url, key, agent)
       agent = discovered?.agent ?? agent
       const file = cursorPath(stateDir, url, agent)
-      const saved = checkpoint(file)
+      const saved = readCursor(file)
       if (saved.kind === "saved") {
         if (cursor === undefined || BigInt(saved.cursor) > BigInt(cursor)) cursor = saved.cursor
-      } else if (saved.kind === "missing" && cursor === undefined) {
-        cursor = (discovered ?? await bootstrap(url, key, agent)).cursor
+      } else if (saved.kind === "invalid" || cursor === undefined || headOnly) {
+        const legacy = saved.kind === "missing" && !headOnly ? legacyPath(stateDir) : undefined
+        const old = legacy ? readCursor(legacy) : undefined
+        const damaged = saved.kind === "invalid" ? file : old?.kind === "invalid" ? legacy : undefined
+        if (damaged) {
+          headOnly = true
+          archive(damaged)
+        }
+        if (legacy && old?.kind === "saved") {
+          saveCursor(file, old.cursor)
+          renameSync(legacy, `${legacy}.migrated`)
+          cursor = old.cursor
+        } else {
+          const ready = discovered ?? await bootstrap(url, key, agent)
+          cursor = headOnly ? ready.head : ready.unread ?? ready.head
+          saveCursor(file, cursor)
+          headOnly = false
+        }
       }
       if (cursor !== undefined) {
         const stream = await feed(url, key, agent, cursor)
@@ -186,7 +206,8 @@ async function follow(url: string, key: string, agent: string, stateDir: string)
           cursor = id
           delay = 1000
           try {
-            const durable = checkpoint(file)
+            const durable = readCursor(file)
+            if (durable.kind === "invalid") break
             if (durable.kind !== "saved" || BigInt(durable.cursor) < BigInt(id)) saveCursor(file, id)
             writeWarned = false
           } catch {
