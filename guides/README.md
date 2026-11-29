@@ -10,6 +10,6 @@ Use the `## Wake`, `## Message`, `## Handoff` and `## Setup` headings for trigge
 
 ## Role mapping
 
-SwB uses the signed-in agent name to look up its role. Registered Capy agents and agents named `capy`, `capy-captain` or `coordinator` get the captain guide. Registered coding agents and known coding agent names get the coding agent guide. Routines and other agents get the routine guide.
+SwB uses the signed-in agent name to look up its role. Registered Capy agents and agents named `capy`, `capy-captain` or `coordinator` get the captain guide. Registered agents with the `coding-agent` role get the terminal agent guide. Known terminal agents and agent apps also get this guide. Routines and other agents get the routine guide.
 
 SwB reports the project from the pairing or from a single project scope in the sign-in. It returns `null` for an ambiguous or unassigned project.

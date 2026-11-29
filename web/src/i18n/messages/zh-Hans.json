@@ -1,0 +1,10 @@
+{
+  "about.blocks.enabled.other": "{count} 项集成",
+  "about.blocks.heading": "集成",
+  "agents.setup.heading": "连接",
+  "appGroups.assistants": "AI 助手",
+  "appGroups.terminalAgents": "终端智能体",
+  "appGroups.agentApps": "智能体应用",
+  "appGroups.chatPlatforms": "聊天平台",
+  "appGroups.events": "事件来源"
+}

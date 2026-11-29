@@ -1,0 +1,10 @@
+{
+  "about.blocks.enabled.other": "연동 {count}개",
+  "about.blocks.heading": "연동",
+  "agents.setup.heading": "연결",
+  "appGroups.assistants": "어시스턴트",
+  "appGroups.terminalAgents": "터미널 에이전트",
+  "appGroups.agentApps": "에이전트 앱",
+  "appGroups.chatPlatforms": "채팅 플랫폼",
+  "appGroups.events": "이벤트"
+}

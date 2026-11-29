@@ -28,7 +28,7 @@ Keep credentials private.
 
 Set up MCP in the user settings of the agent that runs in Paseo.
 Use the server address and key from this setup.
-For its settings format, use the matching entry in the [coding agent guide](https://swb.one/docs/setup/coding-agent).
+For its settings format, use the matching entry in the [terminal agent guide](https://swb.one/docs/setup/coding-agent).
 For Claude Code or Codex, add the matching status hooks from the SwB checkout.
 A status hook runs a command when an agent reports a change.
 Use `channel/hooks/hooks.json` for Claude Code or `integrations/codex/hooks.json` for Codex.
