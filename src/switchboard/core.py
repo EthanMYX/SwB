@@ -442,8 +442,8 @@ class Switchboard:
         allow_self opens a conversation with another session of the same agent (a Claude Project testing its own routine).
         A session target opens a reply handle without publishing a mailbox item."""
         to = (to or "").strip().lower().removeprefix("agent:")
-        for_owner = to == "owner" and _session_target is None
         original = self.inbox.handle(in_reply_to) if in_reply_to else None
+        for_owner = to == "owner" and _session_target is None and not (_reply and original is not None and original["ref"] == "owner")
         if original is not None and original["meta"].get("channel_mode") and not _reply:
             raise CoreRefused(MODE_REQUIRED, "channel-mode conversations can only be answered with reply")
         root = (original["meta"].get("root") or original["handle"]) if original is not None else None
@@ -505,7 +505,7 @@ class Switchboard:
             await self.inbox.add(handle, "message", data)
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="mailbox", action="send",
                           outcome="ok" if recipient else "pending", target=recipient, ref=handle,
-                          excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
+                          excerpt="" if to == "owner" or principal.kind == "companion" else text, conversation=in_reply_to)
         wake = await self._wake_mailbox(principal, self.inbox.handle(handle)) if _wake and not for_owner else {}
         return {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
                 "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}

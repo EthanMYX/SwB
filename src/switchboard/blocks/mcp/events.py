@@ -270,8 +270,7 @@ class EventsExtension(Extension):
     def methods(self) -> list[MethodBinding]:
         async def list_events(ctx: Any, params: ListParams) -> dict[str, Any]:
             p = _principal(ctx)
-            return {"events": [DESCRIPTOR] if p is not None and self._can_access(p, p.source) and params.cursor is None else [],
-                    "nextCursor": None}
+            return {"events": [DESCRIPTOR] if p is not None and self._can_access(p, p.source) and params.cursor is None else []}
 
         return [
             MethodBinding("events/list", ListParams, list_events),
