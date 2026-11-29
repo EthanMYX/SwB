@@ -9,6 +9,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
+from .api_identity import registrant
 from .audit import iso
 from .blocks.webhook import _secret_names
 from .claims import CLAIM_TTL_S, NAME_RE
@@ -125,15 +126,17 @@ async def tokens(request: Request) -> JSONResponse:
         item = {"id": f"credential:{ref}", "name": name, "label": ref, "kind": kind, "used_by": used_by}
         pending, scoped = matrix_claims.get(ref, (None, None))
         if claim and (expires := claim["pending_until"]) is not None:
-            waiting.append({**item, "asked_by": None, "requested_at": iso(expires - CLAIM_TTL_S), "expires_at": iso(expires)})
+            waiting.append({**item, "asked_by": None, "registrant": None,
+                            "requested_at": iso(expires - CLAIM_TTL_S), "expires_at": iso(expires)})
         elif pending:
-            waiting.append({**item, "asked_by": _actor(pending["created_by"]), "requested_at": iso(pending["created_at"]),
-                            "expires_at": iso(pending["expires_at"])})
+            waiting.append({**item, "asked_by": _actor(pending["created_by"]), "registrant": registrant(core, pending["created_by"]),
+                            "requested_at": iso(pending["created_at"]), "expires_at": iso(pending["expires_at"])})
         from_env = bool(env_value(core.cfg.env, ref))
         global_stored = claim and claim["stored"] and (kind != "matrix" or not core.cfg.access_team_domain)
         if from_env or global_stored or scoped:
             last = None if from_env else saved.get(ref) if global_stored else scoped
             stored.append({**item, "added_by": _actor(last["source"]) if last else None,
+                           "registrant": registrant(core, last["source"]) if last else None,
                            "added_at": iso(last["at"]) if last else None, "revoke_id": None})
 
     routine = next((b for b in core.blocks.values() if b.manifest.id == "claude-routine"), None)
@@ -143,25 +146,29 @@ async def tokens(request: Request) -> JSONResponse:
                 project = _label(pending["project"])
                 waiting.append({"id": f"routine:{label}", "name": "Claude routine token", "label": label, "kind": "claude",
                                 "used_by": [project] if project else [], "asked_by": _actor(pending["requested_by"]),
+                                "registrant": registrant(core, pending["requested_by"]),
                                 "requested_at": iso(pending["created_at"]), "expires_at": iso(pending["expires_at"])})
         for row in core.store.q("SELECT name, project, created_at, created_by FROM routines ORDER BY name"):
             if row["name"] not in routine.configured and (label := _label(row["name"])):
                 project = _label(row["project"])
                 stored.append({"id": f"routine:{label}", "name": "Claude routine token", "label": label, "kind": "claude",
                                "used_by": [project] if project else [], "added_by": _actor(row["created_by"]),
+                               "registrant": registrant(core, row["created_by"]),
                                "added_at": iso(row["created_at"]), "revoke_id": None, "routine_block": routine.name})
 
     for key in core.connections.list():
         project = _label(key["project"])
         stored.append({"id": key["id"], "name": "Agent access key", "label": key["agent"], "kind": "generic",
                        "used_by": [project] if project else [], "added_by": _actor(key["created_by"]),
+                       "registrant": registrant(core, key["created_by"], legacy_delegate=True),
                        "added_at": iso(key["created_at"]), "revoke_id": key["id"],
                        "memory_scopes": list(core.connections.memory_scopes(key["id"]))})
 
     for hook in core.hook_wake.rows():
         if agent := _label(hook["agent"]):
             stored.append({"id": f"hook:{agent}", "name": "Muse hook", "label": agent, "kind": "muse", "used_by": [],
-                           "added_by": _actor(hook["created_by"]), "added_at": iso(hook["created_at"]), "revoke_id": f"hook:{agent}"})
+                           "added_by": _actor(hook["created_by"]), "registrant": registrant(core, hook["created_by"]),
+                           "added_at": iso(hook["created_at"]), "revoke_id": f"hook:{agent}"})
 
     waiting.sort(key=lambda row: row["requested_at"] or "", reverse=True)
     return JSONResponse({"waiting": waiting, "stored": stored})

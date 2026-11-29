@@ -316,13 +316,16 @@ test('keeps server HTML, RSC, Markdown, llms text and all prompt files canonical
   }
   const index = await request.get('/llms.txt');
   const sharedIndex = await request.get(`/llms.txt?swb=${encodeURIComponent(origin)}`);
-  expect(await sharedIndex.text()).toBe(await index.text());
-  expect(await index.text()).toContain('/prompts/claude.md');
-  expect(await index.text()).toContain('/prompts/matrix.md');
-  expect(await index.text()).toContain('/prompts/wechat.md');
+  const indexText = await index.text();
+  expect(await sharedIndex.text()).toBe(indexText);
+  expect(indexText).toContain('/prompts/claude.md');
+  expect(indexText).toContain('/prompts/matrix.md');
+  expect(indexText).toContain('/prompts/wechat.md');
   const files = readdirSync(promptDirectory).filter((file) => file.endsWith('.md'));
-  expect(files).toHaveLength(20);
+  expect(files).toHaveLength(26);
+  expect(files).toContain('openclaw.md');
   for (const file of files) {
+    expect(indexText).toContain(`/prompts/${file}`);
     const response = await request.get(`/prompts/${file}?swb=${encodeURIComponent(origin)}`);
     expect(response.ok()).toBe(true);
     expect((await response.body()).equals(readFileSync(resolve(promptDirectory, file))), file).toBe(true);

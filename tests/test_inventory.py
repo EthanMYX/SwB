@@ -20,7 +20,8 @@ async def test_generated_inventory(monkeypatch):
     assert {
         "block:discord", "provider:grok", "tool:send", "tool:slack_post", "mode:triage", "mode:triage:reply",
         "page:/settings", "page:/tokens", "page:/inbox", "command:up", "config_key:blocks.slack.workspaces.*.identities.bot.token_env",
-        "avatar:claude.png", "avatar:muse.png", "provider:muse", "prompt:setup-muse", "page:/projects/:slug", "page:/pairing/code", "tool:swb_guide",
+        "avatar:claude.png", "avatar:muse.png", "avatar:openclaw.png", "provider:muse", "prompt:setup-muse",
+        "prompt:setup-openclaw", "page:/projects/:slug", "page:/pairing/code", "tool:swb_guide",
         "block:matrix", "prompt:setup-matrix", "tool:matrix_post", "tool:matrix_provision", "tool:matrix_status",
         "config_key:blocks.matrix.homeserver", "config_key:blocks.matrix.spaces.*.rooms",
     } <= items.keys()
@@ -29,6 +30,7 @@ async def test_generated_inventory(monkeypatch):
     assert "ctx" not in items["tool:send"]["input_properties"]
     assert items["tool:swb_guide"]["input_properties"] == ["include_docs", "trigger"]
     assert "--tunnel" in items["command:up"]["flags"]
+    assert "webhook" in items["command:companion"]["flag_choices"]["--cap"]
     slack = items["block:slack"]["credentials"]
     assert {"env": "SLACK_<WORKSPACE>_APP_TOKEN", "claim_label": "App-level token"} in slack
     matrix = items["block:matrix"]
@@ -39,6 +41,8 @@ async def test_generated_inventory(monkeypatch):
     assert items["provider:claude"]["icon"] == avatar["icon"]
     assert items["provider:muse"]["label"] == "Muse"
     assert items["provider:muse"]["icon"] == items["avatar:muse.png"]["icon"]
+    assert items["avatar:openclaw.png"]["label"] == "OpenClaw"
+    assert items["prompt:setup-openclaw"]["label"] == "Set up OpenClaw"
     assert all(not row["icon"] or (ROOT / row["icon"]).is_file() for row in items.values())
 
 

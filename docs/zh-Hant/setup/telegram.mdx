@@ -66,10 +66,10 @@ SwB 用你在 BotFather 建立的機器人與 Telegram 通訊。新訊息由 SwB
 
 請代理再次呼叫 `connect`。設定完成時，它會回報 `connected`。
 
-使用列在 `owner_ids` 中的 Telegram 帳號。在私人聊天中向機器人傳送 `hello`。確認收到回覆。
+使用列在 `owner_ids` 中的 Telegram 帳號，在私人聊天中向機器人傳送 `/swb <target> hello`，並把 `<target>` 換成 `targets` 中的目標名稱。確認收到回覆。
 
 ## 疑難排解
 
 如果機器人在群組中只讀取指令，到 BotFather 關閉隱私模式，再把機器人移除後重新加入。
 
-如果其他應用程式已在使用這個機器人，請保留原有連線。為 SwB 另外連接一個 Telegram 機器人。
+每個 Telegram 機器人只會把訊息送給一個程式。如果其他程式已在使用你的機器人，請到 BotFather 為 SwB 建立新的機器人。
