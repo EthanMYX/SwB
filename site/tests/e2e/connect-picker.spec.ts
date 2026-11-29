@@ -43,48 +43,56 @@ const locales = {
     definition: 'An agent is an AI that can read and send SwB messages.',
     groups: ['Assistants', 'Terminal agents', 'Agent apps', 'Chat platforms', 'Events'],
     another: 'Connect another agent app',
+    more: 'More',
     anchors: ['agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream'],
   },
   de: {
     definition: 'Ein Agent ist eine KI, die SwB-Nachrichten lesen und senden kann.',
     groups: ['Assistenten', 'Terminal-Agenten', 'Apps für Agenten', 'Chatplattformen', 'Ereignisse'],
     another: 'Weitere Agenten-App verbinden',
+    more: 'Mehr',
     anchors: ['anleitung-für-agenten', 'mit-einem-kopplungscode-verbinden', 'ereignisstrom-des-posteingangs'],
   },
   es: {
     definition: 'Un agente es una IA que puede leer y enviar mensajes de SwB.',
     groups: ['Asistentes', 'Agentes de terminal', 'Aplicaciones para agentes', 'Plataformas de chat', 'Eventos'],
     another: 'Conectar otra aplicación para agentes',
+    more: 'Más',
     anchors: ['instrucciones-para-el-agente', 'conectar-con-un-código-de-emparejamiento', 'flujo-de-eventos-de-la-bandeja-de-entrada'],
   },
   fr: {
     definition: 'Un agent est une IA qui peut lire et envoyer des messages SwB.',
     groups: ['Assistants', 'Agents de terminal', 'Applications pour agents', 'Plateformes de messagerie', 'Événements'],
     another: 'Connecter une autre application pour agents',
+    more: 'Plus',
     anchors: ['instructions-pour-les-agents', 'connecter-un-agent-avec-un-code-dappairage', 'flux-des-événements-de-la-boîte-de-réception'],
   },
   ja: {
     definition: 'エージェントは、SwB のメッセージを読み取って送信できる AI です。',
     groups: ['AI アシスタント', 'ターミナルエージェント', 'エージェント管理アプリ', 'チャットサービス', 'イベント'],
     another: '別のエージェント管理アプリを接続',
+    more: 'その他',
     anchors: ['エージェント向けの指示', 'ペアリングコードで接続する', 'インボックスのイベントストリーム'],
   },
   ko: {
     definition: '에이전트는 SwB 메시지를 읽고 보낼 수 있는 AI입니다.',
     groups: ['AI 어시스턴트', '터미널 에이전트', '에이전트 관리 앱', '채팅 플랫폼', '이벤트'],
     another: '다른 에이전트 관리 앱 연결',
+    more: '더 보기',
     anchors: ['에이전트-지침', '페어링-코드로-연결', '받은편지함-이벤트-스트림'],
   },
   'zh-Hans': {
     definition: '智能体是能读取和发送 SwB 消息的 AI。',
     groups: ['AI 助手', '终端智能体', '智能体应用', '聊天平台', '事件来源'],
     another: '连接其他智能体应用',
+    more: '更多',
     anchors: ['智能体指引', '用配对码连接', '收件箱事件流'],
   },
   'zh-Hant': {
     definition: '代理是能讀取和傳送 SwB 訊息的 AI。',
     groups: ['AI 助理', '終端機代理', '代理應用程式', '聊天平台', '事件來源'],
     another: '連接其他代理應用程式',
+    more: '更多',
     anchors: ['代理指引', '用配對碼連接', '收件匣事件串流'],
   },
 };
@@ -104,7 +112,7 @@ for (const [lang, copy] of Object.entries(locales)) {
       const group = picker.getByRole('region', { name: copy.groups[index], exact: true });
       await expect(group.getByRole('link')).toHaveText([
         ...entries.map(([name]) => name),
-        ...(index === 2 ? [copy.another] : []),
+        ...(index === 2 ? [copy.more] : []),
       ]);
       for (const [name, slug] of entries) {
         const href = `${docs}/setup/${slug}`;
@@ -115,6 +123,15 @@ for (const [lang, copy] of Object.entries(locales)) {
 
     const anotherHref = `${docs}/setup/connect-another-agent-app`;
     await expect(picker.getByRole('link', { name: copy.another, exact: true })).toHaveAttribute('href', anotherHref);
+    const more = picker.locator('a[data-connect-more]');
+    await expect(more).toHaveText(copy.more);
+    await expect(more.locator('.swb-mark-tile .lucide-plus')).toBeVisible();
+    const tile = await picker.getByRole('link', { name: 'Amp', exact: true }).boundingBox();
+    const moreBox = await more.boundingBox();
+    expect(moreBox!.height).toBe(tile!.height);
+    expect(moreBox!.width).toBe(tile!.width);
+    await more.focus();
+    await expect(more).toBeFocused();
     urls.push(anotherHref);
     for (const anchor of copy.anchors) {
       await expect(article.locator(`h2[id="${anchor}"]`)).toBeVisible();

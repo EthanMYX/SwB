@@ -1,6 +1,6 @@
 'use client';
 
-import { Terminal } from 'lucide-react';
+import { Plus, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
 import { localize, type Locale } from '@/lib/i18n';
@@ -79,6 +79,17 @@ const anotherApp = {
   'zh-Hant': '連接其他代理應用程式',
 } satisfies Record<Locale, string>;
 
+const more = {
+  en: 'More',
+  de: 'Mehr',
+  es: 'Más',
+  fr: 'Plus',
+  ja: 'その他',
+  ko: '더 보기',
+  'zh-Hans': '更多',
+  'zh-Hant': '更多',
+} satisfies Record<Locale, string>;
+
 const aliases = new Map([
   ['chatgpt-dots', 'dots'],
   ['capy', 'capy-captain'],
@@ -131,12 +142,16 @@ export function ConnectPicker({ lang }: { lang: Locale }) {
                 <span className="min-w-0 whitespace-normal">{name}</span>
               </a>
             ))}
+            {group === 'agentApps' && (
+              <a className={`${styles.tile} gap-1! px-1! text-[.8125rem]!`} data-connect-more
+                href={localize(lang, '/docs/setup/connect-another-agent-app')} aria-label={anotherApp[lang]}>
+                <span className={`swb-mark-tile ${styles.mark} rounded-full!`} aria-hidden="true">
+                  <Plus className="swb-mark-glyph text-fd-muted-foreground [stroke-width:2.5]" />
+                </span>
+                <span className="min-w-0 whitespace-normal">{more[lang]}</span>
+              </a>
+            )}
           </div>
-          {group === 'agentApps' && (
-            <a className="mt-2 inline-block text-sm underline" href={localize(lang, '/docs/setup/connect-another-agent-app')}>
-              {anotherApp[lang]}
-            </a>
-          )}
         </section>
       ))}
     </div>
