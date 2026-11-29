@@ -50,10 +50,14 @@ function checkUntranslated() {
     if (!Object.hasOwn(source, key) || typeof entry?.reason !== "string" || !entry.reason.trim()) {
       problems.push(`untranslated.json: ${key} needs a source key and a reason`)
     }
+    if (entry?.locales !== undefined && (!Array.isArray(entry.locales) || entry.locales.some(locale => !locales.includes(locale) || locale === defaultLocale))) {
+      problems.push(`untranslated.json: ${key} lists an unknown locale`)
+    }
   }
+  const allowed = (key, locale) => Object.hasOwn(allowlist, key) && (allowlist[key].locales === undefined || allowlist[key].locales.includes(locale))
   for (const locale of locales) {
     if (locale === defaultLocale) continue
-    const identical = keys.filter(key => catalogs[locale][key] === source[key] && !Object.hasOwn(allowlist, key))
+    const identical = keys.filter(key => catalogs[locale][key] === source[key] && !allowed(key, locale))
     if (identical.length) {
       const sample = identical.slice(0, 8).join(", ")
       problems.push(`${locale}: ${identical.length} untranslated keys (${sample}${identical.length > 8 ? ", …" : ""})`)

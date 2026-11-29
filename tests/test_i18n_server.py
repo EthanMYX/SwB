@@ -1,5 +1,4 @@
 import json
-import os
 import re
 from pathlib import Path
 from string import Formatter
@@ -43,11 +42,22 @@ def test_catalog_structure(locale):
             assert key.removesuffix(".one") + ".other" in localized
 
 
-@pytest.mark.skipif(os.environ.get("SWB_CHECK_TRANSLATIONS") != "1", reason="Translations land separately")
+UNTRANSLATED = json.loads((ROOT / "tests/i18n_server_untranslated.json").read_text(encoding="utf-8"))
+
+
+def test_untranslated_allowlist_is_valid():
+    english = catalog(DEFAULT_LOCALE)
+    for key, entry in UNTRANSLATED.items():
+        assert key in english, key
+        assert entry["reason"].strip(), key
+        assert set(entry.get("locales", [])) <= set(LOCALES) - {DEFAULT_LOCALE}, key
+
+
 @pytest.mark.parametrize("locale", [locale for locale in LOCALES if locale != DEFAULT_LOCALE])
 def test_translations_have_no_leftover_english(locale):
     english = catalog(DEFAULT_LOCALE)
-    untranslated = [key for key, text in catalog(locale).items() if text == english[key]
+    allowed = {key for key, entry in UNTRANSLATED.items() if locale in entry.get("locales", LOCALES)}
+    untranslated = [key for key, text in catalog(locale).items() if text == english[key] and key not in allowed
                     and re.search(r"[A-Za-z]", re.sub(r"\{[^}]+\}", "", text))]
     assert not untranslated, f"{locale}: {', '.join(untranslated)}"
 
