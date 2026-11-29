@@ -315,14 +315,13 @@ class GitHubBlock(Block):
         return [Route("/github/webhook", self.webhook, methods=["POST"])]
 
     async def start(self) -> None:
+        deliveries.settle_removed_sinks(self.core, self.sinks)
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         self.api.http = httpx.AsyncClient(base_url=API_URL, timeout=10, transport=self.core.http_transport,
                                           headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10",
                                                    "User-Agent": "Switchboard-GitHub"})
         self.core.spawn(self._recover_deliveries())
-        old_sinks = self.core.store.q("SELECT DISTINCT sink FROM github_sink_jobs WHERE outcome IS NULL")
-        for name in self.sinks.keys() | {row["sink"] for row in old_sinks}:
-            sink = self.sinks.get(name) or Sink(self.core, self.name, name, None)
+        for sink in self.sinks.values():
             self.core.spawn(sink.run(self.http))
 
     async def aclose(self) -> None:

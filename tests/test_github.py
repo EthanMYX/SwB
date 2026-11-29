@@ -515,6 +515,44 @@ async def test_repointed_sink_does_not_receive_queued_payload_after_restart(gith
             assert all(marker not in notice["text"] for marker in ("old-private-url", "new-private-url", "old private body"))
 
 
+async def test_removed_sinks_settle_jobs_and_clear_old_notices_after_restart(github):
+    requests = []
+    clock = Clock()
+    delivery = "settle-on-restart"
+
+    async def handler(request):
+        requests.append(request.match_info["name"])
+        return web.Response(status=429, headers={"Retry-After": "60"})
+
+    async with sink_server(handler) as server:
+        config = {"sinks": {"removed": {"url": str(server.make_url("/removed"))},
+                            "configured": {"url": str(server.make_url("/configured"))}, "old terminal": {}},
+                  "routes": {"acme/app": ["removed", "configured", "old terminal"]}}
+        async with github(config, clock=clock) as (core, client):
+            route_owner(core)
+            assert (await send(client, delivery=delivery)).status_code == 200
+            sinks = core.blocks["github"].sinks
+            removed_notice, configured_notice, old_notice = (sinks[name].notice_key for name in ("removed", "configured", "old terminal"))
+            for name in ("removed", "configured"):
+                await eventually(lambda: sink_job(core, delivery, name).get("attempts") == 1)
+                job = sink_job(core, delivery, name)
+                assert job["outcome"] is None and job["body"]
+            assert sink_job(core, delivery, "old terminal")["outcome"] == "receiver_missing"
+            assert [notice["key"] for notice in core.owner_notices()] == [old_notice]
+
+        config = {"sinks": {"configured": {}}, "routes": {"acme/app": ["configured"]}}
+        async with github(config, clock=clock) as (core, _):
+            await drained(core)
+            assert sorted(requests) == ["configured", "removed"]
+            job = sink_job(core, delivery, "removed")
+            assert job["outcome"] == "removed" and job["body"] is None and job["attempts"] == 1
+            assert sink_job(core, delivery, "old terminal")["outcome"] == "receiver_missing"
+            assert sink_job(core, delivery, "configured")["outcome"] == "receiver_missing"
+            assert [notice["key"] for notice in core.owner_notices()] == [configured_notice]
+            assert {row["detail"] for row in core.audit.recent(action="owner_notice")} == {old_notice, configured_notice}
+            assert core.store.one("SELECT 1 FROM owner_notices WHERE key = ?", (removed_notice,)) is None
+
+
 async def test_sparse_sink_survives_storage_error_when_recording_delivery(github, monkeypatch):
     calls = []
 

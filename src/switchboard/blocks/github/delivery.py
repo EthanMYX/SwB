@@ -70,6 +70,21 @@ def initialize(core: Switchboard) -> None:
     core.store.tx(write)
 
 
+def settle_removed_sinks(core: Switchboard, sinks: dict[str, Sink]) -> None:
+    configured_notices = {sink.notice_key for sink in sinks.values()}
+
+    def write(db: sqlite3.Connection) -> None:
+        pending = {row["sink"] for row in db.execute("SELECT DISTINCT sink FROM github_sink_jobs WHERE outcome IS NULL")}
+        db.executemany("UPDATE github_sink_jobs SET outcome = 'removed', body = NULL WHERE sink = ? AND outcome IS NULL",
+                       ((name,) for name in pending - sinks.keys()))
+
+    core.store.tx(write)
+    for notice in core.owner_notices():
+        key = notice["key"]
+        if key.startswith("github:") and key.rpartition(":")[0].endswith(":sink") and key not in configured_notices:
+            core.owner_notice_clear(key)
+
+
 async def wait_due(changed: asyncio.Event, due: float | None, now: float) -> None:
     try:
         await asyncio.wait_for(changed.wait(), timeout=max(0, due - now) if due is not None else None)
