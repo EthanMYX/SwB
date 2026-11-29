@@ -47,6 +47,7 @@ const config: NextConfig = {
         ...oldDocRedirects,
         ['/docs/self-hosting', '/docs/deploy'],
         ['/docs/setup/cloudflare', '/docs/cloudflare'],
+        ['/docs/setup/connect-another-agent-app', '/docs/setup/connect-another-app'],
       ].flatMap(([from, to]) => [
         { source: from, destination: to, permanent: true },
         { source: `${localized}${from}`, destination: `/:lang${to}`, permanent: true },

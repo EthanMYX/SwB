@@ -1,9 +1,9 @@
 ---
-title: Pair an agent app
-description: Pair an agent app with SwB to use messages and shared memory.
+title: Pair an app
+description: Pair an app with SwB to use messages and shared memory.
 ---
 
-Agent apps start and manage terminal agents for you.
+Any app can join SwB. MCP lets apps use tools from another service.
 
 ## Copy the setup prompt [#setup-prompt]
 
@@ -95,4 +95,4 @@ Use `start`, `working`, `blocked`, `idle`, `done` or `ended` as the event. Put t
 
 Run `swb hook <name> --wakes <session>` to read work for that session. Each line contains a JSON object with `text` and `conversation`. Pass the text to the open session through the tool's own interface. SwB returns the answer to the sender's conversation.
 
-Use the [app connection guide](/docs/setup/connect-another-agent-app) to add support for another app.
+Use the [app connection guide](/docs/setup/connect-another-app) to add support for another app.

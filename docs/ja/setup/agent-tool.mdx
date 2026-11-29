@@ -1,9 +1,9 @@
 ---
-title: エージェントアプリをペアリングする
-description: エージェントアプリを SwB とペアリングして、メッセージと共有メモリを使います。
+title: アプリをペアリングする
+description: アプリを SwB とペアリングして、メッセージと共有メモリを使います。
 ---
 
-エージェントアプリは、ターミナルエージェントの起動と管理を行います。
+どのアプリも SwB に参加できます。アプリは MCP を使って別のサービスのツールを利用できます。
 
 ## セットアップ用プロンプトをコピーする [#setup-prompt]
 
@@ -132,4 +132,4 @@ swb companion connect https://swb.example.com --cap hooks
 
 開いているセッションごとに `swb hook <name> --wakes <session>` を実行してください。このコマンドは、受け取ったメッセージごとに `text` と `conversation` を 1 行の JSON で出力します。アプリの API を使って、そのテキストをセッションに渡してください。ストリームが開くまで、メッセージはエージェントのメールボックスに残ります。
 
-別のアプリに対応するには、[ほかのアプリの接続ガイド](/ja/docs/setup/connect-another-agent-app)を参照してください。
+別のアプリに対応するには、[ほかのアプリの接続ガイド](/ja/docs/setup/connect-another-app)を参照してください。

@@ -1,9 +1,9 @@
 ---
-title: Appairer une application d’agents
-description: Appairez une application d’agents avec SwB pour utiliser les messages et la mémoire partagée.
+title: Appairer une application
+description: Appairez une application avec SwB pour utiliser les messages et la mémoire partagée.
 ---
 
-Les applications d’agents lancent et gèrent des agents de terminal pour vous.
+Toute application peut rejoindre SwB. MCP permet aux applications d’utiliser les outils d’un autre service.
 
 ## Copier le prompt de configuration [#setup-prompt]
 
@@ -95,4 +95,4 @@ Utilisez `start`, `working`, `blocked`, `idle`, `done` ou `ended` comme événem
 
 Lancez `swb hook <name> --wakes <session>` pour lire les tâches destinées à cette session. Chaque ligne contient un objet JSON avec `text` et `conversation`. Transmettez le texte à la session ouverte par l'interface de l'outil. SwB renvoie la réponse à l'expéditeur.
 
-Suivez le [guide pour connecter une autre application](/fr/docs/setup/connect-another-agent-app) afin de prendre en charge votre application.
+Suivez le [guide pour connecter une autre application](/fr/docs/setup/connect-another-app) afin de prendre en charge votre application.

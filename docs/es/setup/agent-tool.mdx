@@ -1,9 +1,9 @@
 ---
-title: Emparejar una app de agentes
-description: Empareja una app de agentes con SwB para usar mensajes y memoria compartida.
+title: Emparejar una app
+description: Empareja una app con SwB para usar mensajes y memoria compartida.
 ---
 
-Las apps de agentes inician y gestionan agentes de terminal por ti.
+Cualquier app puede unirse a SwB. MCP permite que las apps usen herramientas de otro servicio.
 
 ## Copiar el prompt de configuración [#setup-prompt]
 
@@ -95,4 +95,4 @@ Usa `start`, `working`, `blocked`, `idle`, `done` o `ended` como evento. Incluye
 
 Ejecuta `swb hook <name> --wakes <session>` para leer las tareas de esa sesión. Cada línea contiene un objeto JSON con `text` y `conversation`. Pasa el texto a la sesión abierta mediante la interfaz de la herramienta. SwB devuelve la respuesta al remitente.
 
-Consulta la [guía para conectar otra app](/es/docs/setup/connect-another-agent-app) y añade compatibilidad con tu app.
+Consulta la [guía para conectar otra app](/es/docs/setup/connect-another-app) y añade compatibilidad con tu app.

@@ -11,20 +11,20 @@ const groups = [
     ['Muse', 'muse', 'muse.png'],
     ['Grok', 'grok', 'grok.png'],
     ['Grok Bot', 'grok-bot', 'grok-bot.png'],
-    ['Capy Captains', 'capy-captain', 'capy.png'],
+    ['OpenClaw', 'openclaw', 'openclaw.png'],
   ],
   [
     ['Claude Code', 'claude-code', 'claude-code.png'],
     ['Codex', 'codex', 'codex.png'],
     ['Gemini CLI', 'gemini-cli', 'gemini.png'],
+    ['Amp', 'amp', 'amp.png'],
     ['MCP client', 'mcp-client', '.lucide-terminal'],
   ],
   [
-    ['Amp', 'amp', 'amp.png'],
+    ['Capy Captains', 'capy-captain', 'capy.png'],
     ['Orca', 'orca', 'orca.png'],
-    ['Paseo', 'paseo', 'paseo.png'],
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
-    ['OpenClaw', 'openclaw', 'openclaw.png'],
+    ['Paseo', 'paseo', 'paseo.png'],
   ],
   [
     ['Slack', 'slack', 'marks/slack.svg'],
@@ -41,57 +41,57 @@ const groups = [
 const locales = {
   en: {
     definition: 'An agent is an AI that can read and send SwB messages.',
-    groups: ['Assistants', 'Terminal agents', 'Agent apps', 'Chat platforms', 'Events'],
-    another: 'Connect another agent app',
+    groups: ['Assistants', 'Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events'],
+    another: 'Connect another app',
     more: 'More',
     anchors: ['agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream'],
   },
   de: {
     definition: 'Ein Agent ist eine KI, die SwB-Nachrichten lesen und senden kann.',
-    groups: ['Assistenten', 'Terminal-Agenten', 'Apps für Agenten', 'Chatplattformen', 'Ereignisse'],
-    another: 'Weitere Agenten-App verbinden',
+    groups: ['Assistenten', 'Terminal-Agenten', 'Agenten-Arbeitsbereiche', 'Chatplattformen', 'Ereignisse'],
+    another: 'Weitere App verbinden',
     more: 'Mehr',
     anchors: ['anleitung-für-agenten', 'mit-einem-kopplungscode-verbinden', 'ereignisstrom-des-posteingangs'],
   },
   es: {
     definition: 'Un agente es una IA que puede leer y enviar mensajes de SwB.',
-    groups: ['Asistentes', 'Agentes de terminal', 'Aplicaciones para agentes', 'Plataformas de chat', 'Eventos'],
-    another: 'Conectar otra aplicación para agentes',
+    groups: ['Asistentes', 'Agentes de terminal', 'Espacios de trabajo de agentes', 'Plataformas de chat', 'Eventos'],
+    another: 'Conectar otra app',
     more: 'Más',
     anchors: ['instrucciones-para-el-agente', 'conectar-con-un-código-de-emparejamiento', 'flujo-de-eventos-de-la-bandeja-de-entrada'],
   },
   fr: {
     definition: 'Un agent est une IA qui peut lire et envoyer des messages SwB.',
-    groups: ['Assistants', 'Agents de terminal', 'Applications pour agents', 'Plateformes de messagerie', 'Événements'],
-    another: 'Connecter une autre application pour agents',
+    groups: ['Assistants', 'Agents de terminal', 'Espaces de travail d’agents', 'Plateformes de messagerie', 'Événements'],
+    another: 'Connecter une autre application',
     more: 'Plus',
     anchors: ['instructions-pour-les-agents', 'connecter-un-agent-avec-un-code-dappairage', 'flux-des-événements-de-la-boîte-de-réception'],
   },
   ja: {
     definition: 'エージェントは、SwB のメッセージを読み取って送信できる AI です。',
-    groups: ['AI アシスタント', 'ターミナルエージェント', 'エージェント管理アプリ', 'チャットサービス', 'イベント'],
-    another: '別のエージェント管理アプリを接続',
+    groups: ['AI アシスタント', 'ターミナルエージェント', 'エージェントワークスペース', 'チャットサービス', 'イベント'],
+    another: 'ほかのアプリを接続する',
     more: 'その他',
     anchors: ['エージェント向けの指示', 'ペアリングコードで接続する', 'インボックスのイベントストリーム'],
   },
   ko: {
     definition: '에이전트는 SwB 메시지를 읽고 보낼 수 있는 AI입니다.',
-    groups: ['AI 어시스턴트', '터미널 에이전트', '에이전트 관리 앱', '채팅 플랫폼', '이벤트'],
-    another: '다른 에이전트 관리 앱 연결',
+    groups: ['AI 어시스턴트', '터미널 에이전트', '에이전트 워크스페이스', '채팅 플랫폼', '이벤트'],
+    another: '다른 앱 연결',
     more: '더 보기',
     anchors: ['에이전트-지침', '페어링-코드로-연결', '받은편지함-이벤트-스트림'],
   },
   'zh-Hans': {
     definition: '智能体是能读取和发送 SwB 消息的 AI。',
-    groups: ['AI 助手', '终端智能体', '智能体应用', '聊天平台', '事件来源'],
-    another: '连接其他智能体应用',
+    groups: ['AI 助手', '终端智能体', '智能体工作台', '聊天平台', '事件来源'],
+    another: '连接其他应用',
     more: '更多',
     anchors: ['智能体指引', '用配对码连接', '收件箱事件流'],
   },
   'zh-Hant': {
     definition: '代理是能讀取和傳送 SwB 訊息的 AI。',
-    groups: ['AI 助理', '終端機代理', '代理應用程式', '聊天平台', '事件來源'],
-    another: '連接其他代理應用程式',
+    groups: ['AI 助理', '終端機代理', '代理工作台', '聊天平台', '事件來源'],
+    another: '連接其他應用程式',
     more: '更多',
     anchors: ['代理指引', '用配對碼連接', '收件匣事件串流'],
   },
@@ -105,14 +105,14 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = article.locator('[data-connect-picker]');
     await expect(picker.getByRole('heading', { level: 2 })).toHaveText(copy.groups);
     await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
-    await expect(picker.getByRole('link')).toHaveCount(24);
+    await expect(picker.getByRole('link')).toHaveCount(28);
 
     const urls = [];
     for (const [index, entries] of groups.entries()) {
       const group = picker.getByRole('region', { name: copy.groups[index], exact: true });
       await expect(group.getByRole('link')).toHaveText([
         ...entries.map(([name]) => name),
-        ...(index === 2 ? [copy.more] : []),
+        copy.more,
       ]);
       for (const [name, slug] of entries) {
         const href = `${docs}/setup/${slug}`;
@@ -121,17 +121,21 @@ for (const [lang, copy] of Object.entries(locales)) {
       }
     }
 
-    const anotherHref = `${docs}/setup/connect-another-agent-app`;
-    await expect(picker.getByRole('link', { name: copy.another, exact: true })).toHaveAttribute('href', anotherHref);
-    const more = picker.locator('a[data-connect-more]');
-    await expect(more).toHaveText(copy.more);
-    await expect(more.locator('.swb-mark-tile .lucide-plus')).toBeVisible();
+    const anotherHref = `${docs}/setup/connect-another-app`;
+    const moreTiles = picker.getByRole('link', { name: copy.another, exact: true });
+    await expect(moreTiles).toHaveCount(5);
+    await expect(picker.locator('a[data-connect-more]')).toHaveCount(5);
     const tile = await picker.getByRole('link', { name: 'Amp', exact: true }).boundingBox();
-    const moreBox = await more.boundingBox();
-    expect(moreBox!.height).toBe(tile!.height);
-    expect(moreBox!.width).toBe(tile!.width);
-    await more.focus();
-    await expect(more).toBeFocused();
+    for (const more of await moreTiles.all()) {
+      await expect(more).toHaveAttribute('href', anotherHref);
+      await expect(more).toHaveText(copy.more);
+      await expect(more.locator('.swb-mark-tile .lucide-plus')).toBeVisible();
+      const moreBox = await more.boundingBox();
+      expect(moreBox!.height).toBe(tile!.height);
+      expect(moreBox!.width).toBe(tile!.width);
+      await more.focus();
+      await expect(more).toBeFocused();
+    }
     urls.push(anotherHref);
     for (const anchor of copy.anchors) {
       await expect(article.locator(`h2[id="${anchor}"]`)).toBeVisible();
@@ -154,9 +158,9 @@ for (const [lang, copy] of Object.entries(locales)) {
 test('a shared Connect URL highlights its app aliases and slugs', async ({ page }) => {
   await page.goto('/docs/connect?agents=chatgpt-dots,capy,gemini,claude,unknown');
   const picker = page.locator('[data-connect-picker]');
-  await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Capy Captains', 'Gemini CLI']);
+  await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Gemini CLI', 'Capy Captains']);
   await expect(picker.getByRole('link', { name: 'Gemini CLI', exact: true })).toHaveAttribute('href', '/docs/setup/gemini-cli');
-  await expect(picker.getByRole('link')).toHaveCount(24);
+  await expect(picker.getByRole('link')).toHaveCount(28);
 
   await page.goto('/docs/connect');
   await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);

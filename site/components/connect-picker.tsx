@@ -28,20 +28,20 @@ const groups = {
     ['Muse', 'muse', 'muse'],
     ['Grok', 'grok', 'grok'],
     ['Grok Bot', 'grok-bot', 'grok-bot'],
-    ['Capy Captains', 'capy-captain', 'capy'],
+    ['OpenClaw', 'openclaw', 'openclaw'],
   ],
   terminal: [
     ['Claude Code', 'claude-code', 'claude-code'],
     ['Codex', 'codex', 'codex'],
     ['Gemini CLI', 'gemini-cli', 'gemini'],
+    ['Amp', 'amp', 'amp'],
     ['MCP client', 'mcp-client', 'mcp'],
   ],
-  agentApps: [
-    ['Amp', 'amp', 'amp'],
+  workspaces: [
+    ['Capy Captains', 'capy-captain', 'capy'],
     ['Orca', 'orca', 'orca'],
-    ['Paseo', 'paseo', 'paseo'],
     ['Conductor', 'conductor', 'conductor'],
-    ['OpenClaw', 'openclaw', 'openclaw'],
+    ['Paseo', 'paseo', 'paseo'],
   ],
   chat: [
     ['Slack', 'slack', 'slack'],
@@ -58,25 +58,25 @@ const groups = {
 type GroupLabels = readonly [string, string, string, string, string];
 
 const labels = {
-  en: ['Assistants', 'Terminal agents', 'Agent apps', 'Chat platforms', 'Events'],
-  de: ['Assistenten', 'Terminal-Agenten', 'Apps für Agenten', 'Chatplattformen', 'Ereignisse'],
-  es: ['Asistentes', 'Agentes de terminal', 'Aplicaciones para agentes', 'Plataformas de chat', 'Eventos'],
-  fr: ['Assistants', 'Agents de terminal', 'Applications pour agents', 'Plateformes de messagerie', 'Événements'],
-  ja: ['AI アシスタント', 'ターミナルエージェント', 'エージェント管理アプリ', 'チャットサービス', 'イベント'],
-  ko: ['AI 어시스턴트', '터미널 에이전트', '에이전트 관리 앱', '채팅 플랫폼', '이벤트'],
-  'zh-Hans': ['AI 助手', '终端智能体', '智能体应用', '聊天平台', '事件来源'],
-  'zh-Hant': ['AI 助理', '終端機代理', '代理應用程式', '聊天平台', '事件來源'],
+  en: ['Assistants', 'Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events'],
+  de: ['Assistenten', 'Terminal-Agenten', 'Agenten-Arbeitsbereiche', 'Chatplattformen', 'Ereignisse'],
+  es: ['Asistentes', 'Agentes de terminal', 'Espacios de trabajo de agentes', 'Plataformas de chat', 'Eventos'],
+  fr: ['Assistants', 'Agents de terminal', 'Espaces de travail d’agents', 'Plateformes de messagerie', 'Événements'],
+  ja: ['AI アシスタント', 'ターミナルエージェント', 'エージェントワークスペース', 'チャットサービス', 'イベント'],
+  ko: ['AI 어시스턴트', '터미널 에이전트', '에이전트 워크스페이스', '채팅 플랫폼', '이벤트'],
+  'zh-Hans': ['AI 助手', '终端智能体', '智能体工作台', '聊天平台', '事件来源'],
+  'zh-Hant': ['AI 助理', '終端機代理', '代理工作台', '聊天平台', '事件來源'],
 } satisfies Record<Locale, GroupLabels>;
 
 const anotherApp = {
-  en: 'Connect another agent app',
-  de: 'Weitere Agenten-App verbinden',
-  es: 'Conectar otra aplicación para agentes',
-  fr: 'Connecter une autre application pour agents',
-  ja: '別のエージェント管理アプリを接続',
-  ko: '다른 에이전트 관리 앱 연결',
-  'zh-Hans': '连接其他智能体应用',
-  'zh-Hant': '連接其他代理應用程式',
+  en: 'Connect another app',
+  de: 'Weitere App verbinden',
+  es: 'Conectar otra app',
+  fr: 'Connecter une autre application',
+  ja: 'ほかのアプリを接続する',
+  ko: '다른 앱 연결',
+  'zh-Hans': '连接其他应用',
+  'zh-Hant': '連接其他應用程式',
 } satisfies Record<Locale, string>;
 
 const more = {
@@ -142,15 +142,13 @@ export function ConnectPicker({ lang }: { lang: Locale }) {
                 <span className="min-w-0 whitespace-normal">{name}</span>
               </a>
             ))}
-            {group === 'agentApps' && (
-              <a className={`${styles.tile} gap-1! px-1! text-[.8125rem]!`} data-connect-more
-                href={localize(lang, '/docs/setup/connect-another-agent-app')} aria-label={anotherApp[lang]}>
-                <span className={`swb-mark-tile ${styles.mark} rounded-full!`} aria-hidden="true">
-                  <Plus className="swb-mark-glyph text-fd-muted-foreground [stroke-width:2.5]" />
-                </span>
-                <span className="min-w-0 whitespace-normal">{more[lang]}</span>
-              </a>
-            )}
+            <a className={`${styles.tile} gap-1! px-1! text-[.8125rem]!`} data-connect-more
+              href={localize(lang, '/docs/setup/connect-another-app')} aria-label={anotherApp[lang]}>
+              <span className={`swb-mark-tile ${styles.mark} rounded-full!`} aria-hidden="true">
+                <Plus className="swb-mark-glyph text-fd-muted-foreground [stroke-width:2.5]" />
+              </span>
+              <span className="min-w-0 whitespace-normal">{more[lang]}</span>
+            </a>
           </div>
         </section>
       ))}

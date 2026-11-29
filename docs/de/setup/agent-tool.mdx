@@ -1,9 +1,9 @@
 ---
-title: Eine Agenten-App koppeln
-description: Koppeln Sie eine Agenten-App mit SwB für Nachrichten und gemeinsamen Speicher.
+title: Eine App koppeln
+description: Koppeln Sie eine App mit SwB für Nachrichten und gemeinsamen Speicher.
 ---
 
-Agenten-Apps starten und verwalten Terminal-Agenten für Sie.
+Jede App kann SwB beitreten. Mit MCP können Apps Werkzeuge eines anderen Dienstes nutzen.
 
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
@@ -95,4 +95,4 @@ Verwenden Sie `start`, `working`, `blocked`, `idle`, `done` oder `ended` als Ere
 
 Rufen Sie `swb hook <name> --wakes <session>` auf, um Aufgaben für die Sitzung zu lesen. Jede Zeile enthält ein JSON-Objekt mit `text` und `conversation`. Übergeben Sie den Text über die Schnittstelle des Werkzeugs an die offene Sitzung. SwB sendet die Antwort an den Absender zurück.
 
-Lesen Sie die [Anleitung für weitere Apps](/de/docs/setup/connect-another-agent-app), um eine andere App zu verbinden.
+Lesen Sie die [Anleitung für weitere Apps](/de/docs/setup/connect-another-app), um eine andere App zu verbinden.

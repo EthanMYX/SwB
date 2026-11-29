@@ -7,8 +7,8 @@ const bookmarks = {
   '/docs/cloudflare': ['quick-tunnel', 'named-tunnel', 'trusted-proxies', 'cloudflare-access'],
   '/docs/operate': ['backups-and-upgrades', 'export-memory'],
 };
-const movedPaths = [...Object.keys(bookmarks), '/docs/connect', '/docs/local-sessions', '/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/gemini-cli', '/docs/setup/webhooks', '/docs/setup/connect-another-agent-app'];
-const retiredPath = /\/docs\/(?:self-hosting|setup\/cloudflare)(?=[#?)\s<]|\.mdx?\b|$)/;
+const movedPaths = [...Object.keys(bookmarks), '/docs/connect', '/docs/local-sessions', '/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/gemini-cli', '/docs/setup/webhooks', '/docs/setup/connect-another-app'];
+const retiredPath = /\/docs\/(?:self-hosting|setup\/cloudflare|setup\/connect-another-agent-app)(?=[#?)\s<]|\.mdx?\b|$)/;
 
 test('the sitemap and llms index advertise the new routes in every locale', async ({ request }) => {
   const [sitemap, index] = await Promise.all(['/sitemap.xml', '/llms.txt'].map((path) => request.get(path)));
