@@ -12,7 +12,7 @@ import httpx
 import pytest
 
 from switchboard.auth import sha
-from switchboard.blocks.mcp.events import EVENT
+from switchboard.blocks.mcp.events import EVENT, RETRY
 
 from conftest import Clock, SECOND_KEY, STATIC_KEY, acall, arpc, base_config, default_env, eventually, payload, principal
 
@@ -93,11 +93,11 @@ async def send(core, mailbox="second", sender="capy", **options):
     return await core.agent_send(principal(sender), to=mailbox, text="private inbox body", **options)
 
 
-async def test_active_subscription_is_enough_for_paired_mailbox_liveness(amake):
+async def test_only_recently_verified_or_delivered_subscriptions_count_as_live(amake):
     clock = Clock()
     core, client = await amake(clock=clock)
     receiver = Receiver()
-    receiver.bind(core)
+    events = receiver.bind(core)
     code = core.connections.mint(agent="paired", project=None, client="generic", by="owner")["code"]
     key = core.connections.redeem(code)["key"]
 
@@ -106,9 +106,16 @@ async def test_active_subscription_is_enough_for_paired_mailbox_liveness(amake):
 
     assert (await send_to_pair())["mailbox_only"]
     assert "result" in await subscribe(client, params(mailbox="paired"), token=key)
-    clock.t += 301
     assert "mailbox_only" not in await send_to_pair()
     await eventually(lambda: len(receiver.calls) == 2 and not pending(core))
+    clock.t += 301
+    receiver.answers = [503]
+    assert (await send_to_pair())["mailbox_only"]
+    await eventually(lambda: len(receiver.calls) == 3 and pending(core)[0]["attempts"] == 1)
+    clock.t += RETRY[0]
+    events.wake.set()
+    await eventually(lambda: len(receiver.calls) == 4 and not pending(core))
+    assert "mailbox_only" not in await send_to_pair()
     clock.t += 86400
     assert (await send_to_pair())["mailbox_only"]
 

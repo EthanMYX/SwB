@@ -41,7 +41,7 @@ REPLY_DELIVERY = "A local reply requires an active wake."
 REPLY_CONVERSATION = "Use a known local conversation."
 WAKE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS companion_local_wakes (
-  conversation TEXT NOT NULL UNIQUE REFERENCES handles(handle) ON DELETE CASCADE,
+  conversation TEXT NOT NULL UNIQUE,
   companion TEXT NOT NULL,
   cap TEXT NOT NULL,
   session TEXT NOT NULL,
@@ -113,7 +113,7 @@ class LocalBlock(Block):
             core.companions.register_event(f"{cap}.reply", partial(self._reply, cap), capability=cap)
         core.companions.on_disconnect.append(self._disconnect)
         if self.name not in core.blocks and (core.companions.has_session_claims() or core.store.one(
-            "SELECT 1 FROM companion_local_wakes WHERE early IS NOT NULL LIMIT 1"
+            "SELECT 1 FROM companion_local_wakes WHERE early IS NOT NULL OR status = 'claimed' LIMIT 1"
         )):
             core.blocks[self.name] = self
 
@@ -261,9 +261,13 @@ class LocalBlock(Block):
                 await asyncio.gather(*(discover(companion) for companion in devices))
         return self._rows(framed=True)
 
-    def agent_active(self, agent: str, since: float = float("-inf")) -> bool:
+    def agent_active(self, agent: str, since: float) -> bool:
         self._expire()
-        return any(row.at >= since and self._agent(row.value.harness, row) == agent
+        return any(row.at >= since and self._agent(row.value.harness, row) == agent for row in self.sessions.values())
+
+    def agent_reader(self, agent: str) -> bool:
+        self._expire()
+        return any(self._agent(row.value.harness, row) == agent
                    and row.value.state not in ("blocked", "unknown") and self.core.companions.connected(key[0])
                    and (row.cap != "hooks" or row.value.reader)
                    and "prompt" in (self.core.companions.actions(key[0], row.cap) or ())
@@ -365,7 +369,7 @@ class LocalBlock(Block):
         if (attempt := self._attempt(conversation)) is None:
             return {**base, "delivered": False, "woke": False, "note": REPLY_UNAVAILABLE}
         early = attempt["early"]
-        self.core.companions.problem(companion, "local_prompt", bool(reason), agent=agent, handle=conversation)
+        self.core.companions.problem(companion, "local_prompt", bool(reason and not early), agent=agent, handle=conversation)
         if reason and not early:
             self.wakes.pop(conversation, None)
             self._settle(conversation, "failed")
@@ -505,5 +509,5 @@ class LocalBlock(Block):
         out = await self.core.verb(principal, "reply", conversation, text=text, final=True)
         if not out["delivered"] and out.get("status") != PENDING_OWNER_ROUTE:
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DELIVERY)
-        self.core.store.x("UPDATE handles SET state = json_set(state, '$.local_reply_relayed', 1) WHERE handle = ?",
-                          (conversation,))
+        if handle := self.core.inbox.handle(conversation):
+            self.core.inbox.update_handle(conversation, state={**handle["state"], "local_reply_relayed": True})

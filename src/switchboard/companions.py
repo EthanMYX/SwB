@@ -29,7 +29,7 @@ from .companion import (
 )
 from .companion.memory import MEMORY_CONTENT_LIMIT, MEMORY_FRAME_LIMIT, MEMORY_SYNC_EVENT, MEMORY_SYNC_SOURCE, memory_source_key
 from .config import REQUEST_BASE
-from .connect import AGENT_RE, CODE_TTL_S, KEY_PREFIX, MAILBOX_LIVE_S, new_code, normalize_code
+from .connect import AGENT_RE, CODE_TTL_S, KEY_PREFIX, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
 from .memory import MemoryRefused
 from .store import Store, dumps
@@ -50,6 +50,7 @@ ONLINE_S = 45
 MAX_TIMEOUT_S = 900
 RESULT_RECEIPT_S = 900
 RESULT_RECEIPT_LIMIT = 1024
+NOTICE_COOLDOWN_S = 1800
 WEBHOOK_WAKE_TIMEOUT_S = 40
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS companion_codes (
@@ -388,32 +389,25 @@ class Companions:
             return
         if not self.paired(companion_id):
             return
-        subject = DEVICE_PROBLEMS[problem]
+        subject = f"{DEVICE_PROBLEMS[problem]} Device {companion_id}."
         h = self.core.inbox.handle(handle) if handle else None
-        detail = f"{subject} Device {companion_id}."
+        detail = subject
         if agent and AGENT_RE.fullmatch(agent):
             detail += f" Agent {agent}."
         if handle and re.fullmatch(r"h_[a-zA-Z0-9_-]{1,64}", handle):
             detail += f" Conversation {handle}."
-        self.core.owner_notice(key, subject, detail, project=h["project"] if h else None)
+        self.core.owner_notice(key, subject, detail, project=h["project"] if h else None, cooldown_s=NOTICE_COOLDOWN_S)
 
     def mailbox_result(self, result: dict[str, Any], agent: str, *, fallback: bool = False) -> dict[str, Any]:
         if not result.get("mailbox") or not result.get("delivered") or result.get("fired") or result.get("woke"):
             return result
-        now = self.store.clock()
         local = next((block for block in self.core.blocks.values() if block.manifest.id == "local"), None)
         route = self._webhook_route(agent)
         if not (fallback or route or self.core.connections.has_agent(agent) or (local and local.recognizes_agent(agent))):
             return result
-        if self.core.inbox.recently_read(agent, now - MAILBOX_LIVE_S):
-            return result
         if route and (stream := self._streams.get(route[0])) and agent in stream.webhook_agents:
             return result
-        if self.store.one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mcp_event_subscriptions'"):
-            if self.store.one("SELECT 1 FROM mcp_event_subscriptions WHERE mailbox = ? AND active = 1 AND refresh_before > ?",
-                              (agent, now)):
-                return result
-        if not fallback and local and local.agent_active(agent):
+        if not self.core.mailbox_offline(agent, recipient_only=True, local_sessions=not fallback):
             return result
         return {**result, "mailbox_only": True}
 

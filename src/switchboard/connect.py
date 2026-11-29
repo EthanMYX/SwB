@@ -23,7 +23,6 @@ AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 RESERVED = frozenset({"slack", "local", "mailbox", "agent", "auto", "admin", "config", "core", "memory", "-"})
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_TTL_S = 600
-MAILBOX_LIVE_S = 300
 KEY_PREFIX = "swb_"
 LOCAL_TOOL_CLIENT = "local-tool"
 

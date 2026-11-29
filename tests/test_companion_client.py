@@ -435,7 +435,7 @@ async def test_companion_requests_extra_body_room_only_for_memory_events():
 
 async def test_result_retries_the_same_job_and_reports_terminal_failure_until_next_success(settings, paired, monkeypatch):
     sent, reports = [], []
-    responses = [502, 503, 503, 204]
+    responses = [502, 503, 503, 503, 503, 204]
     reported = asyncio.Event()
 
     async def handler(request):
@@ -448,12 +448,14 @@ async def test_result_retries_the_same_job_and_reports_terminal_failure_until_ne
         sent.append(data)
         return httpx.Response(responses.pop(0))
 
-    monkeypatch.setattr(client.asyncio, "sleep", AsyncMock())
+    sleep = AsyncMock()
+    monkeypatch.setattr(client.asyncio, "sleep", sleep)
     health = client.Health(Runtime(settings, COMPANION_ID))
     result = {"ok": True, "result": {"answer": 42}}
     async with httpx.AsyncClient(base_url=URL + "/companion/", transport=httpx.MockTransport(handler)) as http:
         await client._post_result(http, JOB_ID, result, health)
-        assert sent == [{"job_id": JOB_ID, **result}] * 3
+        assert sent == [{"job_id": JOB_ID, **result}] * 5
+        assert [call.args[0] for call in sleep.await_args_list] == [0.25, 1, 3, 10]
         assert problems(settings, COMPANION_ID) == ["Companion job result report failed."]
         watchdog = asyncio.create_task(health.sync(http))
         try:
@@ -464,6 +466,22 @@ async def test_result_retries_the_same_job_and_reports_terminal_failure_until_ne
         finally:
             watchdog.cancel()
             await asyncio.gather(watchdog, return_exceptions=True)
+
+
+@pytest.mark.parametrize("status", [404, 409])
+async def test_result_for_a_settled_job_stops_without_a_second_notice(settings, paired, status):
+    posts = []
+    health = client.Health(Runtime(settings, COMPANION_ID))
+
+    def handler(request):
+        posts.append(json.loads(request.content))
+        return httpx.Response(status)
+
+    result = {"ok": True, "result": {}}
+    async with httpx.AsyncClient(base_url=URL + "/companion/", transport=httpx.MockTransport(handler)) as http:
+        await client._post_result(http, JOB_ID, result, health)
+    assert posts == [{"job_id": JOB_ID, **result}]
+    assert not health.failed and not problems(settings, COMPANION_ID)
 
 
 async def test_failed_progress_post_is_visible_and_clears_on_next_progress(settings, paired):

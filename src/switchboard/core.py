@@ -299,20 +299,23 @@ class Switchboard:
                 if delivered:
                     self.inbox.signal_waiters()
 
-    def owner_notice(self, key: str, subject: str, text: str, *, project: str | None = None) -> bool:
-        """Tell the owner once about a delivery problem, through the owner route. A key stays quiet until owner_notice_clear.
-        Notices carry metadata only, never message text from a sender."""
+    def owner_notice(self, key: str, subject: str, text: str, *, project: str | None = None, cooldown_s: float = 0) -> bool:
+        """Tell the owner about a delivery problem with metadata only. An optional cooldown limits new inbox items."""
         sender = {"kind": "system", "label": "SwB", "origin": "system"}
 
         def write(db: sqlite3.Connection) -> bool:
-            row = db.execute("SELECT active FROM owner_notices WHERE key = ?", (key,)).fetchone()
-            if row is not None and row["active"]:
-                return False
+            now = self.clock()
+            if (row := db.execute("SELECT active, at FROM owner_notices WHERE key = ?", (key,)).fetchone()) is not None:
+                if row["active"]:
+                    return False
+                if cooldown_s > 0 and now - row["at"] < cooldown_s:
+                    db.execute("UPDATE owner_notices SET active = 1, subject = ? WHERE key = ?", (subject, key))
+                    return False
             handle, _ = self.inbox.store_owner_item(source="switchboard", project=project, title=subject, meta={"from": sender, "notice": key},
                                                     kind="message", data={"subject": subject, "text": text, "from": sender},
                                                     connection=db)
             db.execute("INSERT INTO owner_notices(key, subject, handle, at, active) VALUES (?,?,?,?,1) ON CONFLICT(key) DO UPDATE SET "
-                       "subject = excluded.subject, handle = excluded.handle, at = excluded.at, active = 1", (key, subject, handle, self.clock()))
+                       "subject = excluded.subject, handle = excluded.handle, at = excluded.at, active = 1", (key, subject, handle, now))
             return True
 
         created = self.store.tx(write)
@@ -476,17 +479,19 @@ class Switchboard:
         names |= {r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM routes WHERE agent IS NOT NULL AND agent != ''")}
         return sorted(names)
 
-    def mailbox_offline(self, agent: str) -> bool:
-        since = self.clock() - 300
-        if self._chat_presence_since > since or self.inbox.recently_read(agent, since):
+    def mailbox_offline(self, agent: str, *, recipient_only: bool = False, local_sessions: bool = True) -> bool:
+        now = self.clock()
+        since = now - 300
+        if (not recipient_only and self._chat_presence_since > since) or self.inbox.recently_read(agent, since):
             return False
         if self.store.one("SELECT 1 FROM sqlite_master WHERE type='table' AND name='mcp_event_subscriptions'"):
             if self.store.one("SELECT 1 FROM mcp_event_subscriptions WHERE mailbox=? AND active=1 AND refresh_before>? "
-                              "AND MAX(verified_at, COALESCE(last_delivery_at,0))>=?", (agent, self.clock(), since)):
+                              "AND MAX(verified_at, COALESCE(last_delivery_at,0))>=?", (agent, now, since)):
                 return False
-        for block in self.blocks.values():
-            if block.manifest.id == "local" and block.agent_active(agent, since):
-                return False
+        if local_sessions:
+            for block in self.blocks.values():
+                if block.manifest.id == "local" and (block.agent_reader(agent) if recipient_only else block.agent_active(agent, since)):
+                    return False
         return True
 
     async def agent_send(self, principal: Principal, *, to: str, text: str, project: str | None = None, in_reply_to: str | None = None,

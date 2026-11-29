@@ -262,14 +262,14 @@ async def _execute(
 
 
 async def _post_result(client: httpx.AsyncClient, job_id: str, result: dict[str, Any], health: Health) -> None:
-    for delay in (0, 0.25, 1):
+    for delay in (0, 0.25, 1, 3, 10):
         if delay:
             await asyncio.sleep(delay)
         try:
             await _post(client, "results", {"job_id": job_id, **result})
         except httpx.HTTPStatusError as error:
             if error.response.status_code < 500 and error.response.status_code not in (408, 429):
-                break
+                return
         except httpx.HTTPError:
             pass
         else:

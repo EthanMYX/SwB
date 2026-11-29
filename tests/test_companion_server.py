@@ -267,6 +267,43 @@ def test_device_health_has_one_owner_notice_per_problem_and_clears_on_success(ma
     assert "problems" not in status
 
 
+def test_flapping_device_health_reuses_notice_and_status_identifies_each_device(make):
+    clock = Clock()
+    core, client = make(config=CFG, clock=clock)
+    core.routes.set(destination="agent", agent="owner", project=None, target={"agent": "assistant"}, defaults=None,
+                    allow_override=True, note="", by="owner")
+
+    def pair():
+        code = payload(call(client, STATIC_KEY, "companion_code"))["code"]
+        return client.post("/companion/pair", json={"code": code, **HELLO}).json()["companion_id"]
+
+    def report(companion, failed):
+        core.companions.problem(companion, "hook_queue", failed)
+
+    def sent_notices():
+        return core.store.q("SELECT i.owner FROM inbox i JOIN handles h ON h.handle = i.handle "
+                            "WHERE json_extract(h.meta, '$.notice') GLOB 'companion:cmp_*:hook_queue'")
+
+    first, second = pair(), pair()
+    report(first, True)
+    [initial] = core.owner_notices()
+    for _ in range(10):
+        report(first, False)
+        assert not core.owner_notices()
+        report(first, True)
+        assert core.owner_notices() == [initial]
+    assert len(sent_notices()) == 1
+
+    report(second, True)
+    problems = [problem for problem in core.status()["problems"] if problem.startswith("A companion hook queue")]
+    assert set(problems) == {f"A companion hook queue reached its limit. Device {companion}." for companion in (first, second)}
+
+    clock.t += 1800
+    report(first, False)
+    report(first, True)
+    assert len(sent_notices()) == 3
+
+
 async def test_pending_capabilities_require_owner_grant_for_actions_and_events(amake):
     core, client = await amake(config=CFG)
     code = payload(await acall(client, STATIC_KEY, "companion_code"))["code"]

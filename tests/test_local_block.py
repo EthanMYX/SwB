@@ -589,12 +589,13 @@ async def test_reply_relay_uses_mcp_path_and_enforces_wake_binding(amake, monkey
         [final] = core.mailbox_replies(conversation, sender.source)
         assert early in final["text"]
         denied = True
+        companion = linked.client_id.removeprefix("companion:")
+        core.companions.problem(companion, "local_prompt", True)
         out = await core.send(sender, task="Review.", to=TARGET)
         assert not out["woke"]
         [final] = core.mailbox_replies(out["conversation"], sender.source)
         assert early in final["text"]
-        [notice] = core.owner_notices()
-        assert notice["key"].endswith(":local_prompt")
+        assert not core.owner_notices()
 
 
 def test_no_companion_deployment_parity(tmp_path, capy, monkeypatch):
@@ -635,12 +636,14 @@ async def test_reply_relay_failure_keeps_the_wake_for_a_retry(amake, monkeypatch
 
         monkeypatch.setattr(local, "_relay", failing)
         answer = {"session": "pane_1", "conversation": out["conversation"], "agent": "claude-code", "text": "Done."}
+        core.inbox.update_handle(out["conversation"], state={"keep": "existing state"})
         with pytest.raises(CompanionError):
             await emit(core, linked, "herdr.reply", answer)
         assert out["conversation"] in local.wakes
         monkeypatch.setattr(local, "_relay", relay)
         await emit(core, linked, "herdr.reply", answer)
         assert out["conversation"] not in local.wakes
+        assert core.inbox.handle(out["conversation"])["state"] == {"keep": "existing state", "local_reply_relayed": True}
 
 
 async def test_herdr_pane_ids_register_and_wake(amake, monkeypatch):
@@ -767,6 +770,34 @@ async def test_cancelled_sender_request_does_not_strand_an_accepted_early_reply(
         assert answer["final"] and "Done." in answer["text"]
 
 
+async def test_restart_settles_claimed_wake_after_its_session_claim_expires(amake, monkeypatch):
+    clock = Clock()
+    first, _ = await amake(config=CFG, clock=clock)
+    started = asyncio.Event()
+
+    async def invoke(*args, **kwargs):
+        started.set()
+        await asyncio.Future()
+
+    monkeypatch.setattr(first.companions, "invoke", invoke)
+    async with device(first, "herdr") as linked:
+        companion = linked.client_id.removeprefix("companion:")
+        await emit(first, linked, "herdr.session", REPORT)
+        send = {"task": "Review.", "handle": "h_interrupted", "to": f"local:session:{companion}:herdr:pane_1"}
+        request = asyncio.create_task(first.send(principal(), **send))
+        await asyncio.wait_for(started.wait(), 1)
+    await first._test_close()
+    with pytest.raises(asyncio.CancelledError):
+        await request
+
+    clock.t += SESSION_TTL_S + 1
+    second, _ = await amake(config=CFG, clock=clock)
+    assert not second.companions.has_session_claims()
+    replay = await second.send(principal(), **send)
+    assert not replay["woke"] and replay["wake_status"] == "failed"
+    assert second.companions.problems(companion) == ["local_prompt"]
+
+
 async def test_mailbox_liveness_uses_the_recipient_and_does_not_select_a_device(amake, monkeypatch):
     clock = Clock()
     core, client = await amake(config=CFG, clock=clock)
@@ -780,6 +811,7 @@ async def test_mailbox_liveness_uses_the_recipient_and_does_not_select_a_device(
         pytest.fail("An agent mailbox must not implicitly select a device")
 
     monkeypatch.setattr(core.companions, "invoke", no_prompt)
+    assert not core.mailbox_offline("claude-code")
     assert (await send())["mailbox_only"]
     await core.inbox.wait(owner="codex", timeout=0)
     assert (await send("claude-code"))["mailbox_only"]
@@ -790,6 +822,7 @@ async def test_mailbox_liveness_uses_the_recipient_and_does_not_select_a_device(
     assert (await send())["mailbox_only"]
     async with device(core, "hooks", hooks_prompt=True) as hook, device(core, "herdr") as first, device(core, "herdr") as second:
         await emit(core, hook, "hooks.session", {**REPORT, "harness": "claude-code"})
+        assert not core.mailbox_offline("claude-code")
         assert (await send())["mailbox_only"]
         await emit(core, hook, "hooks.session", {**REPORT, "harness": "claude-code", "reader": True})
         assert "mailbox_only" not in await send()
