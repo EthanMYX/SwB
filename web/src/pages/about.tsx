@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy-button"
 import { DataState } from "@/components/data-state"
 import { SwbIcon } from "@/components/swb-icon"
 import { Button } from "@/components/ui/button"
+import { appGroupMessages } from "@/i18n/app-groups"
 import { isObject, requestJson, sessionQuery, SignedOutError } from "@/lib/api"
 import { requestUpdate, updateQuery } from "@/lib/console-update"
 
@@ -125,6 +126,7 @@ function buildDate(value: string) {
 }
 
 export function AboutPage() {
+  const { locale, messages } = appGroupMessages()
   const { data: session } = useQuery(sessionQuery)
   const about = useQuery({
     queryKey: aboutKey,
@@ -178,7 +180,7 @@ export function AboutPage() {
 
           {about.data && (
             <section aria-labelledby="about-blocks">
-              <h2 id="about-blocks" className="text-heading-md">Blocks</h2>
+              <h2 id="about-blocks" className="text-heading-md" lang={locale}>{messages["about.blocks.heading"]}</h2>
               {about.data.blocks.length ? (
                 <dl className="mt-2">
                   {about.data.blocks.map(block => (
@@ -188,7 +190,7 @@ export function AboutPage() {
                     </div>
                   ))}
                 </dl>
-              ) : <p className="mt-2 text-muted-foreground">0 enabled blocks</p>}
+              ) : <p className="mt-2 text-muted-foreground" lang={locale}>{messages["about.blocks.enabled.other"].replace("{count}", "0")}</p>}
             </section>
           )}
         </div>

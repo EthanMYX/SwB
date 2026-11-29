@@ -1,7 +1,7 @@
 ---
-version: 3
+version: 4
 ---
-# Coding agent
+# Terminal agent
 
 ## Wake
 

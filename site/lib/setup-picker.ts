@@ -38,8 +38,8 @@ export function selectCodingAgents(text: string, selection: Iterable<SetupChoice
   return text.split('\n\n').filter((paragraph) => !setupChoices.some(({ id, name, prompt }) =>
     prompt === 'coding-agent' && !selected.has(id) && paragraph.startsWith(`For ${name}, run `),
   )).join('\n\n')
-    .replace('my coding agent', names.join(', '))
-    .replace('Ask me to name the agent I use.', 'Use the name of each selected coding agent in turn.');
+    .replace('my terminal agent', names.join(', '))
+    .replace('Ask me to name the agent I use.', 'Use the name of each selected terminal agent in turn.');
 }
 
 export function combineSetupPrompts(sources: SetupSources, selection: Iterable<SetupChoice>) {

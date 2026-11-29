@@ -1,0 +1,10 @@
+{
+  "about.blocks.enabled.other": "連携 {count} 件",
+  "about.blocks.heading": "連携",
+  "agents.setup.heading": "接続",
+  "appGroups.assistants": "アシスタント",
+  "appGroups.terminalAgents": "ターミナルエージェント",
+  "appGroups.agentWorkspaces": "エージェントワークスペース",
+  "appGroups.chatPlatforms": "チャットサービス",
+  "appGroups.events": "イベント"
+}
