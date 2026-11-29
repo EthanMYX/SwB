@@ -24,7 +24,7 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
 </p>
 
-其他符合 [SwB 要求](https://swb.one/zh-Hans/docs/setup/connect-another-agent-app)的智能体应用也可以通过通用连接方式接入。欢迎提交新的连接和收录。
+其他符合 [SwB 要求](https://swb.one/zh-Hans/docs/setup/connect-another-app)的应用也可以通过通用连接方式接入。欢迎提交新的连接和收录。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-chat-light.png" alt="聊天平台和事件来源" width="100%"></picture>
@@ -79,13 +79,13 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 | Grok | 支持 OAuth 的自定义 MCP 连接器 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | Grok Bot | 使用密钥或签名的 routine Webhook | Webhook 启动 routine |
 | Muse | 支持 OAuth 的自定义 MCP 连接器 | 用 `muse_hook_setup` 提供的 Muse 钩子实时唤醒，也可使用 `inbox` |
-| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
+| [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
 | **终端智能体** | | |
 | Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
 | Codex、Gemini CLI 和其他 MCP 客户端 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
-| **智能体应用** | | |
-| [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
+| **智能体工作台** | | |
+| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
 | **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 应用 | 在消息列中回复 |
 | Discord | 机器人令牌 | 在消息列中回复 |

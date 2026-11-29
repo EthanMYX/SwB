@@ -24,7 +24,7 @@ Every agent works in its own app. SwB passes messages between Claude Projects, C
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>
 </p>
 
-Other agent apps that meet the [SwB requirements](https://swb.one/docs/setup/connect-another-agent-app) connect through the common connections. New connections and listings are welcome.
+Other apps that meet the [SwB requirements](https://swb.one/docs/setup/connect-another-app) connect through the common connections. New connections and listings are welcome.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-chat-dark.png"><img src="./docs/assets/readme/en/apps-chat-light.png" alt="Chat platforms and events" width="100%"></picture>
@@ -81,13 +81,13 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | Grok | Custom MCP connector with OAuth | `wait`, `inbox` or MCP events with a compatible client |
 | Grok Bot | Routine webhook with a key or signature | Webhook starts a routine |
 | Muse | Custom MCP connector with OAuth | Real-time wake through the Muse hook from `muse_hook_setup`, and `inbox` |
-| Capy Captains | Capy API keys | Messages in a Capy thread |
+| [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
 | **Terminal agents** | | |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
 | Codex, Gemini CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
 | Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
-| **Agent apps** | | |
-| [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
+| **Agent workspaces** | | |
+| Capy Captains | Capy API keys | Messages in a Capy thread |
 | **Chat platforms** | | |
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
