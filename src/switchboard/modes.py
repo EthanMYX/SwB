@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from . import targets as tgt
+from .chat_routing import RoutingStore, problem_key
 from .config import SLUG_RE, ConfigError
 from .refusals import MODE_REQUIRED, PolicyRefusal
 from .store import dumps
@@ -56,6 +57,9 @@ class ChatDrop(StrEnum):
     PAUSED = "conversation paused"
     ROUTE_CHANGED = "project route changed"
     DELIVERY_FAILED = "route delivery failed"
+
+
+TARGET_DROPS = (ChatDrop.ASSIST_TARGET, ChatDrop.TRIAGE_TARGET, ChatDrop.WORK_TARGET, ChatDrop.TARGET_UNAVAILABLE)
 
 
 def chat_target_drop(mode: str, configured: bool) -> ChatDrop:
@@ -174,8 +178,12 @@ class ChannelModes:
         self._chat_drops: dict[str, Counter[str]] = defaultdict(Counter)
         self._chat_drop_at: OrderedDict[tuple[str, str, str, ChatDrop], float] = OrderedDict()
 
-    def chat_drop(self, block: str, space: str, channel: str, reason: ChatDrop, *, dm: bool = False) -> None:
+    def chat_drop(self, block: str, space: str, channel: str, reason: ChatDrop, *, dm: bool = False,
+                  setup: str | None = None, project: str | None = None) -> None:
         self._chat_drops[block][reason.value] += 1
+        if setup and reason in TARGET_DROPS:
+            self.core.owner_notice(problem_key(block, space, reason.name.lower()), f"{block} needs an agent",
+                                   f"{block} space {space} dropped work. {setup}", project=project)
         now = self.core.clock()
         while self._chat_drop_at and next(iter(self._chat_drop_at.values())) <= now - CHAT_DROP_WINDOW:
             self._chat_drop_at.popitem(last=False)
@@ -185,6 +193,11 @@ class ChannelModes:
         self._chat_drop_at[key] = now
         self.core.audit.record(origin=block, source=self.core.blocks[block].manifest.id, client="", destination=block,
                                action=CHAT_DROP_ACTION, outcome="dropped", target=f"{space}/{'direct' if dm else channel}", detail=reason.value)
+
+    def chat_target_ready(self, block: str, space: str) -> None:
+        for reason in TARGET_DROPS:
+            self.core.owner_notice_clear(problem_key(block, space, reason.name.lower()))
+            RoutingStore(self.core.store).clear_notice(block, space, "", reason.name.lower())
 
     def chat_drop_status(self, block: str) -> dict[str, Any]:
         reasons = dict(self._chat_drops.get(block, {}))

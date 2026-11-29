@@ -1,5 +1,7 @@
+import asyncio
 import json
 from dataclasses import replace
+from unittest.mock import AsyncMock
 
 import pytest
 import yaml
@@ -9,6 +11,7 @@ from conftest import CAPTAIN, CAPTAIN2, PUBLIC, SECOND_KEY, STATIC_KEY, Clock, a
 from switchboard.app import create_app
 from switchboard.blocks import BlockError
 from switchboard.chat import Incoming
+from switchboard.chat_routing import problem_key, relay_batch
 from switchboard.core import Switchboard
 from switchboard.modes import ChatDrop, Mode
 from test_chat_routing_e2e import BotAPIServer, native
@@ -35,6 +38,114 @@ def review_chat(tmp_path, monkeypatch):
 
 def input_msg(message, text, *, sender="777", mention=True, **kw):
     return Incoming("home", str(GROUP), str(message), str(sender), text, mention=mention, **kw)
+
+
+def notice_data(core, handle):
+    return core.store.one("SELECT data FROM inbox WHERE handle=? UNION ALL SELECT data FROM owner_delivery_pending WHERE handle=?",
+                          (handle, handle))["data"]
+
+
+def test_chat_provider_retry_releases_the_failed_intake_claim(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    block.routing.set_main(block.name, "home", str(GROUP), "agent:claude", str(OWNER_ID))
+    record = block.record_message
+    msg = input_msg(20, "Recover this message", sender=OWNER_ID)
+
+    def fail_once(event):
+        monkeypatch.setattr(block, "record_message", record)
+        raise RuntimeError("temporary store failure")
+
+    monkeypatch.setattr(block, "record_message", fail_once)
+    with pytest.raises(RuntimeError, match="temporary store failure"):
+        client.portal.call(block.ingest, msg)
+    assert not core.store.one("SELECT 1 FROM chat_events WHERE message='20'")
+    assert client.portal.call(block.ingest, msg)["target"] == "agent:claude"
+    assert client.portal.call(block.ingest, msg) is None
+    [item] = core.inbox.read(owner="claude", advance=False)["items"]
+    assert item["event_id"] == f"home:{GROUP}:20"
+
+
+def test_chat_target_notice_is_private_deduped_and_clears_on_routing(review_chat, monkeypatch):
+    core, client, block, bot = review_chat
+    send = AsyncMock(return_value=False)
+    monkeypatch.setattr(block, "_tell_owner", send)
+    for mid in (21, 22):
+        client.portal.call(block.ingest, input_msg(mid, "private owner request", sender=OWNER_ID))
+    client.portal.call(block.ingest, input_msg(23, "stranger request", sender=STRANGER))
+    send.assert_awaited_once()
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("telegram", "home", "work_target")
+    data = notice_data(core, notice["handle"])
+    assert "Send /use" in data and "private owner request" not in data and not bot.calls["sendMessage"]
+
+    block.routing.set_main(block.name, "home", str(GROUP), "agent:claude", str(OWNER_ID))
+    client.portal.call(block.ingest, input_msg(24, "route this", sender=OWNER_ID))
+    assert not core.owner_notices()
+
+
+def test_chat_captain_choice_falls_back_when_owner_dm_fails(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    monkeypatch.delitem(block.targets_by_slug, "captain", raising=False)
+    monkeypatch.setattr(block, "open_dm", AsyncMock(return_value=None))
+    for mid in (31, 32):
+        client.portal.call(block.ingest, input_msg(mid, "captain private request", sender=OWNER_ID))
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("telegram", "home", "captain")
+    data = notice_data(core, notice["handle"])
+    assert "Choose a Captain" in data and "private request" not in data
+
+
+def test_chat_turn_cap_falls_back_when_owner_dm_fails(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    monkeypatch.setattr(core, "cfg", replace(core.cfg, turn_cap=2))
+    dm = AsyncMock(return_value=False)
+    monkeypatch.setattr(block, "dm_owner", dm)
+
+    async def exercise():
+        key = block._thread_key("home", str(GROUP), "40")
+        assert block._count_turn(key)
+        assert not block._count_turn(key)
+        assert not block._count_turn(key)
+        await asyncio.sleep(0)
+
+    client.portal.call(exercise)
+    dm.assert_awaited_once()
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("telegram", "home", "turn_cap")
+
+
+def test_chat_relay_ack_follows_confirmed_post_or_terminal_disposition(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    reader = "test-relay"
+
+    async def exercise():
+        handle = core.inbox.open_handle(owner=reader, destination="telegram", ref="41", project=None, title=None, meta={})
+        cursors = [await core.inbox.add(handle, "final", {"text": text}) for text in ("first", "failed reply", "last")]
+        core.store.x("INSERT INTO chat_relays VALUES (?,?,?,?,?,?,?,?,?)",
+                     (handle, block.name, "home", str(GROUP), "41", "41", "claude", "owner", core.clock()))
+        posted = []
+
+        retry = True
+
+        async def post(space, channel, text, **kw):
+            if text == "failed reply":
+                if retry:
+                    raise RuntimeError("unexpected failure")
+                raise BlockError("sensitive transport details")
+            posted.append(text)
+
+        monkeypatch.setattr(block, "_send_answer", post)
+        with pytest.raises(RuntimeError, match="unexpected failure"):
+            await relay_batch(core, reader, reader, block.relay)
+        assert [item["cursor"] for item in core.inbox.read(owner=reader, reader=reader, advance=False)["items"]] == cursors[1:]
+        retry = False
+        await relay_batch(core, reader, reader, block.relay)
+        assert posted == ["first", "last"]
+        assert core.inbox.read(owner=reader, reader=reader, advance=False)["cursor"] == cursors[-1]
+        [notice] = core.store.q("SELECT handle FROM owner_notices WHERE key=?", (problem_key(block.name, "home", "reply_failed"),))
+        assert "failed reply" not in notice_data(core, notice["handle"])
+
+    client.portal.call(exercise)
 
 
 @pytest.mark.parametrize(("mode", "drop"), [("off", ChatDrop.OFF), ("work", ChatDrop.OWNER_REQUIRED)])

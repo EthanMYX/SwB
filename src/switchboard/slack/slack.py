@@ -362,14 +362,19 @@ class WorkspaceRuntime:
         while True:
             legacy = self.watched_ids | self.listen_ids
             modes = self.core.mode_poll_channels(self) if self.core.mode_poll_channels is not None else set()
-            for channel in sorted(legacy | modes):
+            channels = legacy | modes
+            healthy = True
+            for channel in sorted(channels):
                 try:
                     await self.poll_channel(channel, bot_only=channel not in legacy and "bot" in self.clients)
                 except asyncio.CancelledError:
                     raise
                 except Exception as exc:
+                    healthy = False
                     log.warning("workspace %s: poll %s failed: %s", self.label, channel, slack_error(exc))
                 await asyncio.sleep(1)
+            if channels and self.core.poll_result is not None:
+                self.core.poll_result(self.label, healthy)
             await asyncio.sleep(self.cfg.poll_seconds)
 
     async def poll_channel(self, channel: str, *, bot_only: bool = False) -> int:

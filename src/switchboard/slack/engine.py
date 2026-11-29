@@ -80,6 +80,7 @@ class SlackEngine:
         self.mode_intake: Callable[[WorkspaceRuntime, dict[str, Any]], Awaitable[tuple[bool, dict[str, Any] | None]]] | None = None
         self.command_intake: Callable[[WorkspaceRuntime, dict[str, Any], str], Awaitable[str | None]] | None = None
         self.mode_poll_channels: Callable[[WorkspaceRuntime], set[str]] | None = None
+        self.poll_result: Callable[[str, bool], None] | None = None
         self.relays: dict[tuple[str, str], Callable[[WorkspaceRuntime, dict[str, Any]], Awaitable[bool]]] = {}
         self.owner_channels: set[tuple[str, str]] = set()
         self.directory_listeners: list[Callable[[str, dict[str, Any]], Awaitable[None]]] = []
@@ -455,16 +456,18 @@ class SlackEngine:
         if push["addressed_to_us"]:
             await self.tell_sender(push, "Noted.")
 
-    async def tell_sender(self, push: dict[str, Any], text: str) -> None:
+    async def tell_sender(self, push: dict[str, Any], text: str) -> bool:
         rt = self.runtimes.get(push["workspace"])
         if rt is None or "bot" not in rt.clients or not push.get("user") or push.get("is_bot"):
-            return
+            return False
         try:
             thread_ts = push["thread_ts"] or push["ts"]
-            await rt.clients["bot"].chat_postEphemeral(channel=push["channel"], user=push["user"], text=text,
-                                                      **({"thread_ts": thread_ts} if thread_ts else {}))
+            result = await rt.clients["bot"].chat_postEphemeral(channel=push["channel"], user=push["user"], text=text,
+                                                               **({"thread_ts": thread_ts} if thread_ts else {}))
+            return result.get("ok") is True
         except Exception as exc:
             log.info("note to sender on %s failed: %s", push["id"], slack_error(exc))
+            return False
 
     async def tell_captain_choice(self, rt: WorkspaceRuntime, push: dict[str, Any]) -> None:
         if rt.cfg.trust_of(push["user"]) == "owner":

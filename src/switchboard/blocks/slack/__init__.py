@@ -186,6 +186,8 @@ class SlackBlock(SlackIntake, SlackActions):
     def status(self) -> dict[str, Any]:
         status = super().status()
         status["modes"] = self.core.modes.status(block=self.name)
+        status["poll_health"] = self.poll_health()
+        status["refresh_health"] = self._refresh_health.status()
         status.update(self.core.modes.chat_drop_status(self.name))
         return status
 
