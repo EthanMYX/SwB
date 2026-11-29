@@ -6,7 +6,7 @@ import { GetStarted } from './get-started';
 
 export function GetStartedPage({ lang }: { lang: Locale }) {
   const prompts = Object.fromEntries([...new Set(getStartedAgents.map(({ prompt }) => prompt))]
-    .map((name) => [name, readPromptSource(name)]));
+    .map((name) => [name, readPromptSource(name, true)]));
 
   return (
     <>

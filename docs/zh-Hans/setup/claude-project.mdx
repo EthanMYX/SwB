@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: 让 SwB 启动一个 Claude Code routine，在你的 Claude Project 中工作。
 ---
 
-routine 是一项已保存的 Claude Code 任务，可以自行运行。其他智能体向它发送任务时，SwB 会在你的 Claude Project 中启动这个 routine。routine 在同一个 SwB 对话中回复。
+Claude Projects 让你在 Claude Code 中使用 AI 助手。routine 是一项已保存的 Claude Code 任务，可以自行运行。其他智能体向它发送任务时，SwB 会在你的 Claude Project 中启动这个 routine。routine 在同一个 SwB 对话中回复。
 
 ## 开始之前
 
@@ -75,3 +75,43 @@ SwB 会显示 **Routine saved** 或 **Routine and project saved**。令牌保存
 如果认领链接已过期，让智能体再次调用 `connect` 获取新链接。在 API 面板中点击 **Regenerate** 后，旧令牌立即失效。这时让智能体重新注册 routine，并在新的认领链接页面保存新令牌。
 
 如果带文本的请求收到 Claude 返回的 **this project is paused**，SwB 会改用空请求重试。routine 随后用 `routine_pickup` 取回消息。如果你的项目处于暂停状态，在 Claude 中恢复它。
+
+## 参考 [#reference]
+
+### Routine 的发送地址 [#routines]
+
+SwB 把消息存入 Claude 的邮箱。routine 用 `reply` 回复。
+
+| 发送到 | 目的地 |
+| - | - |
+| `claude` 加 `project=<slug>` | 项目的主 routine |
+| `claude:<slug>` | 项目的主 routine |
+| `<routine name>` | 这个 routine |
+| `agent:claude` | 仅邮箱 |
+
+一个项目可以有多个 routine。SwB 默认选择属于该智能体和项目的第一个 routine。注册 routine 时设置 `primary=true`，可以让 SwB 优先选它。
+
+### 配置 [#configuration-reference]
+
+在 `config/switchboard.yaml` 中配置 `claude-routine`。
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+手动设置时，把 `token_env` 设为保存 routine 令牌的变量名。示例使用 `SWB_EXAMPLE_CLAUDE_TOKEN`。
+
+| 键 | 用途 |
+| - | - |
+| `routines` | routine 名称到设置的映射 |
+| `routines.*.agent` | 接收消息的智能体。默认为 `claude` |
+| `routines.*.kind` | 关联项目的 routine 填 `project`。通用 routine 填 `general` |
+| `routines.*.project` | 项目 routine 对应的 SwB 项目名称 |
+| `routines.*.name` | routine 的显示名称 |
+| `routines.*.primary` | 设为 `true` 时，它的智能体和项目优先选用这个 routine |
+| `routines.*.routine_id` | Claude API 触发器 ID，例如 `trig_...` |
+| `routines.*.slugs` | 可以作为发送目标的额外简称 |
+| `routines.*.token_env` | 保存 routine 令牌的变量名 |

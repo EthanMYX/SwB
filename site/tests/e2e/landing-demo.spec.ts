@@ -263,7 +263,7 @@ test('every demo title links to setup for its apps in each locale', async ({ pag
       const link = window.locator('.swb-win-bar').getByRole('link', { name: label });
       await expect(link).toBeVisible();
       const href = new URL((await link.getAttribute('href'))!, page.url());
-      expect(href.pathname).toBe(`${prefix}/docs/get-started`);
+      expect(href.pathname).toBe(`${prefix}/docs/connect`);
       expect(href.searchParams.get('agents')).toBe(agents[i]);
       await expect(link.locator('svg')).toHaveCSS('width', '14px');
     }
@@ -395,7 +395,7 @@ test('reduced motion keeps the diagram still', async ({ page }) => {
 
   await app.focus();
   await expect(app).toBeFocused();
-  await expect(app).toHaveAttribute('href', '/docs/get-started?agents=claude');
+  await expect(app).toHaveAttribute('href', '/docs/connect?agents=claude');
 });
 
 test('reduced motion shows every final transcript in a fitted row', async ({ page }) => {

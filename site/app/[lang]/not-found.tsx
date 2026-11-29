@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { DocsVersionControl } from '@/components/docs-version-control';
 import { SiteHeader } from '@/components/site-header';
-import { latestDocsVersion } from '@/lib/docs-version';
+import { latestDocsKey } from '@/lib/docs-version';
 import { isLocale, localize } from '@/lib/i18n';
 import { repository } from '@/lib/urls';
 
@@ -26,7 +26,7 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader lang={lang} repository={repository}
-        versionControl={<DocsVersionControl lang={lang} version={latestDocsVersion} options={[{ version: latestDocsVersion, href: localize(lang, '/docs') }]} />} />
+        versionControl={(sheet) => <DocsVersionControl lang={lang} version={latestDocsKey} sheet={sheet} options={[{ version: latestDocsKey, href: localize(lang, '/docs') }]} />} />
       <main className="mx-auto flex min-h-dvh max-w-3xl flex-col items-start justify-center gap-4 px-5">
         <h1 className="text-display-xl">{copy[lang].title}</h1>
         <Link href={localize(lang, '/')} className="swb-button swb-button-outline"><House aria-hidden="true" />{copy[lang].home}</Link>

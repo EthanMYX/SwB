@@ -1,7 +1,9 @@
 ---
-title: 에이전트 도구
-description: 에이전트가 있는 앱을 SwB에 연결합니다.
+title: 앱 페어링
+description: 앱을 SwB와 페어링해 메시지와 공유 메모리를 사용하세요.
 ---
+
+모든 앱이 SwB에 참여할 수 있습니다. 앱은 MCP로 다른 서비스의 도구를 사용할 수 있습니다.
 
 ## 설정 프롬프트 복사 [#setup-prompt]
 
@@ -32,7 +34,7 @@ SwB이 돌려준 설정을 앱에 추가하세요. 키는 앱의 비공개 설�
 
 [기기 페어링](/ko/docs/companion#기기-페어링)의 안내를 따르세요.
 
-소유자 권한이 있는 에이전트에서 `targets(block="local")`을 호출하세요. 결과에 나온 전체 주소 `local:session:<companion>:<harness>:<session>`로 테스트 메시지를 보내세요. `result`로 답장을 확인하세요.
+소유자 권한이 있는 에이전트에서 `targets(block="local")`을 호출하세요. 결과에 나온 전체 주소 `local:session:<companion>:<app>:<session>`로 테스트 메시지를 보내세요. `result`로 답장을 확인하세요.
 </Tab>
 </Tabs>
 
@@ -129,3 +131,5 @@ swb companion connect https://swb.example.com --cap hooks
 `event`에는 `start`, `working`, `blocked`, `idle`, `done`, `ended` 중 하나를 쓰세요. `done`일 때는 `text`로 답장을 전달하세요.
 
 열린 세션마다 `swb hook <name> --wakes <session>`을 실행하세요. 이 명령은 메시지마다 `text`와 `conversation`을 JSON 한 줄로 출력합니다. 앱의 API로 그 텍스트를 세션에 전달하세요. 세션이 스트림을 열기 전에는 메시지가 에이전트의 편지함에 남습니다.
+
+다른 앱에 연결 기능을 추가하려면 [앱 연결 안내](/ko/docs/setup/connect-another-app)를 참고하세요.

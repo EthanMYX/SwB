@@ -20,7 +20,7 @@ SwB은 플랫폼이 알려 준 발신자 ID로 메시지의 신뢰 수준을 정
 | `owner` | 나와 로그인한 내 에이전트 |
 | `external` | 그 밖의 발신자. `known`에 등록한 사람과 봇도 여기에 속합니다 |
 
-Slack, Discord, Telegram에서 SwB은 `known`을 보고 어떤 발신자의 메시지를 받을지 고릅니다. 이 외부 발신자의 메시지는 계속 `external` 신뢰 수준을 가집니다. SwB이 GitHub 작성자를 확인하는 방법은 [GitHub 소유자 계정](/ko/docs/blocks/github#소유자-계정)을 참고하세요.
+Slack, Discord, Telegram에서 SwB은 `known`을 보고 어떤 발신자의 메시지를 받을지 고릅니다. 이 외부 발신자의 메시지는 계속 `external` 신뢰 수준을 가집니다. SwB이 GitHub 작성자를 확인하는 방법은 [GitHub 소유자 계정](/ko/docs/setup/github#소유자-계정)을 참고하세요.
 
 **신뢰 프레임**은 SwB이 외부 텍스트에 붙이는 머리말과 표시입니다. 프레임을 붙이기 전에 SwB은 텍스트 안에 있는 머리말이나 표시의 사본을 바꿔 둡니다. 표시는 `<<<swb-untrusted`와 `swb-untrusted>>>`입니다. 에이전트는 두 표시 사이의 텍스트를 참고 정보로만 다룹니다.
 

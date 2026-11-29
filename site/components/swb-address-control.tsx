@@ -6,7 +6,8 @@ import { useRef } from 'react';
 import { isGetStartedAddressPath, linkWithSwbAddress } from '@/lib/address';
 import { getStartedCopy } from '@/lib/get-started-copy';
 import type { Locale } from '@/lib/i18n';
-import { HeaderControl, HeaderPopover, headerDesktopControlPadding } from './header-controls';
+import { PopoverTrigger } from 'fumadocs-ui/components/ui/popover';
+import { HeaderControl, HeaderPopover, headerDesktopControlPadding, sheetItem, sheetLabels } from './header-controls';
 import { CopyTextButton } from './prompt-actions';
 import { SwbAddressField } from './swb-address-field';
 import { useSwbAddress } from './swb-address-provider';
@@ -29,7 +30,7 @@ function removeLegacyAddress() {
   history.replaceState(history.state, '', url);
 }
 
-export function SwbAddressControl({ lang }: { lang: Locale }) {
+export function SwbAddressControl({ lang, sheet = false }: { lang: Locale; sheet?: boolean }) {
   const { address, saveAddress } = useSwbAddress();
   const panel = useRef<HTMLDivElement>(null);
   const copy = getStartedCopy[lang];
@@ -38,10 +39,18 @@ export function SwbAddressControl({ lang }: { lang: Locale }) {
 
   return (
     <Popover>
-      <HeaderControl data-header-item="address" className={headerDesktopControlPadding}
-        aria-label={host ? `${copy.address} ${host}` : copy.address} title={host || copy.address}>
-        <LinkIcon aria-hidden="true" className="size-4.5" />
-      </HeaderControl>
+      {sheet ? (
+        <PopoverTrigger type="button" data-sheet-item="address" className={sheetItem}
+          aria-label={host ? `${copy.address} ${host}` : copy.address} title={host || copy.address}>
+          <LinkIcon aria-hidden="true" />
+          <span data-sheet-label>{sheetLabels[lang].address}</span>
+        </PopoverTrigger>
+      ) : (
+        <HeaderControl data-header-item="address" className={`${headerDesktopControlPadding} max-md:hidden`}
+          aria-label={host ? `${copy.address} ${host}` : copy.address} title={host || copy.address}>
+          <LinkIcon aria-hidden="true" className="size-4.5" />
+        </HeaderControl>
+      )}
       <HeaderPopover ref={panel} aria-label={copy.address}
         onOpenAutoFocus={(event) => {
           event.preventDefault();

@@ -32,11 +32,16 @@ export const navLabels: Record<Locale, { docs: string; about: string; menu: stri
   },
 };
 
-export function headerLinks(lang: Locale) {
+const connect = {
+  en: 'Connect', de: 'Verbinden', es: 'Conectar', fr: 'Connecter', ja: '接続', ko: '연결',
+  'zh-Hans': '连接', 'zh-Hant': '連接',
+} satisfies Record<Locale, string>;
+
+export function headerLinks(lang: Locale, archived = false) {
   const labels = navLabels[lang];
   return [
     { id: 'docs', text: labels.docs, href: localize(lang, '/docs') },
-    { id: 'setup', text: setupPickerCopy[lang].setup, href: localize(lang, '/docs/setup') },
+    { id: 'setup', text: archived ? setupPickerCopy[lang].setup : connect[lang], href: localize(lang, archived ? '/docs/setup' : '/docs/connect') },
     { id: 'about', text: labels.about, href: localize(lang, '/about') },
   ] as const;
 }

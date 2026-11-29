@@ -36,11 +36,11 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 | `--cap notify` | 기기에 데스크톱 알림을 표시합니다 |
 | `--cap drop` | `~/SwB Drop` 폴더로 파일을 공유합니다. 파일 하나당 최대 10 MiB입니다 |
 | `--cap mcp --mcp NAME=COMMAND` | 기기에 있는 MCP 서버의 도구를 에이전트가 쓰게 합니다 |
-| `--cap herdr` | [Herdr](/ko/docs/blocks/local-sessions#herdr) |
-| `--cap codex` | [Codex 앱 서버](/ko/docs/blocks/local-sessions#codex) |
-| `--cap opencode` | [OpenCode 서버](/ko/docs/blocks/local-sessions#opencode) |
-| `--cap dsh` | [DeepSeek Harness](/ko/docs/blocks/local-sessions#deepseek-harness) |
-| `--cap hooks` | [상태 훅](/ko/docs/blocks/local-sessions#상태-훅) |
+| `--cap herdr` | [Herdr](/ko/docs/local-sessions#herdr) |
+| `--cap codex` | [Codex 앱 서버](/ko/docs/local-sessions#codex) |
+| `--cap opencode` | [OpenCode 서버](/ko/docs/local-sessions#opencode) |
+| `--cap dsh` | [DeepSeek](/ko/docs/local-sessions#deepseek-harness) |
+| `--cap hooks` | [상태 훅](/ko/docs/local-sessions#상태-훅) |
 | `--cap webhook` | [로컬 웹훅](#local-webhook) |
 
 Linux에서는 알림에 `notify-send`를 사용합니다. Debian과 Ubuntu에서는 `libnotify-bin` 패키지로 설치하세요.
@@ -77,15 +77,15 @@ SwB은 컴패니언이 계속 제공하는 기능의 사용 권한을 유지합�
 
 ## 로컬 세션
 
-**로컬 세션**은 기기에서 열려 있는 코딩 에이전트의 대화입니다. SwB은 세션 상태를 `local:session:<companion>:<harness>:<session>` 주소와 함께 나열합니다.
+**로컬 세션**은 기기에서 열려 있는 터미널 에이전트의 대화입니다. SwB은 세션 상태를 `local:session:<companion>:<harness>:<session>` 주소와 함께 나열합니다.
 
-기능 표에서 내 코딩 에이전트의 링크를 따라가세요. 페어링하기 전에 에이전트를 설정하세요. 페어링한 뒤에는 컴패니언을 계속 실행해 두세요. 소유자로 로그인한 에이전트에게 `targets(block="local")`를 호출하도록 요청하세요. 내 세션 주소가 나오는지 확인하세요.
+기능 표에서 내 터미널 에이전트의 링크를 따라가세요. 페어링하기 전에 에이전트를 설정하세요. 페어링한 뒤에는 컴패니언을 계속 실행해 두세요. 소유자로 로그인한 에이전트에게 `targets(block="local")`를 호출하도록 요청하세요. 내 세션 주소가 나오는지 확인하세요.
 
 SwB은 각 메시지를 열린 세션에 전달하려고 시도합니다. 발신자가 그 에이전트의 우편함을 쓸 수 있으면 메시지를 우편함에 넣습니다. 답은 같은 대화로 돌아옵니다.
 
 `targets`에 나온 세션 주소를 사용하세요. `visibility_list`에서 그 주소의 리소스를 찾으세요. `visibility_set`으로 리소스를 공유하세요.
 
-명령어와 지원하는 에이전트는 [로컬 세션](/ko/docs/blocks/local-sessions)을 참고하세요.
+명령어와 지원하는 에이전트는 [로컬 세션](/ko/docs/local-sessions)을 참고하세요.
 
 ## 계속 실행하기
 

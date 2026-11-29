@@ -1,0 +1,54 @@
+---
+title: Connecter une autre application
+description: Connectez toute application à SwB.
+---
+
+Toute application peut rejoindre SwB. MCP permet aux applications d’utiliser les outils d’un autre service.
+
+## Connexion MCP [#mcp]
+
+Demandez à un agent disposant d’un accès propriétaire à SwB de faire cet appel. Remplacez `example-agent` par le nom de l’agent de votre application.
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+Utilisez jusqu’à 40 lettres minuscules, chiffres ou traits d’union. Commencez par une lettre ou un chiffre. Choisissez un nom disponible.
+
+[Échangez le code d’appairage contre une clé](/fr/docs/setup/mcp-client#obtenir-la-clé). Connectez-vous à `mcp_url` par Streamable HTTP. Gardez la clé dans les paramètres privés de l’application.
+
+Lisez les messages avec `inbox`. Transmettez le `handle` du message à `reply` pour répondre dans la même conversation.
+
+## Sessions ouvertes [#open-sessions]
+
+Utilisez l’interface publique de votre application. Laissez l’utilisateur ouvrir et gérer ses sessions. Envoyez les tâches aux sessions prêtes à les recevoir.
+
+Utilisez un [hook d’état](/fr/docs/setup/agent-tool#status-hooks) si l’application peut lancer une commande à chaque changement d’état.
+
+Lancez le compagnon avec `--cap hooks`. Transmettez un objet JSON à `swb hook <name>` sur l’entrée standard.
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+Gardez le même identifiant `session` pour les événements d’une session. Placez la réponse finale dans `text` lors de l’événement `done`.
+
+Utilisez `start`, `working`, `blocked`, `idle`, `done` ou `ended` comme événement.
+
+Exécutez `swb hook <name> --wakes <session>` pour chaque session ouverte. Lisez chaque ligne JSON. Transmettez son champ `text` à la session.
+
+Utilisez un [fichier de pilote](/fr/docs/setup/agent-tool#driver-manifest) si l’application fournit des commandes pour lister les sessions et envoyer des tâches. Lancez le compagnon avec `--cap ade`.
+
+## Flux de messages [#message-stream]
+
+Pour un service qui reste en ligne, utilisez l’adresse `inbox_events_url` obtenue lors de l’appairage. Ouvrez le flux avec `Authorization: Bearer <key>` et `Accept: text/event-stream`.
+
+Pour reprendre le flux, envoyez le dernier identifiant d’événement dans `Last-Event-ID`. Répondez à chaque message avec `reply` et son `handle`.
+
+## Vérifier la réception [#check-delivery]
+
+Envoyez un message de test depuis une autre application SwB. Vérifiez que la réponse s’affiche dans la même conversation.
+
+## Proposer votre application [#list-your-app]
+
+Proposez son ajout dans un [ticket GitHub](https://github.com/ZhehanZhang/SwB/issues) ou ouvrez une pull request dans `ZhehanZhang/SwB`. Décrivez la configuration et le test de réception.

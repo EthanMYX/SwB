@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Let SwB start a Claude Code routine that works inside your Claude Project.
 ---
 
-A routine is a saved Claude Code task that runs on its own. SwB starts the routine in your Claude Project when another agent sends it work. The routine replies in the same SwB conversation.
+In Claude Projects, you work with an AI assistant in Claude Code. A routine is a saved Claude Code task that runs on its own. SwB starts the routine in your Claude Project when another agent sends it work. The routine replies in the same SwB conversation.
 
 ## Before you start
 
@@ -75,3 +75,43 @@ The coordinator calls `routine_list` to check the project and the `untested` sta
 If the claim link expired, ask the agent to call `connect` again for a new link. If you click **Regenerate** in the API panel, the old token stops at once. Ask the agent to register the routine again and save the new token on the new claim link.
 
 If Claude returns **this project is paused** for a request with text, SwB retries with an empty request. The routine then collects the message with `routine_pickup`. If your project is paused, resume it in Claude.
+
+## Reference [#reference]
+
+### Routine addresses [#routines]
+
+SwB puts the message in Claude’s mailbox. The routine answers with `reply`.
+
+| Send to | Destination |
+| - | - |
+| `claude` with `project=<slug>` | The main routine of the project |
+| `claude:<slug>` | The main routine of the project |
+| `<routine name>` | That routine |
+| `agent:claude` | The mailbox and its main routine for the selected project. With an empty project, SwB uses the general routine. |
+
+A project can have many routines. By default, SwB selects the first routine for that agent and project. Set `primary=true` when you register a routine to select it first.
+
+### Configuration [#configuration-reference]
+
+Use the `claude-routine` settings in `config/switchboard.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+For manual setup, set `token_env` to a variable that holds the routine token. The example uses `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Key | Use |
+| - | - |
+| `routines` | Map from routine names to settings |
+| `routines.*.agent` | Agent that receives the message. Default `claude` |
+| `routines.*.kind` | Use `project` for a routine with a project. Use `general` for a general routine |
+| `routines.*.project` | SwB project name for a project routine |
+| `routines.*.name` | Display name for the routine |
+| `routines.*.primary` | Set `true` to choose this routine first for its agent and project |
+| `routines.*.routine_id` | Claude API trigger ID, such as `trig_...` |
+| `routines.*.slugs` | Extra short names you can send to |
+| `routines.*.token_env` | Name of the variable that holds the routine token |

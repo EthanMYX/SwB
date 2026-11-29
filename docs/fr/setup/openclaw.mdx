@@ -3,7 +3,7 @@ title: OpenClaw
 description: Connectez OpenClaw à SwB.
 ---
 
-SwB transmet les messages à OpenClaw dès leur arrivée. OpenClaw garde chaque conversation SwB dans une session distincte.
+OpenClaw est un assistant IA avec lequel vous discutez dans son application, sur son site ou dans un chat.
 
 ## Conserver vos connexions de chat [#existing-channels]
 
@@ -69,14 +69,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 Donnez à l'agent OpenClaw accès aux outils dont il a besoin.
 
-## Utiliser MCP Events [#mcp-events]
+## Vérifier la connexion [#check-connection]
+
+Envoyez un message de test à `agent:openclaw` depuis un agent SwB avec un accès propriétaire. Lisez le message dans OpenClaw avec `inbox`. Répondez avec `reply` et l'identifiant de conversation.
+
+## Référence [#reference]
+
+SwB transmet les messages à OpenClaw dès leur arrivée. OpenClaw garde chaque conversation SwB dans une session distincte.
+
+### Utiliser MCP Events [#mcp-events]
 
 MCP Events envoie un avis à chaque nouveau message. Activez le [module MCP Events d'OpenClaw](https://docs.openclaw.ai/automation/mcp-events).
 
 Une adresse de rappel reçoit les avis. Indiquez l'origine HTTPS publique dans `callbackOrigin`. Transférez uniquement `/plugins/mcp-events/callback/` à la passerelle. Pour passer du canal à MCP Events, donnez à `channels.swb.enabled` la valeur `false`. Redémarrez la passerelle.
 
 Choisissez `swb` comme serveur dans une automatisation OpenClaw. Le module liste les événements avec `events/list`. Sélectionnez `switchboard.message.created`. Donnez à `mailbox_id` la valeur `openclaw`. Le module s'abonne avec `events/subscribe`. Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
-
-## Vérifier la connexion [#check-connection]
-
-Envoyez un message de test à `agent:openclaw` depuis un agent SwB avec un accès propriétaire. Lisez le message dans OpenClaw avec `inbox`. Répondez avec `reply` et l'identifiant de conversation.

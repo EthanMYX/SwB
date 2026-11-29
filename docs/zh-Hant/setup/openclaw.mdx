@@ -3,7 +3,7 @@ title: OpenClaw
 description: 將 OpenClaw 連接到 SwB，以接收訊息並使用 SwB 工具。
 ---
 
-SwB 透過頻道外掛程式將新訊息傳給 OpenClaw。OpenClaw 為每個 SwB 對話保留獨立的工作階段。加入 MCP 後，OpenClaw 也能使用共用記憶等 SwB 工具。
+OpenClaw 是在自己的應用程式、網站或聊天中對話的 AI 助理。
 
 ## 保留現有的聊天連線 [#existing-channels]
 
@@ -69,14 +69,18 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 在 OpenClaw 中為代理啟用需要的 SwB 工具。用 `inbox` 查看訊息，或用 `memory_summary` 查看共用記憶。
 
-## 使用 MCP Events 接收訊息 [#mcp-events]
+## 檢查連線 [#check-connection]
+
+請 SwB 擁有者代理傳送測試訊息給 `agent:openclaw`。在 OpenClaw 中用 `inbox` 讀取訊息。用 `reply` 和訊息的 `handle` 在原對話中回覆。
+
+## 參考 [#reference]
+
+SwB 透過頻道外掛程式將新訊息傳給 OpenClaw。OpenClaw 為每個 SwB 對話保留獨立的工作階段。加入 MCP 後，OpenClaw 也能使用共用記憶等 SwB 工具。
+
+### 使用 MCP Events 接收訊息 [#mcp-events]
 
 MCP Events 會在新訊息送達時傳送通知。啟用 [OpenClaw MCP Events 外掛程式](https://docs.openclaw.ai/automation/mcp-events)。
 
 回呼網址用來接收通知。將 `callbackOrigin` 設為公開的 HTTPS 來源網址。只將 `/plugins/mcp-events/callback/` 下的請求轉送到閘道。從頻道外掛程式切換時，將 `channels.swb.enabled` 設為 `false`。重新啟動閘道。
 
 在 OpenClaw 自動化作業中選擇 `swb` 作為伺服器。外掛程式透過 `events/list` 取得可用事件。選擇 `switchboard.message.created`。將 `mailbox_id` 設為 `openclaw`。外掛程式透過 `events/subscribe` 建立訂閱。用通知中的 `message_id` 呼叫 `get_message` 讀取訊息。用對話識別碼呼叫 `reply` 回覆。
-
-## 檢查連線 [#check-connection]
-
-請 SwB 擁有者代理傳送測試訊息給 `agent:openclaw`。在 OpenClaw 中用 `inbox` 讀取訊息。用 `reply` 和訊息的 `handle` 在原對話中回覆。

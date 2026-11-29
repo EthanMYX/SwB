@@ -1,7 +1,7 @@
 import { docs, versions } from 'fumadocs-mdx:collections/server';
 import { loader, type InferPageType } from 'fumadocs-core/source';
 import { docsLoader } from './docs-loader';
-import { isDocsVersion, latestDocsVersion, splitDocsSlug } from './docs-version';
+import { isDocsVersion, latestDocsKey, splitDocsSlug } from './docs-version';
 import { siteUrl } from './urls';
 
 export { repository, siteUrl } from './urls';
@@ -15,14 +15,14 @@ for (const file of versions.toFumadocsSource().files) {
   const match = /^(?:docs\/versions|site\/tests\/fixtures\/docs-versions)\/([^/]+)\/(.+)$/.exec(file.path);
   if (!match) throw new Error(`Invalid docs snapshot path ${file.path}`);
   const [, version, path] = match;
-  if (!isDocsVersion(version) || version === latestDocsVersion) throw new Error(`Invalid docs snapshot version ${version}`);
+  if (!isDocsVersion(version)) throw new Error(`Invalid docs snapshot version ${version}`);
   const files = archived.get(version) ?? [];
   if (files.length === 0) archived.set(version, files);
   files.push({ ...file, path });
 }
 
-export const docsSources = new Map([[latestDocsVersion, docsSource]]);
-export const docsLoaders = new Map([[latestDocsVersion, source]]);
+export const docsSources = new Map([[latestDocsKey, docsSource]]);
+export const docsLoaders = new Map([[latestDocsKey, source]]);
 for (const [version, files] of [...archived].sort(([left], [right]) => right.localeCompare(left, 'en', { numeric: true }))) {
   const snapshot = { files };
   const versionLoader = loader(snapshot, docsLoader(version));
@@ -46,10 +46,9 @@ export function docsVersionPages(lang: string) {
 
 export function docsPage(slugs: string[] | undefined, lang: string) {
   const { version, slug } = splitDocsSlug(slugs);
-  if (slugs?.[0] === `v${latestDocsVersion}`) return;
   const versionLoader = docsLoaders.get(version);
   const page = versionLoader?.getPage(slug, lang);
-  if (!page || !versionLoader || (version === latestDocsVersion && page.slugs.join('/') === 'about')) return;
+  if (!page || !versionLoader || (version === latestDocsKey && page.slugs.join('/') === 'about')) return;
   return { version, page, versionLoader };
 }
 

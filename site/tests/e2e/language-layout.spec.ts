@@ -1,12 +1,13 @@
 import { expect, test } from '@playwright/test';
+import { headerControl } from './header-controls';
 
 test('the language dropdown shows native names and saves the selection', async ({ page, context }) => {
   await page.setExtraHTTPHeaders({ 'Accept-Language': 'zh-TW' });
   await page.goto('/zh-Hans/docs/install?from=language#install-and-start');
-  const trigger = page.locator('[data-header-item="language"]');
-  await expect(trigger.locator('svg.lucide-languages')).toHaveCount(1);
-  await trigger.click();
-  const menu = page.getByRole('dialog');
+  const trigger = () => headerControl(page, 'language');
+  await expect((await trigger()).locator('svg.lucide-languages')).toHaveCount(1);
+  await (await trigger()).click();
+  const menu = page.getByRole('dialog').last();
   for (const name of ['English', '简体中文', '繁體中文', 'Español', 'Français', 'Deutsch', '한국어', '日本語']) {
     await expect(menu.getByRole('button', { name, exact: true })).toBeVisible();
   }
@@ -19,7 +20,7 @@ test('the language dropdown shows native names and saves the selection', async (
 
   await page.waitForLoadState('load');
   await expect(async () => {
-    if (!(await menu.isVisible())) await trigger.click();
+    if (!(await menu.isVisible())) await (await trigger()).click();
     await expect(menu).toBeVisible({ timeout: 1000 });
   }).toPass({ timeout: 5000 });
   await menu.getByRole('button', { name: 'English', exact: true }).click();
@@ -39,8 +40,8 @@ test('localized shared navigation fits at 390px, 1024px and 1440px', async ({ pa
         return box.left >= 0 && box.right <= window.innerWidth && link.scrollWidth <= link.clientWidth + 1;
       }));
       expect(entries.every(Boolean), `${path} at ${width}px`).toBe(true);
-      await page.locator('[data-header-item="language"]').click();
-      const options = page.getByRole('dialog').getByRole('button');
+      await (await headerControl(page, 'language')).click();
+      const options = page.getByRole('dialog').last().getByRole('button');
       await expect(options).toHaveCount(8);
       for (const option of await options.all()) {
         expect(await option.evaluate((node) => node.scrollWidth <= node.clientWidth + 1)).toBe(true);

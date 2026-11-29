@@ -1,0 +1,34 @@
+---
+title: Herdr
+description: Verbinden Sie Herdr-Panes mit SwB.
+---
+
+Herdr ist eine App, in der Sie ein Team aus Agenten starten und steuern.
+
+SwB kann Aufgaben an ein offenes Herdr-Pane senden.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Der Agent liest die Einrichtungsanleitung und die Einstellungen für lokale Sitzungen mit Herdr.
+
+## Pane verbinden [#connect-pane]
+
+Öffnen Sie einen Terminal-Agenten in einem Herdr-Pane. Ein Pane ist ein Bereich im Terminal. Führen Sie den Companion auf demselben Gerät aus. Er liest Sitzungsereignisse aus dem [Herdr-TUI-Socket](https://herdr.dev/tui/) unter `~/.config/herdr/herdr.sock`. Ein Socket ist eine Verbindung zwischen Programmen auf demselben Gerät.
+
+```sh
+swb companion connect https://swb.example.com --cap herdr --cap hooks
+```
+
+[Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
+
+## Nach der Verbindung [#after-connect]
+
+Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Suchen Sie das Ziel `local:session:<companion>:herdr:<session>`. Senden Sie eine kurze Testnachricht an das Ziel. Die Nachricht erscheint im Pane.
+
+Ein [Status-Hook](/de/docs/local-sessions#status-hooks) sendet die Antwort aus dem Pane an SwB zurück. Lesen Sie die Antwort mit `result`.
+
+## Referenz [#reference]
+
+Für eine benannte Sitzung oder einen eigenen Socket-Pfad lesen Sie [Herdr unter Lokale Sitzungen](/de/docs/local-sessions#herdr). Mehr über Herdr finden Sie auf [herdr.dev](https://herdr.dev).

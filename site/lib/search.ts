@@ -2,7 +2,7 @@ import { createFromSource } from 'fumadocs-core/search/server';
 import { loader } from 'fumadocs-core/source';
 import { readDocsAsset, type SearchSource } from './docs-assets';
 import { docsLoader } from './docs-loader';
-import { docsAssetName, isDocsVersion, latestDocsVersion } from './docs-version';
+import { docsAssetName, isDocsVersion, latestDocsKey } from './docs-version';
 
 async function loadSearch(version: string) {
   if (process.env.NODE_ENV === 'development') {
@@ -16,8 +16,8 @@ async function loadSearch(version: string) {
 const searches = new Map<string, ReturnType<typeof loadSearch>>();
 
 export async function search(request: Request) {
-  const version = new URL(request.url).searchParams.get('version') ?? latestDocsVersion;
-  if (!isDocsVersion(version)) return new Response(null, { status: 404 });
+  const version = new URL(request.url).searchParams.get('version') ?? latestDocsKey;
+  if (version !== latestDocsKey && !isDocsVersion(version)) return new Response(null, { status: 404 });
   let pending = searches.get(version);
   if (!pending) {
     pending = loadSearch(version).then((server) => {

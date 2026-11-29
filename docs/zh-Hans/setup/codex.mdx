@@ -1,0 +1,69 @@
+---
+title: Codex
+description: 将 Codex 接入 SwB。
+---
+
+Codex 是在你电脑的终端中运行、可以修改代码的 AI 智能体。
+
+应用可以通过 MCP 使用其他服务的工具。
+
+请具有 SwB 所有者权限的智能体执行下面的调用。 按 SwB 返回的方式连接。
+
+```text
+connect(what="coding-agent", choose={"agent":"codex"})
+```
+
+如果 SwB 返回配对码，请用它[换取密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。使用 SwB 返回的设置。
+
+## 登录 SwB [#sign-in]
+
+将下面的设置加入 `~/.codex/config.toml`。Codex 编辑器扩展也使用这个文件。 将示例地址换成你的 SwB MCP 地址。
+
+```toml
+[mcp_servers.swb]
+url = "https://swb.example.com/mcp"
+```
+
+运行 `codex mcp login swb`。 在 **Connect to SwB** 页面点击 **Approve**。
+
+## 检查连接 [#check-connection]
+
+运行下面的命令，确认列表中有 `swb`。
+
+```sh
+codex mcp list
+```
+
+请 Codex 调用 `inbox`。从另一个 SwB 应用发送测试消息。请 Codex 用 `reply` 回复。
+
+## 参考 [#reference]
+
+修改设置后，重启 Codex。用 `wait` 或 `inbox` 读取消息。
+
+### 状态钩子 [#status-hooks]
+
+设置[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，在 SwB 中查看会话状态。
+
+将 `integrations/codex/hooks.json` 中的 `hooks` 合并到 `~/.codex/hooks.json`。如果你指定了设置目录，请使用该目录。
+
+### 打开本地会话 [#local-session]
+
+Codex 应用服务器（app server）是一个进程，让其他程序可以访问打开的 Codex 会话。在一个终端中启动它。
+
+```sh
+codex app-server --listen unix://
+```
+
+在第二个终端中打开一个会话。
+
+```sh
+codex --remote unix://
+```
+
+为 Companion 另开一个终端。所有终端使用同一个 Codex 设置文件夹。要使用自定义套接字，在上面两条命令中都改用 `unix://<path>`，并在 Companion 的终端中把 `SWB_CODEX_SOCKET` 设为这个路径。
+
+```sh
+swb companion connect https://swb.example.com --cap codex
+```
+
+Companion 从应用服务器读取会话事件。确认有 `local:session:<companion>:codex:<session>` 目标。向这个目标发送一条简短的测试消息，再用 `result` 查看回复。

@@ -1,7 +1,9 @@
 ---
-title: 智能体工具
-description: 把带有智能体的应用连接到 SwB。
+title: 配对应用
+description: 将应用与 SwB 配对，用它收发消息和共享记忆。
 ---
+
+任何应用都可以加入 SwB。应用可以通过 MCP 使用其他服务的工具。
 
 ## 复制设置提示词 [#setup-prompt]
 
@@ -32,7 +34,7 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 按[配对设备](/zh-Hans/docs/companion#配对设备)中的说明操作。
 
-让以所有者身份登录的智能体调用 `targets(block="local")`。向返回的完整地址 `local:session:<companion>:<harness>:<session>` 发送测试消息。用 `result` 查看回复。
+让以所有者身份登录的智能体调用 `targets(block="local")`。向返回的完整地址 `local:session:<companion>:<app>:<session>` 发送测试消息。用 `result` 查看回复。
 </Tab>
 </Tabs>
 
@@ -129,3 +131,5 @@ swb companion connect https://swb.example.com --cap hooks
 `event` 可取 `start`、`working`、`blocked`、`idle`、`done` 或 `ended`。发送 `done` 事件时，把回答填入 `text`。
 
 对每个打开的会话运行 `swb hook <name> --wakes <session>`。此命令为每条消息输出一行 JSON，其中包含 `text` 和 `conversation`。用应用的 API 把文本交给会话。在消息流打开前，消息留在智能体的邮箱中。
+
+要为其他应用添加支持，请参阅[连接其他应用](/zh-Hans/docs/setup/connect-another-app)。
