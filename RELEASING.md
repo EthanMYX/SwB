@@ -83,19 +83,16 @@ Make the repository public before you publish the release.
 
 Select the version tag in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip` and its `.sha256` file.
 
-Build the Claude.ai skill ZIPs in the same folder. Create `SHA256SUMS` from the final upload files.
+Create `SHA256SUMS` from the final upload files.
 
 ```sh
-python scripts/build_guides.py --check --claude-ai-assets "$work"
-(cd "$work" && shasum -a 256 swb-companion-macos.zip swb-companion-macos.zip.sha256 swb-captain.zip swb-coding-agent.zip swb-routine.zip > SHA256SUMS)
+(cd "$work" && shasum -a 256 swb-companion-macos.zip swb-companion-macos.zip.sha256 > SHA256SUMS)
 (cd "$work" && shasum -a 256 --check SHA256SUMS)
 ```
 
-Attach the skill ZIPs and `SHA256SUMS` to the draft. Publish the release.
+Attach `SHA256SUMS` to the draft. Publish the release.
 
 The release starts the PyPI and container workflows. The PyPI workflow checks the app's signature and notarization. It pins the attached archive in the Python packages and checks the public download before it uploads them.
-
-The release workflow checks the digests of the attached skill ZIPs. It adds missing skill ZIPs to a mutable release.
 
 For retries, keep the same archive attached and select **Re-run failed jobs**.
 

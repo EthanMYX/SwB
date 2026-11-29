@@ -15,13 +15,13 @@
       }
     },
     "coding-agent": {
-      "version": "4.3",
-      "text": "# Coding agent\n\n## Wake\n\nCall `inbox` with your project. Handle the items it returns.\n\n## Message\n\nUse `reply` on the incoming handle. Send `final=false` for an update. Send `final=true` with the result and any remaining checks.\n\n## Handoff\n\nUse `send` with your project and a known recipient in that project. Include the original handle, what you checked and what comes next.\n\nUse `wait` with the handoff handle when you need its result.\n\n## Setup\n\nCheck your connection with `inbox` and `peek=true`.\n\nSave decisions and verified results with `memory_write` in your project scope. Give each entry a stable key.\n",
+      "version": "4.4",
+      "text": "# Terminal agent\n\n## Wake\n\nCall `inbox` with your project. Handle the items it returns.\n\n## Message\n\nUse `reply` on the incoming handle. Send `final=false` for an update. Send `final=true` with the result and any remaining checks.\n\n## Handoff\n\nUse `send` with your project and a known recipient in that project. Include the original handle, what you checked and what comes next.\n\nUse `wait` with the handoff handle when you need its result.\n\n## Setup\n\nCheck your connection with `inbox` and `peek=true`.\n\nSave decisions and verified results with `memory_write` in your project scope. Give each entry a stable key.\n",
       "sections": {
-        "wake": "# Coding agent\n\n## Wake\n\nCall `inbox` with your project. Handle the items it returns.\n",
-        "message": "# Coding agent\n\n## Message\n\nUse `reply` on the incoming handle. Send `final=false` for an update. Send `final=true` with the result and any remaining checks.\n",
-        "handoff": "# Coding agent\n\n## Handoff\n\nUse `send` with your project and a known recipient in that project. Include the original handle, what you checked and what comes next.\n\nUse `wait` with the handoff handle when you need its result.\n",
-        "setup": "# Coding agent\n\n## Setup\n\nCheck your connection with `inbox` and `peek=true`.\n\nSave decisions and verified results with `memory_write` in your project scope. Give each entry a stable key.\n"
+        "wake": "# Terminal agent\n\n## Wake\n\nCall `inbox` with your project. Handle the items it returns.\n",
+        "message": "# Terminal agent\n\n## Message\n\nUse `reply` on the incoming handle. Send `final=false` for an update. Send `final=true` with the result and any remaining checks.\n",
+        "handoff": "# Terminal agent\n\n## Handoff\n\nUse `send` with your project and a known recipient in that project. Include the original handle, what you checked and what comes next.\n\nUse `wait` with the handoff handle when you need its result.\n",
+        "setup": "# Terminal agent\n\n## Setup\n\nCheck your connection with `inbox` and `peek=true`.\n\nSave decisions and verified results with `memory_write` in your project scope. Give each entry a stable key.\n"
       }
     },
     "captain": {
