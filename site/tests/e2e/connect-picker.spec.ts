@@ -23,7 +23,7 @@ const groups = [
     ['Amp', 'amp', 'amp.png'],
     ['Orca', 'orca', 'orca.png'],
     ['Paseo', 'paseo', 'paseo.png'],
-    ['Conductor', 'conductor', 'conductor.png'],
+    ['Conductor', 'conductor', 'public/avatars/conductor.png'],
     ['OpenClaw', 'openclaw', 'openclaw.png'],
   ],
   [
@@ -174,7 +174,8 @@ test('Connect marks use the bundled avatars and app glyphs with round clipping',
       : (await mark.locator('.swb-mark-glyph').evaluate((node) => getComputedStyle(node).maskImage)).slice(5, -2);
     const response = await request.get(image);
     expect(response.status(), name).toBe(200);
-    const path = asset.endsWith('.png') ? `src/switchboard/slack/avatars/${asset}`
+    const path = asset.startsWith('public/') ? `site/${asset}`
+      : asset.endsWith('.png') ? `src/switchboard/slack/avatars/${asset}`
       : asset.startsWith('marks/') ? `src/switchboard/${asset}` : `web/src/${asset}`;
     expect(await response.body(), name).toEqual(readFileSync(resolve(__dirname, '../../..', path)));
   }
