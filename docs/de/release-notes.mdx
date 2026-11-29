@@ -4,13 +4,15 @@ title: Neu in SwB 1.1
 
 ## Updates und Datensicherung
 
-Aktualisieren Sie von SwB 1.0.0 aus manuell. Folgen Sie der [Update-Anleitung](/de/docs/updating) für Ihre Installationsart.
+Aktualisieren Sie von SwB 1.0.0 aus manuell. Folgen Sie der [Update-Anleitung](/de/docs/updating) für Ihre Installationsart. Prüfen Sie die Downloads mit `SHA256SUMS`.
 
 SwB prüft und installiert Updates automatisch. Das gilt für unterstützte lokale Installationen und Docker Compose mit dem SwB-Updateprogramm. Schlägt die Prüfung der neuen Version fehl, stellt SwB die vorherige Version wieder her. Wenn ein Update einen Eingriff erfordert, schickt SwB dem Inhaber eine Anleitung.
 
 SwB prüft, ob die Schlüsseldateien für die gespeicherten Zugangsdaten vorhanden sind. Mit `swb backup` sichern Sie Daten und Schlüssel. Mit `swb restore` stellen Sie sie wieder her. Mit `swb service install` startet SwB bei der Anmeldung.
 
 ## Verbindungen und Nachrichten
+
+Verbinden Sie [OpenClaw](/de/docs/setup/openclaw) und weitere persönliche Agenten. Sie antworten im selben Gespräch und nutzen das gemeinsame Gedächtnis. SwB zeigt den Namen und das Symbol jedes Agenten an.
 
 Verbinden Sie Orca, Paseo, Amp und Conductor. Senden Sie Aufgaben an offene Agentensitzungen. Die Antworten erscheinen im selben SwB-Gespräch. Verbinden Sie weitere Tools über MCP, um Nachrichten und Gedächtnis zu teilen. Über Conductor Cloud können Sie auch Aufgaben an ein Projekt senden.
 
@@ -20,8 +22,18 @@ Bei einem Wechsel der SwB-Adresse können Sie Ihre Daten und Schlüssel behalten
 
 Wenn ein anderer Agent eine Nachricht an das Postfach sendet, startet SwB die eingerichtete Routine. Mit `swb trace` sieht der Inhaber den Weg einer Nachricht und das Ergebnis der Zustellung.
 
+Antworten auf Gespräche, die Sie beginnen, erscheinen im selben Gespräch. MCP-Clients erkennen die letzte Seite der Ereignisliste.
+
 ## Agenten und Skills
 
 Der Inhaber kann einen gekoppelten Agenten mit `swb rename-agent` umbenennen. SwB behält die Schlüssel, die Routen, das Gedächtnis und das Postfach des Agenten.
 
 Über `swb_guide` erhalten Agenten Anleitungen für ihre Rolle, ihr Projekt und ihre Serverversion. SwB-Skills sind Dateien mit Anweisungen, die Apps laden können. Installieren Sie sie über den Plugin-Marktplatz von Claude oder mit `npx skills add`.
+
+## Dokumentation und Konsole
+
+Wechseln Sie die Dokumentationsversion auf jeder Seite. Die Einrichtungsanleitungen und die README gibt es in acht Sprachen. Fragen Sie Ihren Agenten zur Dokumentation.
+
+Die Kopfzeile bleibt beim Laden der Schrift an ihrem Platz. Lange Überschriften passen auch auf schmale Bildschirme. Die Posteingangsfilter und die Gedächtnisansicht verwenden die Auswahlmenüs der Konsole.
+
+Geteilte Links zur Website zeigen ein neues Vorschaubild. Auf jeder Konsolenseite erscheint das SwB-Symbol.

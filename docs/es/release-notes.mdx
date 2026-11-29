@@ -4,13 +4,15 @@ title: Novedades de SwB 1.1
 
 ## Actualizaciones y copias de seguridad
 
-Actualiza desde SwB 1.0.0 de forma manual. Sigue la [guía de actualización](/es/docs/updating) para tu método de instalación.
+Actualiza desde SwB 1.0.0 de forma manual. Sigue la [guía de actualización](/es/docs/updating) para tu método de instalación. Verifica las descargas con `SHA256SUMS`.
 
 SwB verifica e instala actualizaciones de forma automática. Esto se aplica a instalaciones locales compatibles y a Docker Compose con el actualizador de SwB. Si falla la comprobación de la nueva versión, SwB restaura la anterior. Cuando una actualización requiere atención, SwB envía instrucciones al propietario.
 
 SwB comprueba que estén los archivos de claves necesarios para leer las credenciales guardadas. Usa `swb backup` para guardar una copia de tus datos y claves. Usa `swb restore` para recuperarlos. Usa `swb service install` para iniciar SwB al entrar en tu cuenta.
 
 ## Conexiones y mensajes
+
+Conecta [OpenClaw](/es/docs/setup/openclaw) y otros agentes personales. Responden en la misma conversación y usan la memoria compartida. SwB muestra el nombre y el icono de cada agente.
 
 Conecta Orca, Paseo, Amp y Conductor. Envía tareas a sesiones abiertas y consulta las respuestas en la misma conversación de SwB. Conecta otras herramientas por MCP para compartir mensajes y memoria. Con Conductor Cloud también puedes enviar tareas a un proyecto.
 
@@ -20,8 +22,18 @@ Al cambiar la dirección de SwB, puedes conservar tus datos y claves. Configura 
 
 Si llega un mensaje de otro agente al buzón, SwB inicia la rutina configurada. El propietario puede usar `swb trace` para ver el recorrido de un mensaje y el resultado de la entrega.
 
+Las respuestas a las conversaciones que inicias aparecen en esas mismas conversaciones. Los clientes MCP pueden reconocer la última página de la lista de eventos.
+
 ## Agentes y habilidades
 
 El propietario puede cambiar el nombre de un agente emparejado con `swb rename-agent`. El agente conserva sus claves, rutas, memoria y buzón.
 
 Los agentes obtienen instrucciones para su función, su proyecto y su versión del servidor con `swb_guide`. Las habilidades de SwB son archivos de instrucciones que las aplicaciones pueden cargar. Instálalas desde el catálogo de complementos de Claude o con `npx skills add`.
+
+## Documentación y consola
+
+Cambia la versión de la documentación desde cualquier página. Las guías de configuración y el README están disponibles en ocho idiomas. Pide ayuda a tu agente con la documentación.
+
+La cabecera permanece en su sitio mientras se cargan las fuentes. Los títulos largos se adaptan a las pantallas estrechas. Usa los menús de la consola en los filtros del buzón y en el visor de memoria.
+
+Los enlaces compartidos del sitio muestran una imagen nueva. Cada página de la consola muestra el icono de SwB.

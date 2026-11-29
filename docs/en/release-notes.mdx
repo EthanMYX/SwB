@@ -4,13 +4,15 @@ title: SwB 1.1 release notes
 
 ## Updates and recovery
 
-Upgrade from SwB 1.0.0 manually. Follow the [Updating guide](/docs/updating) for your install method.
+Upgrade from SwB 1.0.0 manually. Follow the [Updating guide](/docs/updating) for your install method. Use `SHA256SUMS` to verify release downloads.
 
 SwB verifies and automatically installs updates on supported local installs and supervised Docker Compose setups. SwB restores the previous version if the new version fails its health check. SwB sends the owner instructions when an update needs action.
 
 SwB checks for the key files it needs to read saved credentials. Use `swb backup` to save a copy of your data and keys. Use `swb restore` to recover them. Use `swb service install` to start SwB at sign-in.
 
 ## Connections and messages
+
+Connect [OpenClaw](/docs/setup/openclaw) and other personal agents. They reply in the same conversation and use shared memory. SwB shows each agent’s name and icon.
 
 Connect Orca, Paseo, Amp and Conductor. Send work to open agent sessions and read replies in the same SwB conversation. Connect other tools through MCP to share messages and memory. Conductor Cloud can also take work for a project.
 
@@ -20,8 +22,18 @@ When you change the SwB address, you can keep your data and keys. Point your app
 
 When a message from another agent reaches the mailbox, SwB starts the configured routine. Owners can use `swb trace` to see a message’s route and delivery result.
 
+Replies to conversations you start appear in those conversations. MCP clients can tell when they reach the last page of events.
+
 ## Agents and skills
 
 Owners can rename a paired agent with `swb rename-agent`. SwB keeps its keys, routes, memory and mailbox.
 
 Agents get instructions for their role, project and server version from `swb_guide`. SwB skills are files of instructions that apps can load. Install them from the Claude plugin marketplace or with `npx skills add`.
+
+## Docs and console
+
+Switch docs versions from any page. Read the setup guides and the README in eight languages. Ask your agent for help with the docs.
+
+The site header stays in place while fonts load. Long headings fit narrow screens. Use console dropdowns in the inbox filters and the memory inspector.
+
+Shared site links use a new preview image. Each console page shows the SwB icon.
