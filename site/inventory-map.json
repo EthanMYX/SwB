@@ -256,6 +256,7 @@
   "config_key:branding.logo_assets_dir": "docs/en/config.mdx",
   "config_key:branding.public_identity": "docs/en/config.mdx",
   "config_key:data_dir": "docs/en/config.mdx",
+  "config_key:locale": "docs/en/config.mdx",
   "config_key:memory": "docs/en/config.mdx",
   "config_key:memory.backup": "docs/en/config.mdx",
   "config_key:memory.backup.debounce_s": "docs/en/config.mdx",

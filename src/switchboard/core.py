@@ -25,7 +25,7 @@ from cryptography.fernet import InvalidToken
 from .address_status import address_change, record_configured_routines
 from .audit import CONVERSATION_RE, Audit, iso
 from .bot_identity import BotIdentities
-from . import targets as tgt
+from . import i18n, targets as tgt
 from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, Call, on_demand_blocks
@@ -36,6 +36,7 @@ from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_wa
 from .connect import AGENT_RE, Connections
 from .env import env_value
 from .hook_wake import HookWake
+from .i18n import format_number, owner_locale
 from .inbox import PENDING_OWNER_ROUTE, Inbox
 from .memory import (GENERAL, MAX_TITLE, SYNC_SOURCE_LABELS, SYNC_SOURCES, Memory, MemoryError_, MemoryNotFound, MemoryPath,
                      MemoryRefused, frame_entry, missing_path)
@@ -65,6 +66,17 @@ PUBLIC_URL_HISTORY_MARGIN_S = 86400
 
 class CoreError(Exception):
     pass
+
+
+class ConversationPaused(CoreError):
+    def __init__(self, root: str, turns: int):
+        self.root = root
+        self.turns = turns
+        super().__init__(self.message("en"))
+
+    def message(self, locale: str) -> str:
+        turns = self.turns if locale == "en" else format_number(self.turns, locale=locale)
+        return i18n.t("owner.chat.conversationPaused", locale=locale, conversation=self.root, turns=turns)
 
 
 class CoreRefused(PolicyRefusal, CoreError):
@@ -264,8 +276,8 @@ class Switchboard:
                 and r["tag"] == block.credential_version(r["name"])]
 
     @staticmethod
-    def _credential_step(block: str, name: str) -> str:
-        return f"Replace the {name} credential for {block}."
+    def _credential_step(block: str, name: str, *, locale: str = "en") -> str:
+        return i18n.t("owner.credential.subject", locale=locale, name=name, block=block)
 
     def flush_credential_rejections(self) -> None:
         for row in self._credential_rejections(pending=True):
@@ -282,9 +294,10 @@ class Switchboard:
                 else:
                     link = self.claims.mint(name, self.base_url, kind=row["kind"], label=row["label"],
                                             replacement_tag=tag, connection=db)
-                subject = self._credential_step(block.name, name)
+                locale = owner_locale(self)
+                subject = self._credential_step(block.name, name, locale=locale)
                 sender = {"kind": "system", "label": "SwB", "origin": "system"}
-                text = f"{subject}\n\nUse this link to save the new value.\n\n{link}"
+                text = i18n.t("owner.credential.body", locale=locale, subject=subject, link=link)
                 self.inbox.store_owner_item(source="switchboard", project=None, title=subject, meta={"from": sender}, kind="message",
                                             data={"subject": subject, "text": text, "from": sender}, connection=db, resolution=resolution)
                 return True
@@ -585,19 +598,21 @@ class Switchboard:
             self.store.x("INSERT INTO conversation_turns(root, turns) VALUES (?, ?)", (root, turns))
             if turns <= cap:
                 return
-        stop = f"conversation {root} is paused: it reached {cap} turns, which looks like a loop. Start a new send if the work goes on."
         if row is not None and row["paused_at"] is not None:
-            raise CoreError(stop)
+            raise ConversationPaused(root, cap)
         self.store.x("UPDATE conversation_turns SET paused_at = ? WHERE root = ?", (self.clock(), root))
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="core", action="turn_cap",
                           outcome="refused", ref=root, detail=f"paused at {cap} turns")
         engine = self.slack
         if engine is not None:
-            task = asyncio.ensure_future(engine.dm_owner(f"SwB paused conversation {root} after {cap} turns. "
-                                                         f"The last turn came from {principal.source}. Other conversations continue."))
+            locale = owner_locale(self)
+            turns = cap if locale == "en" else format_number(cap, locale=locale)
+            message = i18n.t("owner.slack.conversationPaused", locale=locale, product="SwB", conversation=root,
+                             turns=turns, source=principal.source)
+            task = asyncio.ensure_future(engine.dm_owner(message))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
-        raise CoreError(stop)
+        raise ConversationPaused(root, cap)
 
     def resume_conversation(self, principal: Principal, root: str) -> bool:
         if not principal.is_unrestricted_owner and not (principal.kind == "owner_session" and principal.trust == "owner"):
@@ -1051,7 +1066,9 @@ class Switchboard:
                     self.turn(meta.get("root") or h["handle"], principal)
                     thread = meta["slack_thread"]
                     channel = thread["channel_name"] or thread["channel"]
-                    note = f"Note from {meta['boundary']} about {meta['slack_sender']} in #{channel}: {text[:500]}"
+                    locale = owner_locale(self)
+                    note = i18n.t("owner.slack.listenNote", locale=locale, boundary=meta["boundary"], sender=meta["slack_sender"],
+                                  channel=f"#{channel}", text=text[:500])
                     if meta.get("permalink"):
                         note += f"\n{meta['permalink']}"
                     label = self.agents.label(principal.source)
@@ -1059,8 +1076,10 @@ class Switchboard:
                     sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
                               "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
                     data = {"text": display, "from": sender, "trust": trust, "in_reply_to": h["handle"], "final": final is not False}
-                    handle, recipient = self.inbox.store_owner_item(source=principal.source, project=h["project"], title="Listen note",
-                                                                   meta={"from": sender, "in_reply_to": h["handle"]}, kind="message", data=data)
+                    handle, recipient = self.inbox.store_owner_item(
+                        source=principal.source, project=h["project"], title=i18n.t("owner.slack.listenTitle", locale=locale),
+                        meta={"from": sender, "in_reply_to": h["handle"]}, kind="message", data=data,
+                    )
                     if recipient:
                         self.inbox.record_reply(handle, "message", data)
                     self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="slack",
@@ -1119,10 +1138,11 @@ class Switchboard:
         trust, display = frame_sender(text, label, principal.source, owner=principal.trust == "owner")
         sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
                   "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
+        subject = i18n.t("owner.triage.subject", locale=owner_locale(self))
         try:
-            note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title="Triage note",
+            note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title=subject,
                                                          meta={"from": sender}, kind="triage_note", data={
-                "text": display, "trust": trust, "conversation": conversation, "subject": "Triage note", "from": sender,
+                "text": display, "trust": trust, "conversation": conversation, "subject": subject, "from": sender,
                 **{key: meta[key] for key in ("permalink", "block", "space", "channel")},
             })
         except sqlite3.Error as exc:

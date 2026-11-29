@@ -23,10 +23,12 @@ import contextlib
 import contextvars
 import logging
 from dataclasses import replace
+from functools import partial
 from typing import TYPE_CHECKING, Any, AsyncIterator
 
 from .. import Address, Block, BlockError
 from ...auth import Principal
+from ...i18n import owner_locale, t as translate
 from ...modes import ChatDrop, chat_target_drop
 from ...projects import ProjectError
 from ...slack.config import Grant, Persona
@@ -145,7 +147,7 @@ class SlackIntake(Block):
                     persona = ((by_address.get(str(routed)) or {}).get("persona") or {}).get("id") if routed else None
                 targets[slug] = Target(slug, t["kind"], t["id"], t.get("name") or t["id"], persona=persona, address=t["address"], project=t.get("project"))
             engine.set_targets(targets, personas, captain_error=(
-                captain_selection_error(found, slugs) if CAPTAIN_SLUG not in slugs else None
+                partial(captain_selection_error, found, slugs) if CAPTAIN_SLUG not in slugs else None
             ))
             self.refreshed_at = self.core.clock()
             return self.describe()
@@ -554,7 +556,8 @@ class SlackIntake(Block):
             if start and end:
                 text = excerpt
         if to_dm:
-            text = f"Reply from {target.name if target else r['target']} to a message in a shared channel:\n\n{text}"
+            text = translate("owner.chat.sharedChannelReply", locale=owner_locale(self.core),
+                             name=target.name if target else r["target"], text=text)
         limit = engine.config.max_text_chars
         if listen or mode == "assist":
             limit = min(limit, 1500 if listen else self.core.modes.assist_max_chars)
