@@ -26,6 +26,7 @@
     "setup/orca",
     "setup/conductor",
     "setup/paseo",
+    "setup/herdr",
     "---Chat platforms---",
     "setup/slack",
     "setup/discord",

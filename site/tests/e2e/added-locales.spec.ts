@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { headerControl } from './header-controls';
 
 const added = ['es', 'fr', 'de', 'ko', 'ja'] as const;
 const names = ['English', '简体中文', '繁體中文', 'Español', 'Français', 'Deutsch', '한국어', '日本語'];
@@ -14,8 +15,8 @@ for (const [header, lang] of [['es-MX', 'es'], ['fr-CA', 'fr'], ['de-AT', 'de'],
 
 test('the language menu lists every locale by its native name', async ({ page }) => {
   await page.goto('/ja/docs');
-  await page.locator('[data-header-item="language"]').click();
-  const menu = page.getByRole('dialog');
+  await (await headerControl(page, 'language')).click();
+  const menu = page.getByRole('dialog').last();
   for (const name of names) await expect(menu.getByRole('button', { name, exact: true })).toBeVisible();
   await menu.getByRole('button', { name: 'Deutsch', exact: true }).click();
   await expect(page).toHaveURL(/\/de\/docs$/);

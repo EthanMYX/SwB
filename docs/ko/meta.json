@@ -26,6 +26,7 @@
     "setup/orca",
     "setup/conductor",
     "setup/paseo",
+    "setup/herdr",
     "---채팅 플랫폼---",
     "setup/slack",
     "setup/discord",
