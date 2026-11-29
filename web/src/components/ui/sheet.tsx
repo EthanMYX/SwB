@@ -2,6 +2,7 @@ import { useRef, type ComponentProps, type ReactElement } from "react"
 import { X } from "lucide-react"
 import { Dialog } from "radix-ui"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n"
 
 type SheetProps = Pick<ComponentProps<typeof Dialog.Root>, "open" | "onOpenChange" | "children"> & {
   title: string
@@ -10,6 +11,7 @@ type SheetProps = Pick<ComponentProps<typeof Dialog.Root>, "open" | "onOpenChang
 }
 
 export function Sheet({ open, onOpenChange, title, description, trigger, children }: SheetProps) {
+  const t = useT()
   const returnFocus = useRef<HTMLElement | SVGElement | null>(null)
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -36,7 +38,7 @@ export function Sheet({ open, onOpenChange, title, description, trigger, childre
               {description && <Dialog.Description className="mt-1 text-body-sm text-muted-foreground">{description}</Dialog.Description>}
             </div>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close inspector">
+              <Button variant="ghost" size="icon" aria-label={t("common.closeInspector")}>
                 <X aria-hidden />
               </Button>
             </Dialog.Close>

@@ -1,0 +1,11 @@
+{
+  "about.build.packageVersion": { "reason": "The package identifier and version stay in package order." },
+  "about.links.withDetail": { "reason": "The label and file or URL are each localized or literal separately." },
+  "agents.list.kindProjects": { "reason": "The slash separates a localized kind from project names." },
+  "inbox.approval.quote": { "reason": "Quotation punctuation is shared by multiple locales." },
+  "project.date.dateTime": { "reason": "Intl formats the date and time values separately." },
+  "project.history.outcome": { "reason": "Both values are localized independently and parentheses may stay." },
+  "settings.server.dataLocation": { "reason": "The values are paths separated by punctuation." },
+  "tokens.identity": { "reason": "Both names are data and comma punctuation may stay." },
+  "tokens.requests.timeSeparator": { "reason": "Comma punctuation can remain the same across locales." }
+}

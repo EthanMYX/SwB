@@ -10,6 +10,7 @@ COPY src/switchboard/slack/avatars/ /app/src/switchboard/slack/avatars/
 COPY src/switchboard/prompts/setup/ /app/src/switchboard/prompts/setup/
 COPY site/lib/setup-picker.ts site/lib/urls.ts /app/site/lib/
 COPY site/public/marks/captain.webp /app/site/public/marks/captain.webp
+COPY docs/i18n/glossary.json /app/docs/i18n/glossary.json
 RUN npm run build
 
 FROM python:3.13-slim AS base

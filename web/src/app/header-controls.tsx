@@ -9,6 +9,7 @@ import { sections } from "@/app/navigation"
 import { DataState } from "@/components/data-state"
 import { SwbIcon } from "@/components/swb-icon"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n"
 import { requestJson } from "@/lib/api"
 
 type Project = { slug: string; name: string }
@@ -23,6 +24,7 @@ const isMac = navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoi
 const keycapClass = "grid h-5 min-w-5 place-items-center rounded-sm border bg-background px-1 font-sans text-label-sm font-medium text-muted-foreground"
 
 export function CommandMenu() {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const projects = useQuery({
@@ -54,39 +56,39 @@ export function CommandMenu() {
         <Button
           variant="outline"
           size="icon"
-          aria-label="Search"
+          aria-label={t("search.title")}
           aria-keyshortcuts="Meta+K Control+K"
           className="border-0 text-body-sm text-muted-foreground md:w-70 md:justify-start md:border md:px-3 [&>svg]:size-5 md:[&>svg]:size-4"
         >
           <Search aria-hidden />
-          <span className="hidden md:inline">Search</span>
+          <span className="hidden md:inline">{t("search.title")}</span>
           <span aria-hidden className="ml-auto hidden items-center gap-0.5 md:inline-flex">
-            <kbd className={keycapClass}>{isMac ? <CommandIcon aria-label="Command" className="size-3 stroke-2" strokeWidth={2} /> : "Ctrl"}</kbd>
-            <kbd className={keycapClass}>K</kbd>
+            <kbd className={keycapClass}>{isMac ? <CommandIcon aria-label={t("search.commandKey")} className="size-3 stroke-2" strokeWidth={2} /> : /* i18n-literal */ "Ctrl"}</kbd>
+            <kbd className={keycapClass}>{/* i18n-literal */ "K"}</kbd>
           </span>
         </Button>
       </Dialog.Trigger>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-overlay/50" />
         <Dialog.Content aria-describedby={undefined} className="fixed inset-x-5 top-command-menu z-50 mx-auto max-w-lg overflow-hidden rounded-lg border bg-surface">
-          <Dialog.Title className="sr-only">Search</Dialog.Title>
-          <Command label="Search">
+          <Dialog.Title className="sr-only">{t("search.title")}</Dialog.Title>
+          <Command label={t("search.title")}>
             <div className="flex items-center gap-2 border-b px-4">
               <Search aria-hidden className="size-4 text-muted-foreground" />
-              <Command.Input placeholder="Search" autoFocus className="min-h-12 w-full bg-transparent text-body-md outline-none focus-visible:outline-none" />
+              <Command.Input placeholder={t("search.title")} autoFocus className="min-h-12 w-full bg-transparent text-body-md outline-none focus-visible:outline-none" />
             </div>
             <Command.List className="max-h-command-list overflow-y-auto p-2">
               <Command.Empty className="px-2"><DataState kind="empty" /></Command.Empty>
-              <Command.Item value={`${PRODUCT_NAME} Overview Home`} onSelect={() => jump("/")} className={itemClass}>
-                <SwbIcon className="size-5" /> Overview
+              <Command.Item value={`${PRODUCT_NAME} ${t("nav.overview")} ${t("search.home")}`} onSelect={() => jump("/")} className={itemClass}>
+                <SwbIcon className="size-5" /> {t("nav.overview")}
               </Command.Item>
               {sections.map(({ name, to, icon: Icon }) => (
-                <Command.Item key={to} value={name} onSelect={() => jump(to)} className={itemClass}>
-                  <Icon aria-hidden className="size-4" /> {name}
+                <Command.Item key={to} value={t(name)} onSelect={() => jump(to)} className={itemClass}>
+                  <Icon aria-hidden className="size-4" /> {t(name)}
                 </Command.Item>
               ))}
               {projects.data?.projects.map(({ name, slug }) => (
-                <Command.Item key={slug} value={`Project ${slug} ${name}`} onSelect={() => jump(`/projects/${encodeURIComponent(slug)}`)} className={itemClass}>
+                <Command.Item key={slug} value={`${t("search.project")} ${slug} ${name}`} onSelect={() => jump(`/projects/${encodeURIComponent(slug)}`)} className={itemClass}>
                   <FolderKanban aria-hidden className="size-4" /> {name}
                 </Command.Item>
               ))}

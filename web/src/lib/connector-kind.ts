@@ -1,3 +1,12 @@
+export const connectorBrands = {
+  slack: "Slack",
+  discord: "Discord",
+  telegram: "Telegram",
+  wechat: "WeChat ClawBot",
+  github: "GitHub",
+  weChatApp: "WeChat",
+} as const
+
 export function connectorKind(kind?: string | null) {
   switch (kind?.toLowerCase().replaceAll("_", "-")) {
     case "slack": return "slack"

@@ -37,7 +37,7 @@ const avatarPath = /^\/avatars\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpe?g|gif)
 
 function AvatarImage({ src, fallback, captain }: { src?: string; fallback?: string; captain: boolean }) {
   const [failed, setFailed] = useState(false)
-  if (captain && (!src || failed)) return <span className="text-heading-md leading-none font-bold">C</span>
+  if (captain && (!src || failed)) return <span className="text-heading-md leading-none font-bold">{/* i18n-literal */ "C"}</span>
   return <img alt="" src={failed ? fallback : src} onError={() => setFailed(true)}
     className={cn("size-full", captain ? "object-cover" : "object-contain")} />
 }

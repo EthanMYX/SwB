@@ -1,3 +1,4 @@
+import { format, getLocale, translate, translator, type MessageKey } from "../../i18n/runtime.js"
 import { connectorKind } from "../../lib/connector-kind.js"
 import { displayReference } from "../../lib/display-reference.js"
 
@@ -83,8 +84,13 @@ export function auditProject({ action, target, project }: AuditEvent): string | 
   return target.match(/^project:([a-z0-9-]+)$/)?.[1] ?? null
 }
 
-export function auditActor({ source }: AuditEvent) {
-  if (source === "owner" || source.startsWith("admin:")) return "you"
+export function isAuditOwner({ source }: AuditEvent) {
+  return source === "owner" || source.startsWith("admin:")
+}
+
+export function auditActor(item: AuditEvent) {
+  const { source } = item
+  if (isAuditOwner(item)) return translate("audit.actor.you")
   if (source === "auto") return "SwB"
   return !source || source === "-" ? null : displayReference(source)
 }
@@ -93,48 +99,123 @@ export function auditActorKind({ origin, source }: AuditEvent) {
   return connectorKind(origin) ?? source
 }
 
-const titles: Record<string, readonly [past: string, present: string]> = {
-  route_set: ["Set route", "set route"],
-  route_remove: ["Removed route", "remove route"],
-  auto_link: ["Linked project", "link project"],
-  auto_route: ["Routed automatically", "route automatically"],
-  visibility_set: ["Changed visibility for", "change visibility for"],
-  token_claim: ["Saved token", "save token"],
-  connect_code: ["Created pairing code for", "create pairing code for"],
-  connect_redeem: ["Paired client", "pair client"],
-  connect_revoke: ["Revoked key", "revoke key"],
-  register: ["Registered", "register"],
-  routine_register: ["Registered routine", "register routine"],
-  routine_add: ["Added routine", "add routine"],
-  routine_claim: ["Saved routine token for", "save routine token for"],
-  routine_remove: ["Removed routine", "remove routine"],
-  add: ["Added routine", "add routine"],
-  remove: ["Removed routine", "remove routine"],
-  project_create: ["Created project", "create project"],
-  project_update: ["Updated project", "update project"],
-  memory_write: ["Wrote memory", "write memory"],
-  memory_delete: ["Deleted memory", "delete memory"],
-  memory_move: ["Moved memory", "move memory"],
-  memory_promote: ["Promoted memory", "promote memory"],
-  cross_read: ["Read memory across projects", "read memory across projects"],
-  agent_send: ["Sent message to", "send message to"],
-  send: ["Sent message to", "send message to"],
-  delegate: ["Delegated to", "delegate to"],
-  fire: ["Messaged", "message"],
-  reply: ["Replied to", "reply to"],
-  post: ["Posted in", "post in"],
-  react: ["Reacted in", "react in"],
-  request_write: ["Asked to write in", "request a write in"],
-  listen_note: ["Notified the owner", "notify the owner"],
-  turn_cap: ["Paused conversation", "pause conversation"],
-  conversation_resume: ["Resumed conversation", "resume conversation"],
-  cancel: ["Stopped following", "stop following"],
-  send_refused: ["Blocked message to", "send message to"],
-  send_key_fallback: ["Used fallback key for", "use fallback key for"],
-  auth_failure: ["Rejected credentials", "authenticate"],
-  auth_missing: ["Required credentials", "authenticate request for"],
-  oauth_refused: ["Refused OAuth request", "authorize"],
-  rate_limited: ["Blocked request at rate limit", "rate limited"],
+const titles: Readonly<Partial<Record<string, readonly [
+  past: MessageKey, present: MessageKey, barePast?: MessageKey, barePresent?: MessageKey,
+]>>> = {
+  route_set: ["audit.event.action.routeSet.past", "audit.event.action.routeSet.present"],
+  route_remove: ["audit.event.action.routeRemove.past", "audit.event.action.routeRemove.present"],
+  auto_link: ["audit.event.action.autoLink.past", "audit.event.action.autoLink.present"],
+  auto_route: ["audit.event.action.autoRoute.past", "audit.event.action.autoRoute.present"],
+  visibility_set: ["audit.event.action.visibilitySet.past", "audit.event.action.visibilitySet.present", "audit.event.action.visibilitySet.barePast", "audit.event.action.visibilitySet.barePresent"],
+  token_claim: ["audit.event.action.tokenClaim.past", "audit.event.action.tokenClaim.present"],
+  connect_code: ["audit.event.action.connectCode.past", "audit.event.action.connectCode.present", "audit.event.action.connectCode.barePast", "audit.event.action.connectCode.barePresent"],
+  connect_redeem: ["audit.event.action.connectRedeem.past", "audit.event.action.connectRedeem.present"],
+  connect_revoke: ["audit.event.action.connectRevoke.past", "audit.event.action.connectRevoke.present"],
+  register: ["audit.event.action.register.past", "audit.event.action.register.present"],
+  routine_register: ["audit.event.action.routineRegister.past", "audit.event.action.routineRegister.present"],
+  routine_add: ["audit.event.action.routineAdd.past", "audit.event.action.routineAdd.present"],
+  routine_claim: ["audit.event.action.routineClaim.past", "audit.event.action.routineClaim.present", "audit.event.action.routineClaim.barePast", "audit.event.action.routineClaim.barePresent"],
+  routine_remove: ["audit.event.action.routineRemove.past", "audit.event.action.routineRemove.present"],
+  add: ["audit.event.action.routineAdd.past", "audit.event.action.routineAdd.present"],
+  remove: ["audit.event.action.routineRemove.past", "audit.event.action.routineRemove.present"],
+  project_create: ["audit.event.action.projectCreate.past", "audit.event.action.projectCreate.present"],
+  project_update: ["audit.event.action.projectUpdate.past", "audit.event.action.projectUpdate.present"],
+  memory_write: ["audit.event.action.memoryWrite.past", "audit.event.action.memoryWrite.present"],
+  memory_delete: ["audit.event.action.memoryDelete.past", "audit.event.action.memoryDelete.present"],
+  memory_move: ["audit.event.action.memoryMove.past", "audit.event.action.memoryMove.present"],
+  memory_promote: ["audit.event.action.memoryPromote.past", "audit.event.action.memoryPromote.present"],
+  cross_read: ["audit.event.action.crossRead.past", "audit.event.action.crossRead.present"],
+  agent_send: ["audit.event.action.agentSend.past", "audit.event.action.agentSend.present", "audit.event.action.agentSend.barePast", "audit.event.action.agentSend.barePresent"],
+  send: ["audit.event.action.agentSend.past", "audit.event.action.agentSend.present", "audit.event.action.agentSend.barePast", "audit.event.action.agentSend.barePresent"],
+  delegate: ["audit.event.action.delegate.past", "audit.event.action.delegate.present", "audit.event.action.delegate.barePast", "audit.event.action.delegate.barePresent"],
+  fire: ["audit.event.action.fire.past", "audit.event.action.fire.present"],
+  reply: ["audit.event.action.reply.past", "audit.event.action.reply.present", "audit.event.action.reply.barePast", "audit.event.action.reply.barePresent"],
+  post: ["audit.event.action.post.past", "audit.event.action.post.present", "audit.event.action.post.barePast", "audit.event.action.post.barePresent"],
+  react: ["audit.event.action.react.past", "audit.event.action.react.present", "audit.event.action.react.barePast", "audit.event.action.react.barePresent"],
+  request_write: ["audit.event.action.requestWrite.past", "audit.event.action.requestWrite.present", "audit.event.action.requestWrite.barePast", "audit.event.action.requestWrite.barePresent"],
+  listen_note: ["audit.event.action.listenNote.past", "audit.event.action.listenNote.present"],
+  conversation_resume: ["audit.event.action.conversationResume.past", "audit.event.action.conversationResume.present"],
+  cancel: ["audit.event.action.cancel.past", "audit.event.action.cancel.present"],
+  send_refused: ["audit.event.action.sendRefused.past", "audit.event.action.sendRefused.present", "audit.event.action.sendRefused.barePast", "audit.event.action.sendRefused.barePresent"],
+  send_key_fallback: ["audit.event.action.sendKeyFallback.past", "audit.event.action.sendKeyFallback.present", "audit.event.action.sendKeyFallback.barePast", "audit.event.action.sendKeyFallback.barePresent"],
+}
+
+const authTitles = {
+  auth_failure: ["audit.event.action.authFailure.past", "audit.event.action.authFailure.withTarget"],
+  auth_missing: ["audit.event.action.authMissing.past", "audit.event.action.authMissing.withTarget"],
+  oauth_refused: ["audit.event.action.oauthRefused.past", "audit.event.action.oauthRefused.withTarget"],
+  rate_limited: ["audit.event.action.rateLimited.past", "audit.event.action.rateLimited.withTarget"],
+} as const
+
+const actionLabels: Readonly<Partial<Record<string, MessageKey>>> = {
+  agent_rename: "audit.event.actionCode.agentRename",
+  "bot_identity.reset": "audit.event.actionCode.botIdentityReset",
+  "bot_identity.set": "audit.event.actionCode.botIdentitySet",
+  chat_event: "audit.event.actionCode.chatEvent",
+  companion_capabilities: "audit.event.actionCode.companionCapabilities",
+  companion_claim: "audit.event.actionCode.companionClaim",
+  companion_code: "audit.event.actionCode.companionCode",
+  companion_grant: "audit.event.actionCode.companionGrant",
+  companion_invoke: "audit.event.actionCode.companionInvoke",
+  companion_pair: "audit.event.actionCode.companionPair",
+  companion_revoke: "audit.event.actionCode.companionRevoke",
+  companion_update: "audit.event.actionCode.companionUpdate",
+  context_noted: "audit.event.actionCode.contextNoted",
+  context_rate_limited: "audit.event.actionCode.contextRateLimited",
+  credential_rejected: "audit.event.actionCode.credentialRejected",
+  events_deactivate: "audit.event.actionCode.eventsDeactivate",
+  events_refresh: "audit.event.actionCode.eventsRefresh",
+  events_subscribe: "audit.event.actionCode.eventsSubscribe",
+  events_unsubscribe: "audit.event.actionCode.eventsUnsubscribe",
+  login_link_minted: "audit.event.actionCode.loginLinkMinted",
+  login_link_used: "audit.event.actionCode.loginLinkUsed",
+  loop_guard: "audit.event.actionCode.loopGuard",
+  memory_backup_failed: "audit.event.actionCode.memoryBackupFailed",
+  memory_grant_removed: "audit.event.actionCode.memoryGrantRemoved",
+  "modes.set": "audit.event.actionCode.modesSet",
+  muse_hook_revoke: "audit.event.actionCode.museHookRevoke",
+  muse_hook_setup: "audit.event.actionCode.museHookSetup",
+  owner_delivery: "audit.event.actionCode.ownerDelivery",
+  owner_setup: "audit.event.actionCode.ownerSetup",
+  public_url_changed: "audit.event.actionCode.publicUrlChanged",
+  reply_withheld: "audit.event.actionCode.replyWithheld",
+  routed: "audit.event.actionCode.routed",
+  secret_claim: "audit.event.actionCode.secretClaim",
+  update_attempt: "audit.event.actionCode.updateAttempt",
+  update_check: "audit.event.actionCode.updateCheck",
+}
+
+const stateLabels: Readonly<Partial<Record<string, MessageKey>>> = {
+  applied: "audit.event.state.applied",
+  candidates: "audit.event.state.candidates",
+  disabled: "audit.event.state.disabled",
+  dropped: "audit.event.state.dropped",
+  error: "audit.event.state.error",
+  failed: "audit.event.state.failed",
+  major: "audit.event.state.major",
+  pending: "audit.event.state.pending",
+  queued: "audit.event.state.queued",
+  refused: "audit.event.state.refused",
+  rejected: "audit.event.state.rejected",
+  rolled_back: "audit.event.state.rolledBack",
+  unavailable: "audit.event.state.unavailable",
+  updated: "audit.event.state.updated",
+  verifying: "audit.event.state.verifying",
+}
+
+function stateLabel(state: string) {
+  const key = Object.hasOwn(stateLabels, state) ? stateLabels[state] : undefined
+  return key ? translate(key) : state
+}
+
+function visibilityLabel(value: string) {
+  return value === "shared" ? translate("audit.event.visibility.shared")
+    : value === "private" ? translate("audit.event.visibility.private")
+    : value
+}
+
+export function auditDetail({ action, detail }: AuditEvent) {
+  return action === "visibility_set" && detail ? visibilityLabel(detail) : detail
 }
 
 export function auditText(item: AuditEvent): string {
@@ -148,32 +229,62 @@ function auditSentence({ action, target, ref, destination, outcome, metadata, pr
   target = metadata?.target_label || memoryPath?.[1] || (target && displayReference(target))
   ref = metadata?.ref_label || (ref && displayReference(ref))
   if (action === "route_set" && outcome === "ok" && metadata?.target_name) {
-    const via = metadata.agent === "github" ? "GitHub" : metadata.agent === "slack" ? "Slack" : metadata.agent || project || "default"
+    const platform = metadata.agent === "github" ? "GitHub" : metadata.agent === "slack" ? "Slack"
+      : metadata.agent || project || translate("audit.event.defaultPlatform")
+    const vars = { platform, target: displayReference(metadata.target_name, "Capy Captain") }
     const count = metadata.repo_count
-    const routed = count ? `${count} ${via} ${count === 1 ? "repository" : "repositories"}` : via
-    return `Routed ${routed} to ${displayReference(metadata.target_name, "Capy Captain")}`
+    return count
+      ? translator(getLocale()).plural("audit.event.routedRepositories", Math.max(0, count), {
+        ...vars, count: format.number(count, { useGrouping: false }),
+      })
+      : translate("audit.event.routed", vars)
   }
-  if (action === "turn_cap") return ["Paused conversation", ref, metadata?.turn_cap ? `at ${metadata.turn_cap} turns` : null].filter(Boolean).join(" ")
+  if (action === "turn_cap") {
+    const count = metadata?.turn_cap
+    if (count) {
+      const formatted = format.number(count, { useGrouping: false })
+      const t = translator(getLocale())
+      return ref
+        ? t.plural("audit.event.pausedReferenceAtCount", count, { ref, count: formatted })
+        : t.plural("audit.event.pausedAtCount", count, { count: formatted })
+    }
+    return ref ? translate("audit.event.pausedWithReference", { ref }) : translate("audit.event.paused")
+  }
   if (action === "webhook") {
-    const event = outcome === "dropped" ? "Dropped" : outcome === "refused" ? "Refused" : outcome === "error" ? "Failed" : "Received"
-    return `${event} webhook for ${target || destination}`
+    const key = outcome === "dropped" ? "audit.event.webhook.dropped"
+      : outcome === "refused" ? "audit.event.webhook.refused"
+      : outcome === "error" ? "audit.event.webhook.failed"
+      : "audit.event.webhook.received"
+    return translate(key, { target: target || destination })
   }
-  if (action === "chat_event" && outcome === "dropped") return `Dropped chat wake in ${target || destination}`
-  if (action === "tool_refused") return target ? `Refused ${target}` : "Refused tool request"
-  if (action === "memory_write" && metadata?.scope) return "Wrote memory"
+  if (action === "chat_event" && outcome === "dropped") return translate("audit.event.chatDropped", { target: target || destination })
+  if (action === "tool_refused") return target ? translate("audit.event.toolRefused", { target }) : translate("audit.event.toolRequestRefused")
+  if (action === "memory_write" && metadata?.scope) return translate("audit.event.action.memoryWrite.past")
   if (action === "auth_failure" || action === "auth_missing" || action === "oauth_refused" || action === "rate_limited") {
-    return [titles[action][0], target ? `for ${target}` : null].filter(Boolean).join(" ")
+    const [title, withTarget] = authTitles[action]
+    const protocol = "OAuth"
+    return target ? translate(withTarget, { target, protocol }) : translate(title, { protocol })
   }
   if (outcome === "queued" && (action === "post" || action === "react" || action === "request_write")) {
-    return ["Requested approval", target ? `for ${target}` : null].filter(Boolean).join(" ")
+    return target ? translate("audit.event.action.approvalWithTarget", { target }) : translate("audit.event.action.approval")
   }
   let subject = target
   if (action === "route_set" || action === "route_remove") {
-    subject = [metadata?.agent ? `for ${metadata.agent}` : null, project ? `in ${project}` : null, `via ${destination}`].filter(Boolean).join(" ")
+    const agent = metadata?.agent
+    subject = agent && project ? translate("audit.event.route.agentAndProject", { agent, project, destination })
+      : agent ? translate("audit.event.route.agent", { agent, destination })
+      : project ? translate("audit.event.route.project", { project, destination })
+      : translate("audit.event.route.via", { destination })
   } else if (action === "memory_move" || action === "memory_promote") {
-    subject = [metadata?.memory_id, metadata?.to_scope ? `to ${metadata.to_scope}` : target].filter(Boolean).join(" ")
+    const memory = metadata?.memory_id
+    const scope = metadata?.to_scope
+    subject = scope
+      ? memory ? translate("audit.event.move.memoryToScope", { memory, scope }) : translate("audit.event.move.toScope", { scope })
+      : memory && target ? translate("audit.event.move.memoryToTarget", { memory, target }) : memory || target
   } else if (action === "visibility_set" && metadata?.visibility) {
-    subject = [target, `to ${metadata.visibility}`].filter(Boolean).join(" ")
+    const visibility = visibilityLabel(metadata.visibility)
+    subject = target ? translate("audit.event.visibility.targetToVisibility", { target, visibility })
+      : translate("audit.event.visibility.toVisibility", { visibility })
   } else if (action === "listen_note") {
     subject = null
   } else if (action === "conversation_resume") {
@@ -181,18 +292,24 @@ function auditSentence({ action, target, ref, destination, outcome, metadata, pr
   }
   const words = Object.hasOwn(titles, action) ? titles[action] : undefined
   if (!words) {
-    const label = action.replace(/_/g, " ")
-    return [label.charAt(0).toUpperCase() + label.slice(1), subject || destination, outcome === "ok" ? null : `(${outcome})`]
-      .filter(Boolean).join(" ")
+    const actionKey = Object.hasOwn(actionLabels, action) ? actionLabels[action] : undefined
+    const label = action.replaceAll("_", " ")
+    const name = actionKey ? translate(actionKey, { product: "Muse" }) : label.charAt(0).toUpperCase() + label.slice(1)
+    const where = subject || destination
+    const summary = name && where ? translate("audit.event.sentence.subject", { action: name, subject: where }) : name || where
+    if (outcome === "ok") return summary
+    const state = stateLabel(outcome)
+    return summary ? translate("audit.event.sentence.state", { action: summary, state })
+      : translate("audit.event.sentence.stateOnly", { state })
   }
-  const [past, present] = words
-  const result = outcome === "refused" ? `Refused to ${present}`
-    : outcome === "error" || outcome === "failed" ? `Failed to ${present}`
-    : outcome === "duplicate" ? `Skipped duplicate attempt to ${present}`
-    : past
-  return [
-    subject ? result : result.replace(/ (?:to|for|in)$/, ""),
-    subject,
-    metadata?.state ? `(${metadata.state})` : outcome === "queued" ? "(queued)" : null,
-  ].filter(Boolean).join(" ")
+  const [past, present, barePast = past, barePresent = present] = words
+  const outcomeLabel = outcome === "refused" ? "audit.event.outcome.refused"
+    : outcome === "error" || outcome === "failed" ? "audit.event.outcome.failed"
+    : outcome === "duplicate" ? "audit.event.outcome.duplicate" : null
+  const result = outcomeLabel ? translate(outcomeLabel, { action: translate(subject ? present : barePresent) })
+    : translate(subject ? past : barePast)
+  const state = metadata?.state ? stateLabel(metadata.state) : outcome === "queued" ? stateLabel(outcome) : null
+  if (subject && state) return translate("audit.event.sentence.subjectAndState", { action: result, subject, state })
+  if (subject) return translate("audit.event.sentence.subject", { action: result, subject })
+  return state ? translate("audit.event.sentence.state", { action: result, state }) : result
 }
