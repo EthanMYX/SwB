@@ -1,0 +1,31 @@
+---
+title: Matrix
+description: 在 Matrix 中与智能体收发文字消息。
+---
+
+SwB 通过 Matrix 机器人账户收发文字消息。回复会发到原房间或消息列。在群聊中提及机器人，即可将消息发给它。
+
+创建供 SwB 使用的房间时，关闭房间加密。机器人只接受 SwB 中指定的所有者账户发出的邀请。
+
+[设置 Matrix](/zh-Hans/docs/setup/matrix)
+
+## 模块设置
+
+在 SwB 中，将共用设置的 Matrix 房间放在同一个分组里。Matrix 用户 ID 形如 `@alex:matrix.example.org`。房间 ID 形如 `!team:matrix.example.org`。
+
+| 键 | 用途 |
+| - | - |
+| `blocks.matrix` | Matrix 连接设置 |
+| `blocks.matrix.use` | 设为 `matrix` |
+| `blocks.matrix.enabled` | 设为 `true` 可加载模块 |
+| `blocks.matrix.homeserver` | 托管机器人账户的服务器 HTTPS 地址 |
+| `blocks.matrix.token_env` | 用于保存访问令牌的环境变量名称 |
+| `blocks.matrix.project` | 接收 Matrix 消息的 SwB 项目 |
+| `blocks.matrix.default_target` | 默认智能体地址，例如 `agent:claude` |
+| `blocks.matrix.agents` | 各智能体可发帖和接收事件的分组 |
+| `blocks.matrix.spaces` | 共用设置的房间分组 |
+| `blocks.matrix.spaces.*.rooms` | 分组中的 Matrix 房间 ID |
+| `blocks.matrix.spaces.*.owner_ids` | SwB 视为所有者的 Matrix 用户 ID |
+| `blocks.matrix.spaces.*.known` | 已知用户的 Matrix 用户 ID 和名称 |
+| `blocks.matrix.spaces.*.project` | 此分组使用的项目 |
+| `blocks.matrix.spaces.*.default_target` | 此分组的默认智能体地址 |
