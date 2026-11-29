@@ -1,8 +1,10 @@
 import { expect, test, type Page } from "@playwright/test"
 import glossary from "../../docs/i18n/glossary.json" with { type: "json" }
 import en from "../src/i18n/messages/en.json" with { type: "json" }
+import ja from "../src/i18n/messages/ja.json" with { type: "json" }
 
 const sizes = [{ width: 390, height: 844 }, { width: 1440, height: 900 }]
+const japaneseCatalog = /\/app-assets\/assets\/ja-[\w-]+\.js$/
 const themes = ["light", "dark"] as const
 const pages = [
   ["sign-in", "/login", "main form"],
@@ -172,14 +174,51 @@ test("selects Japanese on the mobile console without reloading and remembers it"
   const japanese = page.getByRole("menuitemradio", { name: glossary.names.ja })
   await expect(japanese).toBeVisible()
   await expect(page.getByRole("menuitemradio", { name: glossary.names.en })).toBeChecked()
-  await japanese.click()
+  const catalogReady = Promise.withResolvers<void>()
+  await page.route(japaneseCatalog, async route => {
+    await catalogReady.promise
+    await route.continue()
+  }, { times: 1 })
+  const catalogRequested = page.waitForRequest(japaneseCatalog)
+  const saved = page.waitForResponse(response => response.url().endsWith("/api/settings/locale"))
+  try {
+    await japanese.click()
+    await catalogRequested
+    await expect(root).toHaveAttribute("lang", "en")
+    await expect(page.getByRole("button", { name: en["common.language"] })).toBeVisible()
+  } finally {
+    catalogReady.resolve()
+  }
+  const response = await saved
+  expect(response.status()).toBe(204)
+  expect(response.request().postDataJSON()).toEqual({ locale: "ja" })
+  expect(await response.request().headerValue("x-csrf-token")).toBeTruthy()
   await expect(root).toHaveAttribute("lang", "ja")
+  await expect(page.getByRole("button", { name: ja["common.language"] })).toBeVisible()
   await expect(root).toHaveAttribute("data-language-switch-fixture", "same-document")
   expect(await context.cookies()).toContainEqual(expect.objectContaining({
     name: glossary.cookie, value: "ja", path: "/", sameSite: "Lax",
   }))
   await page.reload()
   await expect(root).toHaveAttribute("lang", "ja")
+})
+
+test("waits for the chosen catalog before the first render", async ({ page }) => {
+  await signInFixture(page)
+  const catalogReady = Promise.withResolvers<void>()
+  await page.route(japaneseCatalog, async route => {
+    await catalogReady.promise
+    await route.continue()
+  })
+  const catalogRequested = page.waitForRequest(japaneseCatalog)
+  try {
+    await page.goto("/login?lang=ja", { waitUntil: "commit" })
+    await catalogRequested
+    await expect(page.locator("#root")).toBeEmpty()
+  } finally {
+    catalogReady.resolve()
+  }
+  await expect(page.getByRole("button", { name: ja["common.language"] })).toBeVisible()
 })
 
 test("renders structured token names and actors with legacy fallbacks", async ({ page }) => {

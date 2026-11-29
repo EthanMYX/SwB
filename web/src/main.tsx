@@ -16,7 +16,7 @@ const queryClient = new QueryClient({
 })
 
 authEvents.addEventListener("signed_out", () => markSignedOut(queryClient))
-initializeLocale()
+await initializeLocale()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

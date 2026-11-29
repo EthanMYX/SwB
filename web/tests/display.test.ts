@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { getLocale, setLocale, translator } from "../src/i18n/runtime.js"
+import { getLocale, loadLocale, setLocale, translator } from "../src/i18n/runtime.js"
 import { agentLogo, localSessionTool, principalLabel, sessionIdentity } from "../src/lib/agent-identity.js"
 import { connectorKind } from "../src/lib/connector-kind.js"
 import { consoleIdentity, hasIndependentRegistrant } from "../src/lib/console-identity.js"
@@ -56,7 +56,8 @@ test("audit accepts refusal detail and describes the refusal", () => {
   assert.equal(auditText(event("tool_refused", { target: "routes_set", outcome: "refused" })), "Refused routes_set")
 })
 
-test("audit prefers structured detail and falls back to the complete legacy text", () => {
+test("audit prefers structured detail and falls back to the complete legacy text", async () => {
+  await loadLocale("fr")
   const t = translator("fr")
   const detail = "invalid signature"
   const webhook = event("webhook", { detail })
@@ -78,10 +79,10 @@ test("audit prefers structured detail and falls back to the complete legacy text
   assert.equal(auditDetail({ ...change, metadata: { project_change_keys: ["server.audit.detail.future"] } }, t), change.detail)
 })
 
-test("audit renders structured Capy fallbacks while preserving matching names", (test) => {
+test("audit renders structured Capy fallbacks while preserving matching names", async (test) => {
   const original = getLocale()
   test.after(() => setLocale(original))
-  setLocale("fr")
+  await setLocale("fr")
   const t = translator("fr")
   const localizedCaptain = t("server.display.captain")
   assert.equal(auditText(event("delegate", {

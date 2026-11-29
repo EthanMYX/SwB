@@ -136,7 +136,8 @@ def test_telegram_real_poll_and_mcp_replies(tmp_path, monkeypatch):
         assert len(bot.calls["setMyCommands"]) == 1
 
         monkeypatch.setitem(catalog("ja"), "owner.chat.answersHere", "応答する担当は{name}です。")
-        client.get("/healthz?lang=ja", headers=OWNER)
+        headers = {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": client.get("/auth/session", headers=OWNER).json()["csrf"]}
+        assert client.post("/api/settings/locale", json={"locale": "ja"}, headers=headers).status_code == 204
         assert owner_locale(core) == "ja"
         client.portal.call(bot.deliver, native("/who", 15, **dm))
         assert replies[-1]["text"] == "応答する担当はsecondです。"

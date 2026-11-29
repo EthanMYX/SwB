@@ -73,9 +73,9 @@ class ConversationPaused(CoreError):
     def __init__(self, root: str, turns: int):
         self.root = root
         self.turns = turns
-        super().__init__(self.message("en"))
+        super().__init__(i18n.t("owner.chat.conversationPaused", locale="en", conversation=root, turns=turns))
 
-    def message(self, locale: str) -> str:
+    def owner_message(self, locale: str) -> str:
         turns = self.turns if locale == "en" else format_number(self.turns, locale=locale)
         return i18n.t("owner.chat.conversationPaused", locale=locale, conversation=self.root, turns=turns)
 
@@ -278,8 +278,8 @@ class Switchboard:
                 and r["tag"] == block.credential_version(r["name"])]
 
     @staticmethod
-    def _credential_step(block: str, name: str, *, locale: str = "en") -> str:
-        return i18n.t("owner.credential.subject", locale=locale, name=name, block=block)
+    def _credential_step(block: str, name: str) -> str:
+        return i18n.t("owner.credential.subject", locale="en", name=name, block=block)
 
     def flush_credential_rejections(self) -> None:
         for row in self._credential_rejections(pending=True):
@@ -296,10 +296,9 @@ class Switchboard:
                 else:
                     link = self.claims.mint(name, self.base_url, kind=row["kind"], label=row["label"],
                                             replacement_tag=tag, connection=db)
-                locale = owner_locale(self)
-                subject = self._credential_step(block.name, name, locale=locale)
+                subject = self._credential_step(block.name, name)
                 sender = {"kind": "system", "label": "SwB", "origin": "system"}
-                text = i18n.t("owner.credential.body", locale=locale, subject=subject, link=link)
+                text = i18n.t("owner.credential.body", locale="en", subject=subject, link=link)
                 self.inbox.store_owner_item(source="switchboard", project=None, title=subject,
                                             meta={"from": sender, "display_title_key": "server.inbox.title.credential",
                                                   "display_title_args": {"name": name, "block": block.name}}, kind="message",
@@ -1144,8 +1143,7 @@ class Switchboard:
                     self.turn(meta.get("root") or h["handle"], principal)
                     thread = meta["slack_thread"]
                     channel = thread["channel_name"] or thread["channel"]
-                    locale = owner_locale(self)
-                    note = i18n.t("owner.slack.listenNote", locale=locale, boundary=meta["boundary"], sender=meta["slack_sender"],
+                    note = i18n.t("owner.slack.listenNote", locale="en", boundary=meta["boundary"], sender=meta["slack_sender"],
                                   channel=f"#{channel}", text=text[:500])
                     if meta.get("permalink"):
                         note += f"\n{meta['permalink']}"
@@ -1155,7 +1153,7 @@ class Switchboard:
                               "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
                     data = {"text": display, "from": sender, "trust": trust, "in_reply_to": h["handle"], "final": final is not False}
                     handle, recipient = self.inbox.store_owner_item(
-                        source=principal.source, project=h["project"], title=i18n.t("owner.slack.listenTitle", locale=locale),
+                        source=principal.source, project=h["project"], title=i18n.t("owner.slack.listenTitle", locale="en"),
                         meta={"from": sender, "in_reply_to": h["handle"],
                               "display_title_key": "server.inbox.title.listenNote", "display_title_args": {}},
                         kind="message", data=data,
@@ -1224,7 +1222,7 @@ class Switchboard:
         trust, display = frame_sender(text, label, principal.source, owner=principal.trust == "owner")
         sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
                   "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
-        subject = i18n.t("owner.triage.subject", locale=owner_locale(self))
+        subject = i18n.t("owner.triage.subject", locale="en")
         try:
             note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title=subject,
                                                          meta={"from": sender, "display_title_key": "server.inbox.title.triageNote",

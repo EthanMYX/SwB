@@ -112,7 +112,7 @@ def owner_locale(state: Auth | Switchboard) -> str:
     return (normalize_locale(row["value"]) if row else None) or DEFAULT_LOCALE
 
 
-def _save_owner_locale(state: Switchboard, owner: Owner, locale: str) -> None:
+def save_owner_locale(state: Switchboard, owner: Owner, locale: str) -> None:
     state.store.x(
         "INSERT INTO settings(key, value, updated_at, updated_by) VALUES (?, ?, ?, ?) "
         "ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by "
@@ -151,8 +151,6 @@ class LocaleMiddleware:
             await send(message)
 
         try:
-            if (preference := explicit or cookie) and (owner := await self.core.auth.owner(request)):
-                _save_owner_locale(self.core, owner, preference)
             await self.app(scope, receive, respond)
         finally:
             _CURRENT_LOCALE.reset(token)

@@ -1,14 +1,15 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
-import { matchLocale } from "../src/i18n/locales.js"
-import { formatter, formatServerMessage, translator, type MessageKey } from "../src/i18n/runtime.js"
+import localeTags from "../../tests/fixtures/locale-tags.json" with { type: "json" }
+import { defaultLocale, matchLocale } from "../src/i18n/locales.js"
+import { formatter, formatServerMessage, loadLocale, translator, type MessageKey } from "../src/i18n/runtime.js"
 
-test("matches supported language tags and Chinese variants", () => {
-  for (const tag of ["zh", "zh-CN", "ZH-sg", "zh-Hans-MY"]) assert.equal(matchLocale(tag), "zh-Hans")
-  for (const tag of ["zh-TW", "zh-HK", "zh-MO", "zh-Hant-TW"]) assert.equal(matchLocale(tag), "zh-Hant")
-  assert.equal(matchLocale("de-DE"), "de")
-  assert.equal(matchLocale("fr-CA"), "fr")
-  assert.equal(matchLocale("pt-BR"), undefined)
+test("matches the same locale tags as the server", () => {
+  for (const [tag, expected] of localeTags) {
+    const matched = matchLocale(tag)
+    assert.equal(matched, expected ?? undefined, JSON.stringify(tag))
+    assert.equal(matched ?? defaultLocale, expected ?? "en", JSON.stringify(tag))
+  }
 })
 
 test("interpolates message values verbatim and rejects unknown keys", () => {
@@ -17,7 +18,8 @@ test("interpolates message values verbatim and rejects unknown keys", () => {
   assert.throws(() => t("invalid.key" as MessageKey), /Missing message key invalid\.key/)
 })
 
-test("server messages use known catalog keys and safely fall back", () => {
+test("server messages use known catalog keys and safely fall back", async () => {
+  await loadLocale("fr")
   const t = translator("fr")
   const key = "server.inbox.title.wake"
   const fallback = "Wake: claude-routine"

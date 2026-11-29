@@ -834,7 +834,7 @@ class ChatBlock(Block):
             return True
         except ConversationPaused as exc:
             if before is None or before["paused_at"] is None:
-                task = asyncio.ensure_future(self.dm_owner(exc.message(owner_locale(self.core))))
+                task = asyncio.ensure_future(self.dm_owner(exc.owner_message(owner_locale(self.core))))
                 task.add_done_callback(lambda t: t.exception())
             return False
 

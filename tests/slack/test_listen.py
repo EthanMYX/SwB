@@ -263,6 +263,7 @@ def test_listen_reply_needing_slack_approval_is_withheld_without_dm(opened):
 
 def test_listen_can_note_owner_without_posting_to_thread(opened):
     with opened() as (core, client, world, fires):
+        core.cfg.locale = "ja"
         push = ingest(core, client, thread_ts=THREAD)
         handle = handle_of(fires[0][1])
         reply = payload(call(client, KEY_FULL, "reply", {"conversation": handle, "text": "x" * 700, "to_owner": True}))
@@ -271,6 +272,7 @@ def test_listen_can_note_owner_without_posting_to_thread(opened):
         assert (f"<<<swb-untrusted\nNote from docs about name-ustranger in #{NAME}: " + "x" * 500
                 + f"\n{push['permalink']}\nswb-untrusted>>>") in note["text"]
         assert note["resolved_by"] == "active" and note["trust"] == "external"
+        assert core.inbox.handle(note["handle"])["title"] == "Listen note"
         assert not {"conversations_open", "chat_postMessage"}.intersection(world.names())
         assert core.inbox.handle(handle)["status"] == "answered"
 

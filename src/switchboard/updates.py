@@ -18,7 +18,7 @@ from . import __version__
 from .api_about import release_version
 from .doc_links import doc_link
 from .env import env_value
-from .i18n import owner_locale, t
+from .i18n import t
 from .owner_delivery import OWNER_ACTIVE_WINDOW_S
 from .update_images import UpdateAction, image_action_details, image_target, resolve_image
 from .update_releases import STABLE, Release, UpdateError, compatible, releases, response_json, stage_wheel, version_key
@@ -182,9 +182,9 @@ class Updates:
             self.core.store.tx(lambda _: self._record(version, "stalled", "supervisor_timeout"))
             self._prompt(version, "apply_stalled")
 
-    def _action(self, version: str, *, locale: str = "en") -> UpdateAction:
+    def _action(self, version: str) -> UpdateAction:
         if self.platform:
-            return image_action_details(self.platform, version, image=self.image_refs.get(version), locale=locale)
+            return image_action_details(self.platform, version, image=self.image_refs.get(version), locale="en")
         prefix = Path(sys.prefix)
         if (prefix / "uv-receipt.toml").is_file():
             command = f"uv tool install --force swb.one=={version}"
@@ -194,19 +194,18 @@ class Updates:
             command = f"pipx install --force swb.one=={version}"
         else:
             command = f"python -m pip install swb.one=={version}"
-        return UpdateAction(t("owner.update.run", locale=locale, command=command), "server.update.action.run", {"command": command})
+        return UpdateAction(t("owner.update.run", locale="en", command=command), "server.update.action.run", {"command": command})
 
     def _prompt(self, version: str, reason: str, *, companion: bool = False) -> None:
         now = self.core.clock()
-        locale = owner_locale(self.core)
         product = "SwB Companion" if companion else "SwB"
         key = f"companion:{version}" if companion else version
-        action = (t("owner.update.companionRun", locale=locale, device="Mac",
+        action = (t("owner.update.companionRun", locale="en", device="Mac",
                     command="uv tool upgrade swb.one && swb companion service install")
-                  if companion else self._action(version, locale=locale).text)
-        reason_text = t(REASONS[reason], locale=locale, product="SwB", runtime="Python")
-        text = t("owner.update.body", locale=locale, product=product, version=version, reason=reason_text, action=action)
-        subject = t("owner.update.subject", locale=locale, product=product, version=version)
+                  if companion else self._action(version).text)
+        reason_text = t(REASONS[reason], locale="en", product="SwB", runtime="Python")
+        text = t("owner.update.body", locale="en", product=product, version=version, reason=reason_text, action=action)
+        subject = t("owner.update.subject", locale="en", product=product, version=version)
         sender = {"kind": "system", "label": "SwB", "origin": "system"}
 
         def write(db):

@@ -5,7 +5,7 @@ from string import Formatter
 from urllib.parse import urlsplit
 
 import pytest
-from conftest import OWNER, PUBLIC, default_env
+from conftest import OWNER, PUBLIC, consent, default_env, register
 from starlette.testclient import TestClient
 
 from switchboard import web
@@ -13,7 +13,7 @@ from switchboard.app import create_app
 from switchboard.config import ConfigError, load_config
 from switchboard.core import Switchboard
 from switchboard.i18n import (
-    DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES, catalog, format_number, negotiate_locale, owner_locale, plural_category,
+    DEFAULT_LOCALE, LOCALE_COOKIE, LOCALES, catalog, format_number, negotiate_locale, normalize_locale, owner_locale, plural_category,
 )
 from switchboard.sessions import SESSION_COOKIE
 
@@ -24,6 +24,12 @@ def test_locale_metadata_matches_glossary():
     glossary = json.loads((ROOT / "docs/i18n/glossary.json").read_text(encoding="utf-8"))
     metadata = json.loads((ROOT / "src/switchboard/locales/_locales.json").read_text(encoding="utf-8"))
     assert metadata == {key: glossary[key] for key in ("locales", "defaultLocale", "cookie", "names")}
+
+
+@pytest.mark.parametrize(("tag", "expected"), json.loads((ROOT / "tests/fixtures/locale-tags.json").read_text(encoding="utf-8")))
+def test_normalize_locale_matches_console(tag, expected):
+    assert normalize_locale(tag) == expected
+    assert negotiate_locale(tag, None) == (expected or "en")
 
 
 @pytest.mark.parametrize("locale", LOCALES)
@@ -136,7 +142,48 @@ def test_claim_error_translates_html_only(make, monkeypatch):
     assert response.json() == {"error": "claim_input", "message": "Enter a numeric ID"}
 
 
-def test_owner_locale_persists_across_restart(tmp_path, monkeypatch):
+def test_authorize_and_claim_escape_localized_placeholders(make):
+    core, client = make()
+    name = "Fixture <script>fixture</script> & partners"
+    escaped = "Fixture &lt;script&gt;fixture&lt;/script&gt; &amp; partners"
+    core.cfg.source_names["Fixture"] = "fixture<script>"
+    client_id = register(client, client_name=name)["client_id"]
+    headers = {**OWNER, "Accept-Language": "ja"}
+    authorization, _ = consent(client, client_id, headers=headers)
+    path = urlsplit(core.claims.mint("EXAMPLE_TOKEN", PUBLIC, label=name)).path
+    claim = client.get(path, headers=headers)
+    for response in (authorization, claim):
+        assert response.status_code == 200
+        assert '<html lang="ja">' in response.text
+        assert escaped in response.text
+        assert name not in response.text
+    assert "<code>agent:fixture&lt;script&gt;</code>" in authorization.text
+
+
+def test_owner_locale_write_requires_owner_same_origin_and_csrf(make):
+    core, client = make()
+    path = "/api/settings/locale"
+    assert client.post(path, json={"locale": "ja"}, headers={"Origin": PUBLIC}).status_code == 401
+    assert client.post(path, json={"locale": "ja"}, headers={**OWNER, "Origin": PUBLIC}).status_code == 403
+    headers = {**OWNER, "X-CSRF-Token": client.get("/auth/session", headers=OWNER).json()["csrf"]}
+    assert client.post(path, json={"locale": "ja"}, headers={**headers, "Origin": "https://other.example"}).status_code == 403
+    assert client.post(path, json={"locale": "pt-BR"}, headers={**headers, "Origin": PUBLIC}).status_code == 400
+    assert owner_locale(core) == "en"
+    assert client.post(path, json={"locale": "ja-JP"}, headers={**headers, "Origin": PUBLIC}).status_code == 204
+    assert owner_locale(core) == "ja"
+
+
+def test_get_with_lang_and_cookie_does_not_write_owner_locale(make):
+    core, client = make()
+    headers = {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": client.get("/auth/session", headers=OWNER).json()["csrf"]}
+    assert client.post("/api/settings/locale", json={"locale": "fr"}, headers=headers).status_code == 204
+    assert client.get("/healthz?lang=ko", headers=OWNER).status_code == 200
+    assert client.cookies.get(LOCALE_COOKIE) == "ko"
+    assert client.get("/healthz", headers=OWNER).status_code == 200
+    assert owner_locale(core) == "fr"
+
+
+def test_owner_locale_persists_across_restart(tmp_path):
     env = {"SWB_SETUP_CODE": "a" * 64, "SWB_PUBLIC_URL": "https://example.test"}
     data = tmp_path / "data"
     config = tmp_path / "switchboard.yaml"
@@ -149,22 +196,9 @@ def test_owner_locale_persists_across_restart(tmp_path, monkeypatch):
         response = client.post("/auth/setup", json={"code": env["SWB_SETUP_CODE"]},
                                headers={"Origin": env["SWB_PUBLIC_URL"]})
         assert SESSION_COOKIE in response.cookies
-        client.get("/healthz", headers={"Accept-Language": "ja"})
-        assert owner_locale(core) == "fr"
-        client.get("/healthz?lang=ko")
+        headers = {"Origin": env["SWB_PUBLIC_URL"], "X-CSRF-Token": client.get("/auth/session").json()["csrf"]}
+        assert client.post("/api/settings/locale", json={"locale": "ko"}, headers=headers).status_code == 204
         assert owner_locale(core) == "ko"
-        client.cookies.delete(LOCALE_COOKIE)
-        client.cookies.set(LOCALE_COOKIE, "invalid")
-        client.get("/healthz", headers={"Accept-Language": "ja"})
-        assert owner_locale(core) == "ko"
-        monkeypatch.setitem(catalog("ko"), "owner.update.subject", "Install {product} {version}")
-        core.updates._prompt("1.0.1", "manual")
-        pending = core.store.one("SELECT p.data, h.title, h.meta FROM owner_delivery_pending p JOIN handles h USING (handle)")
-        delivery, meta = json.loads(pending["data"]), json.loads(pending["meta"])
-        assert pending["title"] == delivery["subject"] == "Install SwB 1.0.1"
-        assert meta["display_title_key"] == "server.inbox.title.update"
-        assert meta["display_title_args"] == {"product": "SwB", "version": "1.0.1"}
-        assert not {"display_title_key", "display_title_args"} & delivery.keys()
     core = Switchboard(config, data, env={})
     with TestClient(create_app(core)):
         assert owner_locale(core) == "ko"
@@ -175,3 +209,17 @@ def test_owner_locale_persists_across_restart(tmp_path, monkeypatch):
     config.write_text("version: 2\nlocale: xx\n", encoding="utf-8")
     with pytest.raises(ConfigError, match="supported language code"):
         load_config(config, env={})
+
+
+def test_update_in_agent_mailbox_uses_english_with_non_english_owner(tmp_path, monkeypatch):
+    core = Switchboard(data_dir=tmp_path / "data", env={})
+    core.cfg.locale = "ko"
+    monkeypatch.setitem(catalog("ko"), "owner.update.subject", "Install {product} {version}")
+    with TestClient(create_app(core)):
+        core.updates._prompt("1.0.1", "manual")
+        pending = core.store.one("SELECT p.data, h.title, h.meta FROM owner_delivery_pending p JOIN handles h USING (handle)")
+        delivery, meta = json.loads(pending["data"]), json.loads(pending["meta"])
+        assert pending["title"] == delivery["subject"] == catalog("en")["owner.update.subject"].format(product="SwB", version="1.0.1")
+        assert meta["display_title_key"] == "server.inbox.title.update"
+        assert meta["display_title_args"] == {"product": "SwB", "version": "1.0.1"}
+        assert not {"display_title_key", "display_title_args"} & delivery.keys()

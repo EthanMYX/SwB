@@ -8,6 +8,7 @@ import re
 import time
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
+from html import escape
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -592,7 +593,7 @@ class SlackEngine:
                 ],
             }
         )
-        fallback = t("owner.slack.approval.soon", locale=locale)
+        fallback = escape(t("owner.slack.approval.soon", locale=locale), quote=False).replace("|", "")
         date = f"<!date^{int(req['expires_at'])}^{{date_short_pretty}} {{time}}|{fallback}>"
         blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": t("owner.slack.approval.expires", locale=locale, date=date)}]})
         resp = await bot.chat_postMessage(channel=dm_channel, text=t("owner.slack.approval.pending", locale=locale, id=req["id"]),

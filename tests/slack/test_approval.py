@@ -1,6 +1,7 @@
 import pytest
 
 from slackfix import OWNER_A, payload
+from switchboard.i18n import catalog
 from switchboard.slack.writes import Actor, WriteError
 from slackfix import clock, hooks, make_core, world  # noqa: F401  (fixtures)
 
@@ -23,6 +24,18 @@ async def test_user_only_write_is_queued_and_owner_notified(make_core, world):
     assert "hello family" in str(notice[0][1]["blocks"])
     req = core.store.get_request(res["request_id"])
     assert req["status"] == "pending" and req["notice"]["channel"] == "DAPPROVER"
+
+
+async def test_translated_slack_date_fallback_preserves_token(make_core, world, monkeypatch):
+    core = await make_core()
+    monkeypatch.setattr(core, "locale_for_owner", lambda: "ja")
+    monkeypatch.setitem(catalog("ja"), "owner.slack.approval.soon", "<soon> & | next")
+    res = await submit_b(core)
+    req = core.store.get_request(res["request_id"])
+    [notice] = [kw for _, name, kw in world.calls if name == "chat_postMessage"]
+    [context] = [block for block in notice["blocks"] if block["type"] == "context"]
+    date = f"<!date^{int(req['expires_at'])}^{{date_short_pretty}} {{time}}|&lt;soon&gt; &amp;  next>"
+    assert date in context["elements"][0]["text"]
 
 
 @pytest.mark.parametrize("actor", [Actor("agent", "full"), Actor("key", "full"), Actor("mcp", "x")])

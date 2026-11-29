@@ -1,12 +1,5 @@
 import { defaultLocale, localeCookie, matchLocale, type Locale } from "./locales.js"
 import en from "./messages/en.json" with { type: "json" }
-import zhHans from "./messages/zh-Hans.json" with { type: "json" }
-import zhHant from "./messages/zh-Hant.json" with { type: "json" }
-import es from "./messages/es.json" with { type: "json" }
-import fr from "./messages/fr.json" with { type: "json" }
-import de from "./messages/de.json" with { type: "json" }
-import ko from "./messages/ko.json" with { type: "json" }
-import ja from "./messages/ja.json" with { type: "json" }
 
 export type MessageKey = keyof typeof en
 type PluralKey = Extract<MessageKey, `${string}.other`> extends infer Key
@@ -20,12 +13,24 @@ export type ServerMessageFields<Field extends string> = {
 }
 export type Translator = Translate & { plural: (key: PluralKey, count: number, vars?: Vars) => string }
 
-const catalogs: Record<Locale, Record<string, string | undefined>> = {
-  en, "zh-Hans": zhHans, "zh-Hant": zhHant, es, fr, de, ko, ja,
+type Catalog = Record<string, string | undefined>
+const source: Catalog = en
+const catalogs: Partial<Record<Locale, Catalog>> = { en }
+const catalogLoaders = {
+  "zh-Hans": () => import("./messages/zh-Hans.json", { with: { type: "json" } }),
+  "zh-Hant": () => import("./messages/zh-Hant.json", { with: { type: "json" } }),
+  es: () => import("./messages/es.json", { with: { type: "json" } }),
+  fr: () => import("./messages/fr.json", { with: { type: "json" } }),
+  de: () => import("./messages/de.json", { with: { type: "json" } }),
+  ko: () => import("./messages/ko.json", { with: { type: "json" } }),
+  ja: () => import("./messages/ja.json", { with: { type: "json" } }),
 }
-const source = catalogs[defaultLocale]
 const pluralRules = new Map<Locale, Intl.PluralRules>()
 const translators = new Map<Locale, Translator>()
+
+export async function loadLocale(locale: Locale) {
+  if (locale !== "en" && !catalogs[locale]) catalogs[locale] = (await catalogLoaders[locale]()).default
+}
 
 function interpolate(message: string, vars?: Vars) {
   return message.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
@@ -50,7 +55,7 @@ function translated(locale: Locale, key: string, vars?: Vars) {
     if (!import.meta.env?.PROD) throw new Error(`Missing message key ${key}`)
     return key
   }
-  return interpolate((catalogs[locale][key] ?? source[key])!, vars)
+  return interpolate((catalogs[locale]?.[key] ?? source[key])!, vars)
 }
 
 export function translator(locale: Locale): Translator {
@@ -67,8 +72,9 @@ export function translator(locale: Locale): Translator {
       }
       const form = `${key}.${rules.select(count)}`
       const variables = { count: formatter(locale).number(count), ...vars }
-      if (Object.hasOwn(catalogs[locale], form)) return translated(locale, form, variables)
-      if (Object.hasOwn(catalogs[locale], other)) return translated(locale, other, variables)
+      const catalog = catalogs[locale]
+      if (catalog && Object.hasOwn(catalog, form)) return translated(locale, form, variables)
+      if (catalog && Object.hasOwn(catalog, other)) return translated(locale, other, variables)
       const enForm = `${key}.${new Intl.PluralRules(defaultLocale).select(count)}`
       return translated(defaultLocale, Object.hasOwn(source, enForm) ? enForm : other, variables)
     },
@@ -108,20 +114,19 @@ export function formatter(locale: Locale): Format {
 }
 
 let activeLocale = defaultLocale
-let initialized = false
+let localeChange = 0
 const listeners = new Set<() => void>()
 
 function writeLocale(locale: Locale) {
-  document.cookie = `${localeCookie}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax`
+  const secure = location.protocol === "https:" ? "; Secure" : ""
+  document.cookie = `${localeCookie}=${locale}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`
 }
 
-export function initializeLocale() {
-  if (initialized || typeof window === "undefined") return
-  initialized = true
+export async function initializeLocale() {
   const url = new URL(window.location.href)
   const explicit = matchLocale(url.searchParams.get("lang"))
   const cookie = document.cookie.split(/;\s*/).find(value => value.startsWith(`${localeCookie}=`))
-  activeLocale = explicit ?? matchLocale(cookie?.slice(localeCookie.length + 1))
+  const preferred = explicit ?? matchLocale(cookie?.slice(localeCookie.length + 1))
     ?? (navigator.languages ?? [navigator.language]).map(matchLocale).find(locale => locale !== undefined)
     ?? defaultLocale
   if (explicit) {
@@ -129,22 +134,27 @@ export function initializeLocale() {
     url.searchParams.delete("lang")
     window.history.replaceState(window.history.state, "", url)
   }
+  activeLocale = await loadLocale(preferred).then(() => preferred, () => defaultLocale)
   document.documentElement.lang = activeLocale
 }
 
 export function getLocale() {
-  initializeLocale()
   return activeLocale
 }
 
-export function setLocale(locale: Locale) {
+export async function setLocale(locale: Locale) {
+  const change = ++localeChange
+  await loadLocale(locale)
+  if (change !== localeChange) return false
   if (typeof document !== "undefined") {
     writeLocale(locale)
     document.documentElement.lang = locale
   }
-  if (activeLocale === locale) return
-  activeLocale = locale
-  listeners.forEach(listener => listener())
+  if (activeLocale !== locale) {
+    activeLocale = locale
+    listeners.forEach(listener => listener())
+  }
+  return true
 }
 
 export function subscribeLocale(listener: () => void) {
