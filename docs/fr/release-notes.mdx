@@ -2,11 +2,15 @@
 title: Nouveautés de SwB 1.1
 ---
 
+<time dateTime="2026-11-29">29 novembre 2026</time>
+
 ## Mises à jour et sauvegardes
 
 Effectuez la mise à jour depuis SwB 1.0.0 à la main. Suivez le [guide de mise à jour](/fr/docs/updating) pour votre mode d’installation. Vérifiez les téléchargements avec `SHA256SUMS`.
 
 SwB vérifie et installe automatiquement les mises à jour. Cette fonction couvre les installations locales compatibles et Docker Compose avec le programme de mise à jour SwB. Si la nouvelle version échoue au contrôle de fonctionnement, SwB rétablit la version précédente. Si une mise à jour demande une intervention, SwB envoie les instructions au propriétaire.
+
+Le contrôle de publication vérifie le Companion macOS avec les paquets qu’il utilise pour fonctionner.
 
 SwB vérifie la présence des fichiers de clés qui servent à lire les identifiants enregistrés. Sauvegardez vos données et vos clés avec `swb backup`. Restaurez-les avec `swb restore`. Utilisez `swb service install` pour lancer SwB à l’ouverture de session.
 
@@ -16,7 +20,7 @@ Choisissez l’agent principal d’un chat dans Slack, Discord, Telegram ou WeCh
 
 Connectez [OpenClaw](/fr/docs/setup/openclaw) et d’autres agents personnels. Ils répondent dans la même conversation et utilisent la mémoire partagée. SwB affiche le nom et l’icône de chaque agent.
 
-Connectez Orca, Paseo, Amp et Conductor. Envoyez des tâches aux sessions ouvertes et lisez les réponses dans la même conversation SwB. Connectez d’autres outils par MCP pour partager les messages et la mémoire. Conductor Cloud permet aussi d’envoyer des tâches à un projet.
+Connectez Orca, Paseo, Amp et Conductor. Envoyez des tâches aux sessions ouvertes et lisez les réponses dans la même conversation SwB. Connectez d’autres outils par MCP pour partager les messages et la mémoire. Conductor Cloud permet aussi d’envoyer des tâches à un projet. Utilisez Companion pour envoyer des tâches aux volets Herdr sur le même appareil.
 
 Connectez [WeChat ClawBot](/fr/docs/setup/wechat) à votre propre serveur SwB. Échangez des messages texte avec votre agent dans une conversation privée. Si un service rejette un jeton enregistré avec un lien de saisie, SwB envoie au propriétaire un lien privé pour le remplacer.
 
@@ -38,8 +42,10 @@ Avec `swb_guide`, les agents obtiennent des instructions pour leur rôle, leur p
 
 ## Documentation et console
 
-Changez de version de la documentation depuis chaque page. Les guides de configuration et le README sont disponibles en huit langues. Demandez à votre agent de vous aider avec la documentation.
+Changez de version de la documentation depuis chaque page. Les guides de configuration et le README complet de la version 1.1 sont disponibles en huit langues. Le README montre SwB dans ses thèmes clair et sombre. Demandez à votre agent de vous aider avec la documentation.
 
 L’en-tête reste en place pendant le chargement des polices. Les titres longs tiennent sur les écrans étroits. Les filtres de la boîte de réception et la vue de la mémoire utilisent les menus de la console.
+
+La console affiche la même identité pour chaque propriétaire ou agent qui crée ou enregistre un élément.
 
 Les liens du site partagés affichent une nouvelle image d’aperçu. Chaque page de la console affiche l’icône SwB.
