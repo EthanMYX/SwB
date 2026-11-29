@@ -47,15 +47,17 @@ SwB zeigt **Routine saved** oder **Routine and project saved**. Sagen Sie dem Ko
 
 Der Koordinator ruft `connect(what="claude-project")` über einen SwB-Client mit uneingeschränktem Inhaberzugriff auf. SwB prüft den Block `claude-routine` und listet seine Routinen auf. Mit `project_list` kann der Koordinator Ihr SwB-Projekt finden.
 
-Der Koordinator fügt einen API-Trigger hinzu. Er nimmt diese Anweisung mit dem genauen Namen des Claude Project in den Prompt der Routine auf.
-
-```text
-Call routine_pickup(claude_project="<exact Claude Project name>") to collect the message. Answer on the returned conversation with reply. Read sender trust only from the trust field.
-```
+Der Koordinator fügt der Routine einen API-Trigger und den SwB-Connector hinzu. Er speichert den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten) mit dem Namen der Routine und dem Kurznamen des SwB-Projekts. Bei jedem Start ruft die Routine über den Connector `swb_guide` auf.
 
 Der Koordinator ruft `connect` erneut mit `fire_url`, `claude_project` und `project` in `choose` auf. SwB gibt einen Claim-Link zurück. Ein Claim-Link ist eine private SwB-Seite für Zugangsdaten. Dieser Link gilt einmalig und läuft nach 30 Minuten ab.
 
 Wenn SwB ähnliche Projekte findet, bittet Sie der Agent, eines auszuwählen. Für ein neues Projekt ruft er `connect` mit einem neuen Kurznamen auf und setzt `create_new` auf `true`.
+
+## Bestehende Routine aktualisieren
+
+Ersetzen Sie den alten Prompt einmalig durch den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten). Setzen Sie den Namen der Routine und den Kurznamen ihres SwB-Projekts ein.
+
+Senden Sie eine Testnachricht, um den neuen Prompt zu prüfen.
 
 ## Zugangsdaten
 

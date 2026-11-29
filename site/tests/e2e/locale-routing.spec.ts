@@ -195,6 +195,20 @@ for (const prefix of ['', ...locales.map((lang) => `/${lang}`)]) {
   });
 }
 
+test('serves absolute launch card metadata for every locale', async ({ request }) => {
+  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja', '/docs/install']) {
+    const image = `${site}/og/swb-launch-v2-${path === '/zh-Hans' || path === '/zh-Hant' ? 'zh-hans' : 'en'}.png`;
+    const response = await request.get(path, noRedirects);
+    expect(response.status(), path).toBe(200);
+    const html = await response.text();
+    expect(html, path).toContain(`<meta property="og:image" content="${image}"/>`);
+    expect(html, path).toContain(`<meta name="twitter:image" content="${image}"/>`);
+    expect(html, path).toContain('<meta property="og:image:width" content="2400"/>');
+    expect(html, path).toContain('<meta property="og:image:height" content="1260"/>');
+    expect(html, path).toContain('<meta property="og:image:alt" content="SwB"/>');
+  }
+});
+
 for (const path of ['/', '/docs', '/docs/install', '/about']) {
   const suffix = path === '/' ? '' : path;
   const alternates: Record<string, string> = {

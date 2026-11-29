@@ -14,10 +14,11 @@ from .blocks.github import GitHubBlock
 from .blocks.slack import SlackBlock
 from .blocks.telegram import TelegramBlock
 from .blocks.webhook import WebhookBlock
-from .chat import ChatBlock
+from .blocks.wechat import WeChatBlock
 from .guard import audit_client_ip
 
-BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "slack": SlackBlock, "telegram": TelegramBlock, "webhook": WebhookBlock}
+BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "slack": SlackBlock, "telegram": TelegramBlock,
+               "webhook": WebhookBlock, "wechat": WeChatBlock}
 AVATAR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
 
 
@@ -98,6 +99,9 @@ async def connection(request: Request) -> JSONResponse:
     if isinstance(block, WebhookBlock):
         connected = True
         details = {"webhooks": block.hook_views()}
+    elif isinstance(block, WeChatBlock):
+        connected = block.connected()
+        details = block.setup()
     elif block is not None:
         status = block.status()
         if isinstance(block, DiscordBlock):
@@ -106,6 +110,8 @@ async def connection(request: Request) -> JSONResponse:
         elif isinstance(block, TelegramBlock):
             connected = status["connected"]
             details = _telegram(block, status)
+            if (state := status.get("state")) == "in_use_elsewhere":
+                details["receiver_issue"] = status["missing"][0]
         elif isinstance(block, GitHubBlock):
             state = status["state"]
             details = {"repositories": sorted(block.registered_repositories()), "credential": status["credential"],
@@ -123,7 +129,7 @@ async def connection(request: Request) -> JSONResponse:
 
 def avatar(request: Request) -> Response:
     _, block = _block(request)
-    if not isinstance(block, ChatBlock):
+    if not isinstance(block, (DiscordBlock, TelegramBlock)):
         raise HTTPException(404)
     status = block.status()
     photo, setup = status["avatar"], status["setup"]
@@ -145,6 +151,42 @@ def avatar(request: Request) -> Response:
     return Response(data, media_type=media)
 
 
+def _wechat(request: Request) -> WeChatBlock:
+    block = next((b for b in request.app.state.core.blocks.values() if isinstance(b, WeChatBlock)), None)
+    if block is None:
+        raise HTTPException(404)
+    return block
+
+
+async def wechat_qr(request: Request) -> Response:
+    png = _wechat(request).qr_image(request.query_params.get("generation", ""))
+    if png is None:
+        raise HTTPException(404)
+    return Response(png, media_type="image/png")
+
+
+async def wechat_login(request: Request) -> JSONResponse:
+    if not _wechat(request).start_login():
+        raise HTTPException(409)
+    return JSONResponse({"ok": True})
+
+
+async def wechat_pin(request: Request) -> JSONResponse:
+    block = _wechat(request)
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(400)
+    try:
+        body = await request.json()
+    except (UnicodeError, ValueError):
+        raise HTTPException(400) from None
+    if (not isinstance(body, dict) or set(body) != {"pin", "generation"}
+            or not isinstance(body["pin"], str) or type(body["generation"]) is not int):
+        raise HTTPException(400)
+    if not block.submit_pin(body["pin"], body["generation"]):
+        raise HTTPException(409)
+    return JSONResponse({"ok": True})
+
+
 async def companions(request: Request) -> JSONResponse:
     return JSONResponse({"companions": request.app.state.core.companions.list()})
 
@@ -158,4 +200,7 @@ async def companion_revoke(request: Request) -> JSONResponse:
 
 
 CONNECTION_ROUTES = [Route("/connections/{platform}", connection), Route("/connections/{platform}/avatar", avatar),
+                     Route("/connections/wechat/qr", wechat_qr),
+                     Route("/connections/wechat/login", wechat_login, methods=["POST"]),
+                     Route("/connections/wechat/login/pin", wechat_pin, methods=["POST"]),
                      Route("/companions", companions), Route("/companions/{companion}/revoke", companion_revoke, methods=["POST"])]

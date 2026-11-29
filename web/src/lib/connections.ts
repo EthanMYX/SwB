@@ -2,8 +2,8 @@ import { queryOptions } from "@tanstack/react-query"
 import type { ConnectionPlatform } from "@/app/navigation"
 import { isObject, requestJson } from "@/lib/api"
 
-export type ConnectionState = "connected" | "disconnected" | "not_configured"
-export type StatusPlatform = Exclude<ConnectionPlatform, "github">
+export type ConnectionState = "connected" | "disconnected" | "not_configured" | "in_use_elsewhere"
+export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "wechat">
 
 export type BotAvatar = {
   file: string | null
@@ -28,9 +28,16 @@ type TelegramChat = {
   space: string | null
   listen: "direct" | "listening" | "unlisted"
 }
-export type TelegramDetails = Bot & { chats: TelegramChat[] }
+export type TelegramDetails = Bot & { chats: TelegramChat[]; receiver_issue?: string }
 type SlackDetails = { workspaces: { name: string; intake: "socket" | "poll" | "none"; connected: boolean }[] }
 type GitHubDetails = { repositories: string[]; credential: "app" | "pat" | null; dropped: number; refused: number }
+const wechatLoginStates = ["idle", "waiting", "scanned", "pin_required", "confirmed", "refresh_failed", "reconnect", "error"] as const
+export type WeChatLogin = {
+  state: typeof wechatLoginStates[number]
+  generation: number
+  has_qr: boolean
+  can_start: boolean
+}
 export type Webhook = {
   id: string
   name: string
@@ -47,6 +54,7 @@ type Connection = { state: ConnectionState; block: string | null } & (
   | { platform: "discord"; details: DiscordDetails | null }
   | { platform: "telegram"; details: TelegramDetails | null }
   | { platform: "slack"; details: SlackDetails | null }
+  | { platform: "wechat"; details: { owner_id: string | null; login: WeChatLogin } | null }
   | { platform: "github"; details: GitHubDetails | null }
   | { platform: "webhook"; details: { webhooks: Webhook[] } | null }
 )
@@ -76,9 +84,21 @@ function isWebhook(value: unknown): value is Webhook {
 function isConnection(value: unknown): value is Connection {
   if (!isObject(value)) return false
   const { platform, state, details, block } = value
+  if (platform === "wechat") {
+    if ((state !== "not_configured" && state !== "connected" && state !== "disconnected") || !nullableString(block)) return false
+    if (details === null) return true
+    if (!isObject(details) || !nullableString(details.owner_id) || !isObject(details.login)) return false
+    const { state: loginState, generation, has_qr, can_start } = details.login
+    return wechatLoginStates.some(state => state === loginState)
+      && typeof generation === "number" && Number.isSafeInteger(generation) && generation >= 0
+      && typeof has_qr === "boolean" && typeof can_start === "boolean"
+  }
   if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook") return false
   if (state === "not_configured") return details === null && block === null
-  if (typeof block !== "string" || !isObject(details) || (state !== "connected" && state !== "disconnected")) return false
+  if (typeof block !== "string" || !isObject(details)) return false
+  if (state === "in_use_elsewhere") {
+    if (platform !== "telegram" || typeof details.receiver_issue !== "string") return false
+  } else if (state !== "connected" && state !== "disconnected") return false
   if (platform === "webhook") {
     return Array.isArray(details.webhooks) && details.webhooks.every(isWebhook)
   }
@@ -100,17 +120,28 @@ function isConnection(value: unknown): value is Connection {
         && Array.isArray(guild.channels) && guild.channels.every((channel: unknown) => isObject(channel)
           && typeof channel.id === "string" && nullableString(channel.name) && nullableString(channel.project) && typeof channel.listening === "boolean"))
   }
-  return Array.isArray(details.chats) && details.chats.every((chat: unknown) => isObject(chat)
+  return (details.receiver_issue === undefined || typeof details.receiver_issue === "string")
+    && Array.isArray(details.chats) && details.chats.every((chat: unknown) => isObject(chat)
     && typeof chat.id === "string" && nullableString(chat.title) && nullableString(chat.type) && nullableString(chat.space)
     && (chat.listen === "direct" || chat.listen === "listening" || chat.listen === "unlisted"))
 }
 
-export function connectionQuery(platform: ConnectionPlatform) {
+export function connectionQuery<T extends ConnectionPlatform>(platform: T) {
   return queryOptions({
     queryKey: ["connection", platform],
     queryFn: ({ signal }) => requestJson(`/api/connections/${platform}`,
-      (value): value is Connection => isConnection(value) && value.platform === platform, { signal }),
+      (value): value is Extract<Connection, { platform: T }> => isConnection(value) && value.platform === platform, { signal }),
   })
+}
+
+export function writeWeChatLogin(csrf: string | null, challenge?: { pin: string; generation: number }) {
+  return requestJson(challenge === undefined ? "/api/connections/wechat/login" : "/api/connections/wechat/login/pin",
+    (value): value is { ok: true } => isObject(value) && value.ok === true, {
+      method: "POST",
+      csrf,
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(challenge ?? {}),
+    })
 }
 
 export type Companion = {

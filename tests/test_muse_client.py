@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from conftest import PUBLIC, STATIC_KEY, base_config, call, consent, payload, register, rpc, sign_in
+from switchboard.doc_links import docs_version
 
 MUSE_CALLBACK = "https://agent.meta.ai/api/hatch/oauth/callback"
 
@@ -63,7 +64,7 @@ def test_connect_muse_requires_public_https_and_owner_sign_in(make, owner_sign_i
     [step] = setup["next"]
     assert step["by"] == "person"
     assert "swb up --tunnel cloudflare" in step["do"]
-    assert "https://swb.one/docs/first-run#get-a-public-address" in step["do"]
+    assert f"https://swb.one/docs/v{docs_version()}/first-run#get-a-public-address" in step["do"]
     assert ("Set up owner sign-in for OAuth." in step["do"]) is not owner_sign_in
 
 

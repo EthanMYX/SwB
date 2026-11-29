@@ -1,5 +1,4 @@
 import { expect, test } from "@playwright/test"
-import { readFile } from "node:fs/promises"
 
 test("Sign-in explains an invalid link", async ({ page }) => {
   await page.setExtraHTTPHeaders({ "cf-access-jwt-assertion": "invalid" })
@@ -71,7 +70,11 @@ test("Tokens shows and removes a paired key memory scope", async ({ page, reques
   await expect(agent).toBeVisible()
 })
 
-test("Agents offers one setup prompt per app and no avatar uploads", async ({ page }) => {
+test("Agents offers one server-pinned setup prompt per app and no avatar uploads", async ({ page, request }, testInfo) => {
+  const response = await request.get("/api/agents/setup")
+  expect(response.ok()).toBe(true)
+  const setup = await response.json()
+  expect(setup.docs_version).toMatch(/^\d+\.\d+$/)
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: async (value: string) => { document.documentElement.dataset.testClipboard = value } },
@@ -80,10 +83,19 @@ test("Agents offers one setup prompt per app and no avatar uploads", async ({ pa
   await page.goto("/agents")
   await expect(page.getByRole("heading", { name: "Slack avatars" })).toHaveCount(0)
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
-  await page.getByRole("button", { name: "Copy Slack setup prompt" }).click()
-  await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", /Slack/)
-  const guide = page.getByRole("link", { name: "Slack setup guide" })
-  await expect(guide).toHaveAttribute("href", /\/docs\/setup\/slack#swb=/)
+  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"]]) {
+    const docs = `https://swb.one/docs/v${setup.docs_version}/setup/${id}`
+    const guide = page.getByRole("link", { name: `${app} setup guide` })
+    await expect(guide).toHaveAttribute("href", `${docs}#swb=${encodeURIComponent(setup.public_origin)}`)
+    const copy = page.getByRole("button", { name: `Copy ${app} setup prompt` })
+    await expect(copy).toHaveCount(1)
+    await copy.click()
+    const prompt = setup.prompts[id].trim().replaceAll("https://swb.example.com", setup.public_origin)
+    expect(prompt).toContain(docs)
+    await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", prompt)
+    await expect(page.getByText("Prompt copied", { exact: true }).last()).toBeVisible()
+  }
+  await page.getByRole("region", { name: "Connect an agent" }).screenshot({ path: testInfo.outputPath("agent-setup.png") })
 })
 
 test("Settings shows the SwB commands", async ({ page }) => {
@@ -113,8 +125,32 @@ test("Memory edits tags and renames the note path", async ({ page }) => {
   await expect(note.getByText("/memories/general/notes/release-plan.md", { exact: true })).toBeVisible()
 })
 
-test("Project copies the packaged coordinator prompt", async ({ page }, testInfo) => {
-  const prompt = await readFile(new URL("../../src/switchboard/prompts/setup/coordinator.md", import.meta.url), "utf-8")
+test("Memory selects a move destination inside the note dialog", async ({ page }) => {
+  await page.goto("/memory")
+  await page.getByRole("button", { name: "release-plan", exact: true }).click()
+  const note = page.getByRole("dialog", { name: "Release plan" })
+  await note.getByRole("button", { name: "Move", exact: true }).click()
+  const destination = note.getByRole("button", { name: /^Move to project / })
+  const move = note.getByRole("button", { name: "Move note" })
+  const menu = page.getByRole("menu", { name: /^Move to project / })
+  await expect(move).toBeDisabled()
+  await destination.press("Enter")
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(note).toBeVisible()
+  await expect(destination).toBeFocused()
+  await destination.click()
+  await menu.getByRole("menuitemradio", { name: "operations" }).click()
+  await expect(destination).toHaveText("operations")
+  await expect(move).toBeEnabled()
+})
+
+test("Project copies the server-pinned coordinator prompt", async ({ page, request }, testInfo) => {
+  const response = await request.get("/api/prompts/coordinator")
+  expect(response.ok()).toBe(true)
+  const prompt = await response.text()
+  expect(prompt).toMatch(/https:\/\/swb\.one\/docs\/v\d+\.\d+/)
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "clipboard", {
       value: { writeText: async (value: string) => { document.documentElement.dataset.testClipboard = value } },
@@ -165,10 +201,10 @@ test("Memory groups scopes and gives Backup a separate view", async ({ page }) =
 
   await agent.click()
   const table = page.getByRole("table", { name: "Notes in claude-code" })
-  await expect(table.locator(".lucide-user-round")).toBeVisible()
+  await expect(table.getByRole("cell", { name: "You", exact: true })).toBeVisible()
   await table.getByRole("button", { name: "agent-notes", exact: true }).click()
   const detail = page.getByRole("dialog", { name: "Agent notes" })
-  await expect(detail.locator("dl .lucide-user-round")).toHaveCount(2)
+  await expect(detail.locator("dl").getByText("You", { exact: true })).toHaveCount(2)
   await page.keyboard.press("Escape")
   await expect(table.getByRole("button", { name: "agent-notes", exact: true })).toBeFocused()
 
@@ -245,14 +281,14 @@ test("Memory edits notes and restores history in a centered dialog", async ({ pa
   await expect(note.getByRole("heading", { name: "Updated checklist" })).toBeVisible()
   await expect(note.getByText("Review the change and sign off.", { exact: true })).toBeVisible()
   await expect(note.getByText("release", { exact: true })).toBeVisible()
-  await expect(note.locator("dl .lucide-user-round")).toBeVisible()
+  await expect(note.locator("dl").getByText("You", { exact: true })).toBeVisible()
 
   await note.getByText("History", { exact: true }).click()
   const revisions = note.getByRole("listitem")
   await expect(revisions).toHaveCount(2)
   await expect(revisions.first()).toContainText("edit")
-  await expect(revisions.first()).toContainText("Owner")
-  await expect(revisions.first().locator(".lucide-user-round")).toBeVisible()
+  await expect(revisions.first().getByText("You", { exact: true })).toBeVisible()
+  await expect(revisions.first().locator(".lucide-bot")).toHaveCount(0)
   await revisions.last().getByRole("button", { name: "Restore", exact: true }).click()
   const confirm = note.getByRole("form", { name: "Confirm restore" })
   await expect(confirm).toBeFocused()

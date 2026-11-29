@@ -29,11 +29,11 @@ PRESETS: dict[str, AgentSpec] = {
         AgentSpec("muse", "Muse", redirect_uris=("https://agent.meta.ai/api/hatch/oauth/callback",), redirect_hosts=("agent.meta.ai",)),
         AgentSpec("gemini", "Gemini", redirect_uris=("https://oauth-redirect.googleusercontent.com/r/*", "https://oauth-redirect.googleusercontent.com/a/*"),
                   redirect_hosts=("oauth-redirect.googleusercontent.com",)),
-        AgentSpec("claude-code", "Claude Code", cimd_patterns=(r"https://claude\.ai/oauth/claude-code-client-metadata",)),
-        AgentSpec("codex", "Codex", cimd_patterns=(r"https://chatgpt\.com/oauth/codex/(?:[A-Za-z0-9_-]+/)?client\.json",)),
-        AgentSpec("goose", "Goose", cimd_patterns=(r"https://goose-docs\.ai/oauth/client-metadata\.json",)),
-        AgentSpec("opencode", "OpenCode", cimd_patterns=(r"https://opencode\.ai/oauth/opencode/client\.json",)),
-        AgentSpec("dsh", "DeepSeek Harness"),
+        AgentSpec("claude-code", "Claude Code", cimd_patterns=(r"https://claude\.ai/oauth/claude-code-client-metadata",), guide_role="coding-agent"),
+        AgentSpec("codex", "Codex", cimd_patterns=(r"https://chatgpt\.com/oauth/codex/(?:[A-Za-z0-9_-]+/)?client\.json",), guide_role="coding-agent"),
+        AgentSpec("goose", "Goose", cimd_patterns=(r"https://goose-docs\.ai/oauth/client-metadata\.json",), guide_role="coding-agent"),
+        AgentSpec("opencode", "OpenCode", cimd_patterns=(r"https://opencode\.ai/oauth/opencode/client\.json",), guide_role="coding-agent"),
+        AgentSpec("dsh", "DeepSeek Harness", guide_role="coding-agent"),
     )
 }
 
@@ -72,7 +72,8 @@ class Agents:
         by_block = {s.id: s for s in provided}
         for aid, raw in config.items():
             aid, raw = str(aid).lower(), dict(raw or {})
-            base = PRESETS.get(str(raw.get("preset") or aid)) or by_block.get(aid)
+            preset = str(raw.get("preset") or aid)
+            base = PRESETS.get(preset) or by_block.get(preset)
             if raw.get("from_block"):
                 base = by_block.get(aid) or base
             match = dict(raw.get("match") or {})
@@ -84,6 +85,7 @@ class Agents:
                 cimd_hosts=_tuple(match.get("cimd_hosts")) or (base.cimd_hosts if base else ()),
                 link_key=raw.get("link_key") or (base.link_key if base else None),
                 cimd_patterns=_tuple(match["cimd_patterns"]) if "cimd_patterns" in match else (base.cimd_patterns if base else ()),
+                guide_role=base.guide_role if base else None,
             ))
         specs += [s for s in provided if s.id not in {x.id for x in specs}]
         return cls(specs)

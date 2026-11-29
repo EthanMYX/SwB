@@ -17,7 +17,7 @@ async function headerGeometry(page: Page) {
   });
 }
 
-test('the shared header keeps its geometry across home and docs except for the search offset', async ({ page }) => {
+test('the shared header keeps its geometry across home and docs', async ({ page }) => {
   for (const width of [390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/');
@@ -28,7 +28,7 @@ test('the shared header keeps its geometry across home and docs except for the s
     const rest = width === 390 ? ['menu'] : [];
     const search = width < 1024 ? 'search-icon' : 'search';
     expect(Object.keys(home)).toEqual([
-      'header', 'brand', ...tabs, search, 'address', 'language', 'github', ...rest,
+      'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
     ]);
 
     for (const path of ['/docs', '/docs/install']) {
@@ -38,14 +38,18 @@ test('the shared header keeps its geometry across home and docs except for the s
       const docs = await headerGeometry(page);
       const { version } = docs;
       expect(version.height).toBe(home.language.height);
-      expect(version.width).toBe(64);
+      const expectedVersionWidth = width < 640 ? 58 : await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
+        const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
+        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
+        return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
+      });
+      expect(version.width).toBe(expectedVersionWidth);
       expect(Object.keys(docs)).toEqual([
         'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
       ]);
       for (const item of Object.keys(home)) {
         for (const edge of ['x', 'y', 'width', 'height'] as const) {
-          const offset = item === search && edge === 'x' ? version.width + (width < 640 ? 4 : 8) : 0;
-          expect(Math.abs(docs[item][edge] - home[item][edge] + offset), `${width}px ${path} ${item} ${edge}`).toBeLessThanOrEqual(0.5);
+          expect(Math.abs(docs[item][edge] - home[item][edge]), `${width}px ${path} ${item} ${edge}`).toBeLessThanOrEqual(0.5);
         }
       }
     }
@@ -55,14 +59,14 @@ test('the shared header keeps its geometry across home and docs except for the s
 test('landing, About and docs render matching header control gaps before hydration', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
   const width = page.viewportSize()!.width;
-  const gap = width < 640 ? 4 : 8;
+  const gap = width < 640 ? 0 : 8;
   let right: number | undefined;
   for (const path of ['/', '/about', '/docs/install']) {
     await page.goto(path);
     const cluster = page.locator('[data-header-controls]');
     await expect(cluster.locator('[data-header-item="address"]')).toBeVisible();
     const docs = path.startsWith('/docs/');
-    await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(docs ? 1 : 0);
+    await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(1);
     const layout = await cluster.evaluate((element) => {
       const items = [...element.querySelectorAll<HTMLElement>('[data-header-item]')]
         .filter((control) => control.getClientRects().length);
@@ -76,9 +80,9 @@ test('landing, About and docs render matching header control gaps before hydrati
       };
     });
     expect(layout.order, path).toEqual([
-      width < 1024 ? 'search-icon' : 'search', ...(docs ? ['version'] : []), 'address', 'language', 'github', ...(width < 640 ? ['menu'] : []),
+      width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github', ...(width < 640 ? ['menu'] : []),
     ]);
-    expect(layout.gaps).toHaveLength((gap === 4 ? 4 : 3) + Number(docs));
+    expect(layout.gaps).toHaveLength(width < 640 ? 5 : 4);
     expect(layout.columns).toBe(layout.gaps.length + 1);
     for (const measured of layout.gaps) expect(Math.abs(measured - gap), path).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.last - layout.right), path).toBeLessThanOrEqual(1);
@@ -243,55 +247,6 @@ test('the mobile docs drawer opens, navigates and closes inside the shared grid'
   await expect(drawer).toBeHidden();
 });
 
-test('the desktop Ask AI icon opens the chat from the docs actions', async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto('/docs/install');
-  const ask = page.locator('[data-docs-actions] button:has(.lucide-message-circle)');
-  await expect(ask).toHaveAccessibleName('Ask AI');
-  await expect(ask).toBeInViewport();
-  await ask.click();
-  await expect(ask).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Escape');
-  await expect(ask).toHaveAttribute('aria-expanded', 'false');
-});
-
-test('the mobile Ask AI icon never overlaps docs text while scrolling', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const prefix of ['', '/zh-Hans', '/zh-Hant']) {
-    for (const slug of ['about', 'install', 'deploy']) {
-      const path = `${prefix}/docs/${slug}`;
-      await page.goto(path);
-      await page.evaluate(() => document.fonts.ready);
-      const ask = page.locator('[data-docs-actions] button:has(.lucide-message-circle)');
-      await expect(ask).toBeInViewport();
-      await expect(ask).toHaveCSS('position', 'static');
-      const collision = await ask.evaluate(async (control) => {
-        const elements = Array.from(document.querySelectorAll('#nd-page :is(p, li, pre, table, h1, h2, h3)'));
-        const end = document.documentElement.scrollHeight - window.innerHeight;
-        const step = Math.round(window.innerHeight / 4);
-        for (let y = 0; y <= end + step; y += step) {
-          window.scrollTo(0, Math.min(y, end));
-          await new Promise(requestAnimationFrame);
-          const icon = control.getBoundingClientRect();
-          const hit = elements.find((element) => {
-            const rect = element.getBoundingClientRect();
-            return rect.width > 0 && rect.height > 0 && icon.left < rect.right && rect.left < icon.right
-              && icon.top < rect.bottom && rect.top < icon.bottom;
-          });
-          if (hit) return { top: window.scrollY, tag: hit.tagName, text: hit.textContent?.trim().slice(0, 80) };
-        }
-        return null;
-      });
-      expect(collision, path).toBeNull();
-    }
-  }
-  const ask = page.locator('[data-docs-actions] button:has(.lucide-message-circle)');
-  await ask.click();
-  await expect(ask).toHaveAttribute('aria-expanded', 'true');
-  await page.keyboard.press('Escape');
-  await expect(ask).toHaveAttribute('aria-expanded', 'false');
-});
-
 test('the open-source statement is visible in all landing heroes', async ({ page }) => {
   for (const [path, text] of [
     ['/', 'Free and open source under Apache-2.0'],
@@ -391,13 +346,13 @@ test('the inline install command copies without moving the hero controls', async
   await page.evaluate(() => document.fonts.ready);
   const chip = page.locator('[data-install-chip]');
   const copy = chip.getByRole('button', { name: 'Copy', exact: true });
-  await expect(chip.locator('code')).toHaveText('$ uvx swb-one up');
+  await expect(chip.locator('code')).toHaveText('$ uvx swb.one up');
   await expect(copy.locator('svg.lucide-copy')).toHaveCount(1);
   const before = await chip.boundingBox();
   await copy.click();
   await expect(copy.locator('svg.lucide-check')).toHaveCount(1);
   await expect(chip.getByRole('status')).toHaveText('Copied');
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('uvx swb-one up');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('uvx swb.one up');
   expect(await chip.boundingBox()).toEqual(before);
 });
 
@@ -418,8 +373,9 @@ test('commands, keycaps and docs previews share one preloaded mono stack', async
   expect(stacks[0]).toMatch(/jetbrainsMono.+ui-monospace.+monospace/i);
 });
 
-test('every shared action has a leading 16px icon', async ({ page }) => {
+test('shared actions use the correct leading icon size', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
+  const mobile = page.viewportSize()!.width < 640;
   for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/setup', '/docs/setup/claude']) {
     await page.goto(path);
     const actions = page.locator('.swb-button:visible');
@@ -427,8 +383,9 @@ test('every shared action has a leading 16px icon', async ({ page }) => {
       expect(await actions.count()).toBeGreaterThan(0);
       for (const action of await actions.all()) {
         const icon = action.locator(':scope > svg').first();
-        await expect(icon, await action.innerText()).toHaveCSS('width', '16px');
-        await expect(icon).toHaveCSS('height', '16px');
+        const size = mobile && await action.getAttribute('data-header-item') === 'github' ? '20px' : '16px';
+        await expect(icon, await action.innerText()).toHaveCSS('width', size);
+        await expect(icon).toHaveCSS('height', size);
         if (await action.evaluate((node) => getComputedStyle(node).fontSize === '0px')) {
           const buttonBox = (await action.boundingBox())!;
           const iconBox = (await icon.boundingBox())!;
@@ -501,8 +458,8 @@ test('landing shows supported deployment links and six usage examples in each lo
     await page.goto(prefix || '/');
     const deploy = page.locator('#landing-deploy').locator('..');
     const commands = deploy.locator('code');
-    await expect(commands.first()).toHaveText('uvx swb-one up');
-    await expect(commands.nth(1)).toHaveText('pipx install swb-one\nswb up');
+    await expect(commands.first()).toHaveText('uvx swb.one up');
+    await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
     await expect(commands.last()).toContainText('git clone -b release/1.0');
     expect(await commands.last().textContent()).toContain('\\\n');
     await expect(commands.last()).toContainText('docker compose up');
@@ -567,7 +524,8 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
           const { top, bottom } = element.getBoundingClientRect();
           return { top, bottom };
         };
-        const [uvx, compose] = [...node.querySelectorAll('[data-deploy-primary] pre')];
+        const uvx = blocks[0].querySelector('[data-deploy-primary] pre')!;
+        const compose = blocks[1].querySelector('[data-deploy-primary] pre')!;
         const composeStyle = getComputedStyle(compose);
         const composeChrome = [composeStyle.paddingBlockStart, composeStyle.paddingBlockEnd,
           composeStyle.borderBlockStartWidth, composeStyle.borderBlockEndWidth]
@@ -581,7 +539,7 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
           options: blocks.map(edges),
           intro: blocks.map((block) => edges(block.querySelector('p')!)),
           primary: blocks.map((block) => edges(block.querySelector('[data-deploy-primary] > *')!)),
-          secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] :is(summary,a)')!)),
+          secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] > *')!)),
           internalGaps: blocks.map((block) => [...block.children]
             .map(edges).slice(1).map(({ top }, index) => top - edges(block.children[index]).bottom)),
           composeHeight: compose.getBoundingClientRect().height,
@@ -616,7 +574,7 @@ test('provider and secondary rows fit one line in English and Chinese', async ({
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      const rows = await page.locator('[data-deploy-providers] a, [data-deploy-secondary] :is(summary,a)').evaluateAll((links) => links.map((link) => {
+      const rows = await page.locator('[data-deploy-providers] a, [data-deploy-secondary] a').evaluateAll((links) => links.map((link) => {
         const { width, height, right } = link.getBoundingClientRect();
         const style = getComputedStyle(link);
         return {
@@ -627,7 +585,7 @@ test('provider and secondary rows fit one line in English and Chinese', async ({
           isProvider: link.closest('[data-deploy-providers]') !== null,
         };
       }));
-      expect(rows).toHaveLength(6);
+      expect(rows).toHaveLength(5);
       const cloud = rows.filter((row) => row.isProvider);
       expect(new Set(cloud.map(({ width }) => width)).size).toBe(1);
       for (const row of rows) {

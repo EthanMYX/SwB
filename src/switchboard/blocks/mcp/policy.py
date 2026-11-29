@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ...projects import Project
 
 Role = Literal["owner", "self", "grant", "owner_or_writer", "route", "setup", "companion"]
-ReadRole = Literal["message", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "owner"]
+ReadRole = Literal["message", "conversation", "provider_ref", "memory", "memory_path", "memory_scope", "projects", "chat_routing", "owner"]
 ReadPolicy = tuple[ReadRole, str | None]
 
 COMPANION_ROUTES: dict[str, Role] = {
@@ -24,11 +24,13 @@ COMPANION_ROUTES: dict[str, Role] = {
     "/companion/results": "companion",
     "/companion/claims": "companion",
     "/companion/emit": "companion",
+    "/companion/update-status": "companion",
     "/companion/revoke": "companion",
 }
 
 READ_ROLES: dict[str, ReadPolicy] = {
     "get_message": ("message", "message_id"),
+    "message_trace": ("owner", "conversation"),
     "result": ("provider_ref", "conversation"),
     "status": ("provider_ref", "conversation"),
     "wait": ("conversation", "conversation"),
@@ -51,11 +53,13 @@ READ_ROLES: dict[str, ReadPolicy] = {
     "visibility_list": ("owner", None),
     "connect_list": ("owner", None),
     "companion_list": ("owner", None),
+    "chat_main": ("chat_routing", None),
 }
 REFERENCE_ARGS = frozenset({"id", "message_id", "conversation", "handle", "thread_id", "ref"})
 
 MUTATION_ROLES: dict[str, Role] = {
     "space_mode": "owner",
+    "chat_main_set": "owner",
     "project_create": "owner",
     "project_update": "owner",
     "project_sync": "owner",
@@ -80,7 +84,9 @@ MUTATION_ROLES: dict[str, Role] = {
     "visibility_set": "owner",
     "connect_code": "owner",
     "connect_revoke": "owner",
+    "agent_rename": "owner",
     "companion_code": "owner",
+    "companion_grant": "owner",
     "companion_invoke": "owner",
     "companion_revoke": "owner",
     "connect": "setup",
@@ -116,6 +122,7 @@ BLOCK_ROLES: dict[str, dict[str, Role]] = {
         "link_duplicate": "grant", "notify_owner": "grant", "reply": "grant",
     },
     "webhook": {"create": "owner", "rotate": "owner", "revoke": "owner", "test": "owner"},
+    "wechat": {"reply": "self"},
 }
 BLOCK_READ_ROLES: dict[str, dict[str, ReadPolicy]] = {"webhook": {"list": ("owner", None)}}
 
@@ -242,7 +249,7 @@ def mutation_roles(core: Switchboard) -> dict[str, Role]:
     return {
         **MUTATION_ROLES,
         **{f"{block.name}_{suffix}": role for block in core.blocks.values()
-           for suffix, role in (CHAT_ROLES if isinstance(block, ChatBlock) else BLOCK_ROLES.get(block.manifest.id, {})).items()},
+           for suffix, role in BLOCK_ROLES.get(block.manifest.id, CHAT_ROLES if isinstance(block, ChatBlock) else {}).items()},
     }
 
 

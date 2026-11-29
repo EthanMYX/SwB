@@ -35,6 +35,45 @@ description: 把 SwB 添加到智能体，并设置它们的连接。
 
 智能体调用 `connect` 工具，SwB 返回该平台的下一步。如果某一步需要令牌，SwB 会给出一个一次性认领链接。打开链接，把令牌粘贴进去。认领链接的说明见[凭据](/zh-Hans/docs/credentials)。
 
+## 智能体指引
+
+智能体通过 [`swb_guide`](/zh-Hans/docs/tools#swb_guide) 获取最新指引。将下面三行保存为智能体的 SwB 提示词。填入智能体名称和 SwB 项目的短名称。
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+技能是应用可以加载的指令文件。按智能体的角色选择技能。
+
+| 智能体 | 技能 |
+| - | - |
+| Capy Captain 或协调者 | `swb-captain` |
+| 编程智能体 | `swb-coding-agent` |
+| routine 或其他智能体 | `swb-routine` |
+
+让智能体调用 `swb_guide(trigger="setup")`，获取与你的 SwB 版本对应的安装指引。
+
+要在 Claude Code 中使用技能，请添加 SwB 插件。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+使用 Codex、Gemini CLI 或 Cursor 时，在终端运行对应的命令。
+
+```bash
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
+```
+
+要为其他角色安装技能，请用表中的技能名称替换 `swb-coding-agent`。要用这条命令为 Claude Code 安装技能，请指定 `-a claude-code`。
+
+要在 Claude.ai 对话中使用技能，请参阅[添加 SwB 技能](/zh-Hans/docs/setup/claude#添加-swb-技能)。
+
 ## 在终端中连接
 
 在 SwB 实例文件夹中运行 `swb connect PLATFORM`，把 `PLATFORM` 换成平台名称，例如 `slack`。这条命令使用 `.env` 中的所有者密钥，默认连接本地的 SwB 地址。用 `--dir` 指定实例文件夹，用 `--url` 设置 SwB 地址。运行 `swb login-link` 可以获取一次性的所有者登录链接。
@@ -78,6 +117,11 @@ swb connect grok
 | `setup-claude` | `swb://setup/claude` | [/zh-Hans/docs/setup/claude](/zh-Hans/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/zh-Hans/docs/setup/claude-project](/zh-Hans/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/zh-Hans/docs/setup/coding-agent](/zh-Hans/docs/setup/coding-agent) |
+| `setup-orca` | `swb://setup/orca` | [/zh-Hans/docs/setup/orca](/zh-Hans/docs/setup/orca) |
+| `setup-paseo` | `swb://setup/paseo` | [/zh-Hans/docs/setup/paseo](/zh-Hans/docs/setup/paseo) |
+| `setup-amp` | `swb://setup/amp` | [/zh-Hans/docs/setup/amp](/zh-Hans/docs/setup/amp) |
+| `setup-conductor` | `swb://setup/conductor` | [/zh-Hans/docs/setup/conductor](/zh-Hans/docs/setup/conductor) |
+| `setup-agent-tool` | `swb://setup/agent-tool` | [/zh-Hans/docs/setup/agent-tool](/zh-Hans/docs/setup/agent-tool) |
 | `setup-companion` | `swb://setup/companion` | [/zh-Hans/docs/companion](/zh-Hans/docs/companion) |
 | `setup-coordinator` | `swb://setup/coordinator` | [/zh-Hans/docs/connect](/zh-Hans/docs/connect) |
 | `setup-deploy` | `swb://setup/deploy` | [/zh-Hans/docs/deploy](/zh-Hans/docs/deploy) |
@@ -90,6 +134,7 @@ swb connect grok
 | `setup-muse` | `swb://setup/muse` | [/zh-Hans/docs/setup/muse](/zh-Hans/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/zh-Hans/docs/setup/slack](/zh-Hans/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/zh-Hans/docs/setup/telegram](/zh-Hans/docs/setup/telegram) |
+| `setup-wechat` | `swb://setup/wechat` | [/zh-Hans/docs/setup/wechat](/zh-Hans/docs/setup/wechat) |
 
 ## Companion
 

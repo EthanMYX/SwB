@@ -18,6 +18,11 @@ version: 2
 # A new send starts at zero. null switches it off.
 turn_cap: 200
 
+updates:
+  automatic: true
+  channel: stable
+  # owner_project: example
+
 modes:
   default: watch                             # without this setting, the default is off
   digest_minutes: 60                         # watch also sends a digest after 50 messages
@@ -52,6 +57,13 @@ auth: {}
 #   codex: {label: Codex}
 
 blocks:
+  conductor:
+    use: conductor
+    enabled: false
+    # Save CONDUCTOR_API_KEY through a claim link or set it in the environment.
+    # agent: codex                             # claude, codex, or cursor
+    # model: gpt-6.2-sol                       # defaults: codex gpt-6.2-sol, claude opus-5-5-1m, cursor composer-2.5
+
   github:
     use: github
     enabled: false
@@ -174,6 +186,13 @@ blocks:
     #     project: example                      # default SwB project
     #     channel_projects: {-1001111111111: null}  # override or opt out of the project by chat id
     #     bot_posts_per_hour: 20                # limit in each conversation thread
+
+  wechat:
+    use: wechat
+    enabled: false
+    # agents: {claude: [owner]}
+    # default_target: claude
+    # project: example
 
   # Slack (optional): events in (watched channels, mentions, DMs, @swb <slug> routing) and slack_* tools out.
   # Tokens never go here: every *_env names a variable in .env. Config changes apply on restart.

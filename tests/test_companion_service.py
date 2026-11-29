@@ -12,6 +12,7 @@ import pytest
 from switchboard import cli
 from switchboard.companion import macos_app, runtime, service
 from switchboard.companion.state import CompanionError, CompanionState, state_path
+from switchboard import service as platform_service
 
 COMPANION_ID = "cmp_" + "1" * 24
 DEVICE_KEY = "swbd_" + "K" * 43
@@ -32,24 +33,24 @@ def paired(tmp_path, monkeypatch):
 
 def test_service_definitions():
     argv = ["/home/me/my interpreter", "-m", "switchboard.companion.service", '/home/me/%n "with" $DOLLAR']
-    unit = service.systemd_unit(argv, "/usr/bin:/home/me/%n").decode()
+    unit = platform_service.systemd_unit(argv, "/usr/bin:/home/me/%n", "Companion").decode()
     assert 'ExecStart="/home/me/my interpreter" "-m" "switchboard.companion.service"' in unit
     assert r'"/home/me/%%n \"with\" $$DOLLAR"' in unit
     assert 'Environment="PATH=/usr/bin:/home/me/%%n"' in unit
     assert "Restart=on-failure" in unit and "WantedBy=default.target" in unit
-    with pytest.raises(CompanionError, match="printable"):
-        service.systemd_unit(["/bin/python", "line\nbreak"], "/usr/bin")
+    with pytest.raises(platform_service.ServiceError, match="printable"):
+        platform_service.systemd_unit(["/bin/python", "line\nbreak"], "/usr/bin", "Companion")
 
     home = Path("/Users/me")
     log = home / "Library/Logs/swb/companion.log"
-    agent = plistlib.loads(service.launch_agent("one.swb.test", argv, "/usr/bin", log, home))
+    agent = plistlib.loads(platform_service.launch_agent("one.swb.test", argv, "/usr/bin", log, home))
     assert agent["ProgramArguments"] == argv and agent["Label"] == "one.swb.test"
     assert agent["RunAtLoad"] is True and agent["KeepAlive"] == {"SuccessfulExit": False}
     assert agent["WorkingDirectory"] == str(home) and agent["LimitLoadToSessionType"] == "Aqua"
     assert agent["StandardOutPath"] == agent["StandardErrorPath"] == str(log)
 
     sid = "S-1-5-21-12345-1001"
-    task = ET.fromstring(service.scheduled_task(sid, argv, home))
+    task = ET.fromstring(platform_service.scheduled_task(sid, argv, home, "Companion"))
     ns = {"": "http://schemas.microsoft.com/windows/2004/02/mit/task"}
     assert task.findtext("Triggers/LogonTrigger/UserId", namespaces=ns) == sid
     assert task.findtext("Principals/Principal/LogonType", namespaces=ns) == "InteractiveToken"
@@ -114,7 +115,7 @@ def test_install_start_stop_uninstall_are_idempotent(paired, monkeypatch, tmp_pa
                 code = 0 if manager["running"] else 3
         return subprocess.CompletedProcess(args, code, stdout, "")
 
-    monkeypatch.setattr(service, "_run", run)
+    monkeypatch.setattr(platform_service, "_run", run)
     svc = service.Service(path)
     svc.uninstall()
     svc.install(state)
@@ -193,7 +194,7 @@ def test_invalid_release_manifest_does_not_install_the_service(paired, monkeypat
 
     monkeypatch.setattr(macos_app, "__file__", str(tmp_path / "macos_app.py"))
     (tmp_path / "macos-helper.json").write_text("invalid", encoding="utf-8")
-    monkeypatch.setattr(service, "_run", run)
+    monkeypatch.setattr(platform_service, "_run", run)
     svc = service.Service(path)
     with pytest.raises(CompanionError, match="release manifest is invalid"):
         svc.install(state)

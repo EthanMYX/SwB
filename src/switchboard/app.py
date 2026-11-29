@@ -58,7 +58,7 @@ class RequestBase:
         if scope["type"] not in ("http", "websocket"):
             return await self.app(scope, receive, send)
         host = next((v.decode("latin-1") for k, v in scope.get("headers", []) if k == b"host"), None)
-        token = REQUEST_BASE.set(self.core.cfg.base_for_host(host))
+        token = REQUEST_BASE.set(self.core.cfg.base_for_host(host, fallback=False))
         try:
             await self.app(scope, receive, send)
         finally:
@@ -253,13 +253,16 @@ class BrowserNotFound:
         await self.app(scope, receive, intercept)
 
 
-def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = None) -> Any:
+def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = None, enable_updates: bool = False) -> Any:
     claim_owner_key = env_value(core.cfg.env, OWNER_KEY)
     claim_principal = core.auth.verify_bearer(claim_owner_key)
     claim_key_actor = (claim_principal.client_id if claim_principal is not None and claim_principal.kind == "key"
                        and claim_principal.source == "owner" and claim_principal.is_unrestricted_owner else None)
 
     async def healthz(request: Request) -> JSONResponse:
+        if core.updates.blocking_traffic():
+            return JSONResponse({"status": core.health(public=True)["status"], "version": core.updates.installed},
+                                headers={"Cache-Control": "no-store"})
         scheme, _, token = request.headers.get("authorization", "").partition(" ")
         owner_key = scheme.lower() == "bearer" and claim_key_owner(token.strip()) is not None
         owner = owner_key or await core.auth.owner(request) is not None
@@ -443,6 +446,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             chats = [block for block in core.blocks.values() if isinstance(block, ChatBlock) and block.token_env == name]
             if any(not block.token_re.fullmatch(token.strip()) for block in chats):
                 raise ClaimInputError("Use a bot token")
+            for block in chats:
+                if error := await block.token_claim_error(token.strip()):
+                    raise ClaimInputError(error)
             name = await core.claims.submit(code, token)
         except ClaimUnavailable:
             return claim_error(request, 410, "claim_unavailable", "Request a new link")
@@ -457,6 +463,10 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             core.memory_git.credential_saved()
         for block in chats:
             await block.secret_saved("bot_token")
+        if claim.get("replacement"):
+            for block in core.blocks.values():
+                if replaced := getattr(block, "credential_replaced", None):
+                    await replaced(name)
         label = claim["label"] or ("Webhook URL" if claim["kind"] == "url" or claim["require_https"] else "Token")
         return pages.claim_message_page(f"{label} saved", 200)
 
@@ -606,6 +616,8 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                     await stack.enter_async_context(cm)
             await core.start()
             try:
+                if enable_updates:
+                    core.spawn(core.updates.run(), name="updates")
                 if on_started is not None:
                     on_started()
                 yield
@@ -664,7 +676,11 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                 core.audit.record_refusal(origin="companion", client=audit_client_ip(scope), destination="core",
                                           action=f"companion_{action}", target=companion_id, detail=detail)
 
-    gate = Guard(RequestBase(BearerGate(BrowserNotFound(app), core, limiter), core), limiter, on_refusal=refused,
-                 on_large_body=large_body, trusted_proxies=core.cfg.trusted_proxies)
+    protected = RequestBase(BearerGate(BrowserNotFound(app), core, limiter), core)
+
+    async def update_gate(scope, receive, send):
+        await core.updates.dispatch(protected, scope, receive, send)
+
+    gate = Guard(update_gate, limiter, on_refusal=refused, on_large_body=large_body, trusted_proxies=core.cfg.trusted_proxies)
     gate.starlette = app
     return gate

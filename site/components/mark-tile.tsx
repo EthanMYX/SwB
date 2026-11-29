@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react';
 import { Webhook } from 'lucide-react';
+import wechat from '../../web/src/assets/wechat.svg';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
-  | 'slack' | 'discord' | 'telegram' | 'github' | 'webhook';
+  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'wechat' | 'github' | 'webhook';
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -15,6 +16,7 @@ const avatar: Partial<Record<MarkKind, string>> = {
   grok: '/avatars/grok.png',
   'grok-bot': '/avatars/grok-bot.png',
   muse: '/avatars/muse.png',
+  openclaw: '/avatars/openclaw.png',
   swb: '/avatars/swb.png',
   capy: '/marks/captain.webp',
 };
@@ -25,6 +27,7 @@ const platform: Partial<Record<MarkKind, [string, string]>> = {
 const platformColor: Partial<Record<MarkKind, string>> = {
   discord: '/marks/discord.svg',
   telegram: '/marks/telegram.svg',
+  wechat: wechat.src,
 };
 
 export function MarkTile({ kind, className = '', style }: { kind: MarkKind; className?: string; style?: CSSProperties }) {

@@ -30,13 +30,15 @@ test('deduplicates shared steps while keeping each platform’s instructions', (
     'Keep tokens out of this chat',
     'Do each step marked "you" yourself.',
     'Give me each step marked "person" one at a time.',
-    'switchboard.message.created',
+    'Otherwise, call wait or inbox to collect new messages.',
   ]) assert.equal(count(prompt, shared), 1, shared);
   for (const specific of [
     'https://swb.one/docs/setup/chatgpt',
     'https://swb.one/docs/setup/dots',
-    'Use the chatgpt mailbox for MCP events.',
-    'Use the grok mailbox for MCP events.',
+    'Subscribe to switchboard.message.created for the chatgpt mailbox',
+    'Subscribe to switchboard.message.created for the grok mailbox',
+    'Call `swb_guide(trigger="setup")` in the dot.',
+    'Call `swb_guide(trigger="setup")` in the new client.',
     'SwB checks your callback address before it sends events.',
     'Create New App > From a manifest',
     'Message Content Intent',
@@ -58,16 +60,26 @@ test('shows one coding-agent section with commands for each selected app', () =>
   assert.equal(count(gemini, '/mcp auth swb'), 1);
 });
 
-test('uses the Muse OAuth connector, sets up the Muse hook and reads its mailbox in chat', () => {
+test('uses the Muse OAuth connector, sets up the Muse hook and checks its guide access', () => {
   const prompt = combineSetupPrompts(sources, ['muse']);
   assert.match(prompt, /^### Muse$/m);
   assert.ok(prompt.includes('https://agent.meta.ai/api/hatch/oauth/callback'));
   assert.ok(prompt.includes('send(to="agent:muse"'));
-  assert.ok(prompt.includes('At the start of each chat, call inbox'));
+  assert.ok(prompt.includes('Call `swb_guide(trigger="setup")` to check access to SwB guidance.'));
   assert.ok(prompt.includes('connect(what="muse"'));
   assert.ok(prompt.includes('Call `muse_hook_setup`'));
   assert.ok(prompt.includes('Call `muse_hook_test`'));
   assert.ok(!prompt.includes('switchboard.message.created'));
+});
+
+test('adds one WeChat ClawBot section with the owner setup and reply check', () => {
+  const prompt = combineSetupPrompts(sources, ['wechat', 'telegram', 'wechat']);
+  assert.equal(count(prompt, '### WeChat ClawBot'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/wechat'), 1);
+  const wechat = prompt.split('### WeChat ClawBot')[1].split('## Events')[0];
+  for (const text of ['connect(what="wechat")', '/connections/wechat', 'enter the code in the SwB console', 'one-to-one chat', '**Reconnect**']) {
+    assert.ok(wechat.includes(text), text);
+  }
 });
 
 test('omits Companion from the choices and preserves its standalone prompt', () => {
@@ -77,7 +89,17 @@ test('omits Companion from the choices and preserves its standalone prompt', () 
   assert.ok(!prompt.includes('### Companion'));
   const standalone = readFileSync(new URL('../../../docs/prompts/companion.md', import.meta.url), 'utf8');
   assert.ok(standalone.includes('https://swb.one/docs/companion'));
-  assert.ok(standalone.includes('uvx swb-one companion connect https://swb.example.com'));
+  assert.ok(standalone.includes('uvx swb.one companion connect https://swb.example.com'));
   assert.ok(standalone.includes('swb companion service install'));
   assert.ok(standalone.includes('Call `companion_list`'));
+});
+
+test('adds the OpenClaw channel and tool settings to the setup prompt', () => {
+  const prompt = combineSetupPrompts(sources, ['openclaw']);
+  assert.match(prompt, /^### OpenClaw$/m);
+  assert.ok(prompt.includes('https://swb.one/docs/setup/openclaw'));
+  assert.ok(prompt.includes('connect(what="openclaw")'));
+  assert.ok(prompt.includes('openclaw plugins install --link --force --accept-capabilities'));
+  assert.ok(prompt.includes('openclaw mcp set swb'));
+  assert.equal(count(prompt, 'switchboard.message.created'), 1);
 });

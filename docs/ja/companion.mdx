@@ -5,6 +5,8 @@ description: デバイスを接続して、そのデバイスのローカル機�
 
 **コンパニオン**とは、SwB サーバーに接続するデバイスです。接続すると、エージェントがそのデバイスの機能を使えます。
 
+macOS のコンパニオンは、[更新ガイド](/ja/docs/updating#macos-companion)に従って更新してください。
+
 ## セットアップ用プロンプトをコピーする
 
 <SetupPrompt name="companion" lang="ja" />
@@ -18,7 +20,7 @@ description: デバイスを接続して、そのデバイスのローカル機�
 デバイスでこのコマンドを実行してください。例のアドレスを、実際の SwB の HTTPS アドレスに置き換えてください。SwB が同じデバイスにある場合は、`http://127.0.0.1:8870` も使えます。
 
 ```sh
-uvx swb-one companion connect https://swb.example.com --cap notify
+uvx swb.one companion connect https://swb.example.com --cap notify
 ```
 
 入力内容を隠すプロンプトに、ペアリングコードを入力してください。コードは 1 回だけ使えて、10 分で期限が切れます。監査ログには、コードを作った人が記録されます。
@@ -39,6 +41,7 @@ uvx swb-one companion connect https://swb.example.com --cap notify
 | `--cap opencode` | [OpenCode server](/ja/docs/blocks/local-sessions#opencode) |
 | `--cap dsh` | [DeepSeek Harness](/ja/docs/blocks/local-sessions#deepseek-harness) |
 | `--cap hooks` | [ステータスフック](/ja/docs/blocks/local-sessions#ステータスフック) |
+| `--cap webhook` | [ローカル Webhook](#local-webhook) |
 
 Linux では、通知に `notify-send` を使います。Debian と Ubuntu では、`libnotify-bin` パッケージでインストールしてください。
 
@@ -46,7 +49,31 @@ MCP サーバーごとに `--mcp` オプションを 1 つずつ追加してく�
 
 エージェントは `companion_list` で、ペアリング済みの各デバイスとその操作を確認します。操作の実行には `companion_invoke` を使います。
 
+SwB は、コンパニオンが引き続き提供する機能の利用許可を保持します。新しい機能にはオーナーの承認が必要です。
+
+`companion_list` か `switchboard_status` で、承認待ちの機能を確認してください。オーナーのセッションで `companion_grant` を使い、選んだ ID の機能を承認してください。
+
 コンパニオンのテキスト結果の上限は 1 MiB です。Drop のファイルデータは `structuredContent.result.content_b64` から読み取ってください。
+
+## ローカル Webhook [#local-webhook]
+
+Webhook は、指定したアドレスでメッセージを受け取るしくみです。
+
+[アプリを SwB のエージェントとしてペアリング](/ja/docs/setup/agent-tool#setup-prompt)してください。ファイル名と `name` にはペアリング時のエージェント名を使ってください。コンパニオンを動かすデバイスの `~/.config/swb/webhook/assistant.json` に設定を保存してください。`XDG_CONFIG_HOME` を設定した場合は、`$XDG_CONFIG_HOME/swb/webhook/` に保存してください。
+
+```json
+{"name":"assistant","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_ASSISTANT","secret_env":"SWB_WEBHOOK_ASSISTANT"}
+```
+
+ループバックアドレスか、プライベートネットワークまたは共有ネットワークのアドレスを使ってください。ループバックアドレスは同じデバイスを指します。共有アドレスは `100.64.0.0/10` の範囲内にあります。
+
+必須フィールドの `key_env` に `SWB_KEY_<NAME>` 形式の変数名を指定してください。コンパニオンのデバイスで、ペアリングしたエージェントの SwB キーをその変数に保存してください。コンパニオンはこのキーを使って配信経路を SwB に登録します。
+
+メッセージの署名や Bearer トークンには別の受け取り用シークレットを使ってください。受け取り側とコンパニオンに同じシークレットを設定してください。デバイスでは `secret_env` が示す環境変数に保存してください。`standard-webhooks` では `whsec_` を付けた base64 値を使ってください。base64 の部分はデコードすると 24 から 64 バイトになります。受け取り側が Bearer トークンを使う場合は、`auth` に `bearer` を指定してください。Bearer トークンを使う場合は、HTTP のループバックアドレスか HTTPS のアドレスを指定してください。
+
+[デバイスをペアリングする](#デバイスをペアリングする)ときに `--cap webhook` を付けてください。
+
+エージェントの起動時に `inbox` でメールボックスを読んでください。Webhook の配信に失敗したメッセージはメールボックスに残ります。`agent:assistant` にテストメッセージを送ってください。メッセージの `handle` を使って `reply` で返信してください。
 
 ## ローカルセッション
 
@@ -64,13 +91,13 @@ SwB は、各メッセージを開いているセッションに届けようと�
 
 ペアリングするとコンパニオンが起動します。もう一度起動するときは `swb companion run` を使います。ローカルのデバイス ID と機能は `swb companion status` で確認できます。
 
-`uvx` でペアリングした場合は、`swb` の代わりに `uvx swb-one` を使ってください。フォアグラウンドでは、Python がコンパニオンを直接実行します。
+`uvx` でペアリングした場合は、`swb` の代わりに `uvx swb.one` を使ってください。フォアグラウンドでは、Python がコンパニオンを直接実行します。
 
 SwB への接続は、毎回デバイスの側から始めます。
 
 ## バックグラウンドで実行する
 
-コンパニオンを自動で起動するには、バックグラウンドサービスをインストールしてください。`uv tool install swb-one` で SwB をインストールしてください。
+コンパニオンを自動で起動するには、バックグラウンドサービスをインストールしてください。`uv tool install swb.one` で SwB をインストールしてください。
 
 新たにペアリングするときは、ペアリング用のオプションに `--no-run` を追加してください。そのオプションを指定して `swb companion connect` を実行してください。コマンドはペアリングを終えると終了します。ターミナルでコンパニオンが動作中の場合は、サービスをインストールする前に停止してください。サービスを操作するときは、インストールした `swb` を使ってください。
 

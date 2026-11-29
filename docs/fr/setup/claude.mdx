@@ -27,7 +27,11 @@ Dans Claude, ouvrez [Customize → Connectors](https://claude.ai/customize/conne
 Sélectionnez **+ Add**. Sélectionnez **Add custom connector**.
 ### Saisir l'adresse
 
-Saisissez `SwB` comme nom. Saisissez votre adresse MCP SwB, par exemple `https://swb.example.com/mcp`.
+Saisissez `SwB` comme nom. Saisissez votre adresse MCP SwB.
+
+```text
+https://swb.example.com/mcp
+```
 ### Garder la connexion par défaut
 
 Sélectionnez **Continue** pour revoir les paramètres de connexion. Sous **Authentication**, sélectionnez **Sign in now**. Sous **OAuth client**, sélectionnez **Use Claude’s published identity (Recommended)**. Laissez **Request headers** vide.
@@ -66,6 +70,14 @@ Dans la discussion, sélectionnez **+** → **Connectors**. Activez SwB. Pour un
 L'agent appelle `connect(what="claude")`. SwB renvoie l'adresse MCP et indique si OAuth est disponible. Avec OAuth, vous approuvez l'accès dans votre navigateur.
 
 L'agent vous donne le chemin à suivre dans l'interface et l'adresse. Après votre approbation, il appelle de nouveau `connect`. SwB répond que le client est connecté.
+
+## Ajouter la compétence SwB
+
+Dans Claude.ai, ouvrez **Plugins**. Dans l’ancienne interface, ouvrez **Customize** → **Plugins**. Sélectionnez **Add** → **Add marketplace**. Saisissez `ZhehanZhang/SwB`. Sélectionnez **SwB**, puis choisissez **Add**.
+
+Claude.ai charge les compétences du plugin. Les nouveaux fils dans le cloud de Claude Projects chargent les compétences du même compte. Utilisez le connecteur SwB personnalisé ci-dessus pour accéder aux outils MCP dans le chat.
+
+Pour choisir une version précise ou importer une compétence dans votre espace de travail, utilisez le ZIP de la version. Ouvrez la version dans [GitHub Releases](https://github.com/ZhehanZhang/SwB/releases). Téléchargez `swb-routine.zip` dans **Assets**. Ouvrez **Customize** → **Skills**. Sélectionnez **+** → **Create skill** → **Upload a skill**. Importez le fichier ZIP. Activez la compétence.
 
 ## Identifiants
 

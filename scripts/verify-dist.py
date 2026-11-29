@@ -13,7 +13,9 @@ def check_dist(archive: Path, paths: list[PurePosixPath]) -> None:
         raise SystemExit(f"{archive.name} includes test files: {', '.join(map(str, excluded[:5]))}")
     if not any(path.parts[-4:] == ("switchboard", "static", "app", "index.html") for path in paths):
         raise SystemExit(f"{archive.name} is missing the console build")
-    print(f"{archive.name}: {len(paths)} files, console present, web tests and visual baselines absent")
+    if not any(path.parts[-3:] == ("switchboard", "guides", "bundle.json") for path in paths):
+        raise SystemExit(f"{archive.name} is missing the guide bundle")
+    print(f"{archive.name}: {len(paths)} files, console and guides present, web tests and visual baselines absent")
 
 
 def main(dist: Path) -> None:

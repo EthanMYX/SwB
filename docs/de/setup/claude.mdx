@@ -27,7 +27,11 @@ Fügen Sie den Prompt in einen Claude-Chat ein.
 Wählen Sie **+ Add** aus. Wählen Sie **Add custom connector** aus.
 ### Adresse eingeben
 
-Geben Sie `SwB` als Namen ein. Geben Sie Ihre MCP-Adresse von SwB ein, zum Beispiel `https://swb.example.com/mcp`.
+Geben Sie `SwB` als Namen ein. Geben Sie Ihre MCP-Adresse von SwB ein.
+
+```text
+https://swb.example.com/mcp
+```
 ### Standardanmeldung beibehalten
 
 Wählen Sie **Continue** aus, um die Anmeldeeinstellungen zu prüfen. Wählen Sie unter **Authentication** die Option **Sign in now** aus. Wählen Sie unter **OAuth client** die Option **Use Claude’s published identity (Recommended)** aus. Lassen Sie **Request headers** leer.
@@ -66,6 +70,14 @@ Wählen Sie im Chat **+** → **Connectors** aus. Aktivieren Sie SwB. Bei einem 
 Der Agent ruft `connect(what="claude")` auf. SwB gibt die MCP-Adresse zurück und meldet, ob OAuth verfügbar ist. Mit OAuth geben Sie den Zugriff in Ihrem Browser frei.
 
 Der Agent nennt Ihnen den Klickpfad und die Adresse. Nach Ihrer Freigabe ruft er `connect` erneut auf. SwB meldet, dass der Client angemeldet ist.
+
+## SwB-Skill hinzufügen
+
+Öffnen Sie in Claude.ai **Plugins**. Öffnen Sie in der älteren Ansicht **Customize** → **Plugins**. Wählen Sie **Add** → **Add marketplace**. Geben Sie `ZhehanZhang/SwB` ein. Wählen Sie **SwB** und dann **Add**.
+
+Claude.ai lädt die Skills des Plugins. Neue Cloud-Unterhaltungen in Claude Projects laden die Skills aus demselben Konto. Verwenden Sie den oben beschriebenen SwB-Connector für die MCP-Werkzeuge im Chat.
+
+Für eine feste Version oder einen Arbeitsbereich mit Skill-Upload verwenden Sie die ZIP-Datei der Version. Öffnen Sie die Version unter [GitHub Releases](https://github.com/ZhehanZhang/SwB/releases). Laden Sie `swb-routine.zip` unter **Assets** herunter. Öffnen Sie **Customize** → **Skills**. Wählen Sie **+** → **Create skill** → **Upload a skill**. Laden Sie die ZIP-Datei hoch. Aktivieren Sie den Skill.
 
 ## Zugangsdaten
 
