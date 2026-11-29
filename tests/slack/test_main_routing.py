@@ -1,4 +1,5 @@
 import itertools
+import json
 from dataclasses import asdict, replace
 from functools import partial
 
@@ -170,16 +171,16 @@ def test_slack_one_off_ambiguity_only_considers_visible_targets_in_shared_channe
     set_mode(core, client, "assist", target="paired")
     core.slack.targets.update({
         "helpdesk": replace(core.slack.targets["full"], slug="helpdesk"),
-        "helpline": replace(core.slack.targets["fixed"], slug="helpline"),
+        "hel": replace(core.slack.targets["fixed"], slug="hel"),
     })
-    core.visibility.set("target:helpline", "private", "test", core.clock())
+    core.visibility.set("target:hel", "private", "test", core.clock())
     _, push = message("@hel Help in this channel", user=ALLOWED)
     assert push["target"] == "helpdesk" and push["channel_mode"]["mode"] == "assist"
     [item] = core.inbox.read(owner="full")["items"]
     assert "Help in this channel" in item["text"]
     assert not core.inbox.read(owner="paired")["items"] and not core.inbox.read(owner="fixed")["items"]
 
-    core.visibility.set("target:helpline", "shared", "test", core.clock())
+    core.visibility.set("target:hel", "shared", "test", core.clock())
     core.visibility.set(f"channel:a2a/{CHANNEL}", "private", "test", core.clock())
     assert message("@hel Help in a private channel", user=ALLOWED)[1] is None
     assert "chat_postEphemeral" not in world.names()
@@ -207,7 +208,6 @@ def test_slack_one_off_commands_preserve_watch_for_plain_text(slack_app):
 def test_slack_command_sender_cannot_select_private_target_but_can_leave_legacy_context(slack_app):
     core, client, world, hooks, _, command, message = slack_app
     core.visibility.set("target:paired", "private", "test", core.clock())
-    core.slack.targets["paired-helper"] = replace(core.slack.targets["full"], slug="paired-helper")
     command("agents", user=ALLOWED)
     command("use paired", user=ALLOWED)
     assert all(core.slack.targets["paired"].name not in body["text"] for body in hooks.bodies())
@@ -216,18 +216,16 @@ def test_slack_command_sender_cannot_select_private_target_but_can_leave_legacy_
 
     set_mode(core, client, "assist", target="full")
     _, push = message("@paired A restricted request", user=ALLOWED)
-    assert push["context"] and push["target"] == "paired" and push["trust"] == "external"
-    assert not core.inbox.read(owner="full")["items"]
-    [item] = core.inbox.read(owner="paired")["items"]
-    assert item["kind"] == "context" and "@paired A restricted request" in item["text"] and "raw_text" not in item
+    assert push is None
+    assert not core.inbox.read(owner="full")["items"] and not core.inbox.read(owner="paired")["items"]
     assert core.blocks["slack"].status()["drop_reasons"] == {"target access restricted": 1}
 
     set_mode(core, client, "inherit")
     _, push = message("paired Some private context", user=ALLOWED)
     assert push["context"] and push["target"] == "paired" and push["trust"] == "external"
-    [_, item] = core.inbox.read(owner="paired", since=0)["items"]
+    [item] = core.inbox.read(owner="paired", since=0)["items"]
     assert item["kind"] == "context" and "Some private context" in item["text"]
-    assert [kwargs["text"] for _, method, kwargs in world.calls if method == "chat_postEphemeral"] == ["Noted."] * 2
+    assert [kwargs["text"] for _, method, kwargs in world.calls if method == "chat_postEphemeral"] == ["Noted."]
     assert "chat_postMessage" not in world.names()
 
 
@@ -314,6 +312,79 @@ def test_slack_pending_delivery_refuses_a_stale_nonowner_route(slack_app, monkey
     assert not core.inbox.read(owner="paired")["items"]
     assert not core.store.q("SELECT * FROM chat_pending")
     assert intake.status()["drop_reasons"] == {"project route changed": 1}
+
+
+def test_slack_pending_delivery_refuses_a_retargeted_slug(tmp_path, monkeypatch):
+    from test_slack_replies import build, mention
+
+    core, _, routine = build(tmp_path)
+    attempts = []
+
+    async def offline(*args, **kwargs):
+        attempts.append(kwargs["handle"])
+        raise RuntimeError("fake offline delivery")
+
+    monkeypatch.setattr(core, "send", offline)
+    with TestClient(create_app(core)) as client:
+        intake = core.blocks["slack"]
+        client.portal.call(intake.refresh)
+        client.portal.call(core.slack.ingest, "a2a", mention("claude Try this first"))
+        assert len(attempts) == 1 and core.store.one("SELECT 1 FROM chat_pending")
+        core.slack.targets["claude"] = replace(core.slack.targets["claude"], address=core.slack.targets["explicit"].address)
+        core.store.x("UPDATE chat_pending SET retry_at=0")
+        client.portal.call(intake._retry_pending)
+        assert len(attempts) == 1 and not routine and not core.store.one("SELECT 1 FROM chat_pending")
+        assert intake.status()["drop_reasons"] == {"project route changed": 1}
+
+
+def test_slack_audits_a_published_delegate_as_queued_when_routine_did_not_fire(tmp_path, monkeypatch):
+    from test_slack_replies import build, mention
+
+    core, _, _ = build(tmp_path)
+    fire = core.blocks["claude-routine"].http
+
+    async def unavailable(*args, **kw):
+        return httpx.Response(503)
+
+    monkeypatch.setattr(fire, "post", unavailable)
+    with TestClient(create_app(core)) as client:
+        intake = core.blocks["slack"]
+        client.portal.call(intake.refresh)
+        client.portal.call(core.slack.ingest, "a2a", mention("claude Route this"))
+        [queued] = core.audit.recent(action="routed", outcome="queued")
+        [item] = [item for item in core.inbox.read(owner="full")["items"] if item["kind"] == "message"]
+        [audit] = [row for row in core.slack.store.recent_audit() if row["action"] == "routed"]
+        assert audit["detail"]["outcome"] == "queued" and queued["ref"] == audit["detail"]["handle"] == item["handle"]
+        assert not core.store.one("SELECT 1 FROM chat_pending")
+
+
+def test_slack_selected_agent_wakes_on_work_but_not_passive_items(tmp_path):
+    from test_slack_replies import build, mention
+
+    core, _, routine = build(tmp_path)
+    with TestClient(create_app(core)) as client:
+        intake = core.blocks["slack"]
+        client.portal.call(intake.refresh)
+        set_mode(core, client, "watch", target="full")
+        client.portal.call(core.slack.ingest, "a2a", {**mention("full Passive watch"), "user": GUEST})
+        assert not routine and core.store.one("SELECT 1 FROM watch_events WHERE channel=?", (CHANNEL,))
+        set_mode(core, client, "inherit")
+
+        first = mention("full First addressed work", ts="1700000500.000002")
+        client.portal.call(core.slack.ingest, "a2a", first)
+        client.portal.call(core.slack.ingest, "a2a", first)
+        client.portal.call(core.slack.ingest, "a2a", mention("full Second addressed work", ts="1700000500.000003"))
+        [request] = routine
+        [item, followup] = addressed(core, "full")
+        handle = item["handle"]
+        assert handle == followup["handle"] and core.inbox.handle(handle)["destination"] == "slack"
+        text = json.loads(request.content)["text"]
+        assert "First addressed work" in text and handle in text
+
+        out = payload(call(client, KEY_FULL, "reply", {"conversation": handle, "text": "Work finished"}))
+        assert out["status"] == "sent" and out["thread_ts"] == "1700000500.000003"
+        client.portal.call(core.slack.ingest, "a2a", mention("full New addressed work", ts="1700000500.000004"))
+        assert len(routine) == 2 and handle in json.loads(routine[-1].content)["text"]
 
 
 def test_slack_uses_locked_global_route_instead_of_an_explicit_send(opened, capy):

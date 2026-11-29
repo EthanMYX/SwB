@@ -12,7 +12,7 @@ from typing import Any
 from .store import Store
 from .targets import NOT_TARGETS, parse as parse_address
 
-COMMAND_REFUSED_ANSWER = "Commands here belong to the owner."
+COMMAND_REFUSED_ANSWER = "Ask the owner to run this command here."
 
 
 @dataclass(frozen=True)
@@ -163,6 +163,8 @@ CREATE TABLE IF NOT EXISTS chat_mains (
 CREATE TABLE IF NOT EXISTS chat_conversations (
  block TEXT NOT NULL, space TEXT NOT NULL, chat TEXT NOT NULL, scope TEXT NOT NULL, target TEXT NOT NULL, handle TEXT NOT NULL, at REAL NOT NULL,
  PRIMARY KEY (block, space, chat, scope, target));
+CREATE TABLE IF NOT EXISTS chat_wakes (
+ handle TEXT PRIMARY KEY, cursor INTEGER NOT NULL, open INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS chat_notices (
  block TEXT NOT NULL, space TEXT NOT NULL, chat TEXT NOT NULL, kind TEXT NOT NULL, at REAL NOT NULL,
  PRIMARY KEY (block, space, chat, kind));
@@ -191,6 +193,14 @@ def migrate(store: Store) -> None:
 class RoutingStore:
     def __init__(self, store: Store):
         self.store = store
+
+    def claim_wake(self, handle: str, cursor: int) -> bool:
+        return bool(self.store.n(
+            "INSERT INTO chat_wakes VALUES (?,?,1) ON CONFLICT(handle) DO UPDATE SET cursor=excluded.cursor, open=1 "
+            "WHERE chat_wakes.open=0 AND chat_wakes.cursor<excluded.cursor", (handle, cursor)))
+
+    def finish_wake(self, handle: str, through: int | None = None) -> None:
+        self.store.x("UPDATE chat_wakes SET open=0 WHERE handle=? AND (? IS NULL OR cursor<=?)", (handle, through, through))
 
     def main(self, block: str, space: str, chat: str) -> str | None:
         row = self.store.one("SELECT target FROM chat_mains WHERE block=? AND space=? AND chat=?", (block, space, chat))
