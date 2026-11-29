@@ -19,7 +19,7 @@ from .backup import (SCHEMA_GENERATION_KEY, SCHEMA_VERSION_KEY, backup_database,
 from .config import ConfigError
 
 log = logging.getLogger(__name__)
-SCHEMA_GENERATION = 2
+SCHEMA_GENERATION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS projects (
@@ -224,8 +224,13 @@ CREATE TABLE IF NOT EXISTS handles (
 );
 CREATE INDEX IF NOT EXISTS handles_open ON handles(destination, open);
 CREATE INDEX IF NOT EXISTS handles_ref ON handles(destination, ref);
-CREATE INDEX IF NOT EXISTS handles_delivered_mailbox ON handles(created_at, handle)
-    WHERE destination = 'mailbox' AND status = 'delivered';
+CREATE INDEX IF NOT EXISTS handles_delivery_candidates ON handles(created_at, handle)
+    WHERE destination = 'mailbox' AND status = 'delivered'
+        AND json_extract(meta, '$.owner_archived') IS NOT 1
+        AND json_extract(meta, '$.notice') IS NULL
+        AND json_extract(state, '$.routine') IS NULL
+        AND json_extract(state, '$.routine_wake') IS NOT 'fired'
+        AND json_extract(state, '$.delivery_picked_up') IS NOT 1;
 CREATE TABLE IF NOT EXISTS inbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner TEXT NOT NULL,
@@ -325,6 +330,7 @@ def _migrate(db: sqlite3.Connection) -> int:
     db.execute("CREATE INDEX IF NOT EXISTS memories_scope ON memories(scope, updated_at)")
     _migrate_memory_provenance(db)
     db.execute("DROP TABLE IF EXISTS login_failures")
+    db.execute("DROP INDEX IF EXISTS handles_delivered_mailbox")
     if "target" not in {r[1] for r in db.execute("PRAGMA table_info(handles)")}:
         db.execute("ALTER TABLE handles ADD COLUMN target TEXT")
     if "rp_id" not in {r[1] for r in db.execute("PRAGMA table_info(owner_passkeys)")}:

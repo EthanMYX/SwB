@@ -35,7 +35,7 @@ from .claims import ClaimError, Claims
 from .companions import GRANT_CAPABILITIES_STEP, Companions
 from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
-from .delivery_health import WAKE_REASONS, stuck_handles as find_stuck_handles
+from .delivery_health import WAKE_REASONS, compact_pickups, stuck_handles as find_stuck_handles, uncollected_wake_failures
 from .env import env_value
 from .hook_wake import HookWake
 from .inbox import PENDING_OWNER_ROUTE, Inbox
@@ -64,6 +64,7 @@ PACK_LIMIT = 14_000
 TARGETS_TTL_S = 60.0
 PUBLIC_URL_HISTORY_MARGIN_S = 86400
 ROUTINE_WAKE_LEASE_S = 300
+INACTIVE_NOTICE_RETENTION_S = 30 * 86400
 
 
 class CoreError(Exception):
@@ -71,6 +72,10 @@ class CoreError(Exception):
 
 
 class CoreRefused(PolicyRefusal, CoreError):
+    pass
+
+
+class WakeLeaseExpired(DestinationError):
     pass
 
 
@@ -337,25 +342,30 @@ class Switchboard:
         return created is not None
 
     def owner_notice_clear(self, key: str) -> None:
-        self.store.n("UPDATE owner_notices SET active = 0 WHERE key = ? AND active = 1", (key,))
+        self.store.n("UPDATE owner_notices SET active = 0, at = ? WHERE key = ? AND active = 1", (self.clock(), key))
 
     def owner_notices(self) -> list[dict[str, Any]]:
         return [dict(r) for r in self.store.q("SELECT key, subject, handle, at FROM owner_notices WHERE active = 1 ORDER BY at")]
 
     def stuck_handles(self) -> list[dict[str, Any]]:
-        rows = find_stuck_handles(self)
+        return find_stuck_handles(self)
+
+    def maintain_delivery_notices(self) -> None:
+        compact_pickups(self)
         grouped: dict[str, list[dict[str, Any]]] = {}
-        for row in rows:
+        for row in self.stuck_handles():
             grouped.setdefault(row["agent"], []).append(row)
         active = {f"stuck:{agent}" for agent in grouped}
+        failed = {f"routine-wake:{agent}" for agent in uncollected_wake_failures(self)}
         for notice in self.owner_notices():
-            if notice["key"].startswith("stuck:") and notice["key"] not in active:
-                self.owner_notice_clear(notice["key"])
+            key = notice["key"]
+            if (key.startswith("stuck:") and key not in active) or (key.startswith("routine-wake:") and key not in failed):
+                self.owner_notice_clear(key)
         for agent, stuck in grouped.items():
             self.owner_notice(f"stuck:{agent}", f"Mailbox delivery needs attention for {agent}.",
                               f"{len(stuck)} stuck mailbox deliveries for {agent}. Oldest age is {stuck[0]['age']} seconds. "
                               "Run swb routine stuck to inspect and swb routine wake --stuck to wake routines.")
-        return rows
+        self.store.n("DELETE FROM owner_notices WHERE active = 0 AND at < ?", (self.clock() - INACTIVE_NOTICE_RETENTION_S,))
 
     async def wake_stuck(self) -> list[dict[str, Any]]:
         results = []
@@ -363,7 +373,6 @@ class Switchboard:
             record = self.inbox.handle(row["handle"])
             if record and (self.wake_target(row["agent"], row["project"]) or record["state"].get("routine_wake_target")):
                 results.append({**row, **(await self.wake_mailbox(row["handle"]))})
-        self.stuck_handles()
         return results
 
     @property
@@ -412,6 +421,7 @@ class Switchboard:
     def _start_background(self) -> None:
         self.spawn(self.modes.run(), name="watch-digests", critical=True)
         self.memory_git.start()
+        self.owner_notice_clear("worker:startup")
 
     async def aclose(self) -> None:
         for t in list(self._tasks):
@@ -450,7 +460,7 @@ class Switchboard:
             stuck = len(self.stuck_handles())
             if stuck:
                 problems.append(f"{stuck} stuck mailbox deliveries. Run swb routine stuck.")
-            problems += [n["subject"] for n in self.owner_notices()]
+            problems += list(dict.fromkeys(n["subject"] for n in self.owner_notices()))
         for name, block in blocks.items():
             issues = block.problems()
             problems += issues
@@ -552,13 +562,13 @@ class Switchboard:
         if dry_run:
             if for_owner:
                 resolution = self.owner_delivery.resolve(project_slug)
-                wake = self.wake_target(resolution[0], project_slug) if resolution and _wake else None
+                wake = self.wake_target(resolution[0], project_slug) if resolution and _wake and resolution[0] != principal.source else None
                 return {"to": f"agent:{resolution[0]}" if resolution else "agent:owner", "mailbox": True, "project": project_slug,
-                        **({"wake_target": str(wake), "routine": wake.id} if wake else {}),
+                        **self._wake_preview(principal, project_slug, wake),
                         **({"status": PENDING_OWNER_ROUTE} if resolution is None else {"resolved_by": resolution[1]})}
             wake = (_wake_address or self.wake_target(to, project_slug)) if _wake and _session_target is None and to != principal.source else None
             return {"to": f"agent:{to}", "mailbox": _session_target is None, "project": project_slug,
-                    **({"wake_target": str(wake), "routine": wake.id} if wake else {})}
+                    **self._wake_preview(principal, project_slug, wake)}
         label = self.agents.label(principal.source)
         trust, display = frame_sender(text if framed else text[:20_000], label, principal.source, owner=principal.trust == "owner")
         sender = {"kind": "agent", "agent": principal.source, "label": label,
@@ -604,19 +614,40 @@ class Switchboard:
         return json.loads(row["data"]) if row else None
 
     def wake_target(self, agent: str, project: str | None) -> Address | None:
-        return next((target for p in ((project, None) if project else (None,))
+        scopes = (project, None) if project and self.owner_delivery.can_read(agent, project) else (project,)
+        return next((target for p in scopes
                      for block in self.blocks.values() if block.wakes_agents and (target := block.wake_target(agent, p))), None)
+
+    def _routine_can_read(self, address: Address, agent: str, project: str | None) -> bool:
+        return (not project or self.owner_delivery.can_read(agent, project)
+                or self.destination(address.block).plan_routine(address, None)[2] == project)
+
+    def _wake_out_of_scope(self, address: Address, handle: str | None = None) -> dict[str, Any]:
+        reason = "wake out of scope"
+        if handle:
+            self.store.n("""UPDATE handles SET state = json_set(state, '$.routine_wake', 'skipped',
+                '$.routine_wake_target', ?, '$.routine_wake_at', ?, '$.routine_wake_reason', ?) WHERE handle = ?
+                AND json_type(state, '$.routine') IS NULL AND json_type(state, '$.routine_wake') IS NULL""",
+                (str(address), self.clock(), reason, handle))
+        return {"fired": False, "outcome": "skipped", "reason": reason, "routine": address.id, "wake_target": str(address),
+                "note": "Routine wake is outside the allowed scope. The message is in the mailbox."}
+
+    def _wake_preview(self, principal: Principal, project: str | None, address: Address | None) -> dict[str, Any]:
+        if not address:
+            return {}
+        if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
+            return self._wake_out_of_scope(address)
+        return {"wake_target": str(address), "routine": address.id}
 
     async def _wake_mailbox(self, principal: Principal, record: dict[str, Any] | None, *,
                             address: Address | None = None, retry_failed: bool = False) -> dict[str, Any]:
         if (not record or record["destination"] != "mailbox" or record["status"] != "delivered"
                 or not record["owner"] or record["owner"] == "owner"
                 or record["target"] not in (None, f"agent:{record['owner']}")
-                or (record["owner"] == record["ref"] and not record["meta"].get("for_owner"))):
+                or record["owner"] == record["ref"]
+                or (record["meta"].get("for_owner") and record["owner"] == principal.source)):
             return {}
         project = record["project"]
-        if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
-            return {}
         intended = tgt.parse(record["state"].get("routine_wake_target", ""), self.blocks)
         block = self.blocks.get(intended.block) if intended else None
         if retry_failed and block and block.routine_agent(intended) == record["owner"]:
@@ -625,6 +656,8 @@ class Switchboard:
         if address is None or (action := self.destination(address.block).verb("send")) is None:
             return {}
         handle = record["handle"]
+        if not principal.allows_routing_scope(f"project:{project}" if project else GENERAL) or not self._routine_can_read(address, record["owner"], project):
+            return self._wake_out_of_scope(address, handle)
         try:
             return await self.invoke(principal, address.block, replace(action, handler=self.fire_mailbox, capped=False),
                                      {"target": address.id, "retry_failed": retry_failed}, handle=handle)
@@ -640,13 +673,17 @@ class Switchboard:
 
     async def send_routine_mailbox(self, call: Call, *, target: str, agent: str, task: str,
                                    project: str | None, title: str | None) -> dict[str, Any]:
-        if not call.principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
+        if project and not call.principal.allows_routing_scope(f"project:{project}"):
             raise BlockRefused(SCOPE_REQUIRED, "This caller cannot send to that routine's Switchboard scope.")
         out = await self.agent_send(call.principal, to=agent, text=task, project=project, allow_self=True, handle=call.handle,
                                     handle_meta=call.handle_meta, title=title, dry_run=call.dry_run, _wake=False)
+        address = Address(call.destination, "routine", target)
+        if not self._routine_can_read(address, agent, project):
+            return {**out, **self._wake_out_of_scope(address, out.get("handle")), **({"to": str(address)} if call.dry_run else {})}
         if call.dry_run:
-            address = str(Address(call.destination, "routine", target))
-            return {**out, "to": address, "wake_target": address, "routine": target}
+            return {**out, "to": str(address), **self._wake_preview(call.principal, project, address)}
+        if not call.principal.allows_routing_scope(f"project:{project}" if project else GENERAL):
+            return {**out, **self._wake_out_of_scope(address, out["handle"])}
         call.handle = out["handle"]
         return {**out, **await self.fire_mailbox(call, target=target, task=task)}
 
@@ -655,7 +692,7 @@ class Switchboard:
             WHERE handle = ? AND json_extract(state, '$.routine_wake_claim') = ? AND json_extract(state, '$.routine_wake') = 'pending'""",
             (int(started), self.clock(), call.handle, call.notes["routine_wake_claim"]))
         if not changed:
-            raise DestinationError("Routine wake lease expired.")
+            raise WakeLeaseExpired("Routine wake lease expired.")
 
     def _wake_failure_notice(self, record: dict[str, Any], reason: str) -> None:
         if not record["meta"].get("notice") and reason != "credentials_rejected":
@@ -690,7 +727,7 @@ class Switchboard:
             '$.routine_wake_started', 0) WHERE handle = ? AND status = 'delivered' AND json_type(state, '$.routine') IS NULL
             AND ((json_extract(state, '$.routine_wake') = 'failed' AND
                   (? OR json_extract(state, '$.routine_wake_reason') = 'attempt cancelled'))
-                OR json_type(state, '$.routine_wake') IS NULL
+                OR json_type(state, '$.routine_wake') IS NULL OR json_extract(state, '$.routine_wake') = 'skipped'
                 OR (json_extract(state, '$.routine_wake') = 'pending' AND json_extract(state, '$.routine_wake_at') <= ?
                     AND COALESCE(json_extract(state, '$.routine_wake_started'), 0) = 0))""",
             (now, address, claim, handle, retry_failed, now - ROUTINE_WAKE_LEASE_S))
@@ -713,16 +750,17 @@ class Switchboard:
                         "note": "The previous wake failed. Run swb routine wake to retry it."}
             return {**base, "note": "Routine wake already in progress or delivery is closed."}
 
-        def finish(outcome: str, reason: str | None, routine: dict[str, Any] | None = None) -> None:
-            if self.store.n("""UPDATE handles SET state = json_patch(json_remove(state, '$.routine_wake_claim', '$.routine_wake_started'),
+        def finish(outcome: str, reason: str | None, routine: dict[str, Any] | None = None) -> bool:
+            changed = self.store.n("""UPDATE handles SET state = json_patch(json_remove(state, '$.routine_wake_claim', '$.routine_wake_started'),
                 json(?)) WHERE handle = ? AND json_extract(state, '$.routine_wake_claim') = ?""",
-                (json.dumps({"routine_wake": outcome, "routine_wake_reason": reason, "routine": routine}), handle, claim)):
-                if outcome in ("failed", "ambiguous") and reason != "attempt cancelled":
-                    self._wake_failure_notice(record, reason or outcome)
-                elif outcome == "fired" and not self.store.one("""SELECT 1 FROM handles WHERE owner = ? AND status = 'delivered'
-                    AND json_extract(meta, '$.notice') IS NULL AND json_extract(state, '$.routine_wake') IN ('failed', 'ambiguous') LIMIT 1""",
-                    (record["owner"],)):
-                    self.owner_notice_clear(f"routine-wake:{record['owner']}")
+                (json.dumps({"routine_wake": outcome, "routine_wake_reason": reason, "routine": routine}), handle, claim))
+            if changed and outcome in ("failed", "ambiguous") and reason != "attempt cancelled":
+                self._wake_failure_notice(record, reason or outcome)
+            return bool(changed)
+
+        def superseded() -> dict[str, Any]:
+            call.note(skip_audit=True)
+            return {**base, "outcome": "superseded", "note": "Another wake attempt replaced this lease."}
 
         call.note(routine_wake_claim=claim, ref=handle, target=f"routine:{target}")
         block = self.destination(call.destination)
@@ -731,6 +769,8 @@ class Switchboard:
                 out = {"fired": False, "reason": "daily cap reached", "note": "Routine wake reached its daily cap."}
             else:
                 out = await block.wake_mailbox(call, target, record, item)
+        except WakeLeaseExpired:
+            return superseded()
         except asyncio.CancelledError:
             started = (self.inbox.handle(handle) or record)["state"].get("routine_wake_started")
             finish("ambiguous" if started else "failed", "cancelled in flight" if started else "attempt cancelled")
@@ -744,7 +784,8 @@ class Switchboard:
         reason = out.pop("reason", None)
         if not isinstance(reason, str) or reason not in WAKE_REASONS:
             reason = "provider refused the wake" if outcome != "fired" else None
-        finish(outcome, reason, out.pop("routine_state", None))
+        if not finish(outcome, reason, out.pop("routine_state", None)):
+            return superseded()
         if not out["fired"]:
             call.note(outcome=outcome, detail=reason)
         return {**base, **out, "outcome": outcome, **({"reason": reason} if reason else {})}
@@ -1081,9 +1122,9 @@ class Switchboard:
         plan = await self._send_plan(principal, to, project)
         if principal.targets is not None:
             await self.check_target(principal, to, project, plan=plan)
-        if (plan.wake or plan.project) and plan.destination == "agent" and not principal.allows_routing_scope(
-                f"project:{plan.project}" if plan.project else GENERAL):
-            raise CoreRefused(SCOPE_REQUIRED, "This caller cannot send to that Switchboard scope.")
+        if plan.project and not principal.allows_routing_scope(f"project:{plan.project}"):
+            refusal = BlockRefused if plan.address and plan.address.block in self.blocks and self.blocks[plan.address.block].wakes_agents else CoreRefused
+            raise refusal(SCOPE_REQUIRED, "This caller cannot send to that Switchboard scope.")
         if forward is not None:
             if dry_run:
                 raise CoreError("a forwarded send cannot be previewed")
@@ -1187,14 +1228,16 @@ class Switchboard:
         block = self.blocks.get(destination)
         if addr is not None and addr.block == "agent":
             mailbox = addr.id
-            if mailbox != "owner" and mailbox != principal.source:
-                wake = self.wake_target(mailbox, project)
+            recipient = self.owner_delivery.resolve(project) if mailbox == "owner" else (mailbox,)
+            if recipient and recipient[0] != principal.source:
+                wake = self.wake_target(recipient[0], project)
         elif block and block.wakes_agents:
             if addr is None or not addr.id:
                 route, _ = self.routes.resolve(destination=destination, agent=principal.source, project=project)
                 addr = self.address_for_route(route) if route else block.default_address()
             addr, mailbox, project = block.plan_routine(addr, project)
-            wake = addr
+            if mailbox and self._routine_can_read(addr, mailbox, project):
+                wake = addr
         return SendPlan(addr, explicit, destination, project, mailbox, wake, trace)
 
     async def _send(self, principal: Principal, plan: SendPlan, *, task: str, title: str | None,
@@ -1213,8 +1256,8 @@ class Switchboard:
         action = block.verb("send")
         if action is None:
             raise CoreError(block.send_unavailable())
-        if plan.wake and plan.mailbox and block.wakes_agents:
-            action = replace(action, handler=partial(self.send_routine_mailbox, target=plan.wake.id, agent=plan.mailbox))
+        if addr and plan.mailbox and block.wakes_agents:
+            action = replace(action, handler=partial(self.send_routine_mailbox, target=addr.id, agent=plan.mailbox))
             kw = {"task": task, "title": title, "project": project}
         else:
             message = {"task": task, "title": title, "project": project, "repos": repos, "files": files, "new_thread": new_conversation}

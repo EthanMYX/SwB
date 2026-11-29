@@ -246,6 +246,24 @@ def test_owner_http_sets_and_clears_a_channel_target(make):
     assert response.status_code == 200
 
 
+def test_watch_saves_native_target_and_reports_visible_runtime_fallback(make):
+    repo = "example-org/app"
+    cfg = base_config(version=2, blocks={"mcp": {}, "capy": {}, "github": {"spaces": {repo: {"mode": "watch"}}}})
+    core, client = make(cfg)
+    csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
+    headers = {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": csrf}
+    args = {"block": "github", "space": repo, "channel": repo, "mode": "watch"}
+    address = f"capy:captain:{CAPTAIN}"
+    result = client.post("/api/modes", headers=headers, json={**args, "target": address})
+    assert result.status_code == 200 and result.json()["space"]["target"] == address
+    assert client.post("/api/modes", headers=headers, json={**args, "target": "unknown-target"}).status_code == 400
+    core.modes.watch("github", repo, repo, "10", "7", "Author", "Watch text", None, address)
+    assert core.store.one("SELECT target FROM watch_events")["target"] == "owner"
+    assert core.owner_notices()[0]["key"] == "watch-target:github"
+    assert client.post("/api/modes", headers=headers, json={**args, "target": "agent:claude"}).status_code == 200
+    assert not core.owner_notices()
+
+
 def test_slack_mode_requires_connected_workspace(make, monkeypatch):
     workspace = "example"
     cfg = base_config(version=2, blocks={"mcp": {}, "slack": {"workspaces": {workspace: {

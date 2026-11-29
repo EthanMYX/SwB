@@ -309,7 +309,7 @@ async def install_fakes(core, work: Path, *, phase: str | None = None):
         @asynccontextmanager
         async def post(self, url, *, headers, data, allow_redirects):
             status = 400 if allow_redirects else await grok(str(url), data, headers)
-            yield SimpleNamespace(status=status)
+            yield SimpleNamespace(status=status, headers={})
 
         async def close(self):
             pass

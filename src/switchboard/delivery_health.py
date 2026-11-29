@@ -11,8 +11,35 @@ if TYPE_CHECKING:
 WAKE_REASONS = frozenset({
     "attempt cancelled", "cancelled in flight", "connect_failed", "credentials_rejected", "credentials_unavailable",
     "daily cap reached", "expired in-flight lease", "http_refused", "provider error", "provider_error",
-    "provider refused the wake", "rate_limited", "request_unconfirmed",
+    "provider refused the wake", "rate_limited", "request_unconfirmed", "wake out of scope",
 })
+
+_CANDIDATE = """h.destination = 'mailbox' AND h.status = 'delivered'
+    AND json_extract(h.meta, '$.owner_archived') IS NOT 1
+    AND json_extract(h.meta, '$.notice') IS NULL
+    AND json_extract(h.state, '$.routine') IS NULL
+    AND json_extract(h.state, '$.routine_wake') IS NOT 'fired'
+    AND json_extract(h.state, '$.delivery_picked_up') IS NOT 1"""
+_FIRST_ITEM = """JOIN inbox i ON i.id = (
+    SELECT id FROM inbox WHERE handle = h.handle AND owner = h.owner
+        AND destination = 'mailbox' AND kind != 'context' ORDER BY id LIMIT 1
+)"""
+_PICKED_UP = """(EXISTS (SELECT 1 FROM inbox_cursors c WHERE c.owner = i.owner
+    AND c.handle IN ('*', h.handle) AND c.cursor >= i.id)
+    OR EXISTS (SELECT 1 FROM inbox_push_receipts r WHERE r.item_id = i.id))"""
+
+
+def compact_pickups(core: Switchboard) -> None:
+    core.store.n(f"""UPDATE handles SET state = json_set(state, '$.delivery_picked_up', 1)
+        WHERE handle IN (SELECT h.handle FROM handles h {_FIRST_ITEM} WHERE {_CANDIDATE} AND {_PICKED_UP})""")
+
+
+def uncollected_wake_failures(core: Switchboard) -> set[str]:
+    rows = core.store.q(f"""SELECT DISTINCT h.owner FROM handles h {_FIRST_ITEM} WHERE {_CANDIDATE}
+        AND json_extract(h.state, '$.routine_wake') IN ('failed', 'ambiguous')
+        AND COALESCE(json_extract(h.state, '$.routine_wake_reason'), '') NOT IN ('attempt cancelled', 'credentials_rejected')
+        AND NOT {_PICKED_UP}""")
+    return {row["owner"] for row in rows}
 
 
 def stuck_handles(core: Switchboard, *, handle: str | None = None) -> list[dict[str, Any]]:
@@ -26,21 +53,12 @@ def stuck_handles(core: Switchboard, *, handle: str | None = None) -> list[dict[
                 WHEN 'pending' THEN 'wake_pending'
                 WHEN 'failed' THEN 'wake_failed'
                 WHEN 'ambiguous' THEN 'wake_ambiguous'
+                WHEN 'skipped' THEN 'wake_out_of_scope'
                 ELSE CASE WHEN json_extract(h.state, '$.inbox_listener_failed') = 1
                     THEN 'inbox_listener_failed' ELSE 'no_pickup' END
             END AS reason
-        FROM handles h JOIN inbox i ON i.id = (
-            SELECT id FROM inbox WHERE handle = h.handle AND owner = h.owner
-                AND destination = 'mailbox' AND kind != 'context' ORDER BY id LIMIT 1
-        )
-        WHERE h.destination = 'mailbox' AND h.status = 'delivered' AND h.created_at <= ? AND i.at <= ?
-            AND json_extract(h.meta, '$.owner_archived') IS NOT 1
-            AND json_extract(h.meta, '$.notice') IS NULL
-            AND json_extract(h.state, '$.routine') IS NULL
-            AND json_extract(h.state, '$.routine_wake') IS NOT 'fired'
-            AND NOT EXISTS (SELECT 1 FROM inbox_cursors c WHERE c.owner = i.owner
-                AND c.handle IN ('*', h.handle) AND c.cursor >= i.id)
-            AND NOT EXISTS (SELECT 1 FROM inbox_push_receipts r WHERE r.item_id = i.id)
+        FROM handles h {_FIRST_ITEM}
+        WHERE {_CANDIDATE} AND h.created_at <= ? AND i.at <= ? AND NOT {_PICKED_UP}
             {only_handle}
         ORDER BY i.at, h.handle
     """, args)

@@ -508,10 +508,7 @@ class ChannelModes:
             if not isinstance(target, str) or not target.strip():
                 raise ValueError("Enter a target address or slug.")
             target = target.strip()
-            if mode == "watch":
-                if not self.core.resolve_mailbox(target):
-                    raise ValueError("Choose an agent mailbox or a routine for watch.")
-            elif mode != "inherit":
+            if mode != "inherit" and (mode != "watch" or not self.core.resolve_mailbox(target)):
                 addr = tgt.parse(target, self.core.blocks)
                 if addr is not None and (block_target := self.core.blocks.get(addr.block)) is not None:
                     addr = block_target.canonical_target(addr)
@@ -542,6 +539,8 @@ class ChannelModes:
                                preserve_actions, preserve_project))
         self.core.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination=block, action="modes.set",
                                outcome="ok", target=f"{space}/{channel}", detail=mode)
+        if mode == "watch" and target and self.core.resolve_mailbox(target):
+            self.core.owner_notice_clear(f"watch-target:{block}")
         return self.row(block, space, response_channel, *inventory.get((space, response_channel), (None, None, None)))
 
     def _mailbox(self, target: str | None) -> str | None:
@@ -555,6 +554,8 @@ class ChannelModes:
             self.core.owner_notice(f"watch-target:{block}", f"Watch target needs attention for {block}.",
                                    f"The watch target for {block} does not resolve to an agent mailbox. The digest goes to the owner.", project=project)
             recipient = "owner"
+        elif target and not dm:
+            self.core.owner_notice_clear(f"watch-target:{block}")
         added = self.core.store.n("INSERT OR IGNORE INTO watch_events(block, space, channel, message, author_id, author, excerpt, link, at, "
                                   "target, project, dm, parts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                   (block, space, channel, message, author_id, author or author_id or "unknown", excerpt[:500], link,
@@ -606,7 +607,7 @@ class ChannelModes:
                 self.flush()
                 self.core.store.x("DELETE FROM watch_events WHERE delivered_at IS NOT NULL AND at < ?",
                                   (self.core.clock() - WATCH_RETENTION,))
-                self.core.stuck_handles()
+                self.core.maintain_delivery_notices()
                 self.core.owner_notice_clear("worker:watch-digests")
             except Exception as exc:
                 log.error("Watch digest and owner delivery iteration failed (%s)", type(exc).__name__)

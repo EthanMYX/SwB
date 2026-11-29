@@ -8,7 +8,7 @@ MAX_RETRY_AFTER = 5
 def http_failure(status: int) -> tuple[str, str, bool]:
     if status == 429:
         return "failed", "rate_limited", True
-    if status in (500, 503):
+    if status == 503:
         return "failed", "provider_error", True
     if status == 408 or 500 <= status < 600:
         return "ambiguous", "provider_error", False

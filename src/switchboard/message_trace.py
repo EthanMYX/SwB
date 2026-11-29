@@ -91,7 +91,7 @@ def message_trace(core: Switchboard, conversation: str) -> dict[str, Any]:
     if handle is not None and handle["destination"] == "mailbox":
         state = handle["state"]
         wake = "fired" if state.get("routine") is not None else state.get("routine_wake")
-        if wake in ("pending", "fired", "failed", "ambiguous"):
+        if wake in ("pending", "fired", "failed", "ambiguous", "skipped"):
             health["routine_wake"] = {"status": wake}
             if type(at := state.get("routine_wake_at")) in (int, float):
                 health["routine_wake"]["at"] = iso(at)

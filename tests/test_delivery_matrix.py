@@ -275,6 +275,7 @@ async def observe_sse(core, client, app, agent, form, canonical):
             await eventually(lambda: bool(push_receipts(core, marker)))
             assert not push_receipts(core, handle)
             core.clock.t += core.cfg.stuck_handle_s
+            core.maintain_delivery_notices()
             assert [row["handle"] for row in core.stuck_handles()] == [handle]
             assert [notice["key"] for notice in core.owner_notices()] == [f"stuck:{agent}"]
             return handle
@@ -375,10 +376,12 @@ async def test_matrix_reports_mailbox_delivery_without_a_reader(matrix, form):
         handle = await deliver(core, client, agent, form, canonical=canonical)
         core.clock.t += core.cfg.stuck_handle_s
         for _ in range(2):
+            core.maintain_delivery_notices()
             rows = [row for row in core.stuck_handles() if row["agent"] == agent]
             assert [(row["handle"], row["reason"]) for row in rows] == [(handle, "no_pickup")]
             assert sum(notice["key"] == f"stuck:{agent}" for notice in core.owner_notices()) == 1
         core.inbox.read(owner=agent, handle=handle, reader=agent)
+        core.maintain_delivery_notices()
         assert all(row["handle"] != handle for row in core.stuck_handles())
         assert all(notice["key"] != f"stuck:{agent}" for notice in core.owner_notices())
 

@@ -42,38 +42,39 @@ class OwnerDelivery:
         self.core.store.tx(write)
         self.core.flush_credential_rejections()
 
-    def resolve(self, project: str | None, block: str | None = None, space: str | None = None) -> tuple[str, str] | None:
+    def can_read(self, agent: str | None, project: str | None) -> bool:
+        if not agent or agent == "owner":
+            return False
         scope = f"project:{project}" if project else "general"
+        scopes = self.core.cfg.key_scopes.get(agent)
+        tools = self.core.cfg.key_tools.get(agent)
+        return ((scopes is None or "*" in scopes or scope in scopes)
+                and (tools is None or "inbox" in tools or "wait" in tools))
 
-        def can_read(agent: str | None) -> bool:
-            scopes = self.core.cfg.key_scopes.get(agent)
-            tools = self.core.cfg.key_tools.get(agent)
-            return (bool(agent) and agent != "owner" and (scopes is None or "*" in scopes or scope in scopes)
-                    and (tools is None or "inbox" in tools or "wait" in tools))
-
+    def resolve(self, project: str | None, block: str | None = None, space: str | None = None) -> tuple[str, str] | None:
         store = self.core.store
         for row in store.q("""SELECT agent, kind, client, credential FROM owner_activity WHERE at >= ?
                                ORDER BY at DESC, rowid DESC""", (self.core.clock() - OWNER_ACTIVE_WINDOW_S,)):
             agent = row["agent"]
-            if can_read(agent) and self.core.auth.grant_active(
+            if self.can_read(agent, project) and self.core.auth.grant_active(
                 source=agent, kind=row["kind"], client_id=row["client"], credential=row["credential"],
             ):
                 return agent, "active"
 
         if project:
             route = store.one("SELECT target FROM routes WHERE destination = 'agent' AND agent = '' AND project = ?", (project,))
-            if route and (agent := json.loads(route["target"]).get("agent")) and can_read(agent):
+            if route and (agent := json.loads(route["target"]).get("agent")) and self.can_read(agent, project):
                 return agent, "project"
             mode = self.core.modes.cfg.projects.get(project)
             section = self.core.modes._section(block, space) if block and space else {}
             for target in (mode.target if mode else None, section.get("default_target")):
                 if target:
                     agent = self.core.resolve_mailbox(str(target))
-                    if can_read(agent):
+                    if self.can_read(agent, project):
                         return agent, "project"
 
         route = store.one("SELECT target FROM routes WHERE destination = 'agent' AND agent = 'owner' AND project = ''")
-        if route and (agent := json.loads(route["target"]).get("agent")) and can_read(agent):
+        if route and (agent := json.loads(route["target"]).get("agent")) and self.can_read(agent, project):
             return agent, "global"
         return None
 

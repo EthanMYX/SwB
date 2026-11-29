@@ -201,7 +201,7 @@ def test_claude_replacement_claim_cannot_overwrite_a_new_version(tmp_path, capy)
     (403, "this project is paused", False, 2),
     (404, "missing routine", False, 1),
     (429, "rate limited", False, 3),
-    (500, "upstream error", False, 3),
+    (500, "upstream error", False, 1),
 ])
 def test_claude_configured_claim_only_reports_definitive_auth_rejection(tmp_path, capy, monkeypatch, status, error, rejected, attempts):
     monkeypatch.setattr(claude_routine, "sleep", AsyncMock())

@@ -157,7 +157,8 @@ async def test_routine_auth_uses_exact_bytes(amake, auth, custom_header):
 
 
 @pytest.mark.parametrize("statuses,failure,outcome", [
-    ((500, 503, 204), None, "fired"), ((503, 503, 503), "HTTP 503", "failed"),
+    ((503, 503, 204), None, "fired"), ((503, 503, 503), "HTTP 503", "failed"),
+    ((500,), "HTTP 500", "ambiguous"),
     ((502,), "HTTP 502", "ambiguous"), ((504,), "HTTP 504", "ambiguous"),
     ((401,), "HTTP 401", "failed"), ((307,), "HTTP 307", "failed"),
     ((aiohttp.ClientConnectionError(f"{URL} {KEY}"),), "request failed", "ambiguous"),
