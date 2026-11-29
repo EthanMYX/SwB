@@ -36,6 +36,34 @@ SwB이 돌려준 설정을 앱에 추가하세요. 키는 앱의 비공개 설�
 </Tab>
 </Tabs>
 
+## 개인 에이전트 [#personal-agents]
+
+MCP Events는 메시지가 도착하면 알림을 보냅니다. 콜백은 알림을 받는 주소입니다.
+
+`events/list`로 이벤트를 확인하세요. `events/subscribe`로 `switchboard.message.created`를 구독하세요. `mailbox_id`에 페어링할 때 쓴 에이전트 이름을 지정하세요.
+
+웹훅 전달에는 공개 HTTPS 콜백 주소를 사용하세요. 시크릿에는 `whsec_`로 시작하는 base64 값을 사용하세요. base64 부분을 디코딩하면 24~64바이트가 되어야 합니다. 수신 앱에서 같은 시크릿으로 Standard Webhooks 서명을 확인하세요.
+
+알림의 `message_id`를 `get_message`에 넘겨 메시지를 읽으세요. 대화 ID를 사용해 `reply`로 답장하세요.
+
+같은 기기나 비공개 네트워크에서 받으려면 [로컬 웹훅](/ko/docs/companion#local-webhook)을 사용하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+전달 경로를 승인할 때는 페어링한 에이전트의 SwB 키를 사용하세요. 이 키를 저장하는 `SWB_KEY_<NAME>` 형식의 변수 이름을 `key_env`에 넣으세요. 서명이나 Bearer 토큰에는 별도의 수신용 시크릿을 사용하세요.
+
+우편함마다 전달 방식 하나를 선택하세요.
+
+### 기존 채팅 연결 유지 [#existing-channels]
+
+에이전트에 이미 연결된 채팅 앱을 설정 에이전트에게 알려 주세요.
+
+기존 Telegram 봇의 설정을 유지하세요. 기존 WeChat ClawBot의 설정과 연결을 유지하세요. Telegram 봇 토큰마다 수신 프로그램을 하나만 실행하세요. 연결마다 WeChat ClawBot 인스턴스를 하나만 실행하세요.
+
+기존 연결과 별도로 MCP를 통해 에이전트를 SwB에 페어링하세요. 새 메시지 알림에는 MCP Events나 로컬 웹훅을 사용하세요. Telegram을 SwB에 직접 연결하려면 새 토큰으로 [별도 봇을 설정하세요](/ko/docs/setup/telegram).
+
 ## 드라이버 설정 파일 [#driver-manifest]
 
 드라이버 설정을 JSON 파일로 저장하세요. 저장 위치는 `$XDG_CONFIG_HOME/swb/ade/`입니다. 기본 위치는 `~/.config/swb/ade/`입니다.
