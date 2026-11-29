@@ -3,7 +3,7 @@
 import { usePathname } from 'fumadocs-core/framework';
 import { Popover, PopoverClose } from 'fumadocs-ui/components/ui/popover';
 import Link from 'next/link';
-import { docsRoot, docsVersionAtPath, latestDocsVersion } from '@/lib/docs-version';
+import { docsRoot, docsVersionAtPath, docsVersionLabel, latestDocsKey } from '@/lib/docs-version';
 import { isDocsPath, localize, type Locale } from '@/lib/i18n';
 import { headerLinks } from '@/lib/layout.shared';
 import { HeaderControl, HeaderPopover, HeaderVersionLabel, headerVersionButton } from './header-controls';
@@ -29,13 +29,12 @@ export function DocsSiteHeader({ lang, repository, versions }: {
   const version = docsVersionAtPath(path);
   const current = versions.find((entry) => entry.version === version);
   if (!isDocsPath(path) || !current) {
-    return <SiteHeader lang={lang} repository={repository} versionControl={<DocsVersionControl lang={lang} version={latestDocsVersion}
+    return <SiteHeader lang={lang} repository={repository} versionControl={<DocsVersionControl lang={lang} version={latestDocsKey}
       options={versions.map(({ version: option }) => ({ version: option, href: localize(lang, docsRoot(option)) }))} />} />;
   }
 
   const root = localize(lang, docsRoot(version));
-  const pinned = localize(lang, `/docs/v${version}`);
-  const slug = path.slice((path === pinned || path.startsWith(`${pinned}/`) ? pinned : root).length + 1);
+  const slug = path.slice(root.length + 1);
   const links = headerLinks(lang).map((link) => ({
     ...link,
     href: link.id === 'docs' ? root : link.id === 'setup' ? current.pages.setup ?? link.href : link.href,
@@ -44,7 +43,7 @@ export function DocsSiteHeader({ lang, repository, versions }: {
     version,
     href: Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
   }));
-  return <SiteHeader lang={lang} repository={repository} links={links} version={version}
+  return <SiteHeader lang={lang} repository={repository} links={links} version={docsVersionLabel(version)}
     versionControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
 }
 
@@ -59,12 +58,12 @@ export function DocsVersionControl({ lang, version, options }: {
   return (
     <Popover>
       <HeaderControl data-header-item="version" className={headerVersionButton}
-        aria-label={`${label.version} ${version}`}>
-        <HeaderVersionLabel version={version} />
+        aria-label={`${label.version} ${docsVersionLabel(version)}`}>
+        <HeaderVersionLabel version={docsVersionLabel(version)} />
       </HeaderControl>
       <HeaderPopover aria-label={label.version} className="grid w-36 min-w-0 p-1 text-sm">
         {options.map(({ version: option, href }) => {
-          const content = <><span>{option}</span>{option === latestDocsVersion && <span className="text-xs text-fd-muted-foreground">{label.latest}</span>}</>;
+          const content = <><span>{docsVersionLabel(option)}</span>{option === latestDocsKey && <span className="text-xs text-fd-muted-foreground">{label.latest}</span>}</>;
           return (
             <PopoverClose key={option} asChild>
               {option === version

@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation';
 import { Document } from '@/components/document';
 import { docsLoaders, docsPage, latestPageHref } from '@/lib/source';
-import { latestDocsVersion } from '@/lib/docs-version';
+import { latestDocsKey } from '@/lib/docs-version';
 import { isLocale } from '@/lib/i18n';
 import { pageMetadata } from '@/lib/metadata';
 
@@ -19,7 +19,7 @@ async function getPage(params: Props['params']) {
 
 export function generateStaticParams() {
   return [...docsLoaders].flatMap(([version, versionLoader]) =>
-    version === latestDocsVersion
+    version === latestDocsKey
       ? versionLoader.generateParams().filter(({ slug }) => slug.join('/') !== 'about')
       : versionLoader.generateParams().map(({ lang, slug }) => ({ lang, slug: [`v${version}`, ...slug] })),
   );
@@ -30,8 +30,8 @@ export async function generateMetadata({ params }: Props) {
   return pageMetadata(lang, page.url, page.data.title, page.data.description, {
     url: page.url,
     hrefFor: (locale) => versionLoader.getPage(page.slugs, locale)?.url,
-    defaultHref: version === latestDocsVersion ? undefined : latestPageHref(page.slugs),
-    markdown: version === latestDocsVersion,
+    defaultHref: version === latestDocsKey ? undefined : latestPageHref(page.slugs),
+    markdown: version === latestDocsKey,
   });
 }
 

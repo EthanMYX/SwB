@@ -63,7 +63,7 @@ const docsLink = new RegExp(`^(/(?:${locales.join('|')}))?/(docs|about)(?=/|[?#]
 function remarkVersionLinks() {
   return (node: Node, file: File) => {
     const version = /\/(?:docs\/versions|tests\/fixtures\/docs-versions)\/([^/]+)\//.exec(file.path)?.[1];
-    if (!version || !isDocsVersion(version)) return;
+    if (!version || version === '1.1' || !isDocsVersion(version)) return;
 
     function versionHref(href: string) {
       const match = docsLink.exec(href);

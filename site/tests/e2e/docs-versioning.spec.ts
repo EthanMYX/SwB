@@ -145,7 +145,7 @@ test.describe('archived docs fixture', () => {
   });
 });
 
-test('pinned latest paths serve the latest docs in every locale', async ({ page, request }) => {
+test('the 1.1 snapshot serves pinned docs in every locale', async ({ page, request }) => {
   for (const lang of ['', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     for (const slug of ['', '/install', '/deploy', '/setup/muse']) {
       const pinned = `${lang}/docs/v${latestDocsVersion}${slug}`;
@@ -153,12 +153,13 @@ test('pinned latest paths serve the latest docs in every locale', async ({ page,
       expect(response.status(), pinned).toBe(200);
     }
     await page.goto(`${lang}/docs/v${latestDocsVersion}/install`);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${lang}/docs/install`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${lang}/docs/v${latestDocsVersion}/install`);
+    await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
     await expect(trigger(page)).toHaveText(latestDocsVersion);
   }
 });
 
-test('SwB 1.1 release notes are latest in all eight languages', async ({ request }) => {
+test('SwB 1.1 release notes remain available in both trees in all eight languages', async ({ request, page }) => {
   expect(latestDocsVersion).toBe('1.1');
   for (const lang of ['', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     const path = `${lang}/docs/release-notes`;
@@ -168,17 +169,24 @@ test('SwB 1.1 release notes are latest in all eight languages', async ({ request
     const frozen = await request.get(`${lang}/docs/v1.0/release-notes`, options);
     expect(latest.status(), path).toBe(200);
     expect(pinned.status(), path).toBe(200);
-    expect(await pinned.text(), path).toBe(await latest.text());
+    await page.goto(path);
+    const content = await page.locator('.swb-mdx').textContent();
+    await page.goto(`${lang}/docs/v1.1/release-notes`);
+    await expect(page.locator('.swb-mdx')).toHaveText(content!);
     expect(frozen.status(), path).toBe(404);
   }
 });
 
 test('SwB 1.0 keeps its install content and links scoped to the archive', async ({ page }) => {
   const frozen = '/docs/v1.0/install';
-  expect((await page.goto('/docs/v1.1/install'))?.status()).toBe(200);
+  expect((await page.goto('/docs/install'))?.status()).toBe(200);
   await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
   await trigger(page).click();
   await expect(versions(page).getByRole('button', { name: '1.1 latest' })).toHaveAttribute('aria-current', 'true');
+  await versions(page).getByRole('link', { name: '1.1', exact: true }).click();
+  await expect(page).toHaveURL('/docs/v1.1/install');
+  await trigger(page).click();
+  await expect(versions(page).getByRole('button', { name: '1.1', exact: true })).toHaveAttribute('aria-current', 'true');
   const archived = versions(page).getByRole('link', { name: '1.0', exact: true });
   await expect(archived).toHaveAttribute('href', frozen);
   await archived.click();

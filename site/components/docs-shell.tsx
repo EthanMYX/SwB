@@ -8,7 +8,7 @@ import {
   Sidebar, SidebarCollapseTrigger, SidebarProvider, SidebarTrigger, useSidebar, type SidebarProps,
 } from 'fumadocs-ui/layouts/notebook/slots/sidebar';
 import { useMemo } from 'react';
-import { docsVersionAtPath, latestDocsVersion } from '@/lib/docs-version';
+import { docsVersionAtPath, latestDocsKey } from '@/lib/docs-version';
 import { isLocale, localize, type Locale } from '@/lib/i18n';
 
 const blocksOverview = {
@@ -46,7 +46,7 @@ export function DocsShell({ trees, children }: Pick<DocsLayoutProps, 'children'>
   const version = docsVersionAtPath(usePathname());
   const layoutProps: DocsLayoutProps = {
     children,
-    tree: trees[version] ?? trees[latestDocsVersion],
+    tree: trees[version] ?? trees[latestDocsKey],
     nav: { enabled: false, mode: 'top' },
     sidebar: { components: { Separator: DocsGroup } },
     slots: { sidebar: {
