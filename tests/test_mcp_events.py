@@ -12,7 +12,9 @@ import httpx
 import pytest
 
 from switchboard.auth import sha
+from switchboard.audit import iso
 from switchboard.blocks.mcp.events import EVENT
+from switchboard.delivery_health import push_receipts
 
 from conftest import Clock, SECOND_KEY, STATIC_KEY, arpc, base_config, default_env, eventually, principal
 
@@ -225,9 +227,10 @@ async def test_visibility_scope_and_get_message_ownership(amake, monkeypatch):
     assert (await subscribe(client, params("capy"), paired_key))["error"]["code"] == -32024
     assert (await subscribe(client, params("capy")))["error"]["code"] == -32024
     assert (await subscribe(client, params("capy"), owner_key))["result"]["id"]
-    await send(core, mailbox="capy", sender="gemini")
+    observed = await send(core, mailbox="capy", sender="gemini")
     await eventually(lambda: len(receiver.calls) == 2 and not pending(core))
     assert receiver.calls[-1][1]["data"]["mailbox_id"] == "capy"
+    assert not push_receipts(core, observed["handle"])
     core.cfg.key_scopes["fixture-owner"] = ("*",)
     assert (await subscribe(client, params("capy"), owner_key))["error"]["code"] == -32024
     await send(core, mailbox="capy", sender="gemini")
@@ -306,8 +309,9 @@ async def test_retry_keeps_event_bytes_across_restart_and_resigns(amake, status)
     receiver.answers = [503, 429, httpx.ReadTimeout("private failure"), 408, status]
     receiver.bind(core)
     await subscribe(client)
-    await send(core)
+    sent = await send(core)
     await eventually(lambda: len(receiver.calls) == 2 and pending(core)[0]["attempts"] == 1)
+    assert not push_receipts(core, sent["handle"])
     await core._test_close()
     core, _ = await amake(clock=clock)
     event_worker = receiver.bind(core)
@@ -325,6 +329,7 @@ async def test_retry_keeps_event_bytes_across_restart_and_resigns(amake, status)
     assert len({r.headers["webhook-signature"] for r in requests}) == 5
     assert subscription(core)["consecutive_failures"] == (0 if status == 204 else 5)
     assert subscription(core)["last_status"] == str(status)
+    assert push_receipts(core, sent["handle"]) == ([{"transport": "mcp_events", "at": iso(clock.t)}] if status == 204 else [])
 
 
 @pytest.mark.parametrize("status, active", [(410, False), (413, True), (400, True)])

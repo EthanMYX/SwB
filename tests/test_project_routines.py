@@ -3,17 +3,21 @@ rest, the mailbox when neither exists. Registered from the config, the root page
 
 import asyncio
 import json
+from dataclasses import replace
+from types import SimpleNamespace
 
 import httpx
 import pytest
 import yaml
 from starlette.testclient import TestClient
 
-from conftest import OWNER, PUBLIC, FakeCapy, STATIC_KEY, CIMDHost, Clock, access_verifier, base_config, call, default_env, error_text, payload, principal, sign_in, beacon
+from conftest import OWNER, PUBLIC, FakeCapy, STATIC_KEY, CIMDHost, Clock, access_verifier, base_config, call, default_env, error_text, eventually, payload, principal, sign_in, beacon
 from switchboard.__main__ import cli_main
+from switchboard import modes
 from switchboard.app import create_app
+from switchboard.blocks import BlockError
 from switchboard.config import translate_v1
-from switchboard.core import Switchboard
+from switchboard.core import CoreRefused, ROUTINE_WAKE_LEASE_S, Switchboard
 
 TOKEN = "sk-ant-oat01-" + "t" * 20
 
@@ -99,7 +103,7 @@ def test_explicit_agent_address_wakes_project_with_mailbox_grant(tmp_path):
         c.__exit__(None, None, None)
 
 
-async def test_direct_send_reply_and_forward_wake_once_except_self_owner_and_session(amake):
+async def test_direct_send_reply_forward_and_owner_wake_once_except_self_and_session(amake):
     cfg = translate_v1(base_config())
     cfg["blocks"]["claude-routine"] = {"routines": BOTH}
     core, _ = await amake(cfg, {**default_env(), "GENERAL_TOKEN": TOKEN, "BEACON_TOKEN": TOKEN})
@@ -124,14 +128,15 @@ async def test_direct_send_reply_and_forward_wake_once_except_self_owner_and_ses
                     allow_override=True, note="", by="owner")
     owner = await core.send(capy, task="Owner note", to="agent:owner")
     assert core.inbox.handle(owner["handle"])["owner"] == "claude"
-    assert owner["delivered"] and "fired" not in owner
-    assert not (await core.wake_mailbox(owner["handle"]))["fired"]
+    assert owner["delivered"] and owner["fired"] and owner["routine"] == "claude"
+    assert (await core.wake_mailbox(owner["handle"]))["already_fired"]
+    assert owner["handle"] in anthropic.fired[-1][1]
     self_send = await core.agent_send(claude, to="claude", text="Self", allow_self=True)
     self_reply = await core.verb(claude, "reply", self_send["handle"], text="Self answer")
     assert self_send["delivered"] and self_reply["delivered"] and "fired" not in self_reply
     session = await core.agent_send(capy, to="claude", text="Existing session", _session_target="local:session:abc")
     assert not session["mailbox"] and not (await core.wake_mailbox(session["handle"]))["fired"]
-    assert len(anthropic.fired) == 3
+    assert len(anthropic.fired) == 4
 
 
 async def test_concurrent_mailbox_retries_dedupe_on_handle(amake):
@@ -277,3 +282,216 @@ def test_a_target_limited_key_is_checked_after_the_project_picks_a_routine(tmp_p
         assert [rid for rid, _ in anthropic.fired] == ["trig_01GENERAL", "trig_BEACON"]
     finally:
         c.__exit__(None, None, None)
+
+
+@pytest.fixture
+async def wake_core(amake):
+    cfg = translate_v1(base_config())
+    cfg["blocks"]["claude-routine"] = {"routines": BOTH}
+    clock = Clock()
+    core, _ = await amake(cfg, {**default_env(), "GENERAL_TOKEN": TOKEN, "BEACON_TOKEN": TOKEN}, clock)
+    beacon(core)
+    core.projects.create(slug="other", name="Other")
+    core.cfg.targets["aliases"] = {"reviewer": "agent:claude"}
+    block = core.blocks["claude-routine"]
+    await block.http.aclose()
+    anthropic = Anthropic()
+    block.http = httpx.AsyncClient(transport=httpx.MockTransport(anthropic.handler))
+    return core, clock, anthropic
+
+
+@pytest.mark.parametrize(("target", "project"), [
+    ("claude", "other"), ("agent:claude", "other"), ("reviewer", "other"), ("claude:other", None),
+    ("claude-routine:routine:claude", "other"),
+])
+async def test_mailbox_grant_covers_general_fallback_and_preview(wake_core, target, project):
+    core, _, anthropic = wake_core
+    sender = replace(principal("capy"), targets=("agent:claude",), scopes=("project:other",))
+    plan = await core.send(sender, to=target, project=project, task="Check the release", dry_run=True)
+    assert plan["wake_target"] == "claude-routine:routine:claude" and plan["project"] == "other"
+    assert not anthropic.fired and not core.inbox.handles(owner="claude")
+    sent = await core.send(sender, to=target, project=project, task="Check the release")
+    handle = core.inbox.handle(sent["handle"])
+    assert handle["owner"] == "claude" and handle["project"] == "other"
+    assert sent["fired"] and sent["wake_target"] == plan["wake_target"]
+    assert len(anthropic.fired) == 1
+
+
+@pytest.mark.parametrize(("grant", "target", "project", "allowed"), [
+    ("agent:claude", "claude", "beacon", True),
+    ("agent:claude", "claude-routine:routine:claude-beacon", None, True),
+    ("agent:claude", "agent:owner", None, False),
+    ("claude", "agent:claude", "other", True),
+    ("claude", "agent:claude", "beacon", False),
+    ("claude-beacon", "agent:claude", "beacon", True),
+    ("claude-beacon", "agent:claude", "other", False),
+    ("agent:owner", "agent:owner", None, True),
+    ("agent:owner", "agent:claude", None, False),
+])
+async def test_only_the_mailbox_or_its_effective_routine_grant_authorizes_the_send(wake_core, grant, target, project, allowed):
+    core, _, _ = wake_core
+    sender = replace(principal("capy"), targets=(grant,))
+    if allowed:
+        await core.check_target(sender, target, project)
+    else:
+        with pytest.raises(CoreRefused, match="may send only to"):
+            await core.check_target(sender, target, project)
+
+
+async def test_mailbox_grant_does_not_authorize_alternate_routine_or_override_scope(wake_core):
+    core, _, anthropic = wake_core
+    core.blocks["claude-routine"].add(fire="trig_ALT", token=TOKEN, project="beacon", name="alternate", agent="claude",
+                                     actor="test", primary=False)
+    limited = replace(principal("capy"), targets=("agent:claude",))
+    with pytest.raises(CoreRefused, match="may send only to"):
+        await core.send(limited, to="claude-routine:routine:alternate", task="Check the release")
+    exact = replace(limited, targets=("claude-routine:routine:alternate",))
+    assert (await core.send(exact, to="alternate", task="Check the release"))["fired"]
+    scoped = replace(principal("capy"), scopes=("project:other",))
+    with pytest.raises(BlockError, match="cannot send"):
+        await core.send(scoped, to="alternate", task="Check the release")
+    with pytest.raises(BlockError, match="different Switchboard project"):
+        await core.send(principal("capy"), to="alternate", project="other", task="Check the release")
+    assert len(anthropic.fired) == 1
+
+
+async def test_forwarded_final_wakes_each_ancestor_copy_once(wake_core):
+    core, _, anthropic = wake_core
+    original = await core.send(principal("claude"), to="agent:capy", task="Review", project="other")
+    forwarded = await core.send(principal("capy"), to="agent:second", task="Review", project="other", forward=original["handle"])
+    for _ in range(2):
+        await core.verb(principal("second"), "reply", forwarded["handle"], text="Reviewed")
+    await eventually(lambda: bool(anthropic.fired))
+    copies = core.inbox.handles(owner="claude")
+    assert len(copies) == len(anthropic.fired) == 1
+    assert copies[0]["meta"]["in_reply_to"] == original["handle"]
+    assert copies[0]["state"]["routine_wake"] == "fired"
+    assert copies[0]["handle"] in anthropic.fired[0][1]
+
+
+async def test_resolved_owner_delivery_wakes_after_pending_release(wake_core):
+    core, _, anthropic = wake_core
+    out = await core.send(principal("capy"), to="agent:owner", task="A private owner message")
+    assert not out["delivered"] and not anthropic.fired
+    await core.set_route(principal("capy"), destination="agent", agent="owner", project=None, target={"agent": "claude"},
+                         defaults=None, allow_override=True)
+    core.inbox.flush_owner_delivery()
+    await eventually(lambda: bool(anthropic.fired))
+    core.inbox.flush_owner_delivery()
+    assert (await core.wake_mailbox(out["handle"]))["already_fired"]
+    assert len(anthropic.fired) == 1 and out["handle"] in anthropic.fired[0][1]
+    assert "A private owner message" not in anthropic.fired[0][1]
+
+
+@pytest.mark.parametrize("started", [False, True])
+async def test_expired_claims_recover_only_if_the_provider_was_not_called(wake_core, started):
+    core, clock, anthropic = wake_core
+    out = await core.agent_send(principal("capy"), to="claude", text="Check release", _wake=False)
+    handle = out["handle"]
+    core.inbox.update_handle(handle, state={"routine_wake": "pending", "routine_wake_started": int(started),
+                                            "routine_wake_at": clock.t - ROUTINE_WAKE_LEASE_S})
+    recovered = await core.wake_mailbox(handle)
+    assert recovered["outcome"] == ("ambiguous" if started else "fired")
+    assert len(anthropic.fired) == (0 if started else 1)
+    again = await core.wake_mailbox(handle)
+    assert again.get("outcome") == "ambiguous" if started else again["already_fired"]
+    assert len(anthropic.fired) == (0 if started else 1)
+
+
+@pytest.mark.parametrize("started", [False, True])
+async def test_cancelled_claim_releases_only_if_the_provider_was_not_called(wake_core, monkeypatch, started):
+    core, _, anthropic = wake_core
+    out = await core.agent_send(principal("capy"), to="claude", text="Check release", _wake=False)
+    block = core.blocks["claude-routine"]
+    entered = asyncio.Event()
+
+    async def interrupt(call, *args):
+        if started:
+            core.routine_attempt(call, started=True)
+        entered.set()
+        await asyncio.Future()
+
+    with monkeypatch.context() as patch:
+        patch.setattr(block, "wake_mailbox", interrupt)
+        wake = asyncio.create_task(core.wake_mailbox(out["handle"]))
+        await asyncio.wait_for(entered.wait(), 1)
+        wake.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await wake
+    recovered = await core.wake_mailbox(out["handle"])
+    assert recovered["outcome"] == ("ambiguous" if started else "fired")
+    assert len(anthropic.fired) == (0 if started else 1)
+
+
+async def test_watch_uses_mailbox_resolution_and_exposes_fallback(wake_core):
+    core, clock, anthropic = wake_core
+    for idx, target in enumerate(("claude-routine:routine:claude-beacon", "reviewer", "claude:beacon", "typo")):
+        core.modes.watch("github", f"space-{idx}", "channel", "1", "author", None, "Watch text", None, target, project="beacon")
+    assert [row["target"] for row in core.store.q("SELECT target FROM watch_events ORDER BY space")] == ["claude", "claude", "claude", "owner"]
+    notice, = core.owner_notices()
+    assert notice["key"] == "watch-target:github"
+    assert "typo" not in notice["subject"]
+    clock.t += core.modes.digest_s
+    assert core.modes.flush() == 4
+    await eventually(lambda: len(anthropic.fired) == 3)
+    assert all(rid == "trig_BEACON" and "Watch text" not in text for rid, text in anthropic.fired)
+
+
+async def test_listener_failure_becomes_an_owner_only_stuck_notice(wake_core, caplog):
+    core, clock, _ = wake_core
+
+    def fail(*args):
+        raise RuntimeError("private exception body")
+
+    core.inbox.listeners.append(fail)
+    out = await core.agent_send(principal("capy"), to="second", text="private sender text")
+    clock.t += core.cfg.stuck_handle_s
+    for _ in range(2):
+        [stuck] = core.stuck_handles()
+        assert stuck["handle"] == out["handle"] and stuck["reason"] == "inbox_listener_failed"
+    [notice] = core.owner_notices()
+    assert notice["key"] == "stuck:second"
+    assert "Inbox listener failed" in caplog.text and "private exception body" not in caplog.text
+    assert core.status()["stuck_handles"] == 1
+    assert "stuck_handles" not in core.status(replace(principal("capy"), kind="connect", trust="agent"))
+    assert "stuck_handles" not in core.status(public=True)
+    core.inbox.read(owner="second", handle=out["handle"], reader="second")
+    assert core.status()["stuck_handles"] == 0
+    assert not core.owner_notices()
+
+
+async def test_watch_worker_retries_and_clears_its_notice(wake_core, monkeypatch):
+    core, _, _ = wake_core
+    intervals = []
+
+    def flush():
+        if not intervals:
+            raise OSError("private exception body")
+        assert core.owner_notices()[0]["key"] == "worker:watch-digests"
+
+    async def sleep(delay):
+        intervals.append(delay)
+        if len(intervals) == 2:
+            raise asyncio.CancelledError()
+
+    monkeypatch.setattr(core.modes, "flush", flush)
+    monkeypatch.setattr(modes, "asyncio", SimpleNamespace(sleep=sleep))
+    with pytest.raises(asyncio.CancelledError):
+        await core.modes.run()
+    assert intervals == [1, min(core.modes.digest_s, 60)]
+    assert not core.owner_notices()
+
+
+async def test_spawn_surfaces_a_critical_task_failure(wake_core, caplog):
+    core, _, _ = wake_core
+
+    async def fail():
+        raise OSError("private exception body")
+
+    task = core.spawn(fail(), name="critical-delivery-test", critical=True)
+    with pytest.raises(OSError):
+        await task
+    await eventually(lambda: bool(core.owner_notices()))
+    assert task.get_name() == "critical-delivery-test"
+    assert core.owner_notices()[0]["key"] == "worker:critical-delivery-test"
+    assert "private exception body" not in caplog.text

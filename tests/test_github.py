@@ -672,7 +672,7 @@ async def test_watch_digest_reaches_owner_mcp_and_stays_passive(github, target, 
         assert "message not found" in error_text(await acall(client, other, "get_message", {"message_id": digest["message_id"]}))
         [row] = payload(await acall(client, owner_key, "modes_status"))["spaces"]
         assert row["digest"]["pending"] == 0
-        assert notifications == []
+        assert notifications == ["watch_digest"]
 
 
 @pytest.mark.parametrize("agent", [None, "github"])
