@@ -102,7 +102,7 @@ function RevokeKey({ label, disabled, pending, onRevoke }: {
   const t = useT()
   return (
     <ConfirmAction title={t("tokens.revoke.confirm")} subject={label} action={t("tokens.revoke.action")} onConfirm={onRevoke}>
-      <Button size="sm" variant="ghost" className="max-md:min-h-8 max-md:pr-0" disabled={disabled}
+      <Button size="sm" variant="ghost" className="token-table-action max-md:min-h-8 max-md:pr-0" disabled={disabled}
         aria-label={t("tokens.revoke.accessKeyFor", { label })}>
         {pending ? t("tokens.revoke.pending") : t("tokens.revoke.action")}
       </Button>
@@ -307,7 +307,7 @@ export function TokensPage() {
                         />}
                         {row.routine_block && (
                           <ConfirmAction title={t("tokens.routine.confirmRemove")} subject={row.label} action={t("tokens.remove")} onConfirm={() => removeRoutine.mutate(row)}>
-                            <Button size="sm" variant="ghost" disabled={!session?.csrf || removeRoutine.isPending}
+                            <Button size="sm" variant="ghost" className="token-table-action" disabled={!session?.csrf || removeRoutine.isPending}
                               aria-label={t("tokens.routine.removeNamed", { label: row.label })}>{t("tokens.remove")}</Button>
                           </ConfirmAction>
                         )}

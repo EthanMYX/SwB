@@ -7,9 +7,11 @@ const themes = ["light", "dark"] as const
 const pages = [
   ["sign-in", "/login", "main form"],
   ["overview", "/", "#projects > li"],
-  ["connections", "/connections/slack", "#slack-workspaces"],
-  ["inbox", "/inbox", "#conversations"],
+  ["connections", "/connections/slack", "section[aria-labelledby=connection-modes] tbody tr"],
+  ["inbox", "/inbox", "section[aria-labelledby=conversations] tbody tr"],
   ["agents", "/agents", "#registered-agents"],
+  ["memory", "/memory", "#memory-notes-heading"],
+  ["audit", "/audit", "main tbody tr"],
   ["settings", "/settings", "#settings-appearance"],
   ["about", "/about", "#about-open-source"],
   ["tokens", "/tokens", "#stored-tokens"],
@@ -21,17 +23,35 @@ async function signInFixture(page: Page) {
   }))
 }
 
-function viewportBounds() {
+function layoutIssues() {
   const root = document.scrollingElement!
   const width = root.clientWidth
+  const styles = new Map<Element, CSSStyleDeclaration>()
+  const visibility = new Map<Element, boolean>()
+  function styleOf(element: Element) {
+    if (!styles.has(element)) styles.set(element, getComputedStyle(element))
+    return styles.get(element)!
+  }
+  function isVisible(element: Element): boolean {
+    const cached = visibility.get(element)
+    if (cached !== undefined) return cached
+    const style = styleOf(element)
+    const visible = style.display !== "none" && style.visibility === "visible" && style.opacity !== "0"
+      && style.clipPath === "none" && !(style.position === "absolute" && style.clip !== "auto")
+      && (!element.parentElement || isVisible(element.parentElement))
+    visibility.set(element, visible)
+    return visible
+  }
+  function isTruncated(element: Element) {
+    const style = styleOf(element)
+    return style.overflowX === "hidden" && style.textOverflow === "ellipsis"
+  }
   const clipped = Array.from(document.querySelectorAll<HTMLElement>("main *")).flatMap(element => {
     const rect = element.getBoundingClientRect()
-    const style = getComputedStyle(element)
-    if (!rect.width || !rect.height || style.visibility !== "visible" || style.clipPath !== "none"
-        || (style.position === "absolute" && style.clip !== "auto")) return []
+    if (!rect.width || !rect.height || !isVisible(element)) return []
     let { left, right } = rect
     for (let ancestor = element.parentElement; ancestor && ancestor !== root; ancestor = ancestor.parentElement) {
-      if (getComputedStyle(ancestor).overflowX === "visible") continue
+      if (styleOf(ancestor).overflowX === "visible") continue
       const bounds = ancestor.getBoundingClientRect()
       left = Math.max(left, bounds.left)
       right = Math.min(right, bounds.right)
@@ -39,7 +59,63 @@ function viewportBounds() {
     if (right <= left || (left >= -0.5 && right <= width + 0.5)) return []
     return [{ tag: element.tagName, text: element.textContent?.trim().slice(0, 80), left, right }]
   })
-  return { width, scrollWidth: root.scrollWidth, clipped }
+  const range = document.createRange()
+  const overflowingText = Array.from(document.querySelectorAll<HTMLElement>("body *")).flatMap(element => {
+    const consoleNav = element.closest("[data-console-nav]")
+    if (!element.clientWidth || (!consoleNav && element.scrollWidth <= element.clientWidth + 1)
+        || !isVisible(element) || (!consoleNav && isTruncated(element))) return []
+    const text = (element.matches("th, td") ? element.textContent : Array.from(element.childNodes)
+      .filter(node => node.nodeType === Node.TEXT_NODE).map(node => node.textContent).join("")).trim()
+    if (!text) return []
+    let width = element.clientWidth
+    let contentWidth = element.scrollWidth
+    if (consoleNav) {
+      range.selectNodeContents(element)
+      width = element.getBoundingClientRect().width
+      contentWidth = range.getBoundingClientRect().width
+      if (contentWidth <= width) return []
+    }
+    return [{ tag: element.tagName, text, width, contentWidth }]
+  })
+  const overlappingCells: [string, string][] = []
+  const splitHeaders: string[] = []
+  for (const row of document.querySelectorAll<HTMLTableRowElement>("tr")) {
+    if (!isVisible(row)) continue
+    const cells = Array.from(row.cells, cell => {
+      const fragments: { left: number; right: number; top: number; bottom: number }[] = []
+      const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
+      while (walker.nextNode()) {
+        const node = walker.currentNode
+        const parent = node.parentElement!
+        const text = node.textContent ?? ""
+        if (!text.trim() || !isVisible(parent)) continue
+        range.selectNodeContents(node)
+        const clip = isTruncated(parent) ? parent.getBoundingClientRect() : null
+        for (const { left, right, top, bottom } of range.getClientRects()) {
+          const start = clip ? Math.max(left, clip.left) : left
+          const end = clip ? Math.min(right, clip.right) : right
+          if (end > start) fragments.push({ left: start, right: end, top, bottom })
+        }
+        if (cell.tagName !== "TH") continue
+        for (const word of text.matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}ー]+/gu)) {
+          range.setStart(node, word.index)
+          range.setEnd(node, word.index + word[0].length)
+          if (range.getClientRects().length > 1) splitHeaders.push(word[0])
+        }
+      }
+      return { text: cell.textContent?.trim().slice(0, 80) ?? "", fragments }
+    })
+    for (const [index, cell] of cells.entries()) {
+      for (const other of cells.slice(index + 1)) {
+        if (cell.fragments.some(a => other.fragments.some(b =>
+          Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+          && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1))) {
+          overlappingCells.push([cell.text, other.text])
+        }
+      }
+    }
+  }
+  return { width, scrollWidth: root.scrollWidth, clipped, overflowingText, overlappingCells, splitHeaders }
 }
 
 for (const locale of glossary.locales) {
@@ -64,9 +140,12 @@ for (const locale of glossary.locales) {
             for (const theme of themes) {
               await page.evaluate(theme => window.swbTheme!.set(theme), theme)
               await expect(page.locator("html")).toHaveAttribute("data-theme", theme)
-              const { width, scrollWidth, clipped } = await page.evaluate(viewportBounds)
+              const { width, scrollWidth, clipped, overflowingText, overlappingCells, splitHeaders } = await page.evaluate(layoutIssues)
               expect.soft(scrollWidth, `${name} root width in ${theme}`).toBeLessThanOrEqual(width)
               expect.soft(clipped, `${name} visible elements in ${theme}`).toEqual([])
+              expect.soft(overflowingText, `${name} overflowing text in ${theme}`).toEqual([])
+              expect.soft(overlappingCells, `${name} overlapping table cells in ${theme}`).toEqual([])
+              expect.soft(splitHeaders, `${name} split CJK table headers in ${theme}`).toEqual([])
               await page.screenshot({
                 path: `test-results/i18n/${name}-${locale}-${size.width}-${theme}.png`,
                 animations: "disabled",

@@ -191,7 +191,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
       <thead role="rowgroup" className="sr-only @min-inbox-table/list:not-sr-only">
         <tr role="row" className="border-b text-caption text-muted-foreground">
           {selected && <th role="columnheader" scope="col" className="w-7"><span className="sr-only">{t("inbox.select")}</span></th>}
-          <th role="columnheader" className="w-1/10 py-2 pr-2 font-medium" scope="col">{t("inbox.project")}</th>
+          <th role="columnheader" className="inbox-project-column w-1/10 py-2 pr-2 font-medium" scope="col">{t("inbox.project")}</th>
           <th role="columnheader" className="w-4/25 py-2 pr-2 font-medium" scope="col">{t("inbox.from")}</th>
           <th role="columnheader" className="w-4/25 py-2 pr-2 font-medium" scope="col">{t("inbox.to")}</th>
           <th role="columnheader" className="py-2 pr-3 font-medium" scope="col">{t("inbox.subject")}</th>
@@ -224,7 +224,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
                 </Link>
                 {row.for_owner && <span className="ml-2 text-label-sm font-normal text-muted-foreground">{t("inbox.forOwner")}</span>}
               </td>
-              <td role="cell" className="text-label-sm capitalize text-muted-foreground @max-inbox-table/list:col-start-2 @max-inbox-table/list:row-start-3 @max-inbox-table/list:text-right @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2">{row.status ? statusLabel(row.status) : null}</td>
+              <td role="cell" className="text-label-sm hyphens-auto wrap-anywhere capitalize text-muted-foreground @max-inbox-table/list:col-start-2 @max-inbox-table/list:row-start-3 @max-inbox-table/list:text-right @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2">{row.status ? statusLabel(row.status) : null}</td>
               <td role="cell" className="font-mono text-mono-sm text-muted-foreground @max-inbox-table/list:col-start-3 @max-inbox-table/list:row-start-1 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2">
                 <RelativeTime value={row.updated_at ?? row.created_at} />
               </td>

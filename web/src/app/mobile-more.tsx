@@ -4,6 +4,7 @@ import { FolderKanban, Menu } from "lucide-react"
 import { Dialog } from "radix-ui"
 import { Link, NavLink, useLocation } from "react-router-dom"
 import { isSection, sections } from "@/app/navigation"
+import { NavigationLabel } from "@/app/navigation-label"
 import { preloadOnTouch } from "@/app/route-pages"
 import { useT } from "@/i18n"
 import { boardQuery } from "@/pages/overview/data"
@@ -31,7 +32,7 @@ export function MobileMore({ open, onOpenChange, tabClass, iconClass, tabVisual 
     <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>
         <button type="button" className={tabClass} data-selected={active || undefined}>
-          <span className={tabVisual}><Menu aria-hidden className={iconClass} /><span className="max-w-full truncate">{t("nav.more")}</span></span>
+          <span className={tabVisual}><Menu aria-hidden className={iconClass} /><NavigationLabel className="max-w-full">{t("nav.more")}</NavigationLabel></span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>

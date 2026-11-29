@@ -68,6 +68,8 @@
   --text-body-md--line-height: var(--swb-body-md-height);
   --text-nav-label: .75rem;
   --text-nav-label--line-height: 1rem;
+  --text-nav-label-compact: .625rem;
+  --text-nav-label-compact--letter-spacing: -.025em;
   --text-body-sm: .8125rem;
   --text-body-sm--line-height: 1.125rem;
   --text-caption: .6875rem;
@@ -90,6 +92,10 @@
     @apply bg-background text-body-md text-foreground antialiased;
   }
 
+  th[scope="col"] {
+    @apply break-keep;
+  }
+
   svg.lucide {
     stroke-width: 1.5;
   }
@@ -101,6 +107,18 @@
 
   button:not(:disabled) {
     cursor: pointer;
+  }
+}
+
+@container list (width < 50rem) {
+  .inbox-project-column:lang(ja) {
+    @apply w-20;
+  }
+}
+
+@media (width >= 48rem) {
+  .token-table-action:not(:lang(en)) {
+    @apply h-auto min-h-control-sm max-w-full px-1 hyphens-auto wrap-anywhere whitespace-normal;
   }
 }
 

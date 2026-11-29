@@ -7,6 +7,7 @@ import { MobileMore } from "@/app/mobile-more"
 import { PageHeaderActionsTarget } from "@/app/page-header-actions"
 import { PageTitle } from "@/app/page-title"
 import { connectionName, isConnectionPlatform, isSection, primarySections, sections, utilitySections } from "@/app/navigation"
+import { NavigationLabel } from "@/app/navigation-label"
 import { preloadOnIdle, preloadOnTouch } from "@/app/route-pages"
 import { LanguagePicker } from "@/components/language-picker"
 import { SwbIcon } from "@/components/swb-icon"
@@ -26,7 +27,7 @@ function HomeNav({ active }: { active: boolean }) {
     <Link to="/" aria-label={t("nav.productOverview", { product: PRODUCT_NAME })} aria-current={active ? "page" : undefined}
       className={`${railTabClass} console-rail-overview relative h-18`}
     >
-      <span className="console-rail-overview-label absolute inset-x-0 bottom-3.25 truncate text-center">{t("nav.overview")}</span>
+      <NavigationLabel className="console-rail-overview-label absolute inset-x-0 bottom-3.25 text-center">{t("nav.overview")}</NavigationLabel>
     </Link>
   )
 }
@@ -36,7 +37,7 @@ function SectionNav({ section, selected = false }: { section: typeof sections[nu
   const { name, to, icon: Icon } = section
   return (
     <NavLink to={to} data-selected={selected || undefined} className={`${railTabClass} console-mobile-tab h-14`}>
-      <Icon aria-hidden className="size-5 shrink-0" /><span className="max-w-full truncate">{t(name)}</span>
+      <Icon aria-hidden className="size-5 shrink-0" /><NavigationLabel className="max-w-full">{t(name)}</NavigationLabel>
     </NavLink>
   )
 }
@@ -90,19 +91,19 @@ function MobileNavigation({ home, moreOpen, setMoreOpen }: { home: boolean; more
   }
 
   return (
-    <nav aria-label={t("nav.navigation")} data-more-open={moreOpen || undefined}
+    <nav aria-label={t("nav.navigation")} data-console-nav data-more-open={moreOpen || undefined}
       className="console-mobile-nav pointer-events-none fixed inset-x-0 bottom-0 z-45 h-mobile-tabbar px-5 md:hidden"
       onPointerDownCapture={startTouch} onPointerMoveCapture={trackTouch} onPointerUpCapture={finishTouch}
       onPointerCancelCapture={() => { press.current = null }} onClickCapture={suppressDuplicateClick}>
       <div className="pointer-events-auto grid grid-cols-5">
         <Link to="/" aria-current={home ? "page" : undefined} className={mobileTabClass}
           onClick={() => setMoreOpen(false)} {...preloadOnTouch("/")}>
-          <span className={mobileTabVisual}><span aria-hidden className={mobileIconClass} /><span className="max-w-full truncate">{t("nav.overview")}</span></span>
+          <span className={mobileTabVisual}><span aria-hidden className={mobileIconClass} /><NavigationLabel className="max-w-full">{t("nav.overview")}</NavigationLabel></span>
         </Link>
         {sections.slice(0, 3).map(({ name, to, icon: Icon }) => (
           <NavLink key={to} to={to} className={mobileTabClass}
             onClick={() => setMoreOpen(false)} {...preloadOnTouch(to)}>
-            <span className={mobileTabVisual}><Icon aria-hidden className={mobileIconClass} /><span className="max-w-full truncate">{t(name)}</span></span>
+            <span className={mobileTabVisual}><Icon aria-hidden className={mobileIconClass} /><NavigationLabel className="max-w-full">{t(name)}</NavigationLabel></span>
           </NavLink>
         ))}
         <MobileMore open={moreOpen} onOpenChange={setMoreOpen} tabClass={mobileTabClass} iconClass={mobileIconClass} tabVisual={mobileTabVisual} />
@@ -139,7 +140,7 @@ export function AppShell() {
   return (
     <PageTitle.Provider value={setTitle}>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2" href="#main-content">{t("nav.skipToContent")}</a>
-      <nav aria-label={t("nav.navigation")} className="fixed inset-y-0 left-0 z-20 hidden w-rail flex-col gap-0.5 px-2 pt-4 pb-4 pl-4 md:flex">
+      <nav aria-label={t("nav.navigation")} data-console-nav className="fixed inset-y-0 left-0 z-20 hidden w-rail flex-col gap-0.5 px-2 pt-4 pb-4 pl-4 md:flex">
         <HomeNav active={home} />
         {primarySections.map(section => <SectionNav key={section.to} section={section} />)}
         <div className="flex-1" />
