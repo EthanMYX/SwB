@@ -133,8 +133,10 @@ class WeChatAPI:
         except WeChatError as exc:
             if exc.status_code != 429:
                 raise
-            await asyncio.sleep(1)
-            await self._bot_post(session, "sendmessage", 15, body)
+        else:
+            return client_id
+        await asyncio.sleep(1)
+        await self._bot_post(session, "sendmessage", 15, body)
         return client_id
 
     async def notify(self, session: Session, *, start: bool) -> None:
