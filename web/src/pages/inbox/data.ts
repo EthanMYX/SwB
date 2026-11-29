@@ -1,3 +1,4 @@
+import { agentToolKind, agentToolLabel, localSessionTool, sessionIdentity } from "../../lib/agent-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
 
 export type PendingWrite = {
@@ -169,7 +170,7 @@ export function isResumed(value: unknown): value is { root: string; resumed: tru
 
 export function principalLabel(value: string) {
   if (value.startsWith("admin:")) return "you"
-  return displayReference(value.replace(/^agent:/, ""))
+  return agentToolLabel(displayReference(value.replace(/^agent:/, "")))
 }
 
 export function participants(row: Conversation): { from: string; to: string; fromKind?: string; toKind?: string } {
@@ -178,23 +179,27 @@ export function participants(row: Conversation): { from: string; to: string; fro
   const channel = sender?.channel_name || sender?.channel
   const destination = row.destination_kind || row.destination
   const targetAgent = row.target?.match(/^agent:(.+)$/)?.[1]
-  const targetKind = row.target_kind === "agent" ? targetAgent || target : row.target_kind || targetAgent
+  const sessionTool = localSessionTool(row.target) ?? (row.target_kind === "session" ? agentToolKind(destination) : undefined)
+  const session = sessionTool && sessionIdentity({
+    name: target && target !== row.target ? target : "", kind: sessionTool,
+  })
+  const targetKind = session ? session.kind : row.target_kind === "agent" ? targetAgent || target : row.target_kind || targetAgent
   const fromKind = sender?.kind === "watch" ? row.source_kind || senderLogoKind(sender) : senderLogoKind(sender)
   if (row.destination === "mailbox") {
     return {
       from: principalLabel(senderLabel(sender) || (sender?.kind === "slack" && channel ? channelLabel(channel) : row.ref)),
-      to: principalLabel(target || row.owner),
+      to: session ? session.label : principalLabel(target || row.owner),
       fromKind: fromKind ?? row.ref,
       toKind: targetKind ?? undefined,
     }
   }
   if (destination === "slack") {
     return { from: principalLabel(senderLabel(sender) || (channel ? channelLabel(channel) : row.ref)),
-      to: principalLabel(target || row.owner), fromKind: "slack", toKind: targetKind || undefined }
+      to: session ? session.label : principalLabel(target || row.owner), fromKind: "slack", toKind: targetKind || undefined }
   }
   return {
     from: principalLabel(senderLabel(sender) || row.owner),
-    to: principalLabel(target || row.ref || row.destination),
+    to: session ? session.label : principalLabel(target || row.ref || row.destination),
     fromKind: fromKind ?? row.owner,
     toKind: targetKind || destination,
   }
@@ -207,7 +212,8 @@ export function senderLogoKind(sender?: Sender) {
 
 export function senderLabel(sender?: Sender) {
   if (sender?.agent?.startsWith("admin:")) return "you"
-  return sender?.name || sender?.user_name || sender?.author || sender?.label || sender?.agent || sender?.title || sender?.user || sender?.dot || null
+  const label = sender?.name || sender?.user_name || sender?.author || sender?.label || sender?.agent || sender?.title || sender?.user || sender?.dot || null
+  return label && sender?.kind === "agent" ? agentToolLabel(label) : label
 }
 
 export function channelLabel(channel: string) {
