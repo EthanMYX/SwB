@@ -10,7 +10,7 @@ Connect WeChat ClawBot to a self-hosted SwB instance. The owner scans a QR code 
 
 Connect Orca, Paseo, Amp, Conductor, or another agent tool. The agent port supports MCP connections, status hooks, and delivery to open local sessions. The Conductor Cloud block can also send work to a project or session. [#88](https://github.com/ZhehanZhang/SwB/pull/88)
 
-Connect OpenClaw and other personal agent tools. Companion webhooks are signed, and each personal agent keeps its own key and routes. [#90](https://github.com/ZhehanZhang/SwB/pull/90)
+Connect OpenClaw and other personal agents. They answer in the same conversation, use shared memory, and appear under their own name and mark. The macOS Companion can wake an agent on the same device through a signed local webhook. [#90](https://github.com/ZhehanZhang/SwB/pull/90)
 
 Fetch guidance for the current role, project, and server version with `swb_guide`. SwB bundles skills for routines, coding agents, and captains. [#75](https://github.com/ZhehanZhang/SwB/pull/75)
 
