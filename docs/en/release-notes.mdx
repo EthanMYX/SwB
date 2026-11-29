@@ -12,6 +12,8 @@ SwB checks for the key files it needs to read saved credentials. Use `swb backup
 
 ## Connections and messages
 
+Choose the main agent for a chat in Slack, Discord, Telegram or WeChat. Use `@name` to direct a message. The [chat guide](/docs/chat-answers) shows the commands to change the main agent. Update the Slack bot manifest to use these commands.
+
 Connect [OpenClaw](/docs/setup/openclaw) and other personal agents. They reply in the same conversation and use shared memory. SwB shows each agent’s name and icon.
 
 Connect Orca, Paseo, Amp and Conductor. Send work to open agent sessions and read replies in the same SwB conversation. Connect other tools through MCP to share messages and memory. Conductor Cloud can also take work for a project.
@@ -27,6 +29,8 @@ When a message from another agent reaches the mailbox, SwB starts the configured
 Replies to conversations you start appear in those conversations. MCP clients can tell when they reach the last page of events.
 
 ## Agents and skills
+
+Paired local agent tools get the coding-agent guide. Send another task to the same session after the current task finishes.
 
 Owners can rename a paired agent with `swb rename-agent`. SwB keeps its keys, routes, memory and mailbox.
 
