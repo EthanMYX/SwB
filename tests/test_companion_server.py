@@ -245,6 +245,28 @@ def test_hello_negotiates_protocol_and_accepts_v1_0_0_client(make):
     assert core.audit.recent(action="companion_hello", outcome="refused")[0]["detail"] == response.json()["error"]
 
 
+def test_device_health_has_one_owner_notice_per_problem_and_clears_on_success(make):
+    core, client = make(config=CFG)
+    code = payload(call(client, STATIC_KEY, "companion_code"))["code"]
+    device = client.post("/companion/pair", json={"code": code, **HELLO}).json()
+    auth = bearer(device["device_key"])
+    health = {"problem": "progress_post", "failed": True}
+    assert client.post("/companion/health", headers=auth, json={**health, "text": "unexpected private content"}).status_code == 400
+    assert client.post("/companion/health", headers=auth, json={**health, "problem": "local_prompt"}).status_code == 400
+    assert not core.owner_notices()
+    for _ in range(2):
+        assert client.post("/companion/health", headers=auth, json=health).json() == {"ok": True}
+    [notice] = core.owner_notices()
+    assert notice["key"] == f"companion:{device['companion_id']}:progress_post"
+    [status] = payload(call(client, STATIC_KEY, "companion_list"))["companions"]
+    assert status["problems"] == ["progress_post"]
+    assert client.post("/companion/hello", headers=auth, json={**HELLO, "health_reports": True}).json()["problems"] == ["progress_post"]
+    assert client.post("/companion/health", headers=auth, json={**health, "failed": False}).json() == {"ok": True}
+    assert not core.owner_notices()
+    [status] = core.companions.list()
+    assert "problems" not in status
+
+
 async def test_pending_capabilities_require_owner_grant_for_actions_and_events(amake):
     core, client = await amake(config=CFG)
     code = payload(await acall(client, STATIC_KEY, "companion_code"))["code"]
@@ -437,7 +459,9 @@ async def test_online_progress_claims_results_and_stream_revocation(amake):
         assert progress == [{"step": 1}]
         assert (await client.post("/companion/results", headers=auth, json=result)).json() == {"ok": True}
         assert await invoke == large_result
-        assert (await client.post("/companion/results", headers=auth, json=result)).status_code == 404
+        assert (await client.post("/companion/results", headers=auth, json=result)).json() == {"ok": True}
+        assert (await client.post("/companion/results", headers=other_headers, json=result)).status_code == 404
+        assert (await client.post("/companion/results", headers=auth, json={**result, "result": {}})).status_code == 409
         assert (await client.post("/companion/claims", headers=auth, json=claim)).status_code == 404
         for error, shown in (("Bluetooth adapter unavailable.", "Bluetooth adapter unavailable"), ("\x1b[31mraw", "Companion action failed"), ("x" * 201, "Companion action failed")):
             failing = asyncio.create_task(companions.invoke(device_id, "demo", "work", {}))

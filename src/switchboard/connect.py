@@ -23,6 +23,7 @@ AGENT_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 RESERVED = frozenset({"slack", "local", "mailbox", "agent", "auto", "admin", "config", "core", "memory", "-"})
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
 CODE_TTL_S = 600
+MAILBOX_LIVE_S = 300
 KEY_PREFIX = "swb_"
 LOCAL_TOOL_CLIENT = "local-tool"
 
@@ -170,6 +171,9 @@ class Connections:
 
     def agents(self) -> list[str]:
         return [r["agent"] for r in self.store.q("SELECT DISTINCT agent FROM agent_keys WHERE revoked_at IS NULL")]
+
+    def has_agent(self, agent: str) -> bool:
+        return self.store.one("SELECT 1 FROM agent_keys WHERE agent = ? AND revoked_at IS NULL LIMIT 1", (agent,)) is not None
 
     def has_local_key(self, agent: str) -> bool:
         return self.store.one("SELECT 1 FROM agent_keys WHERE agent = ? AND local_tool = 1 AND revoked_at IS NULL LIMIT 1",
