@@ -1,3 +1,4 @@
+import { useFormat, useT } from "../i18n"
 import { useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } from "react"
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowLeft, ArrowRight, Check, Play, X } from "lucide-react"
@@ -14,7 +15,8 @@ import { displayReference } from "@/lib/display-reference"
 import { cn } from "@/lib/utils"
 import { BulkActions, markInboxCacheRead, markInboxRead, RowActions, useInboxActions, type InboxActions } from "./inbox/actions"
 import {
-  approvalTitle, channelLabel, isConversationPage, isInbox, isResumed, isWriteDecision, participants, principalLabel, senderLabel, senderLogoKind,
+  approvalTitle, channelLabel, isConversationPage, isInbox, isResumed, isWriteDecision, itemKindLabel,
+  participants, principalLabel, senderKindLabel, senderLabel, senderLogoKind, statusLabel, trustLabel,
   type Conversation, type ConversationItem, type Pause, type PendingWrite,
 } from "./inbox/data"
 import { InboxFilters, inboxQuery } from "./inbox/filters"
@@ -32,22 +34,19 @@ function primaryClick(event: MouseEvent<HTMLAnchorElement>) {
   return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey && !event.defaultPrevented
 }
 
-function relativeTime(value: string | null) {
+function RelativeTime({ value }: { value: string | null }) {
+  const t = useT()
+  const format = useFormat()
   const at = value ? new Date(value) : null
   if (!at || !Number.isFinite(at.getTime())) return null
   const minutes = Math.max(0, Math.floor((Date.now() - at.getTime()) / 60_000))
   const hours = Math.floor(minutes / 60)
   const days = Math.floor(hours / 24)
-  return {
-    at,
-    short: days ? `${days} d` : hours ? `${hours} h` : minutes ? `${minutes} min` : "Now",
-  }
-}
-
-function RelativeTime({ value }: { value: string | null }) {
-  const time = relativeTime(value)
-  if (!time) return null
-  return <time dateTime={time.at.toISOString()} title={time.at.toLocaleString()}>{time.short}</time>
+  const label = days ? "inbox.time.days" : hours ? "inbox.time.hours" : "inbox.time.minutes"
+  const count = days || hours || minutes
+  return <time dateTime={at.toISOString()} title={format.date(at, {
+    year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit",
+  })}>{count ? t(label, { count: format.number(count, { useGrouping: false }) }) : t("inbox.time.now")}</time>
 }
 
 function Person({ label, kind, className, avatarUrl }: { label: string; kind?: string | null; className?: string; avatarUrl?: string | null }) {
@@ -63,7 +62,8 @@ function Person({ label, kind, className, avatarUrl }: { label: string; kind?: s
 }
 
 function ProjectName({ project }: { project: string | null }) {
-  return project || <span role="img" aria-label="Unassigned" className="before:content-unassigned" />
+  const t = useT()
+  return project || <span role="img" aria-label={t("inbox.unassigned")} className="before:content-unassigned" />
 }
 
 function NeedsRow({ name, kind, title, at, preview, actions, avatarUrl }: {
@@ -93,6 +93,8 @@ function NeedsRow({ name, kind, title, at, preview, actions, avatarUrl }: {
 }
 
 function SlackApproval({ item }: { item: PendingWrite }) {
+  const t = useT()
+  const platform = "Slack"
   const { data: session } = useQuery(sessionQuery)
   const client = useQueryClient()
   const decide = useMutation({
@@ -101,11 +103,11 @@ function SlackApproval({ item }: { item: PendingWrite }) {
       { method: "POST", csrf: session?.csrf },
     ),
     onSuccess: ({ status }) => {
-      if (status === "failed") toast.error("Slack delivery failed.")
-      else if (status === "rejected") toast.success("Denied Slack request.")
-      else toast.success("Approved Slack request.")
+      if (status === "failed") toast.error(t("inbox.approval.deliveryFailedToast", { platform }))
+      else if (status === "rejected") toast.success(t("inbox.approval.deniedToast", { platform }))
+      else toast.success(t("inbox.approval.approvedToast", { platform }))
     },
-    onError: () => toast.error("Slack request update failed."),
+    onError: () => toast.error(t("inbox.approval.updateFailed", { platform })),
     onSettled: () => Promise.all([
       client.invalidateQueries({ queryKey: inboxKey }),
       client.invalidateQueries({ queryKey: ["audit"] }),
@@ -114,24 +116,24 @@ function SlackApproval({ item }: { item: PendingWrite }) {
   const disabled = !session?.csrf || decide.isPending || decide.isSuccess
   return (
     <NeedsRow
-      name={senderLabel(item.sender) || "Slack"}
+      name={senderLabel(item.sender) || platform}
       kind={senderLogoKind(item.sender) || "slack"}
       avatarUrl={item.sender?.avatar_url}
       title={approvalTitle(item)}
       at={item.created_at}
-      preview={item.text ? `“${item.text}”` : item.name || undefined}
+      preview={item.text ? t("inbox.approval.quote", { text: item.text }) : item.name || undefined}
       actions={(
         <>
           <Button
             size="sm" variant="ghost" className="min-h-9 border border-border-strong md:min-h-control-sm md:border-transparent"
             disabled={disabled} onClick={() => decide.mutate("reject")}
           >
-            <X aria-hidden className="max-md:hidden" />{decide.isPending && decide.variables === "reject" ? "Denying…" : "Deny"}
+            <X aria-hidden className="max-md:hidden" />{decide.isPending && decide.variables === "reject" ? t("inbox.denying") : t("inbox.deny")}
           </Button>
           <Button
             size="sm" className="min-h-9 md:min-h-control-sm" disabled={disabled} onClick={() => decide.mutate("approve")}
           >
-            <Check aria-hidden />{decide.isPending && decide.variables === "approve" ? "Approving…" : "Approve"}
+            <Check aria-hidden />{decide.isPending && decide.variables === "approve" ? t("inbox.approving") : t("inbox.approve")}
           </Button>
         </>
       )}
@@ -140,14 +142,16 @@ function SlackApproval({ item }: { item: PendingWrite }) {
 }
 
 function TurnPause({ pause, search, fromList, onOpen }: { pause: Pause; search: string; fromList: boolean; onOpen: OpenConversation }) {
+  const t = useT()
+  const format = useFormat()
   const { data: session } = useQuery(sessionQuery)
   const client = useQueryClient()
   const resume = useMutation({
     mutationFn: () => requestJson(`/api/inbox/pauses/${encodeURIComponent(pause.root)}/resume`, isResumed, {
       method: "POST", csrf: session?.csrf,
     }),
-    onSuccess: () => toast.success("Resumed conversation."),
-    onError: () => toast.error("Conversation failed to resume."),
+    onSuccess: () => toast.success(t("inbox.resumed")),
+    onError: () => toast.error(t("inbox.resumeFailed")),
     onSettled: () => Promise.all([
       client.invalidateQueries({ queryKey: inboxKey }),
       client.invalidateQueries({ queryKey: ["conversation", pause.root] }),
@@ -157,18 +161,18 @@ function TurnPause({ pause, search, fromList, onOpen }: { pause: Pause; search: 
   const { conversation } = pause
   return (
     <NeedsRow
-      name={displayReference(conversation?.title || "Conversation")}
+      name={displayReference(conversation?.title || t("inbox.conversation"))}
       kind={conversation?.destination_kind || conversation?.destination}
       avatarUrl={conversation?.target_avatar_url ?? null}
-      title={<Link className="hover:underline" to={conversationLink(pause.root, search)} state={{ fromList }} onClick={onOpen}>Paused at turn cap</Link>}
+      title={<Link className="hover:underline" to={conversationLink(pause.root, search)} state={{ fromList }} onClick={onOpen}>{t("inbox.pausedAtTurnCap")}</Link>}
       at={pause.paused_at}
-      preview={`${pause.turns} ${pause.turns === 1 ? "turn" : "turns"}`}
+      preview={t.plural("inbox.turnCount", pause.turns, { count: format.number(pause.turns, { useGrouping: false }) })}
       actions={(
         <Button
           size="sm" className="min-h-9 md:min-h-control-sm" disabled={!session?.csrf || resume.isPending || resume.isSuccess}
           onClick={() => resume.mutate()}
         >
-          <Play aria-hidden />{resume.isPending ? "Resuming…" : "Resume"}
+          <Play aria-hidden />{resume.isPending ? t("inbox.resuming") : t("inbox.resume")}
         </Button>
       )}
     />
@@ -179,19 +183,20 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
   items: Conversation[]; search: string; active?: string; onOpen: OpenConversation; actions: InboxActions;
   selected?: ReadonlySet<string>; onSelect: (handle: string) => void;
 }) {
+  const t = useT()
   return (
     <table role="table" className="mt-1 w-full text-left @max-inbox-table/list:block @min-inbox-table/list:table-fixed">
-      <caption className="sr-only">Conversations</caption>
+      <caption className="sr-only">{t("inbox.conversations")}</caption>
       <thead role="rowgroup" className="sr-only @min-inbox-table/list:not-sr-only">
         <tr role="row" className="border-b text-caption text-muted-foreground">
-          {selected && <th role="columnheader" scope="col" className="w-7"><span className="sr-only">Select</span></th>}
-          <th role="columnheader" className="w-1/10 py-2 pr-2 font-medium" scope="col">Project</th>
-          <th role="columnheader" className="w-4/25 py-2 pr-2 font-medium" scope="col">From</th>
-          <th role="columnheader" className="w-4/25 py-2 pr-2 font-medium" scope="col">To</th>
-          <th role="columnheader" className="py-2 pr-3 font-medium" scope="col">Subject</th>
-          <th role="columnheader" className="w-11/100 py-2 pr-2 font-medium" scope="col">Status</th>
-          <th role="columnheader" className="w-37/400 py-2 pr-3 font-medium" scope="col">Updated</th>
-          <th role="columnheader" className="w-7" scope="col"><span className="sr-only">Actions</span></th>
+          {selected && <th role="columnheader" scope="col" className="w-7"><span className="sr-only">{t("inbox.select")}</span></th>}
+          <th role="columnheader" className="w-1/10 py-2 pr-2 font-medium" scope="col">{t("inbox.project")}</th>
+          <th role="columnheader" className="w-4/25 py-2 pr-2 font-medium" scope="col">{t("inbox.from")}</th>
+          <th role="columnheader" className="w-4/25 py-2 pr-2 font-medium" scope="col">{t("inbox.to")}</th>
+          <th role="columnheader" className="py-2 pr-3 font-medium" scope="col">{t("inbox.subject")}</th>
+          <th role="columnheader" className="w-11/100 py-2 pr-2 font-medium" scope="col">{t("inbox.status")}</th>
+          <th role="columnheader" className="w-37/400 py-2 pr-3 font-medium" scope="col">{t("inbox.updated")}</th>
+          <th role="columnheader" className="w-7" scope="col"><span className="sr-only">{t("inbox.actions")}</span></th>
         </tr>
       </thead>
       <tbody role="rowgroup" className="@max-inbox-table/list:block">
@@ -201,7 +206,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
             <tr key={row.handle} role="row" data-selected={active === row.handle || selected?.has(row.handle) || undefined} className="relative border-b text-body-sm focus-within:bg-muted/40 hover:bg-muted/40 data-selected:bg-muted @max-inbox-table/list:grid @max-inbox-table/list:grid-cols-fill-fill-auto @max-inbox-table/list:gap-x-2 @max-inbox-table/list:gap-y-1 @max-inbox-table/list:py-3.5 @min-inbox-table/list:h-row">
               {selected && (
                 <td role="cell" className="@max-inbox-table/list:col-start-3 @max-inbox-table/list:row-start-3 @max-inbox-table/list:justify-self-end">
-                  <input type="checkbox" aria-label={`Select ${row.title || "message"}`} checked={selected.has(row.handle)}
+                  <input type="checkbox" aria-label={t("inbox.selectMessage", { title: row.title || t("inbox.messageUnnamed") })} checked={selected.has(row.handle)}
                     disabled={!row.unread || (!selected.has(row.handle) && selected.size >= 50)}
                     className="relative z-10 size-4 cursor-pointer align-middle accent-primary"
                     onChange={() => onSelect(row.handle)} />
@@ -214,11 +219,11 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
                 <Link to={conversationLink(row.handle, search)} state={{ fromList: !active }} onClick={onOpen} title={row.handle}
                   aria-current={active === row.handle ? "page" : undefined}
                   className={cn(!selected && "after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-ring", row.unread && "font-medium")}>
-                  {displayReference(row.title || "Message")}
+                  {displayReference(row.title || t("inbox.message"))}
                 </Link>
-                {row.for_owner && <span className="ml-2 text-label-sm font-normal text-muted-foreground">For owner</span>}
+                {row.for_owner && <span className="ml-2 text-label-sm font-normal text-muted-foreground">{t("inbox.forOwner")}</span>}
               </td>
-              <td role="cell" className="text-label-sm capitalize text-muted-foreground @max-inbox-table/list:col-start-2 @max-inbox-table/list:row-start-3 @max-inbox-table/list:text-right @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2">{row.status?.replaceAll("_", " ")}</td>
+              <td role="cell" className="text-label-sm capitalize text-muted-foreground @max-inbox-table/list:col-start-2 @max-inbox-table/list:row-start-3 @max-inbox-table/list:text-right @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2">{row.status ? statusLabel(row.status) : null}</td>
               <td role="cell" className="font-mono text-mono-sm text-muted-foreground @max-inbox-table/list:col-start-3 @max-inbox-table/list:row-start-1 @min-inbox-table/list:py-2 @min-inbox-table/list:pr-2">
                 <RelativeTime value={row.updated_at ?? row.created_at} />
               </td>
@@ -234,6 +239,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
 }
 
 function InboxList({ active, onOpen }: { active?: string; onOpen: OpenConversation }) {
+  const t = useT()
   const { search } = useLocation()
   const [params] = useSearchParams()
   const filterQuery = inboxQuery(params).toString()
@@ -258,33 +264,33 @@ function InboxList({ active, onOpen }: { active?: string; onOpen: OpenConversati
     return actions.pending.has(row.handle) ? { ...row, unread: false } : row
   }).filter((row) => params.get("unread") !== "1" || row.unread)
   const notice = params.get("notice")
-  const status = notice === "decide-refused" ? "Request closed" : notice === "send-failed" ? "Slack delivery failed"
-    : notice === "approved" ? "Approved Slack request" : notice === "rejected" ? "Denied Slack request" : null
+  const status = notice === "decide-refused" ? t("inbox.requestClosed") : notice === "send-failed" ? t("inbox.approval.deliveryFailed", { platform: "Slack" })
+    : notice === "approved" ? t("inbox.approval.approved", { platform: "Slack" }) : notice === "rejected" ? t("inbox.approval.denied", { platform: "Slack" }) : null
   return (
     <div className="space-y-8 pt-2 md:space-y-8.5">
       <section aria-labelledby="needs-you">
-        <h2 id="needs-you" className="text-heading-md font-semibold">Needs you</h2>
+        <h2 id="needs-you" className="text-heading-md font-semibold">{t("inbox.needsYou")}</h2>
         {status && <p role="status" className="mt-2 text-body-sm">{status}</p>}
         {inbox.isPending && <div className="flex h-15 items-center"><Skeleton className="h-3 w-28" /></div>}
-        {inbox.isError && !data && <DataState kind="error" message="Inbox unavailable." onRetry={() => void inbox.refetch()} />}
+        {inbox.isError && !data && <DataState kind="error" message={t("inbox.unavailable")} onRetry={() => void inbox.refetch()} />}
         {data && (data.pending_writes.length || data.pauses.length ? (
           <ul className="mt-2">
             {data.pending_writes.map((item) => <SlackApproval key={item.id} item={item} />)}
             {data.pauses.map((pause) => <TurnPause key={pause.root} pause={pause} search={search} onOpen={onOpen} fromList={!active} />)}
           </ul>
-        ) : <DataState kind="empty" message="All clear" />)}
+        ) : <DataState kind="empty" message={t("inbox.allClear")} />)}
       </section>
       {(inbox.isPending || data) && (
         <section aria-labelledby="conversations">
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 id="conversations" className="text-heading-md font-semibold">Conversations</h2>
+            <h2 id="conversations" className="text-heading-md font-semibold">{t("inbox.conversations")}</h2>
             {conversations.length > 0 && <Button variant="ghost" size="sm" aria-pressed={Boolean(selected)}
-              onClick={() => select(selected ? null : { query: filterQuery, handles: new Set() })}>{selected ? "Done" : "Select"}</Button>}
+              onClick={() => select(selected ? null : { query: filterQuery, handles: new Set() })}>{selected ? t("inbox.done") : t("inbox.select")}</Button>}
           </div>
           <InboxFilters />
           {selected && <div className="mt-2 flex flex-wrap justify-between gap-2">
             <BulkActions rows={conversations.filter((row) => selected.has(row.handle))} actions={actions} />
-            <Button variant="ghost" size="sm" disabled={!selected.size} onClick={() => select({ query: filterQuery, handles: new Set() })}>Clear selection</Button>
+            <Button variant="ghost" size="sm" disabled={!selected.size} onClick={() => select({ query: filterQuery, handles: new Set() })}>{t("inbox.clearSelection")}</Button>
           </div>}
           {inbox.isPending ? <ConversationsSkeleton /> : conversations.length
             ? <Conversations items={conversations} search={search} active={active} onOpen={onOpen} actions={actions} selected={selected} onSelect={(handle) => {
@@ -294,10 +300,10 @@ function InboxList({ active, onOpen }: { active?: string; onOpen: OpenConversati
               else next.add(handle)
               select({ query: filterQuery, handles: next })
             }} />
-            : <DataState kind="empty" message="0 conversations" />}
+            : <DataState kind="empty" message={t.plural("inbox.conversationCount", 0)} />}
           {inbox.hasNextPage && (
             <Button className="mt-4" variant="outline" size="sm" disabled={inbox.isFetching} onClick={() => void inbox.fetchNextPage()}>
-              {inbox.isFetchingNextPage ? "Loading…" : inbox.isFetchNextPageError ? "Retry" : "More"}
+              {inbox.isFetchingNextPage ? t("inbox.loading") : inbox.isFetchNextPageError ? t("inbox.retry") : t("inbox.more")}
             </Button>
           )}
         </section>
@@ -307,8 +313,9 @@ function InboxList({ active, onOpen }: { active?: string; onOpen: OpenConversati
 }
 
 function ConversationsSkeleton() {
+  const t = useT()
   return (
-    <LoadingSkeleton message="Loading inbox…" className="mt-1">
+    <LoadingSkeleton message={t("inbox.loadingInbox")} className="mt-1">
       <div className="hidden h-8.25 items-center gap-4 border-b @min-inbox-table/list:flex">
         {[0, 1, 2, 3].map((column) => <Skeleton key={column} className="h-2.5 w-3/25 first:w-2/25" />)}
       </div>
@@ -332,18 +339,23 @@ function ConversationsSkeleton() {
 }
 
 function ThreadMessage({ item, replyCursor }: { item: ConversationItem; replyCursor?: number }) {
+  const t = useT()
   const from = item.from
   const author = senderLabel(from)
   const channel = from?.channel_name || from?.channel
+  const trust = item.trust || from?.trust
+  const messageId = from?.message_id || item.event_id || from?.ts
   const provenance = [
-    from?.kind ? from.kind.replace(/_/g, " ") : null,
+    from?.kind ? senderKindLabel(from.kind) : null,
     from?.workspace,
     channel ? channelLabel(channel) : null,
-    item.trust || from?.trust ? `Trust ${item.trust || from?.trust}` : null,
-    from?.thread_id || from?.thread_ts ? `Thread ${displayReference(from.title || from.thread_id || from.thread_ts || "")}` : null,
-    from?.message_id || item.event_id || from?.ts ? `Message ${from?.message_id || item.event_id || from?.ts}` : null,
+    trust ? t("inbox.provenance.trust", { trust: trustLabel(trust) }) : null,
+    from?.thread_id || from?.thread_ts ? t("inbox.provenance.thread", { thread: displayReference(from.title || from.thread_id || from.thread_ts || "") }) : null,
+    messageId ? t("inbox.provenance.message", { id: messageId }) : null,
   ].filter(Boolean)
-  const kind = item.kind === "slack_event" ? item.slack_kind || "Slack event" : item.kind.replace(/_/g, " ")
+  const kind = itemKindLabel(item)
+  const standardMessage = item.kind === "message" || (item.kind === "slack_event" && item.slack_kind === "message")
+  const replyLabel = item.in_reply_to ? t("inbox.provenance.replyTo", { id: item.in_reply_to }) : null
   return (
     <li id={`message-${item.cursor}`} className="scroll-mt-4">
       <ListRow className="block space-y-1.5 px-0 py-3.5">
@@ -351,14 +363,14 @@ function ThreadMessage({ item, replyCursor }: { item: ConversationItem; replyCur
           <Person label={author ? principalLabel(author) : kind} kind={senderLogoKind(from)} avatarUrl={from?.avatar_url} className="font-semibold" />
           <span className="font-mono text-mono-sm text-muted-foreground"><RelativeTime value={item.at} /></span>
         </div>
-        {(provenance.length > 0 || item.in_reply_to || (author && kind !== "message") || item.status) && (
+        {(provenance.length > 0 || item.in_reply_to || (author && !standardMessage) || item.status) && (
           <div className="flex flex-wrap gap-x-3 gap-y-1 text-label-sm wrap-anywhere text-muted-foreground">
-            {author && kind !== "message" && <span className="capitalize">{kind}</span>}
-            {item.status && <span>Status {item.status.replace(/_/g, " ")}</span>}
+            {author && !standardMessage && <span className="capitalize">{kind}</span>}
+            {item.status && <span>{t("inbox.provenance.status", { status: statusLabel(item.status) })}</span>}
             {provenance.map((part, index) => <span key={index}>{part}</span>)}
-            {item.in_reply_to && (replyCursor
-              ? <a className="underline underline-offset-2" href={`#message-${replyCursor}`}>In reply to {item.in_reply_to}</a>
-              : <span>In reply to {item.in_reply_to}</span>)}
+            {replyLabel && (replyCursor
+              ? <a className="underline underline-offset-2" href={`#message-${replyCursor}`}>{replyLabel}</a>
+              : <span>{replyLabel}</span>)}
           </div>
         )}
         {item.text && <p className="wrap-anywhere whitespace-pre-wrap">{item.text}</p>}
@@ -368,6 +380,7 @@ function ThreadMessage({ item, replyCursor }: { item: ConversationItem; replyCur
 }
 
 function InboxConversation({ handle, search, onBack }: { handle: string; search: string; onBack: OpenConversation }) {
+  const t = useT()
   const { data: session } = useQuery(sessionQuery)
   const client = useQueryClient()
   const actions = useInboxActions()
@@ -402,10 +415,10 @@ function InboxConversation({ handle, search, onBack }: { handle: string; search:
   return (
     <div className="pt-2">
       <Link to={`/inbox${search}`} onClick={onBack} className="inline-flex items-center gap-2 text-body-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft aria-hidden className="size-4" strokeWidth={1.5} /> Conversations
+        <ArrowLeft aria-hidden className="size-4" strokeWidth={1.5} /> {" "}{t("inbox.conversations")}
       </Link>
       {thread.isPending && (
-        <LoadingSkeleton message="Loading conversation…" className="mt-4">
+        <LoadingSkeleton message={t("inbox.loadingConversation")} className="mt-4">
           <div className="flex h-7 items-center"><Skeleton className="h-4 w-44 max-w-full" /></div>
           <div className="mt-2 flex h-5 items-center gap-3">
             {[0, 1].map((person) => (
@@ -431,40 +444,40 @@ function InboxConversation({ handle, search, onBack }: { handle: string; search:
         </LoadingSkeleton>
       )}
       {thread.isError && !conversation && (
-        <DataState kind="error" message="Conversation unavailable." onRetry={() => void thread.refetch()} />
+        <DataState kind="error" message={t("inbox.conversationUnavailable")} onRetry={() => void thread.refetch()} />
       )}
       {conversation && people && (
         <section aria-labelledby="conversation-title" className="mt-4">
           <div className="flex items-start justify-between gap-2">
-            <h2 id="conversation-title" className="text-page-title wrap-anywhere">{displayReference(conversation.title || "Message")}</h2>
+            <h2 id="conversation-title" className="text-page-title wrap-anywhere">{displayReference(conversation.title || t("inbox.message"))}</h2>
             <RowActions row={conversation} actions={actions} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm">
             <Person label={people.from} kind={people.fromKind} avatarUrl={conversation.first_sender?.avatar_url} />
-            <ArrowRight aria-label="to" className="size-4 text-muted-foreground" strokeWidth={1.5} />
+            <ArrowRight aria-label={t("inbox.directionTo")} className="size-4 text-muted-foreground" strokeWidth={1.5} />
             <Person label={people.to} kind={people.toKind} avatarUrl={conversation.target_avatar_url ?? undefined} />
           </div>
           <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 border-b pb-4 text-label-sm text-muted-foreground">
-            <div className="flex flex-wrap gap-1"><dt>Project</dt><dd className="font-mono wrap-anywhere"><ProjectName project={conversation.project} /></dd></div>
-            <div className="flex flex-wrap gap-1"><dt>Address</dt><dd className="font-mono wrap-anywhere">{conversation.target || conversation.destination}</dd></div>
-            <div className="flex flex-wrap gap-1"><dt>Status</dt><dd className="capitalize">{conversation.status?.replaceAll("_", " ") || (conversation.open ? "Open" : "Closed")}</dd></div>
-            {conversation.for_owner && <div><dt className="sr-only">Routing</dt><dd>For owner</dd></div>}
-            <div className="flex flex-wrap gap-1"><dt>Conversation ID</dt><dd className="font-mono wrap-anywhere">{conversation.handle}</dd></div>
-            {updatedAt && <div className="flex flex-wrap gap-1"><dt>Updated</dt><dd><RelativeTime value={updatedAt} /></dd></div>}
+            <div className="flex flex-wrap gap-1"><dt>{t("inbox.project")}</dt><dd className="font-mono wrap-anywhere"><ProjectName project={conversation.project} /></dd></div>
+            <div className="flex flex-wrap gap-1"><dt>{t("inbox.address")}</dt><dd className="font-mono wrap-anywhere">{conversation.target || conversation.destination}</dd></div>
+            <div className="flex flex-wrap gap-1"><dt>{t("inbox.status")}</dt><dd className="capitalize">{conversation.status ? statusLabel(conversation.status) : (conversation.open ? t("inbox.open") : t("inbox.closed"))}</dd></div>
+            {conversation.for_owner && <div><dt className="sr-only">{t("inbox.routing")}</dt><dd>{t("inbox.forOwner")}</dd></div>}
+            <div className="flex flex-wrap gap-1"><dt>{t("inbox.conversationId")}</dt><dd className="font-mono wrap-anywhere">{conversation.handle}</dd></div>
+            {updatedAt && <div className="flex flex-wrap gap-1"><dt>{t("inbox.updated")}</dt><dd><RelativeTime value={updatedAt} /></dd></div>}
           </dl>
           {messages.length ? (
-            <ol aria-label="Messages">
+            <ol aria-label={t("inbox.messages")}>
               {messages.map((item) => (
                 <ThreadMessage key={item.cursor} item={item} replyCursor={firstMessage.get(item.in_reply_to ?? "")} />
               ))}
             </ol>
-          ) : <DataState kind="empty" message="0 messages" />}
+          ) : <DataState kind="empty" message={t.plural("inbox.messageCount", 0)} />}
           {thread.isFetchNextPageError && (
-            <DataState kind="error" message="Loading more messages failed." onRetry={() => void thread.fetchNextPage()} />
+            <DataState kind="error" message={t("inbox.loadMoreFailed")} onRetry={() => void thread.fetchNextPage()} />
           )}
           {thread.hasNextPage && !thread.isFetchNextPageError && (
             <Button className="mt-4" variant="outline" size="sm" disabled={thread.isFetching} onClick={() => void thread.fetchNextPage()}>
-              {thread.isFetchingNextPage ? "Loading…" : "Load more"}
+              {thread.isFetchingNextPage ? t("inbox.loading") : t("inbox.loadMore")}
             </Button>
           )}
         </section>

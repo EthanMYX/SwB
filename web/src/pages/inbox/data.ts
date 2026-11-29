@@ -1,3 +1,4 @@
+import { translate, type MessageKey } from "../../i18n/runtime.js"
 import { displayReference } from "../../lib/display-reference.js"
 
 export type PendingWrite = {
@@ -168,7 +169,7 @@ export function isResumed(value: unknown): value is { root: string; resumed: tru
 }
 
 export function principalLabel(value: string) {
-  if (value.startsWith("admin:")) return "you"
+  if (value.startsWith("admin:")) return translate("inbox.you")
   return displayReference(value.replace(/^agent:/, ""))
 }
 
@@ -206,7 +207,7 @@ export function senderLogoKind(sender?: Sender) {
 }
 
 export function senderLabel(sender?: Sender) {
-  if (sender?.agent?.startsWith("admin:")) return "you"
+  if (sender?.agent?.startsWith("admin:")) return translate("inbox.you")
   return sender?.name || sender?.user_name || sender?.author || sender?.label || sender?.agent || sender?.title || sender?.user || sender?.dot || null
 }
 
@@ -216,9 +217,98 @@ export function channelLabel(channel: string) {
 
 export function approvalTitle({ action, identity, channel, channel_name, thread_ts }: PendingWrite) {
   const address = channel_name || channel
-  const at = address ? ` in ${channelLabel(address)}` : " in Slack"
-  const as = identity === "user" ? " as you" : ""
-  if (action === "post_message") return `${thread_ts ? "Reply" : "Post"}${as}${at}`
-  if (action === "add_reaction") return `React${as}${at}`
-  return `Slack request${address ? at : ""}`
+  const platform = "Slack"
+  const target = address ? channelLabel(address) : platform
+  const asYou = identity === "user"
+  if (action === "post_message") {
+    const key = thread_ts
+      ? (asYou ? "inbox.approval.replyAsYou" : "inbox.approval.reply")
+      : (asYou ? "inbox.approval.postAsYou" : "inbox.approval.post")
+    return translate(key, { target })
+  }
+  if (action === "add_reaction") {
+    return translate(asYou ? "inbox.approval.reactAsYou" : "inbox.approval.react", { target })
+  }
+  return address
+    ? translate("inbox.approval.requestIn", { platform, target })
+    : translate("inbox.approval.request", { platform })
+}
+
+const statusLabels: Readonly<Partial<Record<string, MessageKey>>> = {
+  sent: "inbox.status.sent",
+  delivered: "inbox.status.delivered",
+  answered: "inbox.status.answered",
+  completed: "inbox.status.completed",
+  cancelled: "inbox.status.cancelled",
+  open: "inbox.status.open",
+  closed: "inbox.status.closed",
+  pending: "inbox.status.pending",
+  running: "inbox.status.running",
+  failed: "inbox.status.failed",
+  done: "inbox.status.done",
+  working: "inbox.status.working",
+  waiting: "inbox.status.waiting",
+  idle: "inbox.status.idle",
+  archived: "inbox.status.archived",
+  needs_you: "inbox.status.needsYou",
+}
+
+export function statusLabel(status: string) {
+  const label = Object.hasOwn(statusLabels, status) ? statusLabels[status] : undefined
+  return label ? translate(label) : status.replaceAll("_", " ")
+}
+
+const kindLabels: Readonly<Partial<Record<string, MessageKey>>> = {
+  message: "inbox.itemKind.message",
+  reply: "inbox.itemKind.reply",
+  final: "inbox.itemKind.final",
+  watch_digest: "inbox.itemKind.watchDigest",
+  triage_note: "inbox.itemKind.triageNote",
+  context: "inbox.itemKind.context",
+  conversation: "inbox.itemKind.conversation",
+  error: "inbox.itemKind.error",
+  status: "inbox.itemKind.status",
+  ask: "inbox.itemKind.ask",
+  listen_note: "inbox.itemKind.listenNote",
+}
+
+const eventPlatforms: Readonly<Partial<Record<string, string>>> = {
+  telegram_event: "telegram", discord_event: "discord", wechat_event: "wechat",
+}
+const slackEventKinds: Readonly<Partial<Record<string, MessageKey>>> = {
+  mention: "inbox.itemKind.slackMention", dm: "inbox.itemKind.slackDm", watched: "inbox.itemKind.slackWatched",
+}
+
+export function itemKindLabel({ kind, slack_kind }: ConversationItem) {
+  if (kind === "slack_event") {
+    const label = slack_kind && Object.hasOwn(slackEventKinds, slack_kind) ? slackEventKinds[slack_kind] : undefined
+    return label ? translate(label) : slack_kind || translate("inbox.itemKind.platformEvent", { platform: "Slack" })
+  }
+  const platform = Object.hasOwn(eventPlatforms, kind) ? eventPlatforms[kind] : undefined
+  if (platform) return translate("inbox.itemKind.platformEvent", { platform })
+  const label = Object.hasOwn(kindLabels, kind) ? kindLabels[kind] : undefined
+  return label ? translate(label) : kind.replaceAll("_", " ")
+}
+
+const senderKinds: Readonly<Partial<Record<string, MessageKey>>> = {
+  agent: "inbox.senderKind.agent",
+  watch: "inbox.senderKind.watch",
+}
+
+export function senderKindLabel(kind: string) {
+  const label = Object.hasOwn(senderKinds, kind) ? senderKinds[kind] : undefined
+  return label ? translate(label) : kind.replaceAll("_", " ")
+}
+
+const trustLevels: Readonly<Partial<Record<string, MessageKey>>> = {
+  external: "inbox.trustLevel.external",
+  known: "inbox.trustLevel.known",
+  owner: "inbox.trustLevel.owner",
+  trusted: "inbox.trustLevel.trusted",
+  untrusted: "inbox.trustLevel.untrusted",
+}
+
+export function trustLabel(trust: string) {
+  const label = Object.hasOwn(trustLevels, trust) ? trustLevels[trust] : undefined
+  return label ? translate(label) : trust
 }

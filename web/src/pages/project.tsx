@@ -13,43 +13,67 @@ import { Button } from "@/components/ui/button"
 import { channelModesQuery } from "@/lib/channel-modes"
 import { displayReference } from "@/lib/display-reference"
 import {
-  coordinatorQuery, formatDay, formatTime, projectBoardQuery, quantity,
+  coordinatorQuery, projectBoardQuery,
   type Endpoint, type ProjectBoard, type ProjectRoute,
 } from "@/pages/overview/data"
+import { useFormat, useT } from "../i18n"
+import type { MessageKey } from "../i18n/runtime"
 
 function CopyPrompt() {
+  const t = useT()
   const prompt = useQuery(coordinatorQuery)
   const copy = async () => {
     if (!prompt.data) {
       const result = await prompt.refetch()
-      if (result.isError) toast.error("Try again")
+      if (result.isError) toast.error(t("project.prompt.tryAgain"))
       return
     }
     try {
       await navigator.clipboard.writeText(prompt.data)
-      toast.success("Coordinator prompt copied")
+      toast.success(t("project.prompt.copied"))
     } catch {
-      toast.error("Try again")
+      toast.error(t("project.prompt.tryAgain"))
     }
   }
   return (
     <Button variant="outline" size="sm" disabled={prompt.isPending || prompt.isFetching} onClick={() => void copy()}>
-      <Copy aria-hidden /> {prompt.isError ? "Reload coordinator prompt" : "Copy coordinator prompt"}
+      <Copy aria-hidden /> {t(prompt.isError ? "project.prompt.reload" : "project.prompt.copy")}
     </Button>
   )
 }
 
+function ProjectTime({ value, className, withTime = false, separated = false }: {
+  value: string
+  className?: string
+  withTime?: boolean
+  separated?: boolean
+}) {
+  const t = useT()
+  const format = useFormat()
+  const valid = Number.isFinite(Date.parse(value))
+  const date = valid ? format.date(value, { month: "short", day: "numeric" }) : t("project.date.invalid")
+  const label = withTime ? t("project.date.dateTime", {
+    date,
+    time: valid ? format.time(value, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }) : date,
+  }) : date
+  return <time dateTime={value} className={className}>{separated && /* i18n-literal */ ", "}{label}</time>
+}
+
 function ProjectFacts({ data }: { data: ProjectBoard }) {
+  const t = useT()
+  const format = useFormat()
   const project = data.project
   const facts = [
-    { label: "Turn cap", value: project.turn_cap ?? "Off" },
-    { label: "Memory", value: quantity(project.memory_count, "note") },
-    ...(project.created_at ? [{ label: "Created", value: <time dateTime={project.created_at}>{formatDay(project.created_at)}</time> }] : []),
+    { label: t("project.facts.turnCap"), value: project.turn_cap == null
+      ? t("project.facts.off") : format.number(project.turn_cap, { useGrouping: false }) },
+    { label: t("project.facts.memory"), value: t.plural("project.facts.noteCount", project.memory_count,
+      { count: format.number(project.memory_count, { useGrouping: false }) }) },
+    ...(project.created_at ? [{ label: t("project.facts.created"), value: <ProjectTime value={project.created_at} /> }] : []),
   ]
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 lg:min-h-9">
       <div className="flex w-full min-w-0 flex-wrap items-center gap-x-8 gap-y-2 lg:w-auto">
-        <nav aria-label="Breadcrumb" className="hidden items-center gap-2 text-body-sm lg:flex">
+        <nav aria-label={t("project.breadcrumb")} className="hidden items-center gap-2 text-body-sm lg:flex">
           <Link to="/" className="rounded-sm text-muted-foreground hover:underline">{PRODUCT_NAME}</Link>
           <ChevronRight aria-hidden className="size-3.5 text-subtle-foreground" />
           <span aria-current="page" className="font-mono text-mono-sm">{project.slug}</span>
@@ -62,7 +86,7 @@ function ProjectFacts({ data }: { data: ProjectBoard }) {
             </div>
           ))}
         </dl>
-        {project.archived && <span className="text-body-sm text-muted-foreground">Archived</span>}
+        {project.archived && <span className="text-body-sm text-muted-foreground">{t("project.facts.archived")}</span>}
       </div>
       <CopyPrompt />
     </div>
@@ -97,18 +121,19 @@ function Actor({ actor }: { actor: Endpoint | null }) {
 }
 
 function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
+  const t = useT()
   return (
     <section aria-labelledby="project-routes-heading">
-      <h2 id="project-routes-heading" className="text-heading-md">Routes</h2>
+      <h2 id="project-routes-heading" className="text-heading-md">{t("project.routes.heading")}</h2>
       {routes.length > 0 && (
         <>
           <table className="mt-1 hidden w-full table-fixed text-left text-body-sm lg:table">
             <thead className="text-muted-foreground">
               <tr className="border-b border-border">
-                <th scope="col" className="w-47/200 py-2 pr-3 font-normal">From</th>
-                <th scope="col" className="w-19/50 py-2 pr-3 font-normal">To</th>
-                <th scope="col" className="py-2 pr-3 font-normal">Set by</th>
-                <th scope="col" className="w-4"><span className="sr-only">Status</span></th>
+                <th scope="col" className="w-47/200 py-2 pr-3 font-normal">{t("project.routes.from")}</th>
+                <th scope="col" className="w-19/50 py-2 pr-3 font-normal">{t("project.routes.to")}</th>
+                <th scope="col" className="py-2 pr-3 font-normal">{t("project.routes.setBy")}</th>
+                <th scope="col" className="w-4"><span className="sr-only">{t("project.routes.status")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -118,16 +143,17 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
                   <td className="py-2 pr-3" title={route.delivery ?? undefined}>
                     <div className="flex items-center gap-2">
                       <RoutePoint endpoint={route.to} mode={route.direction === "reply" ? "sink" : "route"} />
-                      {route.direction === "reply" && <span className="shrink-0 text-muted-foreground">Thread reply</span>}
+                      {route.direction === "reply" && <span className="shrink-0 text-muted-foreground">{t("project.routes.threadReply")}</span>}
                     </div>
                   </td>
                   <td className="py-2 pr-3">
                     <span className="flex items-center">
                       <Actor actor={route.by} />
-                      {route.at && <time dateTime={route.at} className="shrink-0">{route.by && ", "}{formatTime(route.at)}</time>}
+                      {route.at && <ProjectTime value={route.at} className="shrink-0" withTime separated={Boolean(route.by)} />}
                     </span>
                   </td>
-                  <td className="text-right">{route.state && <Lamp state={route.state} label={route.state === "on" ? "Available" : route.state === "fault" ? "Failed" : "Unavailable or unverified"} />}</td>
+                  <td className="text-right">{route.state && <Lamp state={route.state} label={t(route.state === "on"
+                    ? "project.routeStatus.available" : route.state === "fault" ? "project.routeStatus.failed" : "project.routeStatus.unavailable")} />}</td>
                 </tr>
               ))}
             </tbody>
@@ -142,9 +168,9 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
                 </div>
                 {(route.by || route.at || route.direction === "reply") && (
                   <p className="text-body-sm text-muted-foreground">
-                    {route.direction === "reply" && "Thread reply"}
-                    {route.by && `${route.direction === "reply" ? ", " : ""}by ${route.by.label}`}
-                    {route.at && <time dateTime={route.at}>{(route.by || route.direction === "reply") && ", "}{formatDay(route.at)}</time>}
+                    {route.direction === "reply" && t("project.routes.threadReply")}
+                    {route.by && <>{route.direction === "reply" && /* i18n-literal */ ", "}{t("project.by", { actor: route.by.label })}</>}
+                    {route.at && <ProjectTime value={route.at} separated={Boolean(route.by) || route.direction === "reply"} />}
                   </p>
                 )}
               </li>
@@ -156,26 +182,40 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
   )
 }
 
+const historyActions: Record<string, MessageKey> = {
+  route_set: "project.history.routeSet",
+  route_remove: "project.history.routeRemoved",
+  connect_redeem: "project.history.clientConnected",
+  delegate: "project.history.delegated",
+  reply: "project.history.replied",
+}
+
+const historyOutcomes: Partial<Record<string, MessageKey>> = {
+  duplicate: "project.history.result.duplicate",
+  dropped: "project.history.result.dropped",
+  error: "project.history.result.error",
+  failed: "project.history.result.failed",
+  queued: "project.history.result.queued",
+  refused: "project.history.result.refused",
+}
+
 function ProjectHistory({ data }: { data: ProjectBoard }) {
+  const t = useT()
   const search = new URLSearchParams({ project: data.project.slug })
   function summarize(row: ProjectBoard["history"][number]) {
-    const action = ({
-      route_set: "Set route",
-      route_remove: "Removed route",
-      connect_redeem: "Connected MCP client",
-      delegate: "Delegated work",
-      reply: "Replied",
-    })[row.action]
-      ?? row.action.replaceAll("_", " ")
-    const message = `${action.charAt(0).toUpperCase()}${action.slice(1)}`
-    return displayReference(`${message}${row.destination === "core" ? "" : ` on ${row.destination}`}${row.outcome === "ok" ? "" : ` (${row.outcome})`}`)
+    const fallback = row.action.replaceAll("_", " ")
+    const action = Object.hasOwn(historyActions, row.action) ? t(historyActions[row.action], { protocol: "MCP" })
+      : `${fallback.charAt(0).toUpperCase()}${fallback.slice(1)}`
+    const summary = row.destination === "core" ? action : t("project.history.destination", { action, destination: row.destination })
+    const status = Object.hasOwn(historyOutcomes, row.outcome) ? historyOutcomes[row.outcome] : undefined
+    return displayReference(row.outcome === "ok" ? summary : t("project.history.outcome", { summary, outcome: status ? t(status) : row.outcome }))
   }
   return (
     <section aria-labelledby="project-history-heading">
       <header className="flex items-center justify-between gap-3">
-        <h2 id="project-history-heading" className="text-heading-md">History</h2>
+        <h2 id="project-history-heading" className="text-heading-md">{t("project.history.heading")}</h2>
         <Button asChild variant="ghost" size="sm">
-          <Link to={`/audit?${search}`}><ScrollText aria-hidden /> Audit</Link>
+          <Link to={`/audit?${search}`}><ScrollText aria-hidden /> {t("project.history.audit")}</Link>
         </Button>
       </header>
       {data.history.length > 0 && (
@@ -183,15 +223,15 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
           <table className="mt-1 hidden w-full table-fixed text-left text-body-sm lg:table">
             <thead className="text-muted-foreground">
               <tr className="border-b border-border">
-                <th scope="col" className="w-31/200 py-2 pr-3 font-normal">When</th>
-                <th scope="col" className="w-47/200 py-2 pr-3 font-normal">Who</th>
-                <th scope="col" className="py-2 font-normal">What</th>
+                <th scope="col" className="w-31/200 py-2 pr-3 font-normal">{t("project.history.when")}</th>
+                <th scope="col" className="w-47/200 py-2 pr-3 font-normal">{t("project.history.who")}</th>
+                <th scope="col" className="py-2 font-normal">{t("project.history.what")}</th>
               </tr>
             </thead>
             <tbody>
               {data.history.map((row) => (
                 <tr key={row.id} className="h-row border-b border-border">
-                  <td className="py-2 pr-3 font-mono text-mono-sm text-muted-foreground">{row.at && <time dateTime={row.at}>{formatTime(row.at)}</time>}</td>
+                  <td className="py-2 pr-3 font-mono text-mono-sm text-muted-foreground">{row.at && <ProjectTime value={row.at} withTime />}</td>
                   <td className="py-2 pr-3"><Actor actor={row.by} /></td>
                   <td className="py-2 wrap-anywhere">{summarize(row)}</td>
                 </tr>
@@ -203,7 +243,7 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
               <li key={row.id} className="space-y-1 border-b border-border py-2.5">
                 <p className="wrap-anywhere">{summarize(row)}</p>
                 <p className="flex flex-wrap gap-x-3 text-body-sm text-muted-foreground">
-                  {row.at && <time dateTime={row.at}>{formatTime(row.at)}</time>}
+                  {row.at && <ProjectTime value={row.at} withTime />}
                   {row.by && <span>{row.by.label}</span>}
                 </p>
               </li>
@@ -216,11 +256,13 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
 }
 
 function ProjectActivity({ data }: { data: ProjectBoard }) {
+  const t = useT()
+  const format = useFormat()
   const search = new URLSearchParams({ scope: data.project.scope })
   return (
     <div className="min-w-0 space-y-8 lg:space-y-9">
       <section aria-labelledby="project-conversations-heading">
-        <h2 id="project-conversations-heading" className="text-heading-md">Open conversations</h2>
+        <h2 id="project-conversations-heading" className="text-heading-md">{t("project.activity.openConversations")}</h2>
         {data.conversations.length > 0 && (
           <ul className="mt-2">
             {data.conversations.map(({ handle, endpoint, title, at }) => (
@@ -240,9 +282,10 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
       </section>
       <section aria-labelledby="project-memory-heading">
         <header className="flex items-center justify-between gap-3">
-          <h2 id="project-memory-heading" className="text-heading-md">Memory</h2>
+          <h2 id="project-memory-heading" className="text-heading-md">{t("project.facts.memory")}</h2>
           <Button asChild variant="ghost" size="sm">
-            <Link to={`/memory?${search}`}><ChevronRight aria-hidden /> All {data.project.memory_count}</Link>
+            <Link to={`/memory?${search}`}><ChevronRight aria-hidden /> {t("project.activity.allMemory",
+              { count: format.number(data.project.memory_count, { useGrouping: false }) })}</Link>
           </Button>
         </header>
         {data.memory.length > 0 && (
@@ -256,8 +299,8 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
                 >
                   <span className="truncate font-mono text-mono-sm">{note.key}</span>
                   <span className="truncate text-body-sm text-muted-foreground">
-                    {note.by && note.by.label}{note.by && note.updated_at && ", "}
-                    {note.updated_at && <time dateTime={note.updated_at}>{formatDay(note.updated_at)}</time>}
+                    {note.by && note.by.label}
+                    {note.updated_at && <ProjectTime value={note.updated_at} separated={Boolean(note.by)} />}
                   </span>
                 </Link>
               </li>
@@ -270,28 +313,31 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
 }
 
 function ProjectModes({ slug }: { slug: string }) {
+  const t = useT()
+  const format = useFormat()
   const result = useQuery(channelModesQuery)
   if (result.isPending) return <DataState kind="loading" />
-  if (result.isError) return <DataState kind="error" message="Channel modes unavailable" onRetry={() => void result.refetch()} />
+  if (result.isError) return <DataState kind="error" message={t("project.modes.unavailable")} onRetry={() => void result.refetch()} />
   const rows = result.data?.spaces.filter(row => row.project === slug) ?? []
-  if (!result.data || rows.length === 0) return <DataState kind="empty" message="Channels 0" />
-  return <ChannelModeTable key={slug} label="Channel modes" rows={rows} status={result.data} />
+  if (!result.data || rows.length === 0) return <DataState kind="empty" message={t("project.modes.empty", { count: format.number(0) })} />
+  return <ChannelModeTable key={slug} label={t("project.modes.label")} rows={rows} status={result.data} />
 }
 
 export function ProjectPage() {
+  const t = useT()
   const { slug = "" } = useParams()
   const [search, setSearch] = useSearchParams()
   const showModes = search.get("tab") === "modes"
   const board = useQuery(projectBoardQuery(slug))
   usePageTitle(board.data?.project.name)
-  if (board.isPending) return <DataState kind="loading" message="Loading project…" />
-  if (board.isError) return <DataState kind="error" message="Project unavailable" onRetry={() => void board.refetch()} />
+  if (board.isPending) return <DataState kind="loading" message={t("project.loading")} />
+  if (board.isError) return <DataState kind="error" message={t("project.unavailable")} onRetry={() => void board.refetch()} />
   const data = board.data
   return (
     <div>
       <ProjectFacts data={data} />
-      <nav aria-label="Project views" className="mt-5 flex border-b">
-        {([["overview", "Overview"], ["modes", "Channel modes"]] as const).map(([tab, label]) => {
+      <nav aria-label={t("project.tabs.label")} className="mt-5 flex border-b">
+        {([["overview", "project.tabs.overview"], ["modes", "project.modes.label"]] as const).map(([tab, label]) => {
           const selected = showModes === (tab === "modes")
           return <button key={tab} type="button" aria-current={selected ? "page" : undefined}
             className={`border-b-2 px-3 py-2 text-body-sm ${selected ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"}`}
@@ -300,7 +346,7 @@ export function ProjectPage() {
               if (tab === "modes") next.set("tab", "modes")
               else next.delete("tab")
               return next
-            })}>{label}</button>
+            })}>{t(label)}</button>
         })}
       </nav>
       {showModes ? <ProjectModes slug={data.project.slug} /> : <div className="mt-7 grid min-w-0 gap-x-12 gap-y-8 lg:mt-10 lg:grid-cols-overview-split">

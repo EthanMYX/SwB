@@ -6,38 +6,43 @@ import { CommandMenu } from "@/app/header-controls"
 import { MobileMore } from "@/app/mobile-more"
 import { PageHeaderActionsTarget } from "@/app/page-header-actions"
 import { PageTitle } from "@/app/page-title"
-import { connectionNames, isConnectionPlatform, isSection, primarySections, sections, utilitySections } from "@/app/navigation"
+import { connectionName, isConnectionPlatform, isSection, primarySections, sections, utilitySections } from "@/app/navigation"
 import { preloadOnIdle, preloadOnTouch } from "@/app/route-pages"
+import { LanguagePicker } from "@/components/language-picker"
 import { SwbIcon } from "@/components/swb-icon"
+import { useT } from "@/i18n"
 import "./console-navigation.css"
 import "./mobile-navigation.css"
 
 const tabClass = "console-pressable flex min-w-0 flex-col items-center justify-center rounded-md text-muted-foreground"
 const railTabClass = `${tabClass} w-16 gap-0.5 text-nav-label`
 const mobileTabClass = `console-mobile-hit console-mobile-tab ${tabClass} h-14 gap-1 text-caption touch-manipulation`
-const mobileTabVisual = "flex flex-col items-center gap-1"
+const mobileTabVisual = "flex max-w-full min-w-0 flex-col items-center gap-1"
 const mobileIconClass = "size-5 shrink-0"
 
 function HomeNav({ active }: { active: boolean }) {
+  const t = useT()
   return (
-    <Link to="/" aria-label={`${PRODUCT_NAME} overview`} aria-current={active ? "page" : undefined}
+    <Link to="/" aria-label={t("nav.productOverview", { product: PRODUCT_NAME })} aria-current={active ? "page" : undefined}
       className={`${railTabClass} console-rail-overview relative h-18`}
     >
-      <span className="console-rail-overview-label absolute inset-x-0 bottom-3.25 text-center whitespace-nowrap">Overview</span>
+      <span className="console-rail-overview-label absolute inset-x-0 bottom-3.25 truncate text-center">{t("nav.overview")}</span>
     </Link>
   )
 }
 
 function SectionNav({ section, selected = false }: { section: typeof sections[number]; selected?: boolean }) {
+  const t = useT()
   const { name, to, icon: Icon } = section
   return (
     <NavLink to={to} data-selected={selected || undefined} className={`${railTabClass} console-mobile-tab h-14`}>
-      <Icon aria-hidden className="size-5 shrink-0" /><span className="whitespace-nowrap">{name}</span>
+      <Icon aria-hidden className="size-5 shrink-0" /><span className="max-w-full truncate">{t(name)}</span>
     </NavLink>
   )
 }
 
 function MobileNavigation({ home, moreOpen, setMoreOpen }: { home: boolean; moreOpen: boolean; setMoreOpen: (open: boolean) => void }) {
+  const t = useT()
   const navigate = useNavigate()
   const press = useRef<{ tab: HTMLElement; pointer: number; x: number; y: number } | null>(null)
   const activation = useRef<{ tab: HTMLElement; when: number } | null>(null)
@@ -85,19 +90,19 @@ function MobileNavigation({ home, moreOpen, setMoreOpen }: { home: boolean; more
   }
 
   return (
-    <nav aria-label="Navigation" data-more-open={moreOpen || undefined}
+    <nav aria-label={t("nav.navigation")} data-more-open={moreOpen || undefined}
       className="console-mobile-nav pointer-events-none fixed inset-x-0 bottom-0 z-45 h-mobile-tabbar px-5 md:hidden"
       onPointerDownCapture={startTouch} onPointerMoveCapture={trackTouch} onPointerUpCapture={finishTouch}
       onPointerCancelCapture={() => { press.current = null }} onClickCapture={suppressDuplicateClick}>
       <div className="pointer-events-auto grid grid-cols-5">
         <Link to="/" aria-current={home ? "page" : undefined} className={mobileTabClass}
           onClick={() => setMoreOpen(false)} {...preloadOnTouch("/")}>
-          <span className={mobileTabVisual}><span aria-hidden className={mobileIconClass} /><span>Overview</span></span>
+          <span className={mobileTabVisual}><span aria-hidden className={mobileIconClass} /><span className="max-w-full truncate">{t("nav.overview")}</span></span>
         </Link>
         {sections.slice(0, 3).map(({ name, to, icon: Icon }) => (
           <NavLink key={to} to={to} className={mobileTabClass}
             onClick={() => setMoreOpen(false)} {...preloadOnTouch(to)}>
-            <span className={mobileTabVisual}><Icon aria-hidden className={mobileIconClass} /><span>{name}</span></span>
+            <span className={mobileTabVisual}><Icon aria-hidden className={mobileIconClass} /><span className="max-w-full truncate">{t(name)}</span></span>
           </NavLink>
         ))}
         <MobileMore open={moreOpen} onOpenChange={setMoreOpen} tabClass={mobileTabClass} iconClass={mobileIconClass} tabVisual={mobileTabVisual} />
@@ -107,6 +112,7 @@ function MobileNavigation({ home, moreOpen, setMoreOpen }: { home: boolean; more
 }
 
 export function AppShell() {
+  const t = useT()
   const { pathname } = useLocation()
   const routeKey = isSection(pathname, "/inbox") ? "/inbox" : pathname
   const project = isSection(pathname, "/projects")
@@ -116,7 +122,8 @@ export function AppShell() {
   const [title, setTitle] = useState<string>()
   const [moreOpen, setMoreOpen] = useState(false)
   const [headerActions, setHeaderActions] = useState<HTMLDivElement | null>(null)
-  const heading = connection ? connectionNames[platform] : title ?? (home ? PRODUCT_NAME : sections.find(({ to }) => isSection(pathname, to))?.name ?? PRODUCT_NAME)
+  const section = sections.find(({ to }) => isSection(pathname, to))
+  const heading = connection ? connectionName(platform, t) : title ?? (home || !section ? PRODUCT_NAME : t(section.name))
   useEffect(() => { document.title = heading === PRODUCT_NAME ? heading : `${heading} | ${PRODUCT_NAME}` }, [heading])
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 48rem)")
@@ -131,8 +138,8 @@ export function AppShell() {
 
   return (
     <PageTitle.Provider value={setTitle}>
-      <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2" href="#main-content">Skip to content</a>
-      <nav aria-label="Navigation" className="fixed inset-y-0 left-0 z-20 hidden w-rail flex-col gap-0.5 px-2 pt-4 pb-4 pl-4 md:flex">
+      <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2" href="#main-content">{t("nav.skipToContent")}</a>
+      <nav aria-label={t("nav.navigation")} className="fixed inset-y-0 left-0 z-20 hidden w-rail flex-col gap-0.5 px-2 pt-4 pb-4 pl-4 md:flex">
         <HomeNav active={home} />
         {primarySections.map(section => <SectionNav key={section.to} section={section} />)}
         <div className="flex-1" />
@@ -141,11 +148,12 @@ export function AppShell() {
       <div inert={moreOpen} className="min-h-dvh px-5 pt-console-safe pb-mobile-tabbar md:ml-rail md:px-8 md:pt-4 md:pb-8">
         <header className="flex h-topbar min-w-0 items-center justify-between gap-4">
           <div className="flex min-w-0 items-center gap-2">
-            {project && <Link to="/" aria-label={`Back to ${PRODUCT_NAME}`} className="grid size-5 shrink-0 place-items-center text-muted-foreground md:hidden"><ChevronLeft aria-hidden className="size-5" /></Link>}
-            {connection && <Link to="/settings" aria-label="Back to Settings" className="console-pressable console-press-scale grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground md:hidden"><ChevronLeft aria-hidden className="size-5" /></Link>}
+            {project && <Link to="/" aria-label={t("nav.backToProduct", { product: PRODUCT_NAME })} className="grid size-5 shrink-0 place-items-center text-muted-foreground md:hidden"><ChevronLeft aria-hidden className="size-5" /></Link>}
+            {connection && <Link to="/settings" aria-label={t("nav.backToSettings")} className="console-pressable console-press-scale grid size-8 shrink-0 place-items-center rounded-md text-muted-foreground md:hidden"><ChevronLeft aria-hidden className="size-5" /></Link>}
             <h1 className="truncate text-page-title">{heading}</h1>
           </div>
           <div className="flex shrink-0 items-center gap-2 md:gap-4">
+            <LanguagePicker />
             <div ref={setHeaderActions} className="flex items-center empty:hidden" />
             <CommandMenu />
           </div>

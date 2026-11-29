@@ -9,7 +9,8 @@ import { DataState } from "@/components/data-state"
 import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
-import { boardQuery, formatDay, quantity, type Board } from "@/pages/overview/data"
+import { boardQuery, type Board } from "@/pages/overview/data"
+import { useFormat, useT } from "../i18n"
 
 type Project = Board["projects"][number]
 const desktopProjectGrid = "grid-cols-overview"
@@ -56,6 +57,8 @@ function Fan({ count, side, compact = false }: { count: number; side: "left" | "
 }
 
 function ProjectSummary({ project }: { project: Project }) {
+  const t = useT()
+  const format = useFormat()
   return (
     <Link
       to={`/projects/${encodeURIComponent(project.slug)}`}
@@ -70,9 +73,12 @@ function ProjectSummary({ project }: { project: Project }) {
       </div>
       <dl className="mt-auto space-y-1.5 text-body-sm">
         {[
-          ["Turn cap", project.turn_cap ?? "Off"],
-          ["Memory", quantity(project.memory_count, "note")],
-          ["Open", quantity(project.open_count, "conversation")],
+          [t("project.facts.turnCap"), project.turn_cap == null
+            ? t("project.facts.off") : format.number(project.turn_cap, { useGrouping: false })],
+          [t("project.facts.memory"), t.plural("project.facts.noteCount", project.memory_count,
+            { count: format.number(project.memory_count, { useGrouping: false }) })],
+          [t("overview.project.open"), t.plural("overview.project.conversations", project.open_count,
+            { count: format.number(project.open_count, { useGrouping: false }) })],
         ].map(([label, value]) => (
           <div key={label} className="flex justify-between gap-2">
             <dt className="text-muted-foreground">{label}</dt>
@@ -103,6 +109,8 @@ function SourceList({ project, compact = false }: { project: Project; compact?: 
 }
 
 function AgentList({ project, compact = false }: { project: Project; compact?: boolean }) {
+  const t = useT()
+  const format = useFormat()
   if (!project.agents.length) return <div aria-hidden />
   return (
     <ul className="min-w-0 self-center">
@@ -116,13 +124,15 @@ function AgentList({ project, compact = false }: { project: Project; compact?: b
               <span className="ml-auto truncate text-right text-body-sm text-muted-foreground">
                 {(agent.by || agent.at) && (
                   <>
-                    {agent.by && `by ${agent.by.label}`}{agent.by && agent.at && ", "}
-                    {agent.at && <time dateTime={agent.at}>{formatDay(agent.at)}</time>}
+                    {agent.by && t("project.by", { actor: agent.by.label })}{agent.by && agent.at && /* i18n-literal */ ", "}
+                    {agent.at && <time dateTime={agent.at}>{Number.isFinite(Date.parse(agent.at))
+                      ? format.date(agent.at, { month: "short", day: "numeric" }) : t("project.date.invalid")}</time>}
                   </>
                 )}
               </span>
               <span className="flex w-2.5 shrink-0 justify-center">
-                {agent.state && <Lamp state={agent.state} label={agent.state === "on" ? "Available" : agent.state === "fault" ? "Failed" : "Unavailable or unverified"} />}
+                {agent.state && <Lamp state={agent.state} label={t(agent.state === "on"
+                  ? "project.routeStatus.available" : agent.state === "fault" ? "project.routeStatus.failed" : "project.routeStatus.unavailable")} />}
               </span>
             </>
           )}
@@ -133,6 +143,8 @@ function AgentList({ project, compact = false }: { project: Project; compact?: b
 }
 
 function ProjectRow({ project }: { project: Project }) {
+  const t = useT()
+  const format = useFormat()
   return (
     <li className="border-b border-border">
       <div className={`hidden py-6 lg:grid ${desktopProjectGrid}`}>
@@ -149,7 +161,8 @@ function ProjectRow({ project }: { project: Project }) {
         >
           <h2 className="truncate text-heading-md">{project.name}</h2>
           <span className="truncate text-body-sm text-muted-foreground">{project.slug}</span>
-          <span className="ml-auto shrink-0 text-body-sm text-muted-foreground">{project.open_count} open</span>
+          <span className="ml-auto shrink-0 text-body-sm text-muted-foreground">{t("overview.project.openCount",
+            { count: format.number(project.open_count, { useGrouping: false }) })}</span>
           <ChevronRight aria-hidden className="size-4 shrink-0 text-subtle-foreground" />
         </Link>
         {(project.sources.length > 0 || project.agents.length > 0) && (
@@ -161,55 +174,61 @@ function ProjectRow({ project }: { project: Project }) {
             <span aria-hidden className="absolute top-1/2 left-1/2 size-2.5 -translate-1/2 rounded-full bg-foreground" />
           </div>
         )}
-        {!project.sources.length && !project.agents.length && <p className="text-body-sm text-muted-foreground">Unrouted</p>}
+        {!project.sources.length && !project.agents.length && <p className="text-body-sm text-muted-foreground">{t("overview.unrouted")}</p>}
       </div>
     </li>
   )
 }
 
 function Runtime({ runtime }: { runtime: Board["runtime"] }) {
+  const t = useT()
+  const format = useFormat()
   const url = runtime.mcp_url ? new URL(runtime.mcp_url, location.origin) : null
   const seconds = runtime.uptime_seconds
-  const uptime = seconds >= 86_400 ? quantity(Math.floor(seconds / 86_400), "day")
-    : seconds >= 3_600 ? quantity(Math.floor(seconds / 3_600), "hour")
-    : seconds >= 60 ? quantity(Math.floor(seconds / 60), "minute")
-    : quantity(seconds, "second")
+  const [count, unit] = seconds >= 86_400 ? [Math.floor(seconds / 86_400), "overview.runtime.days"] as const
+    : seconds >= 3_600 ? [Math.floor(seconds / 3_600), "overview.runtime.hours"] as const
+    : seconds >= 60 ? [Math.floor(seconds / 60), "overview.runtime.minutes"] as const
+    : [seconds, "overview.runtime.seconds"] as const
+  const uptime = t.plural(unit, count, { count: format.number(count, { useGrouping: false }) })
   const copyUrl = async () => {
     if (!url) return
     try {
       await navigator.clipboard.writeText(url.href)
-      toast.success("MCP URL copied")
+      toast.success(t("overview.runtime.urlCopied", { protocol: "MCP" }))
     } catch {
-      toast.error("MCP URL copy failed")
+      toast.error(t("overview.runtime.urlCopyFailed", { protocol: "MCP" }))
     }
   }
   return (
     <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-5 gap-y-2">
       <div className="flex min-w-0 flex-1 items-center gap-3.5">
-        <Lamp state={runtime.online ? "on" : "off"} label={runtime.online ? "MCP available" : "MCP unavailable"} />
+        <Lamp state={runtime.online ? "on" : "off"} label={t(runtime.online
+          ? "overview.runtime.available" : "overview.runtime.unavailable", { protocol: "MCP" })} />
         {url ? (
           <span className="truncate font-mono text-mono-md" title={url.href}>{url.host}{url.pathname}</span>
         ) : (
-          <span className="text-body-sm text-muted-foreground">{runtime.online ? "MCP URL unavailable" : "MCP setup required"}</span>
+          <span className="text-body-sm text-muted-foreground">{t(runtime.online
+            ? "overview.runtime.urlUnavailable" : "overview.runtime.setupRequired", { protocol: "MCP" })}</span>
         )}
         {url && (
-          <Button variant="ghost" onClick={() => void copyUrl()} className="ml-auto sm:ml-0" aria-label="Copy MCP URL">
-            <Copy aria-hidden /><span className="hidden sm:inline">Copy</span>
+          <Button variant="ghost" onClick={() => void copyUrl()} className="ml-auto sm:ml-0" aria-label={t("overview.runtime.copyUrl", { protocol: "MCP" })}>
+            <Copy aria-hidden /><span className="hidden sm:inline">{t("overview.runtime.copy")}</span>
           </Button>
         )}
       </div>
       <div className="hidden min-w-0 items-center gap-3 text-body-sm text-muted-foreground lg:flex">
         {runtime.version && <span>{PRODUCT_NAME} <span className="font-mono text-mono-sm">{runtime.version}</span></span>}
         <span className="truncate font-mono text-mono-sm" title={runtime.host}>{runtime.host}</span>
-        <span>up {uptime}</span>
+        <span>{t("overview.runtime.uptime", { duration: uptime })}</span>
       </div>
     </div>
   )
 }
 
 function OverviewSkeleton() {
+  const t = useT()
   return (
-    <LoadingSkeleton message={`Loading ${PRODUCT_NAME}…`}>
+    <LoadingSkeleton message={t("overview.loading", { product: PRODUCT_NAME })}>
       <div className="flex min-h-9 items-center gap-3.5">
         <Skeleton className="size-2 rounded-full" />
         <Skeleton className="h-3 w-36 max-w-1/2" />
@@ -254,6 +273,8 @@ function OverviewSkeleton() {
 }
 
 export function OverviewPage() {
+  const t = useT()
+  const format = useFormat()
   const board = useQuery(boardQuery)
   const { hash, key } = useLocation()
   const projectList = useRef<HTMLUListElement>(null)
@@ -263,21 +284,21 @@ export function OverviewPage() {
   }, [hash, key, hasProjects])
 
   if (board.isPending) return <OverviewSkeleton />
-  if (board.isError) return <DataState kind="error" message="Overview unavailable." onRetry={() => void board.refetch()} />
+  if (board.isError) return <DataState kind="error" message={t("overview.unavailable")} onRetry={() => void board.refetch()} />
 
   return (
     <div>
       <Runtime runtime={board.data.runtime} />
       {board.data.projects.length > 0 ? (
-        <ul ref={projectList} id="projects" className="mt-3 lg:mt-5" aria-label="Projects">
+        <ul ref={projectList} id="projects" className="mt-3 lg:mt-5" aria-label={t("overview.projects.label")}>
           {board.data.projects.map((project) => <ProjectRow key={project.slug} project={project} />)}
         </ul>
       ) : (
-        <DataState kind="empty" message="0 projects" />
+        <DataState kind="empty" message={t("overview.projects.empty", { count: format.number(0) })} />
       )}
       {board.data.unassigned.length > 0 && (
         <section className="flex flex-wrap items-center gap-4 py-5 text-body-sm text-muted-foreground" aria-labelledby="unassigned-heading">
-          <h2 id="unassigned-heading">Unrouted</h2>
+          <h2 id="unassigned-heading">{t("overview.unrouted")}</h2>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {board.data.unassigned.map((item) => (
               <li key={item.id} className="flex items-center gap-2" title={item.detail ?? undefined}>

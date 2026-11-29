@@ -5,6 +5,7 @@ import { Dialog } from "radix-ui"
 import { Link, NavLink, useLocation } from "react-router-dom"
 import { isSection, sections } from "@/app/navigation"
 import { preloadOnTouch } from "@/app/route-pages"
+import { useT } from "@/i18n"
 import { boardQuery } from "@/pages/overview/data"
 
 const projectsPath = "/#projects"
@@ -18,6 +19,7 @@ export function MobileMore({ open, onOpenChange, tabClass, iconClass, tabVisual 
   iconClass: string
   tabVisual: string
 }) {
+  const t = useT()
   const { pathname, hash } = useLocation()
   const { data: board } = useQuery({ ...boardQuery, enabled: open, staleTime: 30_000 })
   const showProjects = Boolean(board?.projects.length)
@@ -29,7 +31,7 @@ export function MobileMore({ open, onOpenChange, tabClass, iconClass, tabVisual 
     <Dialog.Root modal={false} open={open} onOpenChange={onOpenChange}>
       <Dialog.Trigger asChild>
         <button type="button" className={tabClass} data-selected={active || undefined}>
-          <span className={tabVisual}><Menu aria-hidden className={iconClass} /><span>More</span></span>
+          <span className={tabVisual}><Menu aria-hidden className={iconClass} /><span className="max-w-full truncate">{t("nav.more")}</span></span>
         </button>
       </Dialog.Trigger>
       <Dialog.Portal>
@@ -52,9 +54,9 @@ export function MobileMore({ open, onOpenChange, tabClass, iconClass, tabVisual 
               onOpenChange(false)
             }
           }}>
-          <Dialog.Title className="sr-only">More</Dialog.Title>
+          <Dialog.Title className="sr-only">{t("nav.more")}</Dialog.Title>
           <Dialog.Close asChild>
-            <button type="button" aria-label="Close More" className="mx-auto grid h-9 w-20 shrink-0 touch-none place-items-center rounded-md">
+            <button type="button" aria-label={t("nav.closeMore")} className="mx-auto grid h-9 w-20 shrink-0 touch-none place-items-center rounded-md">
               <span className="h-1 w-9 rounded-full bg-border-strong" />
             </button>
           </Dialog.Close>
@@ -65,7 +67,7 @@ export function MobileMore({ open, onOpenChange, tabClass, iconClass, tabVisual 
                   <Link to={projectsPath} aria-current={projectsSelected ? "location" : undefined}
                     data-selected={projectsSelected || undefined} className={rowClass}
                     {...preloadOnTouch(projectsPath)}>
-                    <FolderKanban aria-hidden className={iconClass} /><span>Projects</span>
+                    <FolderKanban aria-hidden className={iconClass} /><span className="min-w-0 wrap-anywhere">{t("nav.projects")}</span>
                   </Link>
                 </Dialog.Close>
               </li>
@@ -74,7 +76,7 @@ export function MobileMore({ open, onOpenChange, tabClass, iconClass, tabVisual 
               <li key={to}>
                 <Dialog.Close asChild>
                   <NavLink to={to} className={rowClass} {...preloadOnTouch(to)}>
-                    <Icon aria-hidden className={iconClass} /><span>{name}</span>
+                    <Icon aria-hidden className={iconClass} /><span className="min-w-0 wrap-anywhere">{t(name)}</span>
                   </NavLink>
                 </Dialog.Close>
               </li>

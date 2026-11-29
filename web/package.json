@@ -10,8 +10,10 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "vite build",
+    "check:i18n": "node scripts/check-i18n.mjs",
     "test:mobile": "playwright test",
     "test:modes": "playwright test --config playwright.modes.config.ts",
+    "test:i18n": "playwright test --config playwright.i18n.config.ts",
     "test:theme": "playwright test --config playwright.theme.config.ts",
     "test:server-pages": "playwright test --config playwright.server-pages.config.ts",
     "lint": "bash scripts/check-tokens.sh"

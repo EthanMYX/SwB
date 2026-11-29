@@ -1,3 +1,5 @@
+import { defaultLocale, matchLocale } from "../i18n/locales.ts"
+
 const deployAnchors = new Map([
   ["fly", "fly"],
   ["render", "render"],
@@ -17,12 +19,10 @@ const backupAnchors = {
 
 export function selectDocsLocale(consoleLocale: string | null | undefined, languages: readonly string[]) {
   for (const language of [consoleLocale, ...languages]) {
-    if (!language) continue
-    const [code, variant] = language.toLowerCase().split("-")
-    if (code === "zh") return ["hant", "tw", "hk", "mo"].includes(variant) ? "zh-Hant" : "zh-Hans"
-    if (Object.hasOwn(backupAnchors, code)) return code as keyof typeof backupAnchors
+    const locale = matchLocale(language)
+    if (locale) return locale
   }
-  return "en"
+  return defaultLocale
 }
 
 export function consoleDocs({ platform, publicUrl, consoleLocale, languages = navigator.languages }: {

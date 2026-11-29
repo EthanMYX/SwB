@@ -17,6 +17,7 @@ COPY web/src ./web/src
 COPY web/licenses ./web/licenses
 COPY site/lib/setup-picker.ts site/lib/urls.ts ./site/lib/
 COPY site/public/marks/captain.webp ./site/public/marks/captain.webp
+COPY docs/i18n/glossary.json ./docs/i18n/glossary.json
 RUN npm run build --prefix web && uv sync --locked --no-dev --python /usr/bin/python3
 
 COPY web/tests/channel_modes_fixture.py web/tests/visual_fixture.py ./web/tests/
