@@ -5,7 +5,7 @@ import pytest
 
 from switchboard.audit import iso
 from switchboard.config import Config, ConfigError, load_config
-from switchboard.delivery_health import push_receipts, record_push, stuck_handles
+from switchboard.delivery_health import compact_pickups, push_receipts, record_push, stuck_handles
 from switchboard.inbox import Inbox
 from switchboard.message_trace import message_trace
 from switchboard.store import Store
@@ -71,6 +71,25 @@ async def test_only_recipient_pickup_successful_wake_or_push_resolves_a_stuck_ha
     assert {r["handle"] for r in stuck_handles(health)} == {active, listener}
     health.inbox.ack("second", health.inbox.head())
     assert stuck_handles(health) == []
+
+
+async def test_pickup_compaction_removes_read_items_from_indexed_watchdog_scan(health, monkeypatch):
+    read, _ = await mailbox(health)
+    unread, _ = await mailbox(health)
+    health.inbox.read(owner="second", handle=read)
+    health.clock.t += 900
+    compact_pickups(health)
+    assert health.inbox.handle(read)["state"]["delivery_picked_up"] == 1
+    assert "delivery_picked_up" not in health.inbox.handle(unread)["state"]
+    query = health.store.q
+
+    def indexed(sql, args):
+        plan = query("EXPLAIN QUERY PLAN " + sql, args)
+        assert any("handles_delivery_candidates" in row["detail"] for row in plan)
+        return query(sql, args)
+
+    monkeypatch.setattr(health.store, "q", indexed)
+    assert [row["handle"] for row in stuck_handles(health)] == [unread]
 
 
 async def test_push_receipt_persists_and_duplicate_push_keeps_first_time(tmp_path):
