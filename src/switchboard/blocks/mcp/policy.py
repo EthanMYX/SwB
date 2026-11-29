@@ -124,6 +124,7 @@ BLOCK_ROLES: dict[str, dict[str, Role]] = {
     },
     "webhook": {"create": "owner", "rotate": "owner", "revoke": "owner", "test": "owner"},
     "wechat": {"reply": "self"},
+    "imessage": {"reply": "self"},
 }
 BLOCK_READ_ROLES: dict[str, dict[str, ReadPolicy]] = {"webhook": {"list": ("owner", None)}}
 

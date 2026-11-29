@@ -33,6 +33,7 @@
     "setup/discord",
     "setup/telegram",
     "setup/wechat",
+    "setup/imessage",
     "---事件來源---",
     "setup/github",
     "setup/webhooks",

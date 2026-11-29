@@ -91,6 +91,7 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | Discord | ボットトークン | スレッド内で返信 |
 | Telegram | ボットトークン | スレッド内で返信 |
 | WeChat ClawBot | WeChat の QR コード | 所有者との個別チャットでテキスト返信 |
+| iMessage | Mac の SwB Companion | 個別チャットでテキスト返信 |
 | **イベント** | | |
 | GitHub | Webhook シークレット | 署名付き Webhook |
 | Webhooks | 署名用シークレットまたは共有シークレット | イベントを受信し、署名付きメッセージを送信 |

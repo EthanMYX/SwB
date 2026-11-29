@@ -106,7 +106,7 @@ class InboxFilters:
 def _route_project_clause(core: Any, project: str) -> tuple[str, list[str]]:
     parts, args = [], []
     for name, block in core.blocks.items():
-        if block.manifest.id not in ("telegram", "discord", "wechat"):
+        if block.manifest.id not in ("telegram", "discord", "wechat", "imessage"):
             continue
         for label, space in block.spaces.items():
             if space.project == project:

@@ -22,6 +22,8 @@
     <string>11.0</string>
     <key>LSUIElement</key>
     <true/>
+    <key>NSAppleEventsUsageDescription</key>
+    <string>SwB Companion sends your agents’ replies in Messages.</string>
     <key>SwBCompanionServiceVersion</key>
     <string>1</string>
 </dict>

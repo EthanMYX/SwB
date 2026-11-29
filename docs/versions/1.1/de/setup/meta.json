@@ -23,6 +23,7 @@
     "discord",
     "telegram",
     "wechat",
+    "imessage",
     "github"
   ]
 }

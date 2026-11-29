@@ -9,7 +9,7 @@ from .base import Capability
 from .drop import DropCapability
 from .notify import NotifyCapability
 
-CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "webhook")
+CAPABILITIES = ("notify", "drop", "mcp", "hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade", "webhook", "imessage")
 LOCAL_CAPABILITIES = {
     "hooks": "HooksCapability", "herdr": "HerdrCapability", "rex": "RexCapability", "codex": "CodexCapability",
     "opencode": "OpenCodeCapability", "dsh": "DshCapability", "ade": "AdeCapability", "webhook": "WebhookCapability",
@@ -25,6 +25,10 @@ def registry(enabled: tuple[str, ...], drop_dir: Path, servers: dict[str, LocalS
             cap = DropCapability(drop_dir)
         elif cap_id == "notify":
             cap = NotifyCapability()
+        elif cap_id == "imessage":
+            from .imessage import IMessageCapability
+
+            cap = IMessageCapability()
         elif cap_id == "mcp":
             from .mcp import MCPCapability
 

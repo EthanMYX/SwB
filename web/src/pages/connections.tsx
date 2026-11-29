@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button"
 import { channelModesQuery, type ModeRow, type ModesStatus } from "@/lib/channel-modes"
 import { connectionQuery, type DiscordDetails, type StatusPlatform, type TelegramDetails, type Webhook } from "@/lib/connections"
 import { cn } from "@/lib/utils"
+import { IMessageConnection } from "@/pages/connections/imessage"
 import { WeChatConnection } from "@/pages/connections/wechat"
 
 const cell = "py-3 pe-3 align-top wrap-anywhere"
@@ -283,7 +284,8 @@ export function ConnectionsPage() {
       <Link to="/settings" className="hidden w-fit items-center gap-1 text-muted-foreground hover:text-foreground md:flex">
         <ChevronLeft aria-hidden className="size-4" /> Settings
       </Link>
-      {platform === "wechat" ? <WeChatConnection /> : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
+      {platform === "wechat" ? <WeChatConnection /> : platform === "imessage" ? <IMessageConnection />
+        : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
     </div>
   )
 }
