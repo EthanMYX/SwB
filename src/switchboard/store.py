@@ -225,13 +225,15 @@ CREATE TABLE IF NOT EXISTS handles (
 );
 CREATE INDEX IF NOT EXISTS handles_open ON handles(destination, open);
 CREATE INDEX IF NOT EXISTS handles_ref ON handles(destination, ref);
-CREATE INDEX IF NOT EXISTS handles_delivery_candidates ON handles(created_at, handle)
+CREATE INDEX IF NOT EXISTS handles_delivery_unpicked ON handles(created_at, handle)
     WHERE destination = 'mailbox' AND status = 'delivered'
-        AND json_extract(meta, '$.owner_archived') IS NOT 1
+        AND CASE WHEN json_valid(meta) AND json_valid(state) THEN
+        json_extract(meta, '$.owner_archived') IS NOT 1
         AND json_extract(meta, '$.notice') IS NULL
         AND json_extract(state, '$.routine') IS NULL
         AND json_extract(state, '$.routine_wake') IS NOT 'fired'
-        AND json_extract(state, '$.delivery_picked_up') IS NOT 1;
+        AND json_extract(state, '$.delivery_picked_up') IS NOT 1
+        ELSE 0 END;
 CREATE TABLE IF NOT EXISTS inbox (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   owner TEXT NOT NULL,
@@ -332,6 +334,7 @@ def _migrate(db: sqlite3.Connection) -> int:
     _migrate_memory_provenance(db)
     db.execute("DROP TABLE IF EXISTS login_failures")
     db.execute("DROP INDEX IF EXISTS handles_delivered_mailbox")
+    db.execute("DROP INDEX IF EXISTS handles_delivery_candidates")
     if "target" not in {r[1] for r in db.execute("PRAGMA table_info(handles)")}:
         db.execute("ALTER TABLE handles ADD COLUMN target TEXT")
     if "rp_id" not in {r[1] for r in db.execute("PRAGMA table_info(owner_passkeys)")}:

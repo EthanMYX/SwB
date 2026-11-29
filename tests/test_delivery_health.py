@@ -85,11 +85,20 @@ async def test_pickup_compaction_removes_read_items_from_indexed_watchdog_scan(h
 
     def indexed(sql, args):
         plan = query("EXPLAIN QUERY PLAN " + sql, args)
-        assert any("handles_delivery_candidates" in row["detail"] for row in plan)
+        assert any("handles_delivery_unpicked" in row["detail"] for row in plan)
         return query(sql, args)
 
     monkeypatch.setattr(health.store, "q", indexed)
     assert [row["handle"] for row in stuck_handles(health)] == [unread]
+
+
+async def test_delivery_index_ignores_corrupt_state_without_blocking_other_handles(health):
+    invalid, _ = await mailbox(health)
+    valid, _ = await mailbox(health)
+    health.store.x("UPDATE handles SET state = 'invalid json' WHERE handle = ?", (invalid,))
+    health.clock.t += 900
+    compact_pickups(health)
+    assert [row["handle"] for row in stuck_handles(health)] == [valid]
 
 
 async def test_push_receipt_persists_and_duplicate_push_keeps_first_time(tmp_path):

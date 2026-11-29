@@ -15,12 +15,14 @@ WAKE_REASONS = frozenset({
 })
 
 _CANDIDATE = """h.destination = 'mailbox' AND h.status = 'delivered'
-    AND json_extract(h.meta, '$.owner_archived') IS NOT 1
+    AND CASE WHEN json_valid(h.meta) AND json_valid(h.state) THEN
+    json_extract(h.meta, '$.owner_archived') IS NOT 1
     AND json_extract(h.meta, '$.notice') IS NULL
     AND json_extract(h.state, '$.routine') IS NULL
     AND json_extract(h.state, '$.routine_wake') IS NOT 'fired'
-    AND json_extract(h.state, '$.delivery_picked_up') IS NOT 1"""
-_CANDIDATE_TABLE = "handles h INDEXED BY handles_delivery_candidates"
+    AND json_extract(h.state, '$.delivery_picked_up') IS NOT 1
+    ELSE 0 END"""
+_CANDIDATE_TABLE = "handles h INDEXED BY handles_delivery_unpicked"
 _FIRST_ITEM = """JOIN inbox i ON i.id = (
     SELECT id FROM inbox WHERE handle = h.handle AND owner = h.owner
         AND destination = 'mailbox' AND kind != 'context' ORDER BY id LIMIT 1
