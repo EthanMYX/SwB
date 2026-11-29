@@ -53,7 +53,7 @@ from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
 from .trust import FramedText, frame_sender, memory_label, unframe_memory
 from .updates import Updates
-from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError
+from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
 
 DestinationError = BlockError
 
@@ -572,6 +572,14 @@ class Switchboard:
             return {}
         return await self._wake_mailbox(principal, self.inbox.handle(handle), chat_item=item)
 
+    async def finish_wake(self, principal: Principal, handle: str, through: int | None = None) -> None:
+        cursor = RoutingStore(self.store).finish_wake(handle, through)
+        if cursor is not None and (item := self.inbox.item(cursor)) is not None:
+            sender, trust = item["from"], item["trust"]
+            user = sender["user"] if principal.kind == "slack" else f"{principal.kind}:{sender['user']}"
+            who = Who(owner=trust == "owner", id=user, workspace=sender.get("workspace") or sender.get("space"))
+            await self.wake_chat_item(replace(principal, trust=trust, visibility_who=who), handle, cursor)
+
     async def _fire_chat_item(self, call: Call, *, target: str, item: dict[str, Any]) -> dict[str, Any]:
         record = self.inbox.handle(item["handle"])
         routing = RoutingStore(self.store)
@@ -589,7 +597,7 @@ class Switchboard:
             return out
         finally:
             if not fired:
-                routing.finish_wake(item["handle"], item["cursor"])
+                await self.finish_wake(principal, item["handle"], item["cursor"])
 
     async def wake_mailbox(self, handle: str) -> dict[str, Any]:
         """Wake one existing delivery from the local operator CLI."""
@@ -1157,7 +1165,7 @@ class Switchboard:
         out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}),
                                 conversation=h["handle"] if h is not None else None)
         if verb == "reply" and final is not False and h is not None and block.manifest.id == "slack" and out.get("status") == "sent":
-            RoutingStore(self.store).finish_wake(h["handle"])
+            await self.finish_wake(block.principal, h["handle"])
         if channel_mode:
             self.modes.audit_action(principal, channel_mode, "reply")
         return out

@@ -13,6 +13,7 @@ from .store import Store
 from .targets import NOT_TARGETS, parse as parse_address
 
 COMMAND_REFUSED_ANSWER = "Ask the owner to run this command here."
+CHAT_WAKE_TTL_S = 15 * 60
 
 
 @dataclass(frozen=True)
@@ -164,7 +165,7 @@ CREATE TABLE IF NOT EXISTS chat_conversations (
  block TEXT NOT NULL, space TEXT NOT NULL, chat TEXT NOT NULL, scope TEXT NOT NULL, target TEXT NOT NULL, handle TEXT NOT NULL, at REAL NOT NULL,
  PRIMARY KEY (block, space, chat, scope, target));
 CREATE TABLE IF NOT EXISTS chat_wakes (
- handle TEXT PRIMARY KEY, cursor INTEGER NOT NULL, open INTEGER NOT NULL);
+ handle TEXT PRIMARY KEY, cursor INTEGER NOT NULL, open INTEGER NOT NULL, claimed_at REAL, pending_cursor INTEGER);
 CREATE TABLE IF NOT EXISTS chat_notices (
  block TEXT NOT NULL, space TEXT NOT NULL, chat TEXT NOT NULL, kind TEXT NOT NULL, at REAL NOT NULL,
  PRIMARY KEY (block, space, chat, kind));
@@ -187,6 +188,11 @@ def migrate_sent(db: Connection, table: str) -> None:
 def migrate(store: Store) -> None:
     with store._lock:
         store.db.executescript(SCHEMA)
+        columns = {r["name"] for r in store.db.execute("PRAGMA table_info(chat_wakes)")}
+        if "claimed_at" not in columns:
+            store.db.execute("ALTER TABLE chat_wakes ADD COLUMN claimed_at REAL")
+        if "pending_cursor" not in columns:
+            store.db.execute("ALTER TABLE chat_wakes ADD COLUMN pending_cursor INTEGER")
         migrate_sent(store.db, "chat_sent")
 
 
@@ -195,12 +201,31 @@ class RoutingStore:
         self.store = store
 
     def claim_wake(self, handle: str, cursor: int) -> bool:
-        return bool(self.store.n(
-            "INSERT INTO chat_wakes VALUES (?,?,1) ON CONFLICT(handle) DO UPDATE SET cursor=excluded.cursor, open=1 "
-            "WHERE chat_wakes.open=0 AND chat_wakes.cursor<excluded.cursor", (handle, cursor)))
+        now = self.store.clock()
 
-    def finish_wake(self, handle: str, through: int | None = None) -> None:
-        self.store.x("UPDATE chat_wakes SET open=0 WHERE handle=? AND (? IS NULL OR cursor<=?)", (handle, through, through))
+        def claim(db: Connection) -> bool:
+            if db.execute(
+                "INSERT INTO chat_wakes (handle, cursor, open, claimed_at) VALUES (?,?,1,?) ON CONFLICT(handle) "
+                "DO UPDATE SET cursor=excluded.cursor, open=1, claimed_at=excluded.claimed_at "
+                "WHERE chat_wakes.cursor<excluded.cursor AND (chat_wakes.open=0 OR chat_wakes.claimed_at IS NULL OR chat_wakes.claimed_at<=?)",
+                (handle, cursor, now, now - CHAT_WAKE_TTL_S),
+            ).rowcount:
+                return True
+            db.execute(
+                "UPDATE chat_wakes SET pending_cursor=? WHERE handle=? AND cursor<? AND COALESCE(pending_cursor, cursor)<?",
+                (cursor, handle, cursor, cursor),
+            )
+            return False
+
+        return self.store.tx(claim)
+
+    def finish_wake(self, handle: str, through: int | None = None) -> int | None:
+        row = self.store.one(
+            "UPDATE chat_wakes SET open=0 WHERE handle=? AND open=1 AND (? IS NULL OR cursor<=?) "
+            "RETURNING CASE WHEN pending_cursor>cursor THEN pending_cursor END AS pending",
+            (handle, through, through),
+        )
+        return row["pending"] if row else None
 
     def main(self, block: str, space: str, chat: str) -> str | None:
         row = self.store.one("SELECT target FROM chat_mains WHERE block=? AND space=? AND chat=?", (block, space, chat))

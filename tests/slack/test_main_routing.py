@@ -138,6 +138,25 @@ def test_slack_socket_allows_missing_app_id_when_unconfigured(slack_app):
     assert hooks.bodies()[0]["text"] == f"{core.slack.targets['paired'].name} answers here now."
 
 
+def test_slack_legacy_agent_wakes_limit_non_owner_senders(slack_app, monkeypatch):
+    core, _, _, _, _, _, message = slack_app
+    rt = core.slack.runtime("a2a")
+    rt.cfg = replace(rt.cfg, sender_rate=(1, 600))
+    woken = []
+
+    async def wake(principal, handle, cursor):
+        woken.append((principal.trust, cursor))
+
+    monkeypatch.setattr(core, "wake_chat_item", wake)
+    for text in ("full First guest request", "full Second guest request"):
+        assert message(text, user=GUEST)[1]["target"] == "full"
+    for text in ("full First owner request", "full Second owner request"):
+        assert message(text)[1]["target"] == "full"
+    first, limited, owner_first, owner_second = addressed(core, "full")
+    assert limited["from"]["user"] == GUEST
+    assert woken == [("external", first["cursor"]), ("owner", owner_first["cursor"]), ("owner", owner_second["cursor"])]
+
+
 @pytest.mark.parametrize(("mode", "reason"), [("off", "channel mode off"), ("work", "work mode requires an owner event")])
 def test_slack_command_sender_cannot_bypass_off_or_work(slack_app, mode, reason):
     core, client, world, hooks, _, command, message = slack_app

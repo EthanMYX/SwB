@@ -111,6 +111,18 @@ def test_resolution_order_and_fallbacks(tmp_path):
     assert resolve() == Selection("alpha", "instance")
 
 
+def test_legacy_open_wake_claim_can_be_replaced_after_migration(tmp_path):
+    store = Store(tmp_path / "routing.db", clock=lambda: 1.0)
+    store.x("CREATE TABLE chat_wakes (handle TEXT PRIMARY KEY, cursor INTEGER NOT NULL, open INTEGER NOT NULL)")
+    store.x("INSERT INTO chat_wakes VALUES ('h_one', 1, 1)")
+    migrate(store)
+    routing = RoutingStore(store)
+    assert not routing.claim_wake("h_one", 1)
+    assert routing.claim_wake("h_one", 2)
+    assert dict(store.one("SELECT cursor, open, claimed_at FROM chat_wakes")) == {"cursor": 2, "open": 1, "claimed_at": 1.0}
+    store.close()
+
+
 async def test_only_live_replyable_conversations_continue():
     calls = []
     row = {"destination": "capy", "status": "working"}
