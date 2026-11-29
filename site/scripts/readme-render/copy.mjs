@@ -63,8 +63,8 @@ export const banner = {
   fr: { eyebrow: 'Le seul standard où…', title: 'Des agents officiels qui collaborent, sans risque de bannissement', between: ['Conversations en temps réel entre', 'et', ''], footnote: 'Gratuit et open source sous licence Apache-2.0' },
   ja: { eyebrow: 'ひとつのスイッチボードで…', title: '公式のエージェント同士が連携。BAN の心配は不要', between: ['', 'と', 'がリアルタイムで会話'], footnote: 'Apache-2.0 ライセンスの無料オープンソース' },
   ko: { eyebrow: '하나의 스위치보드에서…', title: '각 플랫폼의 자체 에이전트 협업, 계정 정지 걱정 없이', between: ['', '및', '간 실시간 대화'], footnote: 'Apache-2.0 라이선스의 무료 오픈 소스' },
-  'zh-Hans': { eyebrow: '在同一个 SwB 里……', title: '第一方智能体协同工作，不必担心封号', between: ['', '与', '实时对话'], footnote: '采用 Apache-2.0 许可证，免费开源' },
-  'zh-Hant': { eyebrow: '在同一個 SwB 裡……', title: '第一方代理協同工作，不必擔心帳號遭停權', between: ['', '與', '即時對話'], footnote: '採用 Apache-2.0 授權，免費開源' },
+  'zh-Hans': { eyebrow: '用一台交换机实现……', title: '第一方智能体协同工作，不必担心封号', between: ['', '与', '实时对话'], footnote: '采用 Apache-2.0 许可证，免费开源' },
+  'zh-Hant': { eyebrow: '用一台交換機實現……', title: '第一方代理協同工作，不必擔心帳號遭停權', between: ['', '與', '即時對話'], footnote: '採用 Apache-2.0 授權，免費開源' },
 };
 
 export const seeItWork = {
