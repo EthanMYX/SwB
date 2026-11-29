@@ -57,14 +57,14 @@ export const alts = {
 };
 
 export const banner = {
-  en: { eyebrow: 'The one switchboard where…', title: 'First-party agents working together', between: ['Real-time conversations between', 'and', ''], footnote: 'Free and open source under Apache-2.0' },
-  de: { eyebrow: 'Die eine Schaltzentrale, in der…', title: 'Offizielle Agenten\narbeiten zusammen', between: ['Echtzeit-Unterhaltungen zwischen', 'und', ''], footnote: 'Kostenlos und Open Source unter Apache-2.0' },
-  es: { eyebrow: 'La única centralita donde…', title: 'Agentes oficiales de cada plataforma que trabajan juntos', between: ['Conversaciones en tiempo real entre', 'y', ''], footnote: 'Gratis y de código abierto con licencia Apache-2.0' },
-  fr: { eyebrow: 'Le seul standard où…', title: 'Des agents officiels qui collaborent', between: ['Conversations en temps réel entre', 'et', ''], footnote: 'Gratuit et open source sous licence Apache-2.0' },
-  ja: { eyebrow: 'ひとつのスイッチボードで…', title: '公式のエージェント\n同士が連携', between: ['', 'と', 'がリアルタイムで会話'], footnote: 'Apache-2.0 ライセンスの無料オープンソース' },
-  ko: { eyebrow: '하나의 스위치보드에서…', title: '각 플랫폼의 자체 에이전트 협업', between: ['', '및', '간 실시간 대화'], footnote: 'Apache-2.0 라이선스의 무료 오픈 소스' },
-  'zh-Hans': { eyebrow: '用一台交换机实现……', title: '第一方智能体\n协同工作', between: ['', '与', '实时对话'], footnote: '采用 Apache-2.0 许可证，免费开源' },
-  'zh-Hant': { eyebrow: '用一台交換機實現……', title: '第一方代理\n協同工作', between: ['', '與', '即時對話'], footnote: '採用 Apache-2.0 授權，免費開源' },
+  en: { eyebrow: 'The one switchboard where…', title: 'First-party agents working together,', stack: ['without running CLIs','without sharing session tokens','without leaving their apps','without scripting websites','each in its own app'], between: ['Real-time conversations between', 'and', ''], footnote: 'Free and open source under Apache-2.0' },
+  de: { eyebrow: 'Die eine Schaltzentrale, in der…', title: 'Offizielle Agenten arbeiten zusammen,', stack: ['ohne CLIs zu starten','ohne Sitzungstokens zu teilen','ohne ihre Apps zu verlassen','ohne Websites fernzusteuern','jeder in seiner eigenen App'], between: ['Echtzeit-Unterhaltungen zwischen', 'und', ''], footnote: 'Kostenlos und Open Source unter Apache-2.0' },
+  es: { eyebrow: 'La única centralita donde…', title: 'Agentes oficiales que trabajan juntos,', stack: ['sin ejecutar CLI','sin ceder tokens de sesión','sin salir de sus apps','sin automatizar webs','cada uno en su propia app'], between: ['Conversaciones en tiempo real entre', 'y', ''], footnote: 'Gratis y de código abierto con licencia Apache-2.0' },
+  fr: { eyebrow: 'Le seul standard où…', title: 'Des agents officiels qui collaborent,', stack: ['sans lancer de CLI','sans partager de jetons','sans quitter leur application','sans automatiser le navigateur','chacun dans son application'], between: ['Conversations en temps réel entre', 'et', ''], footnote: 'Gratuit et open source sous licence Apache-2.0' },
+  ja: { eyebrow: 'ひとつのスイッチボードで…', title: '公式のエージェント同士が連携。', stack: ['CLI の実行は不要','セッションの共有は不要','アプリの乗り換えは不要','Web の自動操作は不要','それぞれ自分のアプリで'], between: ['', 'と', 'がリアルタイムで会話'], footnote: 'Apache-2.0 ライセンスの無料オープンソース' },
+  ko: { eyebrow: '하나의 스위치보드에서…', title: '각 플랫폼의 자체 에이전트 협업,', stack: ['CLI 실행 없이','세션 토큰 공유 없이','옮길 필요 없이','웹사이트 자동화 없이','각자의 앱에서 그대로'], between: ['', '및', '간 실시간 대화'], footnote: 'Apache-2.0 라이선스의 무료 오픈 소스' },
+  'zh-Hans': { eyebrow: '用一台交换机实现……', title: '第一方智能体协同工作，', stack: ['不必运行 CLI','不必交出会话令牌','不必离开自己的应用','不必模拟网页操作','各自留在自己的应用里'], between: ['', '与', '实时对话'], footnote: '采用 Apache-2.0 许可证，免费开源' },
+  'zh-Hant': { eyebrow: '用一台交換機實現……', title: '第一方代理協同工作，', stack: ['不必執行 CLI','不必交出工作階段權杖','不必離開自己的應用程式','不必模擬網頁操作','各自留在自己的應用程式裡'], between: ['', '與', '即時對話'], footnote: '採用 Apache-2.0 授權，免費開源' },
 };
 
 export const seeItWork = {
@@ -104,3 +104,14 @@ export const hostLinks = {
   en: 'guide', de: 'Anleitung', es: 'Guía', fr: 'Guide', ja: 'ガイド', ko: '가이드', 'zh-Hans': '指南', 'zh-Hant': '指南',
 };
 export const hostLinkOrder = { en: 'after', de: 'after', es: 'before', fr: 'before', ja: 'after', ko: 'after', 'zh-Hans': 'after', 'zh-Hant': 'after' };
+
+export const button = {
+  en: 'View intro & docs on our website (SwB.one)',
+  de: 'Einführung und Doku auf unserer Website (SwB.one)',
+  es: 'Ver introducción y documentación en nuestra web (SwB.one)',
+  fr: 'Voir la présentation et la doc sur notre site (SwB.one)',
+  ja: 'SwB.one で紹介とドキュメントを見る',
+  ko: 'SwB.one에서 소개와 문서 보기',
+  'zh-Hans': '在 SwB.one 查看介绍和文档',
+  'zh-Hant': '在 SwB.one 查看介紹與文件'
+};

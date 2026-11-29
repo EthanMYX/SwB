@@ -153,15 +153,19 @@ export function banner(locale, theme) {
   const c = copy.banner[locale];
   const x = b.text;
   const cjk = Boolean(config.type.cjk[locale]);
+  const base = x.title.sizes[locale] ?? (cjk ? x.title.cjkSize : x.title.size);
+  const tones = x.title.tones[theme];
   const chip = (kind, height, size, markSize) => '<span style="display:inline-flex;align-items:center;gap:' + Math.round(markSize * 0.5) + 'px;height:' + height + 'px;box-sizing:border-box;padding:0 ' + Math.round(height * 0.4) + 'px 0 ' + Math.round(height * 0.3) + 'px;border:1px solid var(--border);border-radius:9999px;font-size:' + size + 'px;font-weight:500;white-space:nowrap">' + mark(kind, markSize, theme, { shape: 'circle', bare: kind === 'github' }) + copy.names[kind] + '</span>';
   const [lead, mid, tail] = c.between;
   const word = (text) => text ? '<span style="color:var(--muted)">' + text + '</span>' : '';
   const text = '<div style="position:absolute;left:0;top:0;height:' + b.height + 'px;width:' + x.width + 'px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start">' +
     (c.eyebrow ? '<div style="font-size:' + x.eyebrow.size + 'px;line-height:' + x.eyebrow.lineHeight + 'px;color:var(--muted)' + (cjk ? ';font-family:&quot;' + config.type.cjk[locale] + '&quot;,&quot;' + config.type.latin + '&quot;,sans-serif' : '') + '">' + c.eyebrow + '</div>' : '') +
-    '<div style="margin-top:' + (c.eyebrow ? x.title.gap : 0) + 'px;font-size:' + (x.title.sizes[locale] ?? (cjk ? x.title.cjkSize : x.title.size)) + 'px;line-height:' + x.title.lineHeight + 'px;font-weight:' + x.title.weight + ';letter-spacing:' + (cjk ? 0 : x.title.tracking) + 'em;text-wrap:balance;word-break:' + (locale === 'ko' ? 'keep-all' : 'normal') + '">' + c.title.replace(/\n/g, '<br>') + '</div>' +
+    '<div data-fit style="margin-top:' + (c.eyebrow ? x.title.gap : 0) + 'px;align-self:stretch;font-size:' + base + 'px;line-height:' + (base * x.title.leading) + 'px;font-weight:' + x.title.weight + ';letter-spacing:' + (cjk ? 0 : x.title.tracking) + 'em">' +
+    '<div style="white-space:nowrap">' + c.title + '</div>' +
+    c.stack.map((line, i) => '<div style="white-space:nowrap;color:' + tones[i] + '">' + line + '</div>').join('') + '</div>' +
     (lead ? '<div style="margin-top:' + x.between.gap + 'px;font-size:' + x.between.size + 'px;line-height:' + x.between.lineHeight + 'px;color:var(--muted)">' + lead + '</div>' : '') +
     '<div style="margin-top:' + (lead ? x.chips.gap : x.between.gap) + 'px;display:flex;align-items:center;gap:7px;font-size:' + x.between.size + 'px">' + chip(x.chips.kinds[0], x.chips.height, x.chips.size, x.chips.mark) + word(mid) + chip(x.chips.kinds[1], x.chips.height, x.chips.size, x.chips.mark) + word(tail) + '</div>' +
-    '<div style="margin-top:' + x.footnote.gap + 'px;font-size:' + x.footnote.size + 'px;line-height:' + x.footnote.lineHeight + 'px;color:var(--muted)">' + c.footnote + '</div></div>';
+    '<div style="margin-top:' + x.footnote.gap + 'px;font-size:' + x.footnote.size + 'px;line-height:' + x.footnote.lineHeight + 'px;color:var(--muted)">' + c.footnote + '</div></div>' + '<script>(() => { const el = document.querySelector("[data-fit]"); const box = el.parentElement; const lines = [...el.children]; const fit = () => { let s = ' + base + '; const set = () => { el.style.fontSize = s + "px"; el.style.lineHeight = (s * ' + x.title.leading + ') + "px"; }; set(); const over = () => lines.some((l) => l.scrollWidth > el.clientWidth) || box.lastElementChild.getBoundingClientRect().bottom - box.firstElementChild.getBoundingClientRect().top > ' + (b.height - 2 * x.title.inset) + '; while (s > 12 && over()) { s -= 0.25; set(); } }; fit(); document.fonts.ready.then(fit); })();</script>';
   const g = b.plugs;
   const plugs = g.items.map(({ kind, y }) => '<div style="position:absolute;right:' + (config.canvas.width - g.right) + 'px;top:' + (y - g.height / 2) + 'px">' + chip(kind, g.height, g.size, g.mark) + '</div>').join('');
   const cords = '<svg width="' + config.canvas.width + '" height="' + b.height + '" style="position:absolute;inset:0;overflow:visible">' + g.items.map(({ y, color, end, beads }) =>
@@ -406,14 +410,14 @@ export function lanes(locale, theme) {
     '<div style="position:absolute;left:' + (cx - l.hub / 2) + 'px;top:' + (cy - l.hub / 2) + 'px">' + mark('swb', l.hub, theme) + '</div></div>';
 }
 
-function wordmark(locale, theme) {
-  const w = config.wordmark;
-  return '<div style="display:inline-block;font-size:' + w.size + 'px;line-height:' + w.lineHeight + 'px;font-weight:' + config.banner.text.title.weight + ';letter-spacing:' + config.banner.text.title.tracking + 'em;color:' + config.palette[theme].foreground + '">SwB</div>';
+function button(locale, theme) {
+  const s = config.button;
+  return '<div style="display:flex"><span style="display:inline-flex;align-items:center;justify-content:center;min-height:' + s.height + 'px;box-sizing:border-box;padding:0 ' + s.padding + 'px;border:1px solid transparent;border-radius:' + s.radius + 'px;background:' + s[theme].background + ';color:' + s[theme].foreground + ';font-size:' + s.size + 'px;line-height:' + s.lineHeight + 'px;font-weight:' + s.weight + ';white-space:nowrap">' + copy.button[locale] + '</span></div>';
 }
 
 export const components = {
   banner: { render: banner, localized: true },
-  wordmark: { render: wordmark, localized: false, trim: 'right' },
+  button: { render: button, localized: true, trim: 'right' },
   apps: { render: appsGrid, localized: true },
   'see-it-work': { render: seeItWork, localized: true },
   hosting: { render: hostingRow, localized: true },
@@ -431,7 +435,8 @@ export function visibleCopy() {
   return [
     ...Object.values(copy.heroLines).flat(2).filter((t) => typeof t === 'string'),
     ...Object.values(copy.heroAlt),
-    ...Object.values(copy.banner).flatMap((b) => [b.eyebrow, b.title, ...b.between, b.footnote].filter(Boolean)),
+    ...Object.values(copy.banner).flatMap((b) => [b.eyebrow, b.title, ...b.stack, ...b.between, b.footnote].filter(Boolean)),
+    ...Object.values(copy.button),
     ...Object.values(copy.seeItWork).flatMap(Object.values),
     ...Object.values(copy.hostDetails).flatMap(Object.values),
     ...Object.values(copy.howItWorks).flatMap((h) => [h.agents, h.channels, h.in, h.out, ...h.features]),
