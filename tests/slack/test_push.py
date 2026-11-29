@@ -121,6 +121,25 @@ async def test_sink_unusable_config_never_admits(tmp_path, updates, reason):
     store.db.close()
 
 
+async def test_sink_diagnostics_hide_url_shaped_names(tmp_path, caplog):
+    private = "https://receiver.example/fixture-private-token"
+    notices = []
+    store = Store(tmp_path / "slack.db")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda _: httpx.Response(403))) as http:
+        sink = WebhookSink("a2a", sink_cfg(name=private, url=private), http, store=store,
+                           owner_notice=lambda *args: notices.append(args) or True)
+        assert sink.put(event())
+        sink.start()
+        try:
+            async with asyncio.timeout(2):
+                while not notices:
+                    await asyncio.sleep(0.01)
+        finally:
+            await sink.stop()
+            store.db.close()
+    assert "fixture-private-token" not in repr(notices) + caplog.text
+
+
 async def test_sink_overflow_does_not_admit_and_notifies_owner_once(tmp_path, monkeypatch):
     monkeypatch.setattr(push, "MAX_PENDING", 1)
     notices = {}

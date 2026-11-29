@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import json
 import logging
+import re
 import sqlite3
 import time
 from contextvars import ContextVar
@@ -67,6 +68,8 @@ class WebhookSink:
         self.retention_days = retention_days
         self._ordinal = ordinal
         self._key = (workspace, json.dumps((cfg.name, ordinal)))
+        self._notice_name = cfg.name if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", cfg.name) else hashlib.sha256(
+            cfg.name.encode(errors="replace")).hexdigest()[:12]
         self._ready = asyncio.Event()
         self._config_error = self._configuration_error()
         self._endpoint = hashlib.sha256(cfg.url.encode()).hexdigest() if cfg.url and not self._config_error else None
@@ -139,7 +142,7 @@ class WebhookSink:
 
     def start(self) -> None:
         if self._task is None and self.store is not None:
-            self._task = asyncio.create_task(self.run(), name=f"sink:{self.cfg.name}")
+            self._task = asyncio.create_task(self.run(), name=f"sink:{self._notice_name}")
 
     async def stop(self) -> None:
         if self._task:
@@ -233,7 +236,7 @@ class WebhookSink:
                         events = [json.loads(row["payload"]) for row in rows]
                         reason = await self._send(render_payload(events, batched=key.startswith("batch:")), key)
                     except Exception:
-                        log.warning("sink %s delivery outcome could not be confirmed", self.cfg.name)
+                        log.warning("sink %s delivery outcome could not be confirmed", self._notice_name)
                         reason = "delivery outcome could not be confirmed"
                 ids = [row["event_id"] for row in rows]
                 store._exec(
@@ -243,19 +246,19 @@ class WebhookSink:
                 )
             except sqlite3.Error:
                 self._storage_error = True
-                log.warning("sink %s storage is temporarily unavailable", self.cfg.name)
+                log.warning("sink %s storage is temporarily unavailable", self._notice_name)
                 await asyncio.sleep(5)
 
     def _notify(self, event_id: str, reason: str, *, grouped: bool) -> bool:
         if self.owner_notice is None:
             return False
         try:
-            name = self.cfg.name if not self._ordinal else f"{self.cfg.name}:{self._ordinal}"
+            name = self._notice_name if not self._ordinal else f"{self._notice_name}:{self._ordinal}"
             suffix = f"setup:{reason.replace(' ', '-')}" if grouped else event_id
             self.owner_notice(f"slack:sink:{self.workspace}:{name}:{suffix}", "Slack webhook delivery issue",
-                              f"Workspace {self.workspace}, sink {self.cfg.name}, event {event_id}. Reason {reason}. Check the sink configuration.")
+                              f"Workspace {self.workspace}, sink {self._notice_name}, event {event_id}. Reason {reason}. Check the sink configuration.")
         except Exception:
-            log.warning("sink %s owner notice is temporarily unavailable", self.cfg.name)
+            log.warning("sink %s owner notice is temporarily unavailable", self._notice_name)
             return False
         return True
 
@@ -300,14 +303,14 @@ class WebhookSink:
                     except ValueError:
                         pass
                 elif resp.status_code < 500:
-                    log.error("sink %s rejected payload: HTTP %d", self.cfg.name, resp.status_code)
+                    log.error("sink %s rejected payload: HTTP %d", self._notice_name, resp.status_code)
                     return reason
-                log.warning("sink %s HTTP %d (attempt %d)", self.cfg.name, resp.status_code, attempt)
+                log.warning("sink %s HTTP %d (attempt %d)", self._notice_name, resp.status_code, attempt)
             except (httpx.InvalidURL, httpx.LocalProtocolError, httpx.UnsupportedProtocol, ValueError):
                 return "invalid HTTP request"
             except httpx.HTTPError as exc:
                 reason = "network error"
-                log.warning("sink %s error %s (attempt %d)", self.cfg.name, type(exc).__name__, attempt)
+                log.warning("sink %s error %s (attempt %d)", self._notice_name, type(exc).__name__, attempt)
             finally:
                 _private_webhook_request.reset(private)
             if attempt < self.retries:
