@@ -482,7 +482,7 @@ class CapyBlock(Block):
 
     def plan(self, principal: "Principal", project: "Project | None", target: str | None) -> tuple[dict[str, Any], dict[str, Any], str]:
         """Which target this caller's delegation goes to: (target, defaults, how it was chosen). Explicit targets need a route that allows it."""
-        route, _ = self.core.routes.resolve(destination=self.name, agent=principal.source, project=project.slug if project else None)
+        route, _ = self.core.routes.resolve(destination=self.name, agent=principal.routing_identity, project=project.slug if project else None)
         if target:
             if route is not None and not route.allow_override:
                 raise BlockRefused(TARGET_REQUIRED, f"the {route.level} route sends this to {describe(route.target)} and does not allow overriding; "
