@@ -688,12 +688,12 @@
       "de": "Verbindung",
       "ko": "연결",
       "ja": "接続",
-      "note": "zh-Hant uses 連線 for the noun and 連接 for the verb"
+      "note": "zh-Hant uses 連線 for the noun and the verb"
     },
     {
       "en": "connected",
       "zh-Hans": "已连接",
-      "zh-Hant": "已連接",
+      "zh-Hant": "已連線",
       "es": "conectado",
       "fr": "connecté",
       "de": "verbunden",
