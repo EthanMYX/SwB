@@ -114,7 +114,7 @@ test("Settings shows the SwB commands and connection groups", async ({ page }, t
   const connections = page.getByRole("region", { name: "Connections", exact: true })
   const chat = connections.getByRole("region", { name: "Chat platforms", exact: true })
   const events = connections.getByRole("region", { name: "Events", exact: true })
-  await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^WeChat ClawBot/])
+  await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^WeChat ClawBot/, /^iMessage/])
   await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhooks/])
   await connections.screenshot({ path: testInfo.outputPath("connection-groups.png"), animations: "disabled" })
 })

@@ -196,6 +196,14 @@ blocks:
     # default_target: claude
     # project: example
 
+  imessage:
+    use: imessage
+    enabled: false
+    # handles: ["+12025550123"]
+    # companion: My Mac
+    # default_target: claude
+    # project: example
+
   # Slack (optional): events in (watched channels, mentions, DMs, @swb <slug> routing) and slack_* tools out.
   # Tokens never go here: every *_env names a variable in .env. Config changes apply on restart.
   slack:

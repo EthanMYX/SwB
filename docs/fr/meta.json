@@ -33,6 +33,7 @@
     "setup/discord",
     "setup/telegram",
     "setup/wechat",
+    "setup/imessage",
     "---Événements---",
     "setup/github",
     "setup/webhooks",

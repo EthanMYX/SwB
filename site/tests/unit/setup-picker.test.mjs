@@ -82,6 +82,16 @@ test('adds one WeChat ClawBot section with the owner setup and reply check', () 
   }
 });
 
+test('adds one iMessage section with the Mac setup and reply check', () => {
+  const prompt = combineSetupPrompts(sources, ['imessage', 'wechat', 'imessage']);
+  assert.equal(count(prompt, '### iMessage'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/imessage'), 1);
+  const imessage = prompt.split('### iMessage')[1].split('## Events')[0];
+  for (const text of ['connect(what="imessage")', '--cap imessage --no-run', 'Full Disk Access', 'Automation prompt', 'chat_main_set']) {
+    assert.ok(imessage.includes(text), text);
+  }
+});
+
 test('omits Companion from the choices and preserves its standalone prompt', () => {
   assert.ok(setupChoices.every(({ id }) => id !== 'companion'));
   assert.ok(!setupSourceIds.includes('companion'));

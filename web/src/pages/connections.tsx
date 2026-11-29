@@ -15,6 +15,7 @@ import { channelModesQuery, type ModeRow, type ModesStatus } from "@/lib/channel
 import { connectorBrands } from "@/lib/connector-kind"
 import { connectionQuery, type DiscordDetails, type StatusPlatform, type TelegramDetails, type Webhook } from "@/lib/connections"
 import { cn } from "@/lib/utils"
+import { IMessageConnection } from "@/pages/connections/imessage"
 import { WeChatConnection } from "@/pages/connections/wechat"
 import { useFormat, useT } from "../i18n"
 import { formatServerMessage, type MessageKey } from "../i18n/runtime"
@@ -318,7 +319,8 @@ export function ConnectionsPage() {
       <Link to="/settings" className="hidden w-fit items-center gap-1 text-muted-foreground hover:text-foreground md:flex">
         <ChevronLeft aria-hidden className="size-4" /> {t("nav.settings")}
       </Link>
-      {platform === "wechat" ? <WeChatConnection /> : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
+      {platform === "wechat" ? <WeChatConnection /> : platform === "imessage" ? <IMessageConnection />
+        : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
     </div>
   )
 }

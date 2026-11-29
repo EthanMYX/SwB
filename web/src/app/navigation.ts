@@ -16,7 +16,7 @@ export const utilitySections = [
 
 export const sections = [...primarySections, ...utilitySections, { name: "nav.about", to: "/about", icon: Info }] as const
 
-export const connectionPlatforms = ["slack", "discord", "telegram", "wechat", "github", "webhook"] as const
+export const connectionPlatforms = ["slack", "discord", "telegram", "wechat", "imessage", "github", "webhook"] as const
 export type ConnectionPlatform = typeof connectionPlatforms[number]
 
 export function connectionName(platform: ConnectionPlatform, t: Translate) {

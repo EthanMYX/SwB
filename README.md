@@ -93,6 +93,7 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
 | WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
+| iMessage | SwB Companion on your Mac | Text replies in the private chat |
 | **Events** | | |
 | GitHub | Webhook secret | Signed webhooks |
 | Webhooks | Signing secret or shared secret | Events in and signed messages out |

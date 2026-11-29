@@ -125,8 +125,10 @@ def test_install_start_stop_uninstall_are_idempotent(paired, monkeypatch, tmp_pa
     assert sum("bootstrap" in call or "/create" in call or "daemon-reload" in call for call in calls) == 1
     assert DEVICE_KEY.encode() not in svc.file.read_bytes()
     if platform == "darwin":
-        arguments = plistlib.loads(svc.file.read_bytes())["ProgramArguments"]
+        definition = plistlib.loads(svc.file.read_bytes())
+        arguments = definition["ProgramArguments"]
         if signed:
+            assert definition["AssociatedBundleIdentifiers"] == [macos_app.BUNDLE_ID]
             assert arguments == [str(helper), str(executable), str(path.parent)]
             svc.install(state)
             assert svc.file.stat().st_mtime_ns == installed.st_mtime_ns
@@ -134,6 +136,7 @@ def test_install_start_stop_uninstall_are_idempotent(paired, monkeypatch, tmp_pa
                 "bootstrap", "bootout", "bootstrap",
             ]
         else:
+            assert "AssociatedBundleIdentifiers" not in definition
             assert arguments == [str(executable), "-E", "-P", "-u", "-m", "switchboard.companion.service", str(path.parent)]
     installs = len(app_installs)
     assert installs == (3 if signed else 2 if platform == "darwin" else 0)

@@ -3,6 +3,7 @@ export const connectorBrands = {
   discord: "Discord",
   telegram: "Telegram",
   wechat: "WeChat ClawBot",
+  imessage: "iMessage",
   github: "GitHub",
   weChatApp: "WeChat",
 } as const
