@@ -656,3 +656,39 @@ async def test_herdr_pane_ids_register_and_wake(amake, monkeypatch):
             out = await core.send(principal("codex"), task="Summarize the diff.", to=to)
             assert out["woke"] and out["to"] == entry["address"]
         assert attempts == [("herdr", "prompt", "w1:p1", "gemini")] * 3
+
+
+REX_PANE = "01a228fd-1b76-7a41-9088-ebf4cf265b06"
+REX_REPORT = {"harness": "rex", "session": REX_PANE, "agent": "claude", "name": "api agent", "dir": "api", "state": "unknown"}
+
+
+async def test_rex_pane_resolves_its_agent_and_relays_the_reply(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    attempts = []
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        attempts.append((cap, action, args))
+        return {"delivered": True}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "rex", "hooks") as linked:
+        companion = linked.client_id.split(":")[1]
+        await emit(core, linked, "rex.session", REX_REPORT)
+        await emit(core, linked, "rex.session", {**REX_REPORT, "session": "shell-pane", "agent": "zsh"})
+        rows = {row["address"]: row for row in await core.targets(block="local")}
+        address = f"local:session:{companion}:rex:{REX_PANE}"
+        assert rows[address]["agent"] == "claude-code" and rows[address]["harness"] == "rex"
+        assert rows[f"local:session:{companion}:rex:shell-pane"]["agent"] is None
+        out = await core.send(principal("codex"), task="Please review.", to=address)
+        assert out["woke"] and out["delivered"] and out["to"] == address
+        [(cap, action, args)] = attempts
+        assert (cap, action, args["session"], args["agent"]) == ("rex", "prompt", REX_PANE, "claude-code")
+        await emit(core, linked, "hooks.reply", {"session": REX_PANE, "agent": "claude-code",
+                                                "conversation": out["handle"], "text": "Review complete."})
+        [reply] = core.mailbox_replies(out["handle"], "codex")
+        assert "Review complete." in reply["text"] and reply["final"]
+        out = await core.send(principal("codex"), task="Hello", to=f"local:session:{companion}:rex:shell-pane")
+        assert not out["woke"] and "No agent mailbox matches this session." in out["note"] and len(attempts) == 1
+        await emit(core, linked, "rex.session", {**REX_REPORT, "state": "ended"})
+        with pytest.raises(BlockError, match=r"Local session is offline\."):
+            await core.send(principal("codex"), task="Hello", to=address)

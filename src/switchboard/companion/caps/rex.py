@@ -177,9 +177,12 @@ class RexCapability(Capability):
         try:
             result = subprocess.run(_argv(binary, "", "version", "--json"), stdin=subprocess.DEVNULL,
                                     capture_output=True, timeout=_IO_TIMEOUT * 2, check=False)
-            revision = json.loads(result.stdout).get("api_revision") if result.returncode == 0 else None
-        except (OSError, subprocess.SubprocessError, ValueError, AttributeError, RecursionError):
+        except (OSError, subprocess.SubprocessError):
             return _UNAVAILABLE
+        try:
+            revision = json.loads(result.stdout).get("api_revision") if result.returncode == 0 else None
+        except (ValueError, AttributeError, RecursionError):
+            revision = None
         if type(revision) is not int or revision < MIN_API_REVISION:
             return _OUTDATED
         return None
@@ -205,7 +208,8 @@ class RexCapability(Capability):
     async def invoke(self, action: str, args: dict[str, Any], ctx: JobContext) -> dict[str, Any]:
         if action == "list":
             check_list_args(args)
-            return {"sessions": [pane.session.payload() for pane in (await self._list()).values()]}
+            self._panes = await self._list()
+            return {"sessions": [pane.session.payload() for pane in self._panes.values()]}
         if action != "prompt":
             raise CapabilityError("Choose a Rex action.")
         target, text, conversation, agent = prompt_args(args)

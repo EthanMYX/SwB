@@ -213,7 +213,7 @@ def event_payload(
         result["name"] = name
     if pane := _identifier(pane_id if from_stdin else value.get("pane_id")):
         result["pane_id"] = pane
-    block = rex_block.removeprefix("block:") if from_stdin and isinstance(rex_block, str) else value.get("rex_block")
+    block = value.get("rex_block") if not from_stdin else rex_block.removeprefix("block:") if isinstance(rex_block, str) else None
     if isinstance(block, str) and REX_PANE_ID.fullmatch(block):
         result["rex_block"] = block
     final_event, field = ("done", "text") if neutral else FINAL_FIELDS[harness]
