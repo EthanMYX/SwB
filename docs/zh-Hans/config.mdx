@@ -73,7 +73,9 @@ blocks:
 
 打开 `connect(what="conductor")` 返回的认领链接。把密钥保存到链接中的私密表单。也可以用服务器环境变量 `CONDUCTOR_API_KEY` 设置密钥。
 
-## 发给所有者的消息
+<span id="发给所有者的消息" />
+
+## 发给所有者的消息 [#owner-messages]
 
 SwB 优先选择过去 30 分钟内最近一次以所有者身份活动的智能体。其次尝试项目路由或 `default_target` 指定的主智能体。最后使用所有者的全局路由。
 
