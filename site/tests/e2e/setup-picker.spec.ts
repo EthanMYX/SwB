@@ -10,11 +10,11 @@ async function dimensions(locator: Locator) {
 }
 
 test('landing and docs share links, with a menu on narrow screens', async ({ page }) => {
-  const narrow = page.viewportSize()!.width < 640;
+  const narrow = page.viewportSize()!.width < 768;
   for (const path of ['/', '/docs']) {
     await page.goto(path);
     const header = page.locator('#nd-nav');
-    await expect(header.getByRole('link', { name: 'GitHub' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'GitHub' }))[narrow ? 'toBeHidden' : 'toBeVisible']();
     await expect(header.getByRole('button', { name: 'Toggle Theme' })).toHaveCount(0);
     const menu = header.getByRole('button', { name: 'Toggle Menu' });
     if (narrow) {
@@ -24,6 +24,7 @@ test('landing and docs share links, with a menu on narrow screens', async ({ pag
       await expect(menu).toBeHidden();
     }
     const navigation = narrow ? page.getByRole('dialog') : header;
+    if (narrow) await expect(navigation.getByRole('link', { name: 'GitHub' })).toBeVisible();
     for (const [name, href] of [['Docs', '/docs'], ['Connect', '/docs/connect'], ['About', '/about']]) {
       const link = navigation.getByRole('link', { name, exact: true });
       await expect(link).toBeVisible();

@@ -23,7 +23,7 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         const boxes = await headerBoxes(page);
-        expect(Object.keys(boxes), `${width}px ${path}`).toContain('version');
+        expect(Object.keys(boxes), `${width}px ${path}`).toContain(width < 768 ? 'menu' : 'version');
         reference ??= boxes;
         expect(boxes, `${width}px ${path}`).toEqual(reference);
       }
