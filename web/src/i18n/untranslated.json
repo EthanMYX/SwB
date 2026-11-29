@@ -229,6 +229,9 @@
       "es"
     ]
   },
+  "connections.imessage.mac": {
+    "reason": "Mac is the Apple product name."
+  },
   "connections.secret": {
     "reason": "The same word is standard in these locales.",
     "locales": [
