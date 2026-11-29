@@ -410,9 +410,10 @@ async def test_owner_delivery_to_sender_does_not_wake_its_own_routine(wake_core,
 
 
 @pytest.mark.parametrize("target", ["agent:claude", "claude", "claude-routine:routine:claude", "agent:owner"])
-async def test_general_send_stores_an_out_of_scope_wake_without_calling_provider(wake_core, target):
+@pytest.mark.parametrize("target_limited", [False, True])
+async def test_general_send_stores_an_out_of_scope_wake_without_calling_provider(wake_core, target, target_limited):
     core, clock, anthropic = wake_core
-    sender = replace(principal("capy"), scopes=("project:beacon",))
+    sender = replace(principal("capy"), scopes=("project:beacon",), targets=("agent:claude", "agent:owner") if target_limited else None)
     await core.set_route(principal("capy"), destination="agent", agent="owner", project=None, target={"agent": "claude"},
                          defaults=None, allow_override=True)
     preview = await core.send(sender, to=target, task="Check release", dry_run=True)
@@ -424,13 +425,51 @@ async def test_general_send_stores_an_out_of_scope_wake_without_calling_provider
     assert not anthropic.fired
     with pytest.raises(CoreRefused, match="cannot send"):
         await core.send(sender, to="agent:claude", project="other", task="Outside project")
-    with pytest.raises(CoreRefused, match="cannot send"):
-        await core.send(replace(sender, targets=("agent:claude", "agent:owner")), to=target, task="Target-limited")
     clock.t += core.cfg.stuck_handle_s
     assert [(row["handle"], row["reason"]) for row in core.stuck_handles()] == [(out["handle"], "wake_out_of_scope")]
     [result] = await core.wake_stuck()
     assert result["fired"] and result["handle"] == out["handle"]
     assert len(anthropic.fired) == 1
+
+
+async def test_target_limited_general_send_can_deliver_to_an_agent_without_a_routine(wake_core):
+    core, _, anthropic = wake_core
+    sender = replace(principal("capy"), scopes=("project:beacon",), targets=("agent:second",))
+    out = await core.send(sender, to="agent:second", task="Check release")
+    assert out["delivered"] and "fired" not in out
+    assert core.inbox.handle(out["handle"])["owner"] == "second"
+    assert not anthropic.fired
+
+
+@pytest.mark.parametrize("has_routine", [False, True])
+async def test_owner_route_change_after_planning_wakes_only_the_published_recipient(wake_core, monkeypatch, has_routine):
+    core, _, anthropic = wake_core
+    sender = principal("capy")
+    if has_routine:
+        core.blocks["claude-routine"].add(fire="trig_SECOND", token=TOKEN, project=None, name="second", agent="second",
+                                         actor="test", primary=True)
+
+    def route_to(agent):
+        core.routes.set(destination="agent", agent="owner", project=None, target={"agent": agent}, defaults=None,
+                        allow_override=True, note="", by="test")
+
+    route_to("claude")
+    send = core._send
+
+    async def switch_route_after_planning(principal, plan, **kwargs):
+        assert plan.wake.id == "claude"
+        route_to("second")
+        return await send(principal, plan, **kwargs)
+
+    monkeypatch.setattr(core, "_send", switch_route_after_planning)
+    out = await core.send(sender, to="agent:owner", task="Private owner note")
+    assert out["delivered"] and core.inbox.handle(out["handle"])["owner"] == "second"
+    if has_routine:
+        [(wake, text)] = anthropic.fired
+        assert wake == "trig_SECOND" and out["handle"] in text
+        assert out["fired"] and out["routine"] == "second"
+    else:
+        assert not anthropic.fired and "fired" not in out
 
 
 @pytest.mark.parametrize("target", ["claude", "agent:claude", "reviewer", "claude:other", "claude-routine:routine:claude"])
@@ -524,7 +563,7 @@ async def test_watch_uses_mailbox_resolution_and_exposes_fallback(wake_core):
         core.modes.watch("github", f"space-{idx}", "channel", "1", "author", None, "Watch text", None, target, project="beacon")
     assert [row["target"] for row in core.store.q("SELECT target FROM watch_events ORDER BY space")] == ["claude", "claude", "claude", "owner"]
     notice, = core.owner_notices()
-    assert notice["key"] == "watch-target:github"
+    assert notice["key"].startswith("watch-target:github:")
     assert "typo" not in notice["subject"]
     clock.t += core.modes.digest_s
     assert core.modes.flush() == 4

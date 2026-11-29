@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 from collections import Counter, OrderedDict, defaultdict
@@ -539,29 +540,40 @@ class ChannelModes:
                                preserve_actions, preserve_project))
         self.core.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination=block, action="modes.set",
                                outcome="ok", target=f"{space}/{channel}", detail=mode)
-        if mode == "watch" and target and self.core.resolve_mailbox(target):
-            self.core.owner_notice_clear(f"watch-target:{block}")
+        placements = {channel} if channel else {"", *(c for s, c in inventory if s == space)}
+        for placement in placements:
+            name, _, parent = inventory.get((space, placement), (None, None, None))
+            configured, _, _, effective_target, _ = self.policy(block, space, placement, name=name if placement else None, parent=parent)
+            if configured != "watch" or self._mailbox(effective_target) is not None:
+                self.core.owner_notice_clear(self._watch_notice_key(block, space, placement))
         return self.row(block, space, response_channel, *inventory.get((space, response_channel), (None, None, None)))
 
     def _mailbox(self, target: str | None) -> str | None:
         return self.core.resolve_mailbox(target) if target else "owner"
 
+    @staticmethod
+    def _watch_notice_key(block: str, space: str, channel: str) -> str:
+        placement = hashlib.sha256(dumps([space, channel]).encode()).hexdigest()[:24]
+        return f"watch-target:{block}:{placement}"
+
     def watch(self, block: str, space: str, channel: str, message: str, author_id: str, author: str | None,
               excerpt: str, link: str | None, target: str | None, *, project: str | None = None, dm: bool = False,
               parts: dict[str, AuthoredText] | None = None) -> bool:
         recipient = "owner" if dm else self._mailbox(target)
-        if recipient is None:
-            self.core.owner_notice(f"watch-target:{block}", f"Watch target needs attention for {block}.",
-                                   f"The watch target for {block} does not resolve to an agent mailbox. The digest goes to the owner.", project=project)
-            recipient = "owner"
-        elif target and not dm:
-            self.core.owner_notice_clear(f"watch-target:{block}")
         added = self.core.store.n("INSERT OR IGNORE INTO watch_events(block, space, channel, message, author_id, author, excerpt, link, at, "
                                   "target, project, dm, parts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                   (block, space, channel, message, author_id, author or author_id or "unknown", excerpt[:500], link,
-                                   self.core.clock(), recipient, project, int(dm),
+                                   self.core.clock(), recipient or "owner", project, int(dm),
                                    dumps(parts) if parts is not None else None))
         if added:
+            if not dm:
+                key = self._watch_notice_key(block, space, channel)
+                if recipient is None:
+                    self.core.owner_notice(key, f"Watch target needs attention for {block}.",
+                                           f"The watch target for {block} does not resolve to an agent mailbox. The digest goes to the owner.",
+                                           project=project)
+                else:
+                    self.core.owner_notice_clear(key)
             self.flush(block, space)
         return bool(added)
 

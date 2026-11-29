@@ -246,7 +246,8 @@ def test_owner_http_sets_and_clears_a_channel_target(make):
     assert response.status_code == 200
 
 
-def test_watch_saves_native_target_and_reports_visible_runtime_fallback(make):
+@pytest.mark.parametrize("fixed_mode", ["watch", "off", "inherit"])
+def test_watch_saves_native_target_and_keeps_one_notice_until_its_placement_is_fixed(make, fixed_mode):
     repo = "example-org/app"
     cfg = base_config(version=2, blocks={"mcp": {}, "capy": {}, "github": {"spaces": {repo: {"mode": "watch"}}}})
     core, client = make(cfg)
@@ -257,10 +258,18 @@ def test_watch_saves_native_target_and_reports_visible_runtime_fallback(make):
     result = client.post("/api/modes", headers=headers, json={**args, "target": address})
     assert result.status_code == 200 and result.json()["space"]["target"] == address
     assert client.post("/api/modes", headers=headers, json={**args, "target": "unknown-target"}).status_code == 400
-    core.modes.watch("github", repo, repo, "10", "7", "Author", "Watch text", None, address)
-    assert core.store.one("SELECT target FROM watch_events")["target"] == "owner"
-    assert core.owner_notices()[0]["key"] == "watch-target:github"
-    assert client.post("/api/modes", headers=headers, json={**args, "target": "agent:claude"}).status_code == 200
+    for i in range(3):
+        assert core.modes.watch("github", repo, repo, f"bad-{i}", "7", "Author", "Watch text", None, address)
+        assert core.modes.watch("github", repo, "other-channel", f"good-{i}", "7", "Author", "Watch text", None, "agent:claude")
+    bad_targets = {row["target"] for row in core.store.q("SELECT target FROM watch_events WHERE channel = ?", (repo,))}
+    assert bad_targets == {"owner"}
+    [notice] = core.owner_notices()
+    assert notice["key"].startswith("watch-target:github:")
+    assert len(core.store.q("SELECT 1 FROM handles WHERE json_extract(meta, '$.notice') = ?", (notice["key"],))) == 1
+    change = {"mode": fixed_mode, **({"target": "agent:claude"} if fixed_mode == "watch" else {})}
+    assert client.post("/api/modes", headers=headers, json={**args, **change}).status_code == 200
+    assert not core.owner_notices()
+    assert not core.modes.watch("github", repo, repo, "bad-0", "7", "Author", "Duplicate event", None, address)
     assert not core.owner_notices()
 
 

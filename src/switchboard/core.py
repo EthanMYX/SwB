@@ -684,11 +684,10 @@ class Switchboard:
             if record["status"] != "answered" and (record["state"].get("routine_wake") or record["state"].get("routine")):
                 return {}
         project = record["project"]
-        intended = tgt.parse(record["state"].get("routine_wake_target", ""), self.blocks)
-        block = self.blocks.get(intended.block) if intended else None
-        if retry_failed and block and block.routine_agent(intended) == record["owner"]:
-            address = intended
-        address = address or self.wake_target(record["owner"], project)
+        intended = tgt.parse(record["state"].get("routine_wake_target", ""), self.blocks) if retry_failed else None
+        address = next((candidate for candidate in (intended, address) if candidate
+                        and (block := self.blocks.get(candidate.block)) and block.routine_agent(candidate) == record["owner"]),
+                       None) or self.wake_target(record["owner"], project)
         if address is None or (action := self.destination(address.block).verb("send")) is None:
             return {}
         handle = record["handle"]
@@ -1276,7 +1275,7 @@ class Switchboard:
                 endpoints.add(str(addr))
         if not allowed.intersection(endpoints):
             raise CoreRefused(TARGET_REQUIRED, f"the {principal.source} key may send only to {', '.join(principal.targets or ()) or 'nothing'}")
-        if (plan.project or plan.wake) and not principal.allows_routing_scope(f"project:{plan.project}" if plan.project else GENERAL):
+        if plan.project and not principal.allows_routing_scope(f"project:{plan.project}"):
             raise CoreRefused(SCOPE_REQUIRED, "This caller cannot send to that Switchboard scope.")
 
     async def _send_plan(self, principal: Principal, to: str | None, project: str | None) -> SendPlan:
