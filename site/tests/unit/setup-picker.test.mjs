@@ -82,6 +82,16 @@ test('adds one WeChat ClawBot section with the owner setup and reply check', () 
   }
 });
 
+test('adds one iMessage section with the Mac setup and reply check', () => {
+  const prompt = combineSetupPrompts(sources, ['imessage', 'wechat', 'imessage']);
+  assert.equal(count(prompt, '### iMessage'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/imessage'), 1);
+  const imessage = prompt.split('### iMessage')[1].split('## Events')[0];
+  for (const text of ['connect(what="imessage")', '--cap imessage --no-run', 'Full Disk Access', 'Automation prompt', 'chat_main_set']) {
+    assert.ok(imessage.includes(text), text);
+  }
+});
+
 test('omits Companion from the choices and preserves its standalone prompt', () => {
   assert.ok(setupChoices.every(({ id }) => id !== 'companion'));
   assert.ok(!setupSourceIds.includes('companion'));
@@ -92,4 +102,14 @@ test('omits Companion from the choices and preserves its standalone prompt', () 
   assert.ok(standalone.includes('uvx swb.one companion connect https://swb.example.com'));
   assert.ok(standalone.includes('swb companion service install'));
   assert.ok(standalone.includes('Call `companion_list`'));
+});
+
+test('adds the OpenClaw channel and tool settings to the setup prompt', () => {
+  const prompt = combineSetupPrompts(sources, ['openclaw']);
+  assert.match(prompt, /^### OpenClaw$/m);
+  assert.ok(prompt.includes('https://swb.one/docs/setup/openclaw'));
+  assert.ok(prompt.includes('connect(what="openclaw")'));
+  assert.ok(prompt.includes('openclaw plugins install --link --force --accept-capabilities'));
+  assert.ok(prompt.includes('openclaw mcp set swb'));
+  assert.equal(count(prompt, 'switchboard.message.created'), 1);
 });

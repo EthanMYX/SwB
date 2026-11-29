@@ -66,10 +66,10 @@ L'agent configure un espace sous `blocks.telegram.spaces` dans `config/switchboa
 
 Demandez à l'agent d'appeler de nouveau `connect`. Il indique `connected` quand la configuration est terminée.
 
-Utilisez le compte Telegram indiqué dans `owner_ids`. Envoyez `hello` au bot dans un chat privé. Vérifiez que le bot répond.
+Utilisez le compte Telegram indiqué dans `owner_ids`. Envoyez `/swb <target> hello` au bot dans une discussion privée. Remplacez `<target>` par un nom de cible issu de `targets`. Vérifiez que le bot vous répond.
 
 ## Résoudre les problèmes
 
 Si le bot lit uniquement les commandes dans un groupe, désactivez le mode de confidentialité dans BotFather. Retirez ensuite le bot et ajoutez-le de nouveau.
 
-Si une autre application utilise le bot, gardez cette connexion. Connectez un autre bot Telegram à SwB.
+Chaque bot Telegram envoie ses messages à un seul programme. Créez un bot pour SwB dans BotFather si un autre programme utilise déjà votre bot.

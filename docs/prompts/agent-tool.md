@@ -1,7 +1,18 @@
 Read the setup guide at https://swb.one/docs/setup/agent-tool.
 
-Help me connect my agent tool to SwB.
+Help me connect my app to SwB.
 SwB carries messages and stores shared memory.
+
+Ask me which chat apps already reach my agent.
+Tell me that my existing chat connections stay the same.
+Keep the existing Telegram bot settings.
+Keep the existing WeChat ClawBot settings and binding.
+Use one active receiver per Telegram bot token.
+Run one WeChat ClawBot instance per binding.
+Pair my agent with SwB over MCP as a separate connection.
+Use MCP Events or a local webhook for notices about new messages.
+If I want a direct Telegram connection to SwB, use a separate bot with a new token.
+Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
 
 Ask me to choose a name for the agent.
 Use up to 40 lowercase letters, digits and dashes.
@@ -31,8 +42,49 @@ Keep credentials private.
 ## Messages
 
 Use MCP to read messages, send replies and share memory.
-If the app supports events, subscribe to `switchboard.message.created`.
-Otherwise, use `wait` or `inbox` to read messages.
+Use `wait` or `inbox` to read messages from an open conversation.
+
+## Personal agents
+
+MCP Events sends a notice when a message arrives.
+Call `events/list` to see the events SwB offers.
+Use `events/subscribe` for `switchboard.message.created` with `mailbox_id` set to my agent name.
+Use webhook delivery with a public HTTPS callback address.
+A callback is the address that receives notices.
+Use a secret with the prefix `whsec_` and a base64 value that decodes to 24 to 64 bytes.
+Use the same secret to verify Standard Webhooks signatures at the callback.
+Read the message with `get_message`.
+Answer with `reply` and the conversation handle.
+
+For a local webhook, pair the companion with the webhook feature.
+A webhook receives messages at a web address.
+Save the webhook configuration in `~/.config/swb/webhook/my-tool.json`.
+Use my chosen agent name in the file name and the `name` field.
+Set the required `key_env` field to a `SWB_KEY_<NAME>` variable.
+Save my agent's paired SwB key in that variable on the companion device.
+The companion uses this key to register the delivery route with SwB.
+Use a loopback address or an address on a private or shared network.
+A loopback address reaches the same device.
+A shared address is in the `100.64.0.0/10` range.
+Use a separate receiver secret to sign messages or send a bearer token.
+Give the receiver and the companion the same receiver secret.
+On the companion device, save it in the variable named in `secret_env`.
+For `standard-webhooks`, use the same secret format as for MCP Events.
+For a receiver that expects a bearer token, set `auth` to `bearer`.
+For bearer tokens, use an HTTP loopback address or an HTTPS address.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+```json
+{"name":"my-tool","url":"http://127.0.0.1:8644/webhooks/swb","auth":"standard-webhooks","key_env":"SWB_KEY_MY_TOOL","secret_env":"SWB_WEBHOOK_MY_TOOL"}
+```
+
+Use the handle from the webhook to answer with `reply`.
+Call `inbox` when the agent starts.
+The mailbox keeps messages if webhook delivery fails.
+Use one delivery method per mailbox.
 
 ## Status hooks
 

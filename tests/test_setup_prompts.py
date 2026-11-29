@@ -30,6 +30,7 @@ def test_setup_prompts_and_resources_match_docs(make):
     assert set(prompts) == {f"setup-{path.stem}" for path in sources}
     assert set(resources) == {f"swb://setup/{path.stem}" for path in sources}
     assert prompts["setup-grok-bot"]["title"] == "Set up Grok Bot"
+    assert prompts["setup-openclaw"]["title"] == "Set up OpenClaw"
     for path in sources:
         text = rewrite_doc_links(path.read_bytes().decode("utf-8"))
         name, uri = f"setup-{path.stem}", f"swb://setup/{path.stem}"
@@ -56,7 +57,9 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
     assert resource["contents"] == [{"uri": uri, "mimeType": "text/markdown", "text": text}]
 
 
-@pytest.mark.parametrize(("what", "kind"), [("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("webhook", "webhook")])
+@pytest.mark.parametrize(("what", "kind"), [
+    ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("webhook", "webhook"), ("openclaw", "openclaw"),
+])
 def test_connect_returns_setup_guide(make, what, kind):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     out = payload(call(client, STATIC_KEY, "connect", {"what": what}))
@@ -79,7 +82,7 @@ def test_connect_wechat_keeps_an_existing_binding_and_suggests_a_main_after_conn
     args = {"what": "wechat"}
     first = payload(call(client, STATIC_KEY, "connect", args))
     assert first["complete"] is False
-    assert "another agent tool already uses this ClawBot" in first["next"][0]["do"]
+    assert "another app already uses this ClawBot" in first["next"][0]["do"]
     assert "link" not in first["next"][0]
     kept = payload(call(client, STATIC_KEY, "connect", {**args, "choose": {"existing_binding": True}}))
     assert kept["complete"] is False
@@ -107,7 +110,7 @@ def test_connect_wechat_keeps_an_existing_binding_and_suggests_a_main_after_conn
 def test_connect_wechat_asks_about_the_binding_before_enabling_the_block(make):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     first = payload(call(client, STATIC_KEY, "connect", {"what": "wechat"}))
-    assert "another agent tool already uses this ClawBot" in first["next"][0]["do"]
+    assert "another app already uses this ClawBot" in first["next"][0]["do"]
     separate = payload(call(client, STATIC_KEY, "connect", {"what": "wechat", "choose": {"existing_binding": False}}))
     assert "use: wechat" in separate["next"][0]["snippet"]
 

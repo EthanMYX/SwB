@@ -21,3 +21,9 @@ Amp
 The app icon from Amp Frontier Corporation appears in the Amp press kit. The SVG is rendered as a PNG.
 https://ampcode.com/press-kit
 https://ampcode.com/app-icon.svg
+
+OpenClaw
+Copyright (c) 2026 OpenClaw Foundation
+The OpenClaw favicon is rendered as a PNG at 512 pixels square.
+https://github.com/openclaw/openclaw/blob/664f66d66337cd840317e3072528a6732b475dda/ui/public/favicon.svg
+The MIT license accompanies this file in OPENCLAW-LICENSE.txt.

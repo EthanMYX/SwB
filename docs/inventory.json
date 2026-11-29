@@ -60,7 +60,7 @@
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "avatar:dsh.png",
       "kind": "avatar",
-      "label": "DeepSeek Harness",
+      "label": "DeepSeek",
       "sha256": "df94e255c16abe6ded5c3d312aa5e17fa8b01522038266a6d4f4e44a5ae83961"
     },
     {
@@ -90,6 +90,13 @@
       "kind": "avatar",
       "label": "Muse",
       "sha256": "5a2b7475b52095e790bd796b33fee31a81d2283f60f277ecdee89e1b4c8c27fe"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/openclaw.png",
+      "id": "avatar:openclaw.png",
+      "kind": "avatar",
+      "label": "OpenClaw",
+      "sha256": "c7fa1bb289b683ad0b9158c5892efef2f89c59b7133fea9dcdba060f4f5c96df"
     },
     {
       "icon": "src/switchboard/slack/avatars/orca.png",
@@ -417,6 +424,21 @@
         }
       ],
       "command": "swb companion",
+      "flag_choices": {
+        "--cap": [
+          "notify",
+          "drop",
+          "mcp",
+          "hooks",
+          "herdr",
+          "codex",
+          "opencode",
+          "dsh",
+          "ade",
+          "webhook",
+          "imessage"
+        ]
+      },
       "flags": [
         "--cap",
         "--code",
@@ -652,6 +674,12 @@
         }
       ],
       "command": "swb service",
+      "flag_choices": {
+        "--tunnel": [
+          "cloudflare",
+          "tailscale"
+        ]
+      },
       "flags": [
         "--dir",
         "--help",
@@ -725,6 +753,12 @@
     {
       "arguments": [],
       "command": "swb up",
+      "flag_choices": {
+        "--tunnel": [
+          "cloudflare",
+          "tailscale"
+        ]
+      },
       "flags": [
         "--dir",
         "--help",
@@ -2937,6 +2971,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-openclaw",
+      "kind": "prompt",
+      "label": "Set up OpenClaw",
+      "name": "setup-openclaw"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-orca",
       "kind": "prompt",
       "label": "Set up Orca",
@@ -3017,7 +3058,7 @@
       "icon": "src/switchboard/slack/avatars/dsh.png",
       "id": "provider:dsh",
       "kind": "provider",
-      "label": "DeepSeek Harness"
+      "label": "DeepSeek"
     },
     {
       "icon": "src/switchboard/slack/avatars/gemini.png",
@@ -3301,7 +3342,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, mcp-client, muse, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [

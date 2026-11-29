@@ -7,6 +7,7 @@ export const setupChoices = [
   { id: 'grok', prompt: 'grok', name: 'Grok', mark: 'grok' },
   { id: 'grok-bot', prompt: 'grok-bot', name: 'Grok Bot', mark: 'grok-bot' },
   { id: 'capy-captain', prompt: 'capy-captain', name: 'Capy Captain', mark: 'capy' },
+  { id: 'openclaw', prompt: 'openclaw', name: 'OpenClaw', mark: 'openclaw' },
   { id: 'claude-code', prompt: 'coding-agent', name: 'Claude Code', mark: 'claude-code' },
   { id: 'codex', prompt: 'coding-agent', name: 'Codex', mark: 'codex' },
   { id: 'gemini-cli', prompt: 'coding-agent', name: 'Gemini CLI', mark: 'gemini' },
@@ -14,6 +15,7 @@ export const setupChoices = [
   { id: 'discord', prompt: 'discord', name: 'Discord', mark: 'discord' },
   { id: 'telegram', prompt: 'telegram', name: 'Telegram', mark: 'telegram' },
   { id: 'wechat', prompt: 'wechat', name: 'WeChat ClawBot', mark: 'wechat' },
+  { id: 'imessage', prompt: 'imessage', name: 'iMessage', mark: 'imessage' },
   { id: 'github', prompt: 'github', name: 'GitHub', mark: 'github' },
   { id: 'webhook', prompt: 'webhook', name: 'Webhooks', mark: 'webhook' },
 ] as const;
@@ -37,8 +39,8 @@ export function selectCodingAgents(text: string, selection: Iterable<SetupChoice
   return text.split('\n\n').filter((paragraph) => !setupChoices.some(({ id, name, prompt }) =>
     prompt === 'coding-agent' && !selected.has(id) && paragraph.startsWith(`For ${name}, run `),
   )).join('\n\n')
-    .replace('my coding agent', names.join(', '))
-    .replace('Ask me to name the agent I use.', 'Use the name of each selected coding agent in turn.');
+    .replace('my terminal agent', names.join(', '))
+    .replace('Ask me to name the agent I use.', 'Use the name of each selected terminal agent in turn.');
 }
 
 export function combineSetupPrompts(sources: SetupSources, selection: Iterable<SetupChoice>) {
@@ -70,7 +72,7 @@ export function combineSetupPrompts(sources: SetupSources, selection: Iterable<S
         return '';
       });
     }
-    if (section.includes(genericEvents)) {
+    if (prompt !== 'openclaw' && section.includes(genericEvents)) {
       events = true;
       section = section.replace(genericEvents, '');
     }

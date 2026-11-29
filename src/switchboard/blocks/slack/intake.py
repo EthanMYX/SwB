@@ -222,8 +222,10 @@ class SlackIntake(Block):
                 handle = self._handle(agent, push["workspace"])
             cursor = await self.core.inbox.add(handle, "slack_event", item)
             if target and target.kind == "agent" and target.id == agent and push["addressed_to_us"] and not push.get("_skip_delegate"):
-                principal = replace(self.principal, trust=item["trust"], visibility_who=engine.who(engine.runtime(push["workspace"]), push))
-                await self.core.wake_chat_item(principal, handle, cursor)
+                rt = engine.runtime(push["workspace"])
+                if item["trust"] == "owner" or engine.sender_allowed(rt, push, "work"):
+                    principal = replace(self.principal, trust=item["trust"], visibility_who=engine.who(rt, push))
+                    await self.core.wake_chat_item(principal, handle, cursor)
         if (target is None and push["addressed_to_us"] and "channel_mode" not in push and not push.get("_skip_delegate")
                 and not engine.sink_accepts(push["workspace"], push)):
             self._drop(push, chat_target_drop("work", bool(push.get("target"))))

@@ -781,6 +781,7 @@ class ClaudeRoutineBlock(Block):
         if tag is not None and resp.is_success:
             self.core.credential_accepted(self, credential, tag)
         if bare:
+            log.info("routine %s: fire text refused with HTTP 403 (%s); woke it without text for routine_pickup", name, PAUSED)
             self.core.store.x("INSERT OR REPLACE INTO routine_pickups(handle, routine, routine_id, project, text, created_at) VALUES (?,?,?,?,?,?)",
                               (handle, name, routine["routine_id"], record["project"], text, self.core.clock()))
         try:
@@ -793,8 +794,7 @@ class ClaudeRoutineBlock(Block):
         self.core.inbox.update_handle(handle, state={"routine": {**session, "bare": bare}})
         return {**base, "fired": True, **session, **({"woken_without_text": True} if bare else {}),
                 "note": "the session answers with reply; it arrives in your inbox with in_reply_to set to this conversation (final=true for the answer)"
-                        + ("; Anthropic refused the text for this Project routine (403 'this project is paused', anthropics/claude-code#102874), "
-                           "so it was woken without it and collects the message with routine_pickup" if bare else "")}
+                        + ("; the routine collects the message from its mailbox" if bare else "")}
 
     def pickup(self, routine: str | None, source: str, *, claude_project: str | None = None, project: str | None = None) -> dict[str, Any]:
         """The oldest message waiting for one of the caller's routines, with the switchboard note. Filter by routine

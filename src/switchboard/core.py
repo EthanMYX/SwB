@@ -53,7 +53,7 @@ from .store import Store, ensure_private_data_dir
 from .subject import display_subject, mailbox_subject
 from .trust import FramedText, frame_sender, memory_label, unframe_memory
 from .updates import Updates
-from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError
+from .visibility import LOCAL_SESSION_RESOURCE, RESOURCE_RE, Visibility, VisibilityError, Who
 
 DestinationError = BlockError
 
@@ -413,9 +413,18 @@ class Switchboard:
     health = status
 
     def block_setup(self) -> dict[str, dict[str, Any]]:
+        from .chat import ChatBlock
+
         blocks = self.visible_blocks()
+
+        def has_credential(name: str, key: str) -> bool:
+            block = blocks.get(name)
+            if isinstance(block, ChatBlock) and key == block.token_env:
+                return bool(block.token())
+            return bool(self.secret(key))
+
         return {name: {"enabled": name in self.blocks,
-                       "missing_env": [key for key in dict.fromkeys(keys) if not self.secret(key)]}
+                       "missing_env": [key for key in dict.fromkeys(keys) if not has_credential(name, key)]}
                 for name, keys in self.cfg.block_env.items()
                 if name in blocks or (name not in self.blocks and name not in ON_DEMAND_BLOCKS)}
 
@@ -460,8 +469,8 @@ class Switchboard:
         allow_self opens a conversation with another session of the same agent (a Claude Project testing its own routine).
         A session target opens a reply handle without publishing a mailbox item."""
         to = (to or "").strip().lower().removeprefix("agent:")
-        for_owner = to == "owner" and _session_target is None
         original = self.inbox.handle(in_reply_to) if in_reply_to else None
+        for_owner = to == "owner" and _session_target is None and not (_reply and original is not None and original["ref"] == "owner")
         if original is not None and original["meta"].get("channel_mode") and not _reply:
             raise CoreRefused(MODE_REQUIRED, "channel-mode conversations can only be answered with reply")
         root = (original["meta"].get("root") or original["handle"]) if original is not None else None
@@ -525,7 +534,7 @@ class Switchboard:
             await self.inbox.add(handle, "message", data)
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="mailbox", action="send",
                           outcome="ok" if recipient else "pending", target=recipient, ref=handle,
-                          excerpt="" if for_owner or principal.kind == "companion" else text, conversation=in_reply_to)
+                          excerpt="" if to == "owner" or principal.kind == "companion" else text, conversation=in_reply_to)
         wake = await self._wake_mailbox(principal, self.inbox.handle(handle)) if _wake and not for_owner else {}
         return {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
                 "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
@@ -572,6 +581,14 @@ class Switchboard:
             return {}
         return await self._wake_mailbox(principal, self.inbox.handle(handle), chat_item=item)
 
+    async def finish_wake(self, principal: Principal, handle: str, through: int | None = None) -> None:
+        cursor = RoutingStore(self.store).finish_wake(handle, through)
+        if cursor is not None and (item := self.inbox.item(cursor)) is not None:
+            sender, trust = item["from"], item["trust"]
+            user = sender["user"] if principal.kind == "slack" else f"{principal.kind}:{sender['user']}"
+            who = Who(owner=trust == "owner", id=user, workspace=sender.get("workspace") or sender.get("space"))
+            await self.wake_chat_item(replace(principal, trust=trust, visibility_who=who), handle, cursor)
+
     async def _fire_chat_item(self, call: Call, *, target: str, item: dict[str, Any]) -> dict[str, Any]:
         record = self.inbox.handle(item["handle"])
         routing = RoutingStore(self.store)
@@ -589,7 +606,7 @@ class Switchboard:
             return out
         finally:
             if not fired:
-                routing.finish_wake(item["handle"], item["cursor"])
+                await self.finish_wake(principal, item["handle"], item["cursor"])
 
     async def wake_mailbox(self, handle: str) -> dict[str, Any]:
         """Wake one existing delivery from the local operator CLI."""
@@ -1160,7 +1177,7 @@ class Switchboard:
         out = await self.invoke(principal, block.name, action, block.verb_args(verb, ref, {k: v for k, v in kw.items() if v is not None}),
                                 conversation=h["handle"] if h is not None else None)
         if verb == "reply" and final is not False and h is not None and block.manifest.id == "slack" and out.get("status") == "sent":
-            RoutingStore(self.store).finish_wake(h["handle"])
+            await self.finish_wake(block.principal, h["handle"])
         if channel_mode:
             self.modes.audit_action(principal, channel_mode, "reply")
         return out

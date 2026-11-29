@@ -1,0 +1,10 @@
+{
+  "about.blocks.enabled.other": "{count} 項整合",
+  "about.blocks.heading": "整合",
+  "agents.setup.heading": "連線",
+  "appGroups.assistants": "AI 助理",
+  "appGroups.terminalAgents": "終端機代理",
+  "appGroups.agentWorkspaces": "代理工作台",
+  "appGroups.chatPlatforms": "聊天平台",
+  "appGroups.events": "事件來源"
+}

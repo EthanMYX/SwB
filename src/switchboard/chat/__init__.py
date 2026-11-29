@@ -242,6 +242,10 @@ class ChatBlock(Block):
     async def secret_saved(self, name: str) -> None:
         """Called after the owner saves a token through a claim link: reconnect with it."""
 
+    async def token_claim_error(self, token: str) -> str | None:
+        """Return setup guidance when the owner needs a different token."""
+        return None
+
     async def apply_avatar(self, bot_id: str | int, upload: Callable[[bytes], Awaitable[None]]) -> None:
         file = self._avatar_status["file"]
         if file is None:
@@ -1132,7 +1136,7 @@ class ChatBlock(Block):
             return False
         if pending and final:
             self._finish_mailbox_reply(handle, pending["message"])
-            self.routing.finish_wake(handle)
+            await self.core.finish_wake(self.principal, handle)
         if mode and item.get("kind") == "final":
             self.core.modes.audit_action(self.principal, mode, "reply")
         return True
@@ -1188,12 +1192,13 @@ class ChatBlock(Block):
                                                      selector=pending["target"], prefix_first=bool(pending["prefix_first"]))
                     if final:
                         self._finish_mailbox_reply(ref, pending["message"])
-                        self.routing.finish_wake(ref)
                     self.routing.clear_notice(self.name, space, channel, f"away:agent:{handle['owner']}")
-                    return result
+                if final:
+                    await self.core.finish_wake(self.principal, ref)
+                return result
             result = await self._post(call, meta["space"], meta["channel"], text, meta["root"])
             if final:
-                self.routing.finish_wake(ref)
+                await self.core.finish_wake(self.principal, ref)
             return result
         space, _, rest = (ref or "").partition(":")
         channel, _, root = rest.partition(":")
@@ -1313,7 +1318,8 @@ class ChatBlock(Block):
             raise BlockError(str(e)) from e
 
     def routes(self) -> list[Any]:
-        return self.claims.routes(f"{self.manifest.title} bot token", lambda name: self.token_hint, lambda v: bool(self.token_re.fullmatch(v)), self.secret_saved)
+        return self.claims.routes(f"{self.manifest.title} bot token", lambda name: self.token_hint, lambda v: bool(self.token_re.fullmatch(v)),
+                                  self.token_claim_error, self.secret_saved)
 
     def actions(self) -> list[Action]:
         return [

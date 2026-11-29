@@ -15,7 +15,8 @@ if TYPE_CHECKING:
     from .caps.base import CompanionContext
 
 STATES = ("working", "blocked", "idle", "done", "ended", "unknown")
-LOCAL_SESSION_ID = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9_.-]{0,159}")
+HERDR_PANE_ID = re.compile(r"w[0-9A-HJKMNP-TV-Z]{1,16}:p[0-9A-HJKMNP-TV-Z]{1,16}")
+LOCAL_SESSION_ID = re.compile(rf"[A-Za-z0-9_-][A-Za-z0-9_.-]{{0,159}}|{HERDR_PANE_ID.pattern}")
 WAKE_TTL_S = 1800
 REPLY_MAX = 12_000
 COALESCE_S = 1.0

@@ -44,5 +44,5 @@ def wechat_binding_step(choose: dict[str, Any] | None, project: str | None) -> d
     if project:
         args["project"] = project
     return {"by": "you",
-            "do": "Ask the owner whether another agent tool already uses this ClawBot. Call connect again with their answer.",
+            "do": "Ask the owner whether another app already uses this ClawBot. Call connect again with their answer.",
             "call": {"tool": "connect", "arguments": args}}

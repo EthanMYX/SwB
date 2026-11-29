@@ -21,10 +21,12 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   'claude-code': { open: [], docs: '/docs/setup/coding-agent' },
   gemini: { open: [], docs: '/docs/setup/coding-agent' },
   muse: { open: [], docs: '/docs/setup/muse' },
+  openclaw: { open: [], docs: '/docs/setup/openclaw' },
   slack: { open: ['claude', 'chatgpt'], docs: '/docs/setup/slack' },
   discord: { open: ['claude', 'chatgpt'], docs: '/docs/setup/discord' },
   telegram: { open: ['claude', 'chatgpt'], docs: '/docs/setup/telegram' },
   wechat: { open: ['claude', 'chatgpt'], docs: '/docs/setup/wechat' },
+  imessage: { open: ['claude', 'chatgpt'], docs: '/docs/setup/imessage' },
   github: { open: ['claude', 'chatgpt'], docs: '/docs/setup/github' },
   webhook: { open: ['claude', 'chatgpt'], docs: '/docs/blocks/webhooks' },
 };
