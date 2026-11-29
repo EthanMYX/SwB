@@ -19,7 +19,7 @@ const avatars = {
   chatgpt: 'site/public/avatars/chatgpt.png', dots: 'site/public/avatars/dots.png', codex: 'site/public/avatars/codex.png',
   gemini: 'site/public/avatars/gemini.png', grok: 'site/public/avatars/grok.png', 'grok-bot': 'site/public/avatars/grok-bot.png',
   muse: 'site/public/avatars/muse.png', capy: 'site/public/marks/captain.webp', 'claude-routine': 'site/public/avatars/claude.png',
-  dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'src/switchboard/slack/avatars/default.png',
+  dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'site/scripts/readme-render/marks/conductor.png',
   'claude-project': 'site/public/avatars/claude.png', 'gemini-cli': 'site/public/avatars/gemini.png',
   openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
 };
@@ -99,14 +99,16 @@ export function tile(kind, size, theme) {
   const p = config.palette[theme];
   const k = config.tiles;
   const inner = (fraction) => Math.round(size * fraction);
+  const ring = 'box-shadow:0 0 0 1px ' + (ringed(kind, theme) ? p[config.darkRing.color] : 'var(--border)') + ';';
+  const circle = 'display:inline-grid;place-items:center;flex:none;overflow:hidden;width:' + size + 'px;height:' + size + 'px;border-radius:50%;' + ring;
+  if (kind === 'swb') return '<img src="' + file(swbFace(theme)) + '" alt="" style="' + circle + '">';
+  if (avatars[kind]) return '<span style="' + circle + 'background:var(--surface)"><img src="' + file(avatars[kind]) + '" alt="" style="width:100%;height:100%;object-fit:cover;transform:scale(' + (config.tiles.zoom[kind] ?? 1) + ')"></span>';
   let face;
-  if (kind === 'swb') face = '<img src="' + file(swbFace(theme)) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%">';
-  else if (avatars[kind]) face = '<img src="' + file(avatars[kind]) + '" alt="" style="width:' + inner(k.avatar) + 'px;height:' + inner(k.avatar) + 'px;border-radius:50%;object-fit:cover' + (ringed(kind, theme) ? ';box-shadow:0 0 0 1px ' + p[config.darkRing.color] : '') + '">';
-  else if (masked[kind]) face = '<span style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;background:' + p[masked[kind][1]] + ';mask:url(' + inline(masked[kind][0]) + ') center/contain no-repeat"></span>';
+  if (masked[kind]) face = '<span style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;background:' + p[masked[kind][1]] + ';mask:url(' + inline(masked[kind][0]) + ') center/contain no-repeat"></span>';
   else if (glyphs[kind]) face = '<img src="' + file(glyphs[kind](theme)) + '" alt="" style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;object-fit:contain">';
   else if (['webhook', 'local'].includes(kind)) face = icon(kind, inner(k.icon), p.foreground);
   else throw new Error('No canonical mark for ' + kind);
-  return '<span style="display:inline-grid;place-items:center;flex:none;box-sizing:border-box;width:' + size + 'px;height:' + size + 'px;border:1px solid var(--border);border-radius:' + Math.round(size * k.radius) + 'px;background:var(--surface)">' + face + '</span>';
+  return '<span style="' + circle + 'background:var(--sunken)">' + face + '</span>';
 }
 
 function ring(theme, h) {
@@ -128,7 +130,7 @@ function ring(theme, h) {
     if (type === 'doc') return place(x, y, 22, 28, '<span class="tile" style="width:22px;height:28px;border-radius:4px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;padding:0 5px"><i style="width:11px;height:2px;background:' + p.intake + '"></i><i style="width:9px;height:2px;background:' + p.subtle + '"></i><i style="width:11px;height:2px;background:' + p.subtle + '"></i><i style="width:7px;height:2px;background:' + p.subtle + '"></i></span>');
     return place(x, y, 36, 20, '<span class="tile" style="width:36px;height:20px;border-radius:4px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;padding:0 7px"><i style="width:20px;height:2px;background:' + p.subtle + '"></i><i style="width:13px;height:2px;background:' + p.subtle + '"></i></span>');
   }).join('');
-  const marks = nodes.map(({ kind, size: s, x, y }) => place(x, y, s, s, mark(kind, s, theme))).join('');
+  const marks = nodes.map(({ kind, size: s, x, y }) => place(x, y, s, s, tile(kind, s, theme))).join('');
   return '<svg width="' + config.canvas.width + '" height="' + h.height + '" style="position:absolute;inset:0">' + spokes + '</svg>' +
     decorations + marks + place(h.hub.x, h.hub.y, h.hub.size, h.hub.size, mark('swb', h.hub.size, theme));
 }

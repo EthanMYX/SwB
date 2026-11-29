@@ -60,9 +60,9 @@ export const hero = {
   },
 };
 
-export const darkRing = { kinds: ['chatgpt', 'grok', 'grok-bot'], color: 'borderStrong' };
+export const darkRing = { kinds: ['chatgpt', 'grok', 'grok-bot', 'conductor', 'orca', 'paseo', 'amp'], color: 'borderStrong' };
 
-export const tiles = { radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
+export const tiles = { zoom: { orca: 1.3 }, radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
 
 export const banner = {
   height: 360,
