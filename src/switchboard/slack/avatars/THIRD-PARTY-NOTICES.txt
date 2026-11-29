@@ -29,4 +29,6 @@ https://github.com/openclaw/openclaw/blob/664f66d66337cd840317e3072528a6732b475d
 The MIT license accompanies this file in OPENCLAW-LICENSE.txt.
 
 Conductor
-The Conductor site icon is from https://www.conductor.build/icon.png, linked as rel="icon" at https://www.conductor.build/. It is cropped to a circle when rendered. Conductor retains its trademark rights.
+The Conductor letter mark is from the official Conductor brand kit at https://www.conductor.build/brandkit.
+https://www.conductor.build/brandkit/conductor-letter-light.svg
+The SVG is rendered unchanged in white on a round tile in the color of the Conductor app icon. Conductor retains its trademark rights.
