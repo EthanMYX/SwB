@@ -1,0 +1,25 @@
+---
+title: SwB 1.1 更新說明
+---
+
+## 更新與還原
+
+在[支援自動更新的環境](/zh-Hant/docs/updating#automatic-updates)中，SwB 會先驗證更新，再自動安裝。新版如果在運作檢查中出錯，SwB 會還原上一版。更新需要手動處理時，SwB 會把操作說明傳給擁有者。
+
+SwB 會確認讀取已儲存憑證所需的金鑰檔案。用 `swb backup` 備份資料和金鑰。用 `swb restore` 還原備份。用 `swb service install` 設定在登入時啟動 SwB。
+
+## 連線與訊息
+
+SwB 可以將工作傳送到 Orca、Paseo 和 Amp 中已開啟的工作階段。你也可以連接 Conductor 應用程式中的代理，或將工作傳送到 Conductor Cloud。其他相容工具可透過 MCP 或已配對的裝置連線。
+
+你可以在 [WeChat ClawBot](/zh-Hant/docs/setup/wechat) 的私人聊天室跟代理收發文字訊息。如果服務拒絕已儲存的權杖，SwB 會傳連結給擁有者，讓擁有者更換權杖。
+
+變更 SwB 網址時，原有的資料和金鑰可以繼續使用。請讓各個應用程式改用新網址。已配對的 Companion 更新後，繼續提供的功能會保留原有授權。新增功能由擁有者核准。
+
+其他代理傳來的訊息送達信箱時，SwB 會啟動已設定的例行作業。擁有者可以用 `swb trace` 查看訊息的路徑與傳送結果。
+
+## 代理與技能
+
+擁有者可以用 `swb rename-agent` 為已配對的代理改名。SwB 會保留代理的金鑰、路由、記憶和信箱。
+
+代理會透過 `swb_guide` 取得符合角色和 SwB 版本的指引。SwB 技能是應用程式可以載入的指令檔。你可以透過 Claude 外掛程式市集或 `npx skills add` 安裝技能。

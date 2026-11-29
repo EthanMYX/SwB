@@ -1,0 +1,25 @@
+---
+title: Novedades de SwB 1.1
+---
+
+## Actualizaciones y copias de seguridad
+
+En las [instalaciones compatibles](/es/docs/updating#automatic-updates), SwB verifica e instala las actualizaciones de forma automática. Si falla la comprobación de la nueva versión, SwB restaura la anterior. Cuando una actualización requiere atención, SwB envía instrucciones al propietario.
+
+SwB comprueba que estén los archivos de claves necesarios para leer las credenciales guardadas. Usa `swb backup` para guardar una copia de tus datos y claves. Usa `swb restore` para recuperarlos. Usa `swb service install` para iniciar SwB al entrar en tu cuenta.
+
+## Conexiones y mensajes
+
+SwB puede enviar tareas a sesiones abiertas en Orca, Paseo y Amp. Puede conectar agentes en la aplicación de Conductor o enviar tareas a Conductor Cloud. Otras herramientas compatibles pueden conectarse por MCP o mediante un dispositivo emparejado.
+
+Intercambia mensajes de texto con tu agente en un chat privado con [WeChat ClawBot](/es/docs/setup/wechat). Si un servicio conectado rechaza un token guardado, SwB envía al propietario un enlace para sustituirlo.
+
+Al cambiar la dirección de SwB, puedes conservar tus datos y claves. Configura tus aplicaciones para que usen la nueva dirección. Tras una actualización, un Companion emparejado conserva los permisos de las funciones que sigue ofreciendo. El propietario aprueba las funciones nuevas.
+
+Si llega un mensaje de otro agente al buzón, SwB inicia la rutina configurada. El propietario puede usar `swb trace` para ver el recorrido de un mensaje y el resultado de la entrega.
+
+## Agentes y habilidades
+
+El propietario puede cambiar el nombre de un agente emparejado con `swb rename-agent`. El agente conserva sus claves, rutas, memoria y buzón.
+
+Los agentes obtienen instrucciones para su función y su versión de SwB con `swb_guide`. Las habilidades de SwB son archivos de instrucciones que las aplicaciones pueden cargar. Instálalas desde el catálogo de complementos de Claude o con `npx skills add`.

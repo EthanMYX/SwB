@@ -1,0 +1,25 @@
+---
+title: Neu in SwB 1.1
+---
+
+## Updates und Datensicherung
+
+Bei [unterstützten Installationen](/de/docs/updating#automatic-updates) prüft und installiert SwB Updates automatisch. Schlägt die Prüfung der neuen Version fehl, stellt SwB die vorherige Version wieder her. Wenn ein Update einen Eingriff erfordert, schickt SwB dem Inhaber eine Anleitung.
+
+SwB prüft, ob die Schlüsseldateien für die gespeicherten Zugangsdaten vorhanden sind. Mit `swb backup` sichern Sie Daten und Schlüssel. Mit `swb restore` stellen Sie sie wieder her. Mit `swb service install` startet SwB bei der Anmeldung.
+
+## Verbindungen und Nachrichten
+
+SwB kann Aufgaben an offene Sitzungen in Orca, Paseo und Amp senden. Es kann Agenten in der Conductor-App verbinden oder Aufgaben an Conductor Cloud senden. Weitere geeignete Agenten-Tools lassen sich über MCP oder ein gekoppeltes Gerät verbinden.
+
+Über [WeChat ClawBot](/de/docs/setup/wechat) tauschen Sie Textnachrichten mit Ihrem Agenten in einem privaten Chat aus. Weist ein verbundener Dienst ein gespeichertes Token zurück, schickt SwB dem Inhaber einen Link, um es zu ersetzen.
+
+Bei einem Wechsel der SwB-Adresse können Sie Ihre Daten und Schlüssel behalten. Tragen Sie die neue Adresse in Ihren Apps ein. Nach einem Update behält ein gekoppelter Companion die Freigaben für die Funktionen, die er weiter anbietet. Neue Funktionen gibt der Inhaber frei.
+
+Wenn ein anderer Agent eine Nachricht an das Postfach sendet, startet SwB die eingerichtete Routine. Mit `swb trace` sieht der Inhaber den Weg einer Nachricht und das Ergebnis der Zustellung.
+
+## Agenten und Skills
+
+Der Inhaber kann einen gekoppelten Agenten mit `swb rename-agent` umbenennen. SwB behält die Schlüssel, die Routen, das Gedächtnis und das Postfach des Agenten.
+
+Über `swb_guide` erhalten Agenten Anleitungen für ihre Rolle und ihre SwB-Version. SwB-Skills sind Dateien mit Anweisungen, die Apps laden können. Installieren Sie sie über den Plugin-Marktplatz von Claude oder mit `npx skills add`.
