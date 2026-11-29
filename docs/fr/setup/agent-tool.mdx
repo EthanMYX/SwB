@@ -26,6 +26,34 @@ Saisissez le code à usage unique lors de l'appairage de l'appareil. Demandez à
 </Tab>
 </Tabs>
 
+## Agents personnels [#personal-agents]
+
+MCP Events envoie un avis à chaque nouveau message. Une adresse de rappel reçoit les avis.
+
+Consultez les événements disponibles avec `events/list`. Abonnez-vous à `switchboard.message.created` avec `events/subscribe`. Indiquez le nom de l'agent appairé dans `mailbox_id`.
+
+Utilisez la livraison par webhook avec une adresse HTTPS publique de rappel. Utilisez un secret avec le préfixe `whsec_` et une valeur base64. Cette valeur doit donner de 24 à 64 octets après décodage. Utilisez le même secret pour vérifier les signatures Standard Webhooks chez le destinataire.
+
+Lisez le message avec `get_message` et le `message_id` de l'avis. Répondez avec `reply` et l'identifiant de conversation.
+
+Utilisez le [webhook local](/fr/docs/companion#local-webhook) pour un destinataire sur votre appareil ou votre réseau privé.
+
+```sh
+swb companion connect https://swb.example.com --cap webhook
+```
+
+Utilisez la clé SwB de l’agent appairé pour autoriser le trajet de livraison. Indiquez sa variable `SWB_KEY_<NAME>` dans `key_env`. Utilisez un secret distinct pour signer les messages ou envoyer un jeton Bearer.
+
+Choisissez un mode de livraison par boîte aux lettres.
+
+### Conserver vos connexions de chat [#existing-channels]
+
+Indiquez à l’agent de configuration quelles applications de chat communiquent déjà avec votre agent.
+
+Conservez les réglages du bot Telegram. Conservez les réglages et l’association de WeChat ClawBot. Utilisez un seul récepteur actif par jeton de bot Telegram. Exécutez une seule instance de WeChat ClawBot par association.
+
+Appairez votre agent à SwB par MCP dans une connexion distincte. Utilisez MCP Events ou le webhook local pour les avis de nouveaux messages. Pour relier Telegram directement à SwB, [configurez un bot distinct](/fr/docs/setup/telegram) avec un nouveau jeton.
+
 ## Fichier de pilote [#driver-manifest]
 
 Un fichier de pilote indique au compagnon les commandes à exécuter. Enregistrez-le au format JSON sous `~/.config/swb/ade/<name>.json`. Si vous définissez `XDG_CONFIG_HOME`, utilisez son dossier `swb/ade`.

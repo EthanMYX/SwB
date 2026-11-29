@@ -90,7 +90,7 @@ test("inbox preserves participant labels and uses provider and agent identities 
 })
 
 test("agent tools have canonical names and logos and keep custom mailbox names", () => {
-  for (const [kind, label] of [["amp", "Amp"], ["conductor", "Conductor"], ["orca", "Orca"], ["paseo", "Paseo"]]) {
+  for (const [kind, label] of [["amp", "Amp"], ["conductor", "Conductor"], ["openclaw", "OpenClaw"], ["orca", "Orca"], ["paseo", "Paseo"]]) {
     assert.equal(principalLabel(kind), label)
     assert.equal(agentLogo(kind), kind)
     assert.equal(principalLabel(`${kind}-review`), `${kind}-review`)
@@ -141,7 +141,8 @@ test("agent deep links resolve server names and keep registered links disambigua
   const expected = {
     "/api/agents/alpha": { kind: "mailbox", agent: { id: "alpha", name: "alpha", agent: "alpha" }, ...detail },
     "/api/agents/Alpha": { kind: "dot", agent: dot, ...detail },
-    "/api/agents": { keys: [{ id: "key-amp", agent: "amp" }], routines: [], captains: [captainTarget], dots: [dot], pending_claims: [] },
+    "/api/agents": { keys: [{ id: "key-amp", agent: "amp" }, { id: "key-openclaw", agent: "openclaw" }], routines: [],
+      captains: [captainTarget], dots: [dot], pending_claims: [] },
     "/api/agents/detail?kind=dot&id=dot-one&block=team-dots": { kind: "dot", agent: dot, ...detail },
   }
   t.mock.method(globalThis, "fetch", async (url: URL) => {
@@ -163,12 +164,15 @@ test("agent deep links resolve server names and keep registered links disambigua
   const registeredAgents = await listAgents(signal)
   const registered = registeredAgents.find(agent => agent.type === "dot")!
   const registeredCaptain = registeredAgents.find(agent => agent.type === "captain")!
-  const registeredAmp = registeredAgents.find(agent => agent.type === "key")!
+  const registeredAmp = registeredAgents.find(agent => agent.id === "key:key-amp")!
+  const registeredOpenClaw = registeredAgents.find(agent => agent.id === "key:key-openclaw")!
   assert.equal(registered.id, "dot:team-dots:dot-one")
   assert.equal(registeredCaptain.id, `captain:capy:${jam}`)
   assert.equal(registeredCaptain.name, "Capy Captain")
   assert.equal(registeredAmp.name, "Amp")
   assert.equal(registeredAmp.logo, "amp")
+  assert.equal(registeredOpenClaw.name, "OpenClaw")
+  assert.equal(registeredOpenClaw.logo, "openclaw")
   assert.deepEqual(await getAgentDetail(registered, signal), named)
   assert.equal(await getAgentDetail("missing", signal), null)
   assert.deepEqual(paths, [...Object.keys(expected), "/api/agents/missing"])
