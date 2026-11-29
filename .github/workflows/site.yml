@@ -70,6 +70,7 @@ jobs:
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.13'
+          ignore-nothing-to-cache: true
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm test:e2e --shard=${{ matrix.shard }}/3 --reporter=line
         env:

@@ -7,7 +7,7 @@
 <p align="center">
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=52525b" alt="PyPI のバージョン"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=52525b" alt="対応する Python バージョン"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.0.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-52525b?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=52525b" alt="最新リリース"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="main の CI の状態"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=52525b" alt="Apache ライセンス 2.0"></a>
@@ -47,7 +47,7 @@ pipx install swb.one
 swb up
 ~~~
 
-ローカル MCP アドレスは `http://localhost:8870/mcp` です。サーバーやクラウドで SwB を動かし、公開 HTTPS アドレスでアクセスするには、[インストール](https://swb.one/ja/docs/install)、[デプロイ](https://swb.one/ja/docs/deploy)、[Cloudflare](https://swb.one/ja/docs/cloudflare) を参照してください。[v1.0.0 のリリースページ](https://github.com/ZhehanZhang/SwB/releases/tag/v1.0.0)から macOS 用コンパニオンをダウンロードしてください。
+ローカル MCP アドレスは `http://localhost:8870/mcp` です。サーバーやクラウドで SwB を動かし、公開 HTTPS アドレスでアクセスするには、[インストール](https://swb.one/ja/docs/install)、[デプロイ](https://swb.one/ja/docs/deploy)、[Cloudflare](https://swb.one/ja/docs/cloudflare) を参照してください。[v1.1.0 のリリースページ](https://github.com/ZhehanZhang/SwB/releases/tag/v1.1.0)から macOS 用コンパニオンをダウンロードしてください。
 
 <p align="center">
   <a href="https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0"><img src="https://render.com/images/deploy-to-render-button.svg" alt="Render にデプロイ" height="40"></a>
