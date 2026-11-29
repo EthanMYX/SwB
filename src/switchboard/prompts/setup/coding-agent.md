@@ -33,6 +33,7 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 | Local session | Companion option |
 | --- | --- |
 | Claude Code in Herdr | `--cap herdr --cap hooks` |
+| Claude Code in Rex | `--cap rex --cap hooks` |
 | Claude Code with status hooks | `--cap hooks` |
 | Codex app server | `--cap codex` |
 | OpenCode server | `--cap opencode` |

@@ -15,7 +15,7 @@ from tempfile import NamedTemporaryFile
 from typing import Any
 
 from ..connect import AGENT_RE
-from .harness import LOCAL_SESSION_ID, reply_text
+from .harness import LOCAL_SESSION_ID, REX_PANE_ID, reply_text
 from .memory import MEMORY_CONTENT_LIMIT, memory_filename, memory_source_key
 from .state import CompanionState, state_path
 
@@ -166,7 +166,7 @@ def _auto_memory(value: dict[str, Any]) -> dict[str, str] | None:
 
 
 def event_payload(
-    harness: object, value: object, *, from_stdin: bool = False, pane_id: object = None,
+    harness: object, value: object, *, from_stdin: bool = False, pane_id: object = None, rex_block: object = None,
 ) -> dict[str, Any] | None:
     if not isinstance(harness, str) or not AGENT_RE.fullmatch(harness) or not isinstance(value, dict):
         return None
@@ -213,6 +213,9 @@ def event_payload(
         result["name"] = name
     if pane := _identifier(pane_id if from_stdin else value.get("pane_id")):
         result["pane_id"] = pane
+    block = rex_block.removeprefix("block:") if from_stdin and isinstance(rex_block, str) else value.get("rex_block")
+    if isinstance(block, str) and REX_PANE_ID.fullmatch(block):
+        result["rex_block"] = block
     final_event, field = ("done", "text") if neutral else FINAL_FIELDS[harness]
     if event == final_event:
         answer = value.get(field if from_stdin else "text")
@@ -288,7 +291,8 @@ def run(args: list[str]) -> None:
             payload = {"harness": stream[0], "wakes": stream[1]}
         else:
             value = _read_stdin()
-            payload = event_payload(args[0], value, from_stdin=True, pane_id=os.environ.get("HERDR_PANE_ID"))
+            payload = event_payload(args[0], value, from_stdin=True, pane_id=os.environ.get("HERDR_PANE_ID"),
+                                    rex_block=os.environ.get("REX_BLOCK"))
             if payload is None:
                 return
         line = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"

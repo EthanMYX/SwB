@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 STATES = ("working", "blocked", "idle", "done", "ended", "unknown")
 HERDR_PANE_ID = re.compile(r"w[0-9A-HJKMNP-TV-Z]{1,16}:p[0-9A-HJKMNP-TV-Z]{1,16}")
+REX_PANE_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 LOCAL_SESSION_ID = re.compile(rf"[A-Za-z0-9_-][A-Za-z0-9_.-]{{0,159}}|{HERDR_PANE_ID.pattern}")
 WAKE_TTL_S = 1800
 REPLY_MAX = 12_000
@@ -24,7 +25,7 @@ REFRESH_S = 21600
 REPLY_RETRY_MAX_S = 60
 _DRIVER_RESERVED = RESERVED | {
     "ade", "claude", "claude-code", "codex", "discord", "drop", "dsh", "gemini", "herdr", "hooks", "mcp",
-    "notify", "opencode", "owner", "project", "telegram",
+    "notify", "opencode", "owner", "project", "rex", "telegram",
 }
 
 

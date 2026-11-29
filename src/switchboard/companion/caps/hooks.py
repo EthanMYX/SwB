@@ -175,6 +175,8 @@ class HooksCapability(Capability):
                         keys = [f"{agent}:{session}"]
                         if pane := payload.get("pane_id"):
                             keys.append(f"herdr:{pane}")
+                        if block := payload.get("rex_block"):
+                            keys.append(f"rex:{block}")
                         with suppress(CapabilityError):
                             await shared.reply(ctx, self.id, keys, text, received_at=received_at, expected_agent=agent)
             finally:
