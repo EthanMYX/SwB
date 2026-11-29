@@ -42,7 +42,7 @@ def guide_role(p: Principal, agents: Agents) -> GuideRole:
         return registered.guide_role
     if p.source in CAPTAIN_AGENTS:
         return "captain"
-    if p.source in CODING_AGENTS:
+    if p.source in CODING_AGENTS or (p.kind == "connect" and p.local_tool):
         return "coding-agent"
     return "routine"
 
