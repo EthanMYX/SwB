@@ -16,6 +16,7 @@ from starlette.datastructures import Headers
 from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, error_text, new_core, payload, sign_in
 from switchboard.__main__ import _NoQuery
 from switchboard.app import create_app
+from switchboard.auth import Principal
 from switchboard.hook_wake import FAIL_LIMIT, HOOK_ID, POLL_DEFAULT_S, SCRIPT_TIMEOUT_S, STALE_S, STATE_LIMIT, WORKER_PROMPT
 
 MUSE_KEY = "m" * 32
@@ -224,6 +225,22 @@ def test_stale_hook_health_requires_a_waiting_item(hooked):
     assert "muse" in status["problem"] and SECRET not in status["problem"]
     assert client.get(path, headers={"If-None-Match": etag}).status_code == 200
     assert core.hook_wake.problems() == []
+
+
+def test_stale_hook_problem_appears_only_in_owner_status(hooked):
+    core, client, _, path = hooked
+    assert client.get(path).status_code == 200
+    core.clock.t += STALE_S
+    send_to_muse(client)
+    [problem] = core.hook_wake.problems()
+    owner = core.auth.verify_bearer(STATIC_KEY)
+    restricted = Principal("muse", "key:muse", "key", scopes=("general",))
+    assert owner is not None and owner.is_unrestricted_owner
+    assert problem in core.status(owner)["problems"]
+    assert problem not in core.status(restricted)["problems"]
+    assert problem not in core.status(owner, public=True)["problems"]
+    assert client.get(path).status_code == 200
+    assert problem not in core.status(owner)["problems"]
 
 
 def test_muse_signed_in_through_oauth_sets_up_and_acks(make):

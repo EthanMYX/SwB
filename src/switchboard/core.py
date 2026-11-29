@@ -463,6 +463,7 @@ class Switchboard:
             if stuck:
                 problems.append(f"{stuck} stuck mailbox deliveries. Run swb routine stuck.")
             problems += list(dict.fromkeys(n["subject"] for n in self.owner_notices()))
+            problems.extend(self.hook_wake.problems())
         for name, block in blocks.items():
             issues = block.problems()
             problems += issues
