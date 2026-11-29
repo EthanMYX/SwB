@@ -1,4 +1,4 @@
-import { translate, type MessageKey } from "../../i18n/runtime.js"
+import { formatServerMessage, translate, type MessageKey, type ServerMessageFields } from "../../i18n/runtime.js"
 import { displayReference } from "../../lib/display-reference.js"
 
 export type PendingWrite = {
@@ -40,7 +40,7 @@ export type Conversation = {
   target_avatar_url?: string | null
   unread?: boolean
   for_owner?: boolean
-}
+} & ServerMessageFields<"title" | "first_target" | "channel_label">
 
 export type Sender = {
   kind?: string | null
@@ -62,7 +62,7 @@ export type Sender = {
   title?: string | null
   dot?: string | null
   block?: string | null
-}
+} & ServerMessageFields<"name">
 
 export type ConversationItem = {
   cursor: number
@@ -173,9 +173,13 @@ export function principalLabel(value: string) {
   return displayReference(value.replace(/^agent:/, ""))
 }
 
+export function conversationTitle(row?: Conversation | null) {
+  return formatServerMessage(translate, row?.title, row?.title_key, row?.title_args)
+}
+
 export function participants(row: Conversation): { from: string; to: string; fromKind?: string; toKind?: string } {
   const sender = row.first_sender ?? undefined
-  const target = row.first_target || row.target
+  const target = formatServerMessage(translate, row.first_target, row.first_target_key, row.first_target_args) || row.target
   const channel = sender?.channel_name || sender?.channel
   const destination = row.destination_kind || row.destination
   const targetAgent = row.target?.match(/^agent:(.+)$/)?.[1]
@@ -208,7 +212,8 @@ export function senderLogoKind(sender?: Sender) {
 
 export function senderLabel(sender?: Sender) {
   if (sender?.agent?.startsWith("admin:")) return translate("inbox.you")
-  return sender?.name || sender?.user_name || sender?.author || sender?.label || sender?.agent || sender?.title || sender?.user || sender?.dot || null
+  return formatServerMessage(translate, sender?.name, sender?.name_key, sender?.name_args)
+    || sender?.user_name || sender?.author || sender?.label || sender?.agent || sender?.title || sender?.user || sender?.dot || null
 }
 
 export function channelLabel(channel: string) {

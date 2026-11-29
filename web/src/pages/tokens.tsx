@@ -10,12 +10,12 @@ import { LogoTile } from "@/components/logo-tile"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
-import { connectorBrands, connectorKind } from "@/lib/connector-kind"
+import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 import { useFormat, useT } from "../i18n"
-import type { MessageKey, Translate } from "../i18n/runtime"
+import { formatServerMessage, type ServerMessageFields, type Translate } from "../i18n/runtime"
 
-type Credential = {
+type Credential = ServerMessageFields<"name"> & {
   id: string
   name: string
   label: string
@@ -23,13 +23,13 @@ type Credential = {
   used_by: string[]
 }
 
-type Waiting = Credential & {
+type Waiting = Credential & ServerMessageFields<"asked_by"> & {
   asked_by: string | null
   requested_at: string | null
   expires_at: string | null
 }
 
-type Stored = Credential & {
+type Stored = Credential & ServerMessageFields<"added_by"> & {
   added_by: string | null
   added_at: string | null
   revoke_id: string | null
@@ -64,30 +64,9 @@ function isTokens(value: unknown): value is Tokens {
 }
 
 const queryKey = ["tokens"] as const
-const credentialLabels = new Map<string, [MessageKey, string?]>([
-  ["Capy API key", ["tokens.credential.apiKey", "Capy"]],
-  ["Slack token", ["tokens.credential.platformToken", connectorBrands.slack]],
-  ["Discord bot token", ["tokens.credential.botToken", connectorBrands.discord]],
-  ["Telegram bot token", ["tokens.credential.botToken", connectorBrands.telegram]],
-  ["GitHub webhook secret", ["tokens.credential.platformWebhookSecret", connectorBrands.github]],
-  ["GitHub App ID", ["tokens.credential.appId", connectorBrands.github]],
-  ["GitHub private key", ["tokens.credential.privateKey", connectorBrands.github]],
-  ["GitHub sink URL", ["tokens.credential.sinkUrl", connectorBrands.github]],
-  ["GitHub sink signing secret", ["tokens.credential.sinkSigningSecret", connectorBrands.github]],
-  ["Claude routine token", ["tokens.credential.routineToken", "Claude"]],
-  ["Grok webhook URL", ["tokens.credential.platformWebhookUrl", "Grok"]],
-  ["Grok webhook secret", ["tokens.credential.platformWebhookSecret", "Grok"]],
-  ["Webhook signing secret", ["tokens.credential.webhookSigningSecret"]],
-  ["Webhook secret", ["tokens.credential.webhookSecret"]],
-  ["Webhook URL", ["tokens.credential.webhookUrl"]],
-  ["Token", ["tokens.credential.token"]],
-  ["Agent access key", ["tokens.credential.agentAccessKey"]],
-  ["Muse hook", ["tokens.credential.hook", "Muse"]],
-])
 
 function credentialName(row: Credential, t: Translate) {
-  const entry = credentialLabels.get(row.name)
-  return entry ? t(entry[0], entry[1] ? { platform: entry[1] } : undefined) : row.name
+  return formatServerMessage(t, row.name, row.name_key, row.name_args)
 }
 
 function memoryScopeLabel(scope: string, t: Translate) {
@@ -186,10 +165,11 @@ export function TokensPage() {
           : <ul className="mt-2">
               {waiting.map((row) => {
                 const agents = format.list(row.used_by, { style: "narrow" })
-                const detail = row.asked_by
+                const asker = formatServerMessage(t, row.asked_by, row.asked_by_key, row.asked_by_args)
+                const detail = asker
                   ? row.used_by.length
-                    ? t("tokens.requests.askedByFor", { agent: row.asked_by, agents })
-                    : t("tokens.requests.askedBy", { agent: row.asked_by })
+                    ? t("tokens.requests.askedByFor", { agent: asker, agents })
+                    : t("tokens.requests.askedBy", { agent: asker })
                   : row.used_by.length ? t("tokens.requests.for", { agents }) : ""
                 return (
                   <li key={row.id} className="grid min-h-16 gap-x-4 gap-y-1.5 border-b py-3 md:grid-cols-fill-auto md:items-center">
@@ -251,6 +231,7 @@ export function TokensPage() {
                 {stored.map((row) => {
                   const id = row.revoke_id
                   const agents = format.list(row.used_by, { style: "narrow" })
+                  const adder = formatServerMessage(t, row.added_by, row.added_by_key, row.added_by_args)
                   return (
                     <tr key={row.id} className="grid grid-cols-fill-auto items-center gap-x-4 gap-y-1 border-b py-3 md:table-row md:h-12" role="row">
                       <th scope="row" className="min-w-0 font-normal md:py-2 md:pr-4"><Identity row={row} /></th>
@@ -289,11 +270,11 @@ export function TokensPage() {
                           </div>
                         )}
                       </td>
-                      <td className={cn("col-span-2 wrap-anywhere text-muted-foreground max-md:pl-8 md:pr-4 md:text-foreground", !row.added_by && "max-md:hidden")} role="cell">
-                        {row.added_by && (
+                      <td className={cn("col-span-2 wrap-anywhere text-muted-foreground max-md:pl-8 md:pr-4 md:text-foreground", !adder && "max-md:hidden")} role="cell">
+                        {adder && (
                           <>
-                            <span className="md:sr-only">{t("tokens.stored.addedByAgent", { agent: row.added_by })}</span>
-                            <span className="hidden md:inline" aria-hidden>{row.added_by}</span>
+                            <span className="md:sr-only">{t("tokens.stored.addedByAgent", { agent: adder })}</span>
+                            <span className="hidden md:inline" aria-hidden>{adder}</span>
                           </>
                         )}
                       </td>

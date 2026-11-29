@@ -13,7 +13,12 @@ type PluralKey = Extract<MessageKey, `${string}.other`> extends infer Key
   ? Key extends `${infer Base}.other` ? Base : never : never
 type Vars = Record<string, string | number>
 export type Translate = (key: MessageKey, vars?: Vars) => string
-type Translator = Translate & { plural: (key: PluralKey, count: number, vars?: Vars) => string }
+export type ServerMessageFields<Field extends string> = {
+  [Key in `${Field}_key`]?: string | null
+} & {
+  [Key in `${Field}_args`]?: Vars | null
+}
+export type Translator = Translate & { plural: (key: PluralKey, count: number, vars?: Vars) => string }
 
 const catalogs: Record<Locale, Record<string, string | undefined>> = {
   en, "zh-Hans": zhHans, "zh-Hant": zhHant, es, fr, de, ko, ja,
@@ -25,6 +30,19 @@ const translators = new Map<Locale, Translator>()
 function interpolate(message: string, vars?: Vars) {
   return message.replace(/\{(\w+)\}/g, (placeholder, name: string) =>
     vars && Object.hasOwn(vars, name) ? String(vars[name]) : placeholder)
+}
+
+export function formatServerMessage<T extends string | null | undefined>(
+  t: Translate, fallback: T, key?: unknown, args?: unknown,
+): string | T {
+  if (typeof key !== "string" || !Object.hasOwn(source, key)) return fallback
+  if (args != null && (typeof args !== "object" || Array.isArray(args))) return fallback
+  const vars = args as Vars | undefined
+  for (const [, name] of source[key]!.matchAll(/\{(\w+)\}/g)) {
+    if (!vars || !Object.hasOwn(vars, name)
+      || (typeof vars[name] !== "string" && typeof vars[name] !== "number")) return fallback
+  }
+  return t(key as MessageKey, vars)
 }
 
 function translated(locale: Locale, key: string, vars?: Vars) {

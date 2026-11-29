@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+from typing import NamedTuple
 
 import httpx
 
@@ -38,6 +39,12 @@ class ImageUpdateError(ValueError):
 
 class ImageUnavailable(ImageUpdateError):
     pass
+
+
+class UpdateAction(NamedTuple):
+    text: str
+    key: str
+    args: dict[str, str]
 
 
 def image_target(platform: str) -> str | None:
@@ -94,30 +101,45 @@ async def resolve_image(client: httpx.AsyncClient, version: str, *, target: str)
 
 
 def image_action(platform: str, version: str, *, image: str | None = None, locale: str = "en") -> str:
+    return image_action_details(platform, version, image=image, locale=locale).text
+
+
+def image_action_details(platform: str, version: str, *, image: str | None = None, locale: str = "en") -> UpdateAction:
     if not _VERSION.fullmatch(version):
         raise ImageUpdateError("Use a stable SwB release version.")
     if image is not None and not is_official_image(image):
         raise ImageUpdateError("Use a verified official SwB image digest.")
+    legacy_extra: dict[str, str] = {}
     if platform == "cloudflare":
-        return t("owner.update.image.cloudflare", locale=locale, product="SwB", tunnel="Cloudflare Tunnel")
-    release = t("owner.update.image.release", locale=locale, product="SwB", version=f"v{version}", host="GitHub")
-    if platform == "render":
-        return t("owner.update.image.render", locale=locale, provider="Render", button="Deploy a specific commit", release=release)
-    if platform == "railway":
-        return t("owner.update.image.railway", locale=locale, command="railway up --service SERVICE", release=release)
-    if platform == "koyeb":
-        return t("owner.update.image.koyeb", locale=locale, command="koyeb services update APP/SERVICE --git-sha COMMIT", release=release)
-    if platform not in _TARGETS:
-        return t("owner.update.image.unknownPlatform", locale=locale, product="SwB")
-    if image is None:
-        return t("owner.update.image.wait", locale=locale, target=image_target(platform), product="SwB", version=version, registry="GHCR")
-    if platform in {"docker", "ghcr"}:
-        return t("owner.update.image.docker", locale=locale, provider="Docker", product="SwB", image=image)
-    if platform in {"compose", "compose-runtime", "compose-paas"}:
-        layout = "caddy" if image_target(platform) == "paas" else "root"
-        return t(
-            "owner.update.image.compose", locale=locale, provider="Docker Compose",
-            command="UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev "
-                    f"python deploy/compose/update.py --layout {layout} --version {version} --image {image}",
-        )
-    return t("owner.update.image.fly", locale=locale, provider="Fly.io", command=f"fly deploy --app APP --image {image}")
+        variant, args = "cloudflare", {"product": "SwB"}
+        legacy_extra["tunnel"] = "Cloudflare Tunnel"
+    elif platform in {"render", "railway", "koyeb"}:
+        variant = platform
+        args = {"product": "SwB", "version": f"v{version}", "host": "GitHub"}
+        legacy_extra["release"] = t("owner.update.image.release", locale=locale, **args)
+        if platform == "render":
+            args.update(provider="Render", button="Deploy a specific commit")
+        elif platform == "railway":
+            args["command"] = "railway up --service SERVICE"
+        else:
+            args["command"] = "koyeb services update APP/SERVICE --git-sha COMMIT"
+    elif (target := image_target(platform)) is None:
+        variant, args = "unknownPlatform", {"product": "SwB"}
+    elif image is None:
+        variant, args = "wait", {"target": target, "product": "SwB", "version": version, "registry": "GHCR"}
+    elif platform in {"docker", "ghcr"}:
+        variant, args = "docker", {"provider": "Docker", "product": "SwB", "image": image}
+    elif platform in {"compose", "compose-runtime", "compose-paas"}:
+        layout = "caddy" if target == "paas" else "root"
+        variant, args = "compose", {
+            "provider": "Docker Compose",
+            "command": ("UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev "
+                        f"python deploy/compose/update.py --layout {layout} --version {version} --image {image}"),
+        }
+    else:
+        variant, args = "fly", {"provider": "Fly.io", "command": f"fly deploy --app APP --image {image}"}
+    return UpdateAction(
+        t(f"owner.update.image.{variant}", locale=locale, **args, **legacy_extra),
+        f"server.update.action.{variant}",
+        args,
+    )

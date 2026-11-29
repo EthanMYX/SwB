@@ -6,3 +6,4 @@ trap 'rm -rf "$output"' EXIT
 node_modules/.bin/tsc --ignoreConfig --module nodenext --target es2022 --resolveJsonModule \
   --rootDir .. --outDir "$output" --types node,vite/client --strict --skipLibCheck tests/display.test.ts tests/i18n-runtime.test.ts
 node --test "$output/web/tests/display.test.js" "$output/web/tests/i18n-runtime.test.js"
+node --test tests/board-render.test.mjs

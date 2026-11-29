@@ -10,14 +10,14 @@ import { Lamp } from "@/components/console/lamp"
 import { DataState } from "@/components/data-state"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
+import { formatServerMessage, type MessageKey } from "@/i18n/runtime"
 import { channelModesQuery } from "@/lib/channel-modes"
 import { displayReference } from "@/lib/display-reference"
 import {
-  coordinatorQuery, projectBoardQuery,
+  boardStateLabel, coordinatorQuery, endpointLabel, projectBoardQuery,
   type Endpoint, type ProjectBoard, type ProjectRoute,
 } from "@/pages/overview/data"
 import { useFormat, useT } from "../i18n"
-import type { MessageKey } from "../i18n/runtime"
 
 function CopyPrompt() {
   const t = useT()
@@ -98,24 +98,29 @@ function RoutePoint({ endpoint, mode, short = false }: {
   mode: "intake" | "route" | "sink"
   short?: boolean
 }) {
+  const t = useT()
   const color = { intake: "bg-cord-intake", route: "bg-cord-route", sink: "bg-cord-sink" }[mode]
+  const label = endpointLabel(t, endpoint)
+  const detail = formatServerMessage(t, endpoint.detail, endpoint.detail_key, endpoint.detail_args)
   return (
-    <span className="flex min-w-0 items-center gap-2" title={endpoint.detail ?? endpoint.label}>
+    <span className="flex min-w-0 items-center gap-2" title={detail ?? label}>
       <span aria-hidden className={`size-1.5 shrink-0 rounded-full ${color}`} />
       <LogoTile kind={endpoint.kind} avatarUrl={endpoint.avatar_url ?? null} className="size-5" />
       <span className={`truncate ${mode !== "route" && "font-mono text-mono-sm"}`}>
-        {short ? endpoint.short_label ?? endpoint.label : endpoint.label}
+        {short ? endpointLabel(t, endpoint, true) : label}
       </span>
     </span>
   )
 }
 
 function Actor({ actor }: { actor: Endpoint | null }) {
+  const t = useT()
   if (!actor) return null
+  const label = endpointLabel(t, actor)
   return (
     <span className="inline-flex min-w-0 items-center gap-2">
       {actor.kind !== "owner" && actor.kind !== "config" && <LogoTile kind={actor.kind} className="size-5" />}
-      <span className="truncate" title={actor.label}>{actor.label}</span>
+      <span className="truncate" title={label}>{label}</span>
     </span>
   )
 }
@@ -140,7 +145,7 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
               {routes.map((route) => (
                 <tr key={route.id} className="h-row border-b border-border">
                   <td className="py-2 pr-3"><RoutePoint endpoint={route.from} mode={route.direction === "reply" ? "route" : "intake"} /></td>
-                  <td className="py-2 pr-3" title={route.delivery ?? undefined}>
+                  <td className="py-2 pr-3" title={formatServerMessage(t, route.delivery, route.delivery_key, route.delivery_args) ?? undefined}>
                     <div className="flex items-center gap-2">
                       <RoutePoint endpoint={route.to} mode={route.direction === "reply" ? "sink" : "route"} />
                       {route.direction === "reply" && <span className="shrink-0 text-muted-foreground">{t("project.routes.threadReply")}</span>}
@@ -152,15 +157,14 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
                       {route.at && <ProjectTime value={route.at} className="shrink-0" withTime separated={Boolean(route.by)} />}
                     </span>
                   </td>
-                  <td className="text-right">{route.state && <Lamp state={route.state} label={t(route.state === "on"
-                    ? "project.routeStatus.available" : route.state === "fault" ? "project.routeStatus.failed" : "project.routeStatus.unavailable")} />}</td>
+                  <td className="text-right">{route.state && <Lamp state={route.state} label={boardStateLabel(t, route.state, route)} />}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           <ul className="mt-1 lg:hidden">
             {routes.map((route) => (
-              <li key={route.id} className="space-y-1 border-b border-border py-2.5" title={route.delivery ?? undefined}>
+              <li key={route.id} className="space-y-1 border-b border-border py-2.5" title={formatServerMessage(t, route.delivery, route.delivery_key, route.delivery_args) ?? undefined}>
                 <div className="flex items-center gap-2">
                   <RoutePoint endpoint={route.from} mode={route.direction === "reply" ? "route" : "intake"} short />
                   <ChevronRight aria-hidden className="size-3.5 shrink-0 text-subtle-foreground" />
@@ -169,7 +173,7 @@ function ProjectRoutes({ routes }: { routes: ProjectRoute[] }) {
                 {(route.by || route.at || route.direction === "reply") && (
                   <p className="text-body-sm text-muted-foreground">
                     {route.direction === "reply" && t("project.routes.threadReply")}
-                    {route.by && <>{route.direction === "reply" && /* i18n-literal */ ", "}{t("project.by", { actor: route.by.label })}</>}
+                    {route.by && <>{route.direction === "reply" && /* i18n-literal */ ", "}{t("project.by", { actor: endpointLabel(t, route.by) })}</>}
                     {route.at && <ProjectTime value={route.at} separated={Boolean(route.by) || route.direction === "reply"} />}
                   </p>
                 )}
@@ -206,7 +210,8 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
     const fallback = row.action.replaceAll("_", " ")
     const action = Object.hasOwn(historyActions, row.action) ? t(historyActions[row.action], { protocol: "MCP" })
       : `${fallback.charAt(0).toUpperCase()}${fallback.slice(1)}`
-    const summary = row.destination === "core" ? action : t("project.history.destination", { action, destination: row.destination })
+    const destination = formatServerMessage(t, row.destination, row.destination_key, row.destination_args)
+    const summary = row.destination === "core" ? action : t("project.history.destination", { action, destination })
     const status = Object.hasOwn(historyOutcomes, row.outcome) ? historyOutcomes[row.outcome] : undefined
     return displayReference(row.outcome === "ok" ? summary : t("project.history.outcome", { summary, outcome: status ? t(status) : row.outcome }))
   }
@@ -244,7 +249,7 @@ function ProjectHistory({ data }: { data: ProjectBoard }) {
                 <p className="wrap-anywhere">{summarize(row)}</p>
                 <p className="flex flex-wrap gap-x-3 text-body-sm text-muted-foreground">
                   {row.at && <ProjectTime value={row.at} withTime />}
-                  {row.by && <span>{row.by.label}</span>}
+                  {row.by && <span>{endpointLabel(t, row.by)}</span>}
                 </p>
               </li>
             ))}
@@ -265,15 +270,17 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
         <h2 id="project-conversations-heading" className="text-heading-md">{t("project.activity.openConversations")}</h2>
         {data.conversations.length > 0 && (
           <ul className="mt-2">
-            {data.conversations.map(({ handle, endpoint, title, at }) => (
+            {data.conversations.map(({ handle, endpoint, title, title_key, title_args, at }) => (
               <li key={handle} className="border-b border-border">
                 <Link to={`/inbox/${encodeURIComponent(handle)}`} className="block py-2.5 hover:bg-muted">
                   <div className="flex min-w-0 items-center gap-2">
                     <LogoTile kind={endpoint.kind} avatarUrl={endpoint.avatar_url ?? null} className="size-5" />
-                    <span className="truncate text-label-sm">{endpoint.label}</span>
+                    <span className="truncate text-label-sm">{endpointLabel(t, endpoint)}</span>
                     <Time value={at} className="ml-auto shrink-0" />
                   </div>
-                  <div className="mt-0.5 truncate text-body-sm text-muted-foreground">{displayReference(title || handle)}</div>
+                  <div className="mt-0.5 truncate text-body-sm text-muted-foreground">
+                    {displayReference(formatServerMessage(t, title, title_key, title_args) || handle)}
+                  </div>
                 </Link>
               </li>
             ))}
@@ -299,7 +306,7 @@ function ProjectActivity({ data }: { data: ProjectBoard }) {
                 >
                   <span className="truncate font-mono text-mono-sm">{note.key}</span>
                   <span className="truncate text-body-sm text-muted-foreground">
-                    {note.by && note.by.label}
+                    {note.by && endpointLabel(t, note.by)}
                     {note.updated_at && <ProjectTime value={note.updated_at} separated={Boolean(note.by)} />}
                   </span>
                 </Link>

@@ -6,7 +6,7 @@ import { DropdownMenu } from "radix-ui"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
-import { type Conversation, type InboxData } from "./data"
+import { conversationTitle, type Conversation, type InboxData } from "./data"
 
 type Receipt = { cursor: number; count?: number | null }
 
@@ -78,7 +78,7 @@ export function RowActions({ row, actions: service }: { row: Conversation; actio
     <DropdownMenu.Root modal={false}>
       <DropdownMenu.Trigger asChild>
         <Button size="icon-sm" variant="ghost" className="relative z-10 align-top" disabled={!service.enabled || service.pending.has(row.handle)}
-          aria-label={t("inbox.actionsFor", { title: row.title || t("inbox.messageUnnamed") })}>
+          aria-label={t("inbox.actionsFor", { title: conversationTitle(row) || t("inbox.messageUnnamed") })}>
           <Ellipsis aria-hidden />
         </Button>
       </DropdownMenu.Trigger>

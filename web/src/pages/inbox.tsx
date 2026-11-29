@@ -15,7 +15,7 @@ import { displayReference } from "@/lib/display-reference"
 import { cn } from "@/lib/utils"
 import { BulkActions, markInboxCacheRead, markInboxRead, RowActions, useInboxActions, type InboxActions } from "./inbox/actions"
 import {
-  approvalTitle, channelLabel, isConversationPage, isInbox, isResumed, isWriteDecision, itemKindLabel,
+  approvalTitle, channelLabel, conversationTitle, isConversationPage, isInbox, isResumed, isWriteDecision, itemKindLabel,
   participants, principalLabel, senderKindLabel, senderLabel, senderLogoKind, statusLabel, trustLabel,
   type Conversation, type ConversationItem, type Pause, type PendingWrite,
 } from "./inbox/data"
@@ -161,7 +161,7 @@ function TurnPause({ pause, search, fromList, onOpen }: { pause: Pause; search: 
   const { conversation } = pause
   return (
     <NeedsRow
-      name={displayReference(conversation?.title || t("inbox.conversation"))}
+      name={displayReference(conversationTitle(conversation) || t("inbox.conversation"))}
       kind={conversation?.destination_kind || conversation?.destination}
       avatarUrl={conversation?.target_avatar_url ?? null}
       title={<Link className="hover:underline" to={conversationLink(pause.root, search)} state={{ fromList }} onClick={onOpen}>{t("inbox.pausedAtTurnCap")}</Link>}
@@ -206,7 +206,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
             <tr key={row.handle} role="row" data-selected={active === row.handle || selected?.has(row.handle) || undefined} className="relative border-b text-body-sm focus-within:bg-muted/40 hover:bg-muted/40 data-selected:bg-muted @max-inbox-table/list:grid @max-inbox-table/list:grid-cols-fill-fill-auto @max-inbox-table/list:gap-x-2 @max-inbox-table/list:gap-y-1 @max-inbox-table/list:py-3.5 @min-inbox-table/list:h-row">
               {selected && (
                 <td role="cell" className="@max-inbox-table/list:col-start-3 @max-inbox-table/list:row-start-3 @max-inbox-table/list:justify-self-end">
-                  <input type="checkbox" aria-label={t("inbox.selectMessage", { title: row.title || t("inbox.messageUnnamed") })} checked={selected.has(row.handle)}
+                  <input type="checkbox" aria-label={t("inbox.selectMessage", { title: conversationTitle(row) || t("inbox.messageUnnamed") })} checked={selected.has(row.handle)}
                     disabled={!row.unread || (!selected.has(row.handle) && selected.size >= 50)}
                     className="relative z-10 size-4 cursor-pointer align-middle accent-primary"
                     onChange={() => onSelect(row.handle)} />
@@ -219,7 +219,7 @@ function Conversations({ items, search, active, onOpen, actions, selected, onSel
                 <Link to={conversationLink(row.handle, search)} state={{ fromList: !active }} onClick={onOpen} title={row.handle}
                   aria-current={active === row.handle ? "page" : undefined}
                   className={cn(!selected && "after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:outline-ring", row.unread && "font-medium")}>
-                  {displayReference(row.title || t("inbox.message"))}
+                  {displayReference(conversationTitle(row) || t("inbox.message"))}
                 </Link>
                 {row.for_owner && <span className="ml-2 text-label-sm font-normal text-muted-foreground">{t("inbox.forOwner")}</span>}
               </td>
@@ -449,7 +449,7 @@ function InboxConversation({ handle, search, onBack }: { handle: string; search:
       {conversation && people && (
         <section aria-labelledby="conversation-title" className="mt-4">
           <div className="flex items-start justify-between gap-2">
-            <h2 id="conversation-title" className="text-page-title wrap-anywhere">{displayReference(conversation.title || t("inbox.message"))}</h2>
+            <h2 id="conversation-title" className="text-page-title wrap-anywhere">{displayReference(conversationTitle(conversation) || t("inbox.message"))}</h2>
             <RowActions row={conversation} actions={actions} />
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm">

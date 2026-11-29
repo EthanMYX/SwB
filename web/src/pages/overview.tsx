@@ -9,7 +9,8 @@ import { DataState } from "@/components/data-state"
 import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
-import { boardQuery, type Board } from "@/pages/overview/data"
+import { formatServerMessage } from "@/i18n/runtime"
+import { boardQuery, boardStateLabel, endpointLabel, type Board } from "@/pages/overview/data"
 import { useFormat, useT } from "../i18n"
 
 type Project = Board["projects"][number]
@@ -91,6 +92,7 @@ function ProjectSummary({ project }: { project: Project }) {
 }
 
 function SourceList({ project, compact = false }: { project: Project; compact?: boolean }) {
+  const t = useT()
   if (!project.sources.length) return <div aria-hidden />
   return (
     <ul className="min-w-0 self-center">
@@ -98,10 +100,10 @@ function SourceList({ project, compact = false }: { project: Project; compact?: 
         <li
           key={item.id}
           className={`flex min-w-0 items-center justify-end gap-2 font-mono text-mono-md ${compact ? "h-8 pr-3" : "h-10 pr-5"}`}
-          title={item.detail ?? undefined}
+          title={formatServerMessage(t, item.detail, item.detail_key, item.detail_args) ?? undefined}
         >
           <LogoTile kind={item.kind} className={compact ? "size-5" : undefined} />
-          <span className="truncate">{compact ? item.short_label ?? item.label : item.label}</span>
+          <span className="truncate">{endpointLabel(t, item, compact)}</span>
         </li>
       ))}
     </ul>
@@ -114,30 +116,34 @@ function AgentList({ project, compact = false }: { project: Project; compact?: b
   if (!project.agents.length) return <div aria-hidden />
   return (
     <ul className="min-w-0 self-center">
-      {project.agents.map((agent) => (
-        <li key={agent.id} className={`flex min-w-0 items-center ${compact ? "h-8 gap-1.5 pl-3" : "h-10 gap-2.5 pl-5"}`}>
-          <LogoTile kind={agent.kind} avatarUrl={agent.avatar_url ?? null} className={compact ? "size-5" : undefined} />
-          <span className="truncate text-label-sm" title={agent.label}>{agent.label}</span>
-          {!compact && (
-            <>
-              <span className="shrink-0 text-body-sm text-muted-foreground">{agent.role}</span>
-              <span className="ml-auto truncate text-right text-body-sm text-muted-foreground">
-                {(agent.by || agent.at) && (
-                  <>
-                    {agent.by && t("project.by", { actor: agent.by.label })}{agent.by && agent.at && /* i18n-literal */ ", "}
-                    {agent.at && <time dateTime={agent.at}>{Number.isFinite(Date.parse(agent.at))
-                      ? format.date(agent.at, { month: "short", day: "numeric" }) : t("project.date.invalid")}</time>}
-                  </>
-                )}
-              </span>
-              <span className="flex w-2.5 shrink-0 justify-center">
-                {agent.state && <Lamp state={agent.state} label={t(agent.state === "on"
-                  ? "project.routeStatus.available" : agent.state === "fault" ? "project.routeStatus.failed" : "project.routeStatus.unavailable")} />}
-              </span>
-            </>
-          )}
-        </li>
-      ))}
+      {project.agents.map((agent) => {
+        const label = endpointLabel(t, agent)
+        return (
+          <li key={agent.id} className={`flex min-w-0 items-center ${compact ? "h-8 gap-1.5 pl-3" : "h-10 gap-2.5 pl-5"}`}>
+            <LogoTile kind={agent.kind} avatarUrl={agent.avatar_url ?? null} className={compact ? "size-5" : undefined} />
+            <span className="truncate text-label-sm" title={label}>{label}</span>
+            {!compact && (
+              <>
+                <span className="shrink-0 text-body-sm text-muted-foreground">
+                  {formatServerMessage(t, agent.role, agent.role_key, agent.role_args)}
+                </span>
+                <span className="ml-auto truncate text-right text-body-sm text-muted-foreground">
+                  {(agent.by || agent.at) && (
+                    <>
+                      {agent.by && t("project.by", { actor: endpointLabel(t, agent.by) })}{agent.by && agent.at && /* i18n-literal */ ", "}
+                      {agent.at && <time dateTime={agent.at}>{Number.isFinite(Date.parse(agent.at))
+                        ? format.date(agent.at, { month: "short", day: "numeric" }) : t("project.date.invalid")}</time>}
+                    </>
+                  )}
+                </span>
+                <span className="flex w-2.5 shrink-0 justify-center">
+                  {agent.state && <Lamp state={agent.state} label={boardStateLabel(t, agent.state, agent)} />}
+                </span>
+              </>
+            )}
+          </li>
+        )
+      })}
     </ul>
   )
 }
@@ -301,9 +307,9 @@ export function OverviewPage() {
           <h2 id="unassigned-heading">{t("overview.unrouted")}</h2>
           <ul className="flex flex-wrap items-center gap-x-4 gap-y-2">
             {board.data.unassigned.map((item) => (
-              <li key={item.id} className="flex items-center gap-2" title={item.detail ?? undefined}>
+              <li key={item.id} className="flex items-center gap-2" title={formatServerMessage(t, item.detail, item.detail_key, item.detail_args) ?? undefined}>
                 <LogoTile kind={item.kind} avatarUrl={item.avatar_url ?? null} className="size-5" />
-                <span>{item.short_label ?? item.label}</span>
+                <span>{endpointLabel(t, item, true)}</span>
               </li>
             ))}
           </ul>
