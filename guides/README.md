@@ -6,12 +6,6 @@ The guide and skills report both versions together. For example, baseline versio
 
 Run `python scripts/build_guides.py` to update the server bundle and both copies of the skills. Run `python scripts/build_guides.py --check` to verify them.
 
-Create the Claude.ai upload files in a release folder.
-
-```sh
-python scripts/build_guides.py --check --claude-ai-assets /path/to/release
-```
-
 Use the `## Wake`, `## Message`, `## Handoff` and `## Setup` headings for trigger sections. SwB returns the baseline and the selected section. If the section is absent, SwB returns the full role guide.
 
 ## Role mapping
