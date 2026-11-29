@@ -9,6 +9,7 @@ import json
 import logging
 import re
 import socket
+import sqlite3
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from email.utils import formatdate
@@ -130,6 +131,16 @@ def stripe_headers(body, stamp, *, secret=SECRET):
 def standard_signature(key, delivery, stamp, body):
     signed = f"{delivery}.{stamp}.".encode() + body
     return "v1," + base64.b64encode(hmac.digest(key, signed, "sha256")).decode()
+
+
+async def accept_without_background(core, view, body, headers):
+    scope = {"type": "http", "method": "POST", "path_params": {"hook": view["id"]},
+             "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()]}
+
+    async def receive():
+        return {"type": "http.request", "body": body}
+
+    return await core.blocks["webhook"].receive(Request(scope, receive))
 
 
 @pytest.mark.parametrize("scheme", ["stripe", "linear", "sentry", "standard", "svix", "hmac-sha256", "hmac-sha1", "bearer", "path"])
@@ -524,7 +535,7 @@ async def test_verified_request_id_binds_to_body_and_does_not_collapse_other_req
         assert (await post(request_id="event-2")).json() == {"ok": True}
         assert (await post()).json() == (await post()).json() == {"ok": True}
         assert len({item["handle"] for item in items(core)}) == 4
-        assert len({row["delivery"] for row in core.store.q("SELECT delivery FROM webhook_deliveries")}) == 4
+        assert len({row["ref"] for row in core.audit.recent(action="webhook", outcome="ok")}) == 4
 
 
 @pytest.mark.parametrize("after_dispatch", [False, True])
@@ -543,13 +554,7 @@ async def test_accepted_delivery_recovers_after_restart_without_a_second_wake(we
 
         monkeypatch.setattr(block, "_dispatch", interrupt)
         headers = stripe_headers(RAW, int(core.clock()))
-        scope = {"type": "http", "method": "POST", "path_params": {"hook": view["id"]},
-                 "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()]}
-
-        async def receive():
-            return {"type": "http.request", "body": RAW}
-
-        response = await block.receive(Request(scope, receive))
+        response = await accept_without_background(core, view, RAW, headers)
         assert (response.status_code, json.loads(response.body)) == (200, {"ok": True})
         job = core.store.one("SELECT * FROM webhook_deliveries")
         assert (job["replay_key"], job["finished_at"]) == (f"stripe:{EVENT_ID}", None)
@@ -565,6 +570,102 @@ async def test_accepted_delivery_recovers_after_restart_without_a_second_wake(we
         replay = await client.post(hook_path(view), content=RAW, headers=headers)
         assert replay.json() == {"ok": True, "duplicate": True}
         assert len(items(restarted)) == 1
+
+
+async def test_pending_cap_is_per_hook_and_refuses_before_claiming_replay_key(webhook, monkeypatch):
+    monkeypatch.setattr(webhooks, "MAX_PENDING_PER_HOOK", 1)
+    async with webhook() as (core, client):
+        first, _ = await inbound(core, "bearer")
+        second, _ = await inbound(core, "bearer", name="other")
+        block = core.blocks["webhook"]
+        dispatch = block._dispatch
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def delay_first(row, job):
+            if row["id"] == first["id"]:
+                started.set()
+                await release.wait()
+            return await dispatch(row, job)
+
+        monkeypatch.setattr(block, "_dispatch", delay_first)
+        headers = {"Authorization": f"Bearer {SECRET}", "Idempotency-Key": "first"}
+        assert (await accept_without_background(core, first, RAW, headers)).status_code == 200
+        await asyncio.wait_for(started.wait(), 1)
+        duplicate = await client.post(hook_path(first), content=RAW, headers=headers)
+        assert duplicate.json() == {"ok": True, "duplicate": True}
+        incoming = {**headers, "Idempotency-Key": "next"}
+        full = await client.post(hook_path(first), content=RAW, headers=incoming)
+        assert full.status_code == 503 and full.headers["Retry-After"] == str(webhooks.QUEUE_RETRY_S)
+        assert full.json() == {"error": "delivery queue full"}
+        assert (await accept_without_background(core, second, RAW, headers)).status_code == 200
+        await eventually(lambda: core.store.one("SELECT outcome FROM webhook_deliveries WHERE hook = ?", (second["id"],))["outcome"] == "woke")
+        assert core.store.one("SELECT outcome FROM webhook_deliveries WHERE hook = ?", (first["id"],))["outcome"] is None
+
+        release.set()
+        await eventually(lambda: core.store.one("SELECT outcome FROM webhook_deliveries WHERE hook = ?", (first["id"],))["outcome"] == "woke")
+        retry = await client.post(hook_path(first), content=RAW, headers=incoming)
+        assert retry.status_code == 200 and retry.json() == {"ok": True}
+        assert len(items(core)) == 3
+
+
+async def test_completed_unkeyed_jobs_keep_only_latest_hook_result(webhook):
+    clock = Clock()
+    async with webhook(clock=clock) as (core, client):
+        view, _ = await inbound(core, "bearer")
+        headers = {"Authorization": f"Bearer {SECRET}"}
+        for _ in range(3):
+            assert (await client.post(hook_path(view), content=RAW, headers=headers)).status_code == 200
+        assert len(items(core)) == 3
+        [last] = core.store.q("SELECT handle, outcome FROM webhook_deliveries")
+        assert last["outcome"] == "woke" and last["handle"] == items(core)[-1]["handle"]
+        clock.t += webhooks.SEEN_TTL_S + 1
+        other, _ = await inbound(core, "bearer", name="other")
+        assert (await client.post(hook_path(other), content=RAW, headers=headers)).status_code == 200
+        assert core.blocks["webhook"].hook_views()[-1]["last_dispatch"] == {"outcome": "woke", "reason": None}
+
+        keyed = {**headers, "Idempotency-Key": "keyed"}
+        assert (await client.post(hook_path(view), content=RAW, headers=keyed)).status_code == 200
+        [job] = core.store.q("SELECT replay_key, outcome FROM webhook_deliveries WHERE hook = ?", (view["id"],))
+        assert (job["replay_key"], job["outcome"]) == ("request:keyed", "woke")
+
+
+@pytest.mark.parametrize("failure_point", ["dispatch", "finish", "exhausted"])
+async def test_dispatch_storage_failure_backs_off_and_counts_attempts(webhook, monkeypatch, failure_point):
+    monkeypatch.setattr(webhooks, "STORAGE_RETRY_DELAYS", (0.01,))
+    async with webhook() as (core, client):
+        view, _ = await inbound(core)
+        block = core.blocks["webhook"]
+        dispatch, tx = block._dispatch, core.store.tx
+        dispatch_calls, finish_calls = 0, 0
+
+        async def try_dispatch(*args):
+            nonlocal dispatch_calls
+            dispatch_calls += 1
+            if failure_point == "exhausted" or failure_point == "dispatch" and dispatch_calls == 1:
+                raise sqlite3.OperationalError("fixture private database detail")
+            return await dispatch(*args)
+
+        def try_finish(fn):
+            nonlocal finish_calls
+            if fn.__name__ == "finish":
+                finish_calls += 1
+                if failure_point == "finish" and finish_calls == 1:
+                    raise sqlite3.OperationalError("fixture private database detail")
+            return tx(fn)
+
+        monkeypatch.setattr(block, "_dispatch", try_dispatch)
+        monkeypatch.setattr(core.store, "tx", try_finish)
+        headers = stripe_headers(RAW, int(core.clock()))
+        assert (await client.post(hook_path(view), content=RAW, headers=headers)).status_code == 200
+        job = core.store.one("SELECT attempts, outcome, reason FROM webhook_deliveries")
+        assert job["attempts"] == 2
+        assert dispatch_calls == (1 if failure_point == "finish" else 2)
+        if failure_point == "exhausted":
+            assert (job["outcome"], job["reason"]) == ("failed", "dispatch storage is unavailable")
+            assert len(core.owner_notices()) == 1
+        else:
+            assert job["outcome"] == "woke"
+            assert len(items(core)) == 1
 
 
 async def test_failed_storage_preserves_neither_receipt_nor_replay_claim(webhook):
@@ -617,6 +718,8 @@ async def test_dispatch_records_terminal_failure_and_routes_one_metadata_only_no
         assert mail["owner"] == "assistant"
         assert "payments" in mail["text"] and reason in mail["text"]
         assert "fixture" not in mail["text"]
+        if failure == "target":
+            assert mail["text"] == "Webhook payments could not wake its target because the target is unavailable."
         if outcome == "not_woken":
             assert core.store.one("SELECT conversation FROM webhook_deliveries")["conversation"] == "h_1234567890abc123"
             assert all(row["outcome"] == "error" for row in core.audit.recent(action="webhook"))

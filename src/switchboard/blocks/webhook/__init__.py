@@ -31,6 +31,7 @@ from ipaddress import IPv6Address, ip_address
 from socket import SOCK_STREAM, getaddrinfo
 from typing import TYPE_CHECKING, Any
 from urllib.parse import parse_qsl
+from weakref import WeakValueDictionary
 
 import httpx
 from starlette.background import BackgroundTask
@@ -89,6 +90,7 @@ CREATE TABLE IF NOT EXISTS webhook_deliveries (
   outcome TEXT,
   reason TEXT,
   conversation TEXT,
+  attempts INTEGER NOT NULL DEFAULT 0,
   finished_at REAL,
   UNIQUE (hook, replay_key)
 );
@@ -110,9 +112,13 @@ PAYLOAD_LIMIT = 4000
 FORM_FIELDS = 200
 DEFAULT_BODY_KB = 256
 MAX_BODY_KB = 1024
+MAX_PENDING_PER_HOOK = 1000
+QUEUE_FULL = "delivery queue full"
+QUEUE_RETRY_S = 5
 SEEN_TTL_S = 30 * 86_400
 MAX_GRACE_S = 7 * 86_400
 RETRY_DELAYS = (0.0, 0.5, 1.0, 2.0)
+STORAGE_RETRY_DELAYS = (0.25, 0.5, 1.0)
 MAX_RETRY_AFTER_S = 60
 LIMITS = {
     "webhook_unknown": (20, 600.0),
@@ -228,9 +234,12 @@ class WebhookBlock(Block):
         self.limiter = RateLimiter(clock=core.clock, limits=LIMITS)
         self.http: httpx.AsyncClient | None = None
         self._work_ready = asyncio.Event()
-        self._work_lock = asyncio.Lock()
+        self._work_locks: WeakValueDictionary[str, asyncio.Lock] = WeakValueDictionary()
+        self._workers: set[str] = set()
         for statement in filter(str.strip, SCHEMA.split(";")):
             core.store.x(statement)
+        if "attempts" not in {row["name"] for row in core.store.q("PRAGMA table_info(webhook_deliveries)")}:
+            core.store.x("ALTER TABLE webhook_deliveries ADD COLUMN attempts INTEGER NOT NULL DEFAULT 0")
         if "public_url" not in {row["name"] for row in core.store.q("PRAGMA table_info(webhooks)")}:
             core.store.x("ALTER TABLE webhooks ADD COLUMN public_url TEXT")
         for row in core.store.q("SELECT id, direction, verify FROM webhooks WHERE revoked_at IS NULL"):
@@ -572,7 +581,7 @@ class WebhookBlock(Block):
         status, response, work = self._ingest(row, headers, body, "webhook_test", found[0] if row["verify"] == "path" else None)
         if work is None:
             return {"ok": False, "status": status, **response}
-        outcome = await self._process(work)
+        outcome = await self._run_accepted(work, row["id"])
         return {"ok": outcome["outcome"] == "woke", "status": status, **outcome}
 
     @staticmethod
@@ -628,7 +637,8 @@ class WebhookBlock(Block):
             if (wait := self.limiter.blocked("webhook_fail", key)) is not None:
                 return self._refuse(row, ip, "rate limit", 429, retry_after=wait)
             self.limiter.hit("webhook_fail", key)
-        return JSONResponse(response, status, background=BackgroundTask(self._process, work) if work else None)
+        retry = {"Retry-After": str(QUEUE_RETRY_S)} if status == 503 and response.get("error") == QUEUE_FULL else None
+        return JSONResponse(response, status, headers=retry, background=BackgroundTask(self._run_accepted, work, hook_id) if work else None)
 
     def _ingest(self, row: dict[str, Any], headers: dict[str, str], body: bytes, ip: str,
                 path_secret: str | None, *, public_url: str | None = None) -> tuple[int, dict[str, Any], str | None]:
@@ -666,13 +676,16 @@ class WebhookBlock(Block):
 
         def accept(db: sqlite3.Connection) -> str:
             db.execute("DELETE FROM webhook_seen WHERE at <= ?", (now - SEEN_TTL_S,))
-            db.execute("DELETE FROM webhook_deliveries WHERE finished_at <= ?", (now - SEEN_TTL_S,))
+            db.execute("DELETE FROM webhook_deliveries WHERE replay_key IS NOT NULL AND finished_at <= ?", (now - SEEN_TTL_S,))
             if key is not None:
                 prior = db.execute("SELECT digest FROM webhook_deliveries WHERE hook = ? AND replay_key = ?", (hook_id, key)).fetchone()
                 if prior is not None:
                     return "conflict" if request_id is not None and prior["digest"] != digest else "duplicate"
                 if db.execute("SELECT 1 FROM webhook_seen WHERE hook = ? AND key = ?", (hook_id, key)).fetchone():
                     return "duplicate"
+            if db.execute("SELECT 1 FROM webhook_deliveries WHERE hook = ? AND finished_at IS NULL LIMIT 1 OFFSET ?",
+                          (hook_id, MAX_PENDING_PER_HOOK - 1)).fetchone():
+                return "overflow"
             db.execute("INSERT INTO webhook_deliveries(handle, hook, replay_key, digest, delivery, client, event, payload) "
                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (handle, hook_id, key, digest, delivery, ip, event, payload))
             db.execute("UPDATE webhooks SET events = events + 1, last_event_at = ?, public_url = COALESCE(?, public_url) WHERE id = ?",
@@ -686,6 +699,9 @@ class WebhookBlock(Block):
         if acceptance == "duplicate":
             self._refuse(row, ip, "duplicate delivery", 200)
             return 200, {"ok": True, "duplicate": True}, None
+        if acceptance == "overflow":
+            self._refuse(row, ip, QUEUE_FULL, 503)
+            return 503, {"error": QUEUE_FULL}, None
         self._work_ready.set()
         return 200, {"ok": True}, handle
 
@@ -695,51 +711,99 @@ class WebhookBlock(Block):
             await self._work_ready.wait()
             self._work_ready.clear()
             try:
-                while (job := self.core.store.one("SELECT handle FROM webhook_deliveries WHERE finished_at IS NULL ORDER BY rowid LIMIT 1")):
-                    await self._process(job["handle"])
+                for row in self.core.store.q("SELECT DISTINCT hook FROM webhook_deliveries WHERE finished_at IS NULL"):
+                    hook = row["hook"]
+                    if hook not in self._workers:
+                        self._workers.add(hook)
+                        self.core.spawn(self._drain_hook(hook), name=f"{self.name}-hook-dispatch")
             except sqlite3.Error as exc:
                 log.warning("webhook dispatch storage failed: %s", type(exc).__name__)
                 await asyncio.sleep(1)
                 self._work_ready.set()
 
+    async def _drain_hook(self, hook: str) -> None:
+        try:
+            while (job := self.core.store.one(
+                "SELECT handle FROM webhook_deliveries WHERE hook = ? AND finished_at IS NULL ORDER BY rowid LIMIT 1", (hook,)
+            )):
+                await self._process(job["handle"], hook)
+        except sqlite3.Error as exc:
+            log.warning("webhook dispatch storage failed: %s", type(exc).__name__)
+            await asyncio.sleep(1)
+        finally:
+            self._workers.discard(hook)
+            self._work_ready.set()
+
+    async def _run_accepted(self, handle: str, hook: str) -> dict[str, Any]:
+        try:
+            return await self._process(handle, hook)
+        except sqlite3.Error as exc:
+            log.warning("webhook dispatch storage failed: %s", type(exc).__name__)
+            self._work_ready.set()
+            return {"outcome": "pending", "reason": "dispatch storage is unavailable"}
+
     def _notice_key(self, hook_id: str) -> str:
         return f"{self.name}:{hook_id}:dispatch"
 
-    async def _process(self, handle: str) -> dict[str, Any]:
-        async with self._work_lock:
-            job = self.core.store.one("SELECT * FROM webhook_deliveries WHERE handle = ?", (handle,))
-            if job is None:
-                return {"outcome": "dropped", "reason": "delivery expired"}
-            if job["finished_at"] is not None:
-                return {key: job[key] for key in ("outcome", "reason", "delivery", "conversation") if job[key] is not None}
-            row = self.core.store.one("SELECT * FROM webhooks WHERE id = ?", (job["hook"],))
-            if row is None or row["revoked_at"] is not None:
-                result = {"outcome": "dropped", "reason": "webhook revoked"}
-            else:
+    async def _process(self, handle: str, hook: str) -> dict[str, Any]:
+        lock = self._work_locks.get(hook)
+        if lock is None:
+            self._work_locks[hook] = lock = asyncio.Lock()
+        async with lock:
+            job, result = None, None
+            for attempt, delay in enumerate((*STORAGE_RETRY_DELAYS, None), start=1):
                 try:
-                    result = await self._dispatch(dict(row), dict(job))
-                except sqlite3.OperationalError:
-                    raise
-                except Exception as exc:
-                    log.warning("webhook %s dispatch failed: %s", row["name"], type(exc).__name__)
-                    result = {"outcome": "failed", "reason": "dispatch failed"}
-            outcome, reason = result["outcome"], result.get("reason")
-            failed = outcome in ("failed", "not_woken")
+                    if job is None:
+                        job = self.core.store.one("SELECT * FROM webhook_deliveries WHERE handle = ?", (handle,))
+                    if job is None:
+                        return {"outcome": "dropped", "reason": "delivery expired"}
+                    if job["finished_at"] is not None:
+                        return {key: job[key] for key in ("outcome", "reason", "delivery", "conversation") if job[key] is not None}
+                    self.core.store.n("UPDATE webhook_deliveries SET attempts = ? WHERE handle = ?", (job["attempts"] + attempt, handle))
+                    row = self.core.store.one("SELECT * FROM webhooks WHERE id = ?", (hook,))
+                    if result is None:
+                        if row is None or row["revoked_at"] is not None:
+                            result = {"outcome": "dropped", "reason": "webhook revoked"}
+                        else:
+                            try:
+                                result = await self._dispatch(dict(row), dict(job))
+                            except sqlite3.Error:
+                                if delay is not None:
+                                    raise
+                                result = {"outcome": "failed", "reason": "dispatch storage is unavailable"}
+                            except Exception as exc:
+                                log.warning("webhook %s dispatch failed: %s", row["name"], type(exc).__name__)
+                                result = {"outcome": "failed", "reason": "dispatch failed"}
+                    self._finish(job, row, result)
+                    return {**result, "delivery": job["delivery"]}
+                except sqlite3.Error as exc:
+                    if delay is None:
+                        raise
+                    log.warning("webhook dispatch storage failed: %s", type(exc).__name__)
+                    await asyncio.sleep(delay)
+        raise RuntimeError("webhook dispatch did not reach an outcome")
+
+    def _finish(self, job: sqlite3.Row, row: sqlite3.Row | None, result: dict[str, Any]) -> None:
+        hook, handle = job["hook"], job["handle"]
+        outcome, reason = result["outcome"], result.get("reason")
+        failed = outcome in ("failed", "not_woken")
+        if failed and row is not None and row["revoked_at"] is None:
+            why = f"the {reason}" if reason.startswith("target ") else reason
+            self.core.owner_notice(self._notice_key(hook), f"Webhook {row['name']} needs attention",
+                                   f"Webhook {row['name']} could not wake its target because {why}.", project=row["project"])
+        elif outcome == "woke":
+            self.core.owner_notice_clear(self._notice_key(hook))
+
+        def finish(db: sqlite3.Connection) -> None:
+            db.execute("UPDATE webhook_deliveries SET outcome = ?, reason = ?, conversation = ?, finished_at = ?, payload = NULL "
+                       "WHERE handle = ?", (outcome, reason, result.get("conversation"), self.core.clock(), handle))
+            db.execute("DELETE FROM webhook_deliveries WHERE hook = ? AND replay_key IS NULL AND finished_at IS NOT NULL AND rowid != "
+                       "(SELECT rowid FROM webhook_deliveries WHERE hook = ? AND finished_at IS NOT NULL "
+                       "ORDER BY finished_at DESC, rowid DESC LIMIT 1)", (hook, hook))
             if failed:
-                self.core.owner_notice(self._notice_key(job["hook"]), f"Webhook {row['name']} needs attention",
-                                       f"Webhook {row['name']} could not wake its target. Reason: {reason}.",
-                                       project=row["project"])
-            elif outcome == "woke":
-                self.core.owner_notice_clear(self._notice_key(job["hook"]))
+                db.execute("UPDATE webhooks SET refused = refused + 1, last_refusal = ? WHERE id = ?", (reason, hook))
 
-            def finish(db: sqlite3.Connection) -> None:
-                db.execute("UPDATE webhook_deliveries SET outcome = ?, reason = ?, conversation = ?, finished_at = ?, payload = NULL "
-                           "WHERE handle = ?", (outcome, reason, result.get("conversation"), self.core.clock(), handle))
-                if failed:
-                    db.execute("UPDATE webhooks SET refused = refused + 1, last_refusal = ? WHERE id = ?", (reason, job["hook"]))
-
-            self.core.store.tx(finish)
-            return {**result, "delivery": job["delivery"]}
+        self.core.store.tx(finish)
 
     @staticmethod
     def _parse(body: bytes, content_type: str) -> Any:
