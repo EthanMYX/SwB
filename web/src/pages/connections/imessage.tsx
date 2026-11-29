@@ -7,13 +7,16 @@ import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
 import { siteUrl } from "../../../../site/lib/urls"
 import { ApiError, sessionQuery, SignedOutError } from "@/lib/api"
+import { connectorBrands } from "@/lib/connector-kind"
 import { connectionQuery, writeIMessageHandles } from "@/lib/connections"
+import { useT } from "../../i18n"
 
 const query = connectionQuery("imessage")
 const detailRow = "grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5"
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" })
 
 function OwnerHandles({ handles }: { handles: string[] }) {
+  const t = useT()
   const client = useQueryClient()
   const { data: session } = useQuery(sessionQuery)
   const csrf = session?.csrf ?? null
@@ -44,9 +47,9 @@ function OwnerHandles({ handles }: { handles: string[] }) {
 
   return (
     <form className="max-w-120 space-y-2" method="post" onSubmit={submit}>
-      <Field label="Owner handles">
+      <Field label={t("connections.imessage.ownerHandles")}>
         <textarea rows={3} autoComplete="off" autoCapitalize="none" spellCheck={false} value={input} disabled={disabled}
-          placeholder="Phone or email" aria-invalid={invalid || undefined} aria-describedby={failure ? errorId : undefined}
+          placeholder={t("connections.imessage.handlePlaceholder")} aria-invalid={invalid || undefined} aria-describedby={failure ? errorId : undefined}
           className="w-full rounded-md border border-border-strong bg-surface px-3 py-2 font-mono text-mono-sm placeholder:text-muted-foreground"
           onChange={event => {
             setDraft(event.currentTarget.value)
@@ -54,14 +57,15 @@ function OwnerHandles({ handles }: { handles: string[] }) {
           }} />
       </Field>
       <Button type="submit" disabled={disabled || !changed}>
-        {save.isPending ? "Saving…" : "Save"}
+        {t(save.isPending ? "console.saving" : "console.save")}
       </Button>
-      {failure && <p id={errorId} role="alert" className="text-destructive">{invalid ? "Check owner handles" : "Save failed"}</p>}
+      {failure && <p id={errorId} role="alert" className="text-destructive">{t(invalid ? "connections.imessage.checkHandles" : "connections.imessage.saveFailed")}</p>}
     </form>
   )
 }
 
 export function IMessageConnection() {
+  const t = useT()
   const result = useQuery({ ...query, refetchInterval: 15_000 })
   const details = result.data?.details
   const lastMessage = details?.last_message_at == null ? null : new Date(details.last_message_at * 1_000)
@@ -72,10 +76,10 @@ export function IMessageConnection() {
         <LogoTile kind="imessage" className="size-10" />
         <div role={result.isError ? "alert" : "status"}>
           <ConnectionStatus state={result.isError ? "unavailable" : result.data?.state ?? "loading"}
-            label={result.isError ? "Status unavailable" : undefined} />
+            label={result.isError ? t("connections.imessage.statusUnavailable") : undefined} />
         </div>
-        {result.isError && <Button variant="outline" onClick={() => void result.refetch()}>Retry</Button>}
-        {result.data?.state === "not_configured" && <Button asChild><a href={`${siteUrl}/docs/setup/imessage`}>Set up iMessage</a></Button>}
+        {result.isError && <Button variant="outline" onClick={() => void result.refetch()}>{t("common.retry")}</Button>}
+        {result.data?.state === "not_configured" && <Button asChild><a href={`${siteUrl}/docs/setup/imessage`}>{t("connections.imessage.setUp", { imessage: connectorBrands.imessage })}</a></Button>}
       </header>
       {details && (
         <>
@@ -83,13 +87,13 @@ export function IMessageConnection() {
             <dl className="max-w-120">
               {details.companion_name && (
                 <div className={detailRow}>
-                  <dt className="text-muted-foreground">Mac</dt>
+                  <dt className="text-muted-foreground">{t("connections.imessage.mac")}</dt>
                   <dd className="wrap-anywhere">{details.companion_name}</dd>
                 </div>
               )}
               {lastMessage && (
                 <div className={detailRow}>
-                  <dt className="text-muted-foreground">Last message</dt>
+                  <dt className="text-muted-foreground">{t("connections.imessage.lastMessage")}</dt>
                   <dd><time dateTime={lastMessage.toISOString()}>{dateFormat.format(lastMessage)}</time></dd>
                 </div>
               )}
