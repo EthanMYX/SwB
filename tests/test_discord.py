@@ -598,6 +598,251 @@ def test_gateway_reconnects_on_missed_ack_and_honors_invalid_session(discord, mo
         client.portal.call(drive)
 
 
+def test_gateway_retries_dispatch_without_resuming_past_pending_events(discord, monkeypatch):
+    first, second, third = Socket(), Socket(), Socket()
+    monkeypatch.setattr(gateway, "_DISPATCH_RETRY_DELAYS", (0, 0))
+    with discord(sockets=Sockets(first, second, third)) as (core, client, block, api):
+        async def drive():
+            async with asyncio.timeout(3):
+                await finish_ready(first, block)
+                channel = block._channel
+                retrying, release = asyncio.Event(), asyncio.Event()
+                attempts = []
+                new_channel = "41"
+                api.channels[new_channel] = {**api.channels[CHANNEL], "id": new_channel}
+
+                async def get_channel(channel_id):
+                    attempts.append(channel_id)
+                    if len(attempts) == 1:
+                        raise gateway.DiscordHTTPError(503)
+                    if len(attempts) == 2:
+                        retrying.set()
+                        await release.wait()
+                    return await channel(channel_id)
+
+                monkeypatch.setattr(block, "_channel", get_channel)
+                event = message(channel_id=new_channel)
+                later_channel = {"id": "42", "type": 0}
+                first.feed(0, event, t="MESSAGE_CREATE", s=3)
+                first.feed(0, later_channel, t="CHANNEL_CREATE", s=4)
+                await retrying.wait()
+                first.feed(1)
+                assert await first.outgoing.get() == {"op": 1, "d": 4}
+                first.feed(7)
+                resume = await second.outgoing.get()
+                assert resume["op"] == 6 and resume["d"]["seq"] == 2
+                second.feed(0, event, t="MESSAGE_CREATE", s=3)
+                second.feed(0, later_channel, t="CHANNEL_CREATE", s=4)
+                second.feed(0, [], t="UNSUPPORTED", s=5)
+                second.feed(0, {}, t="RESUMED", s=6)
+                second.feed(1)
+                assert await second.outgoing.get() == {"op": 1, "d": 6}
+                assert "42" not in block.channels
+                release.set()
+                while block._gateway._session.processed_seq != 6:
+                    await asyncio.sleep(0)
+                assert attempts == [new_channel, new_channel]
+                assert "42" in block.channels and len(api.routines) == 1
+                assert core.owner_notices() == []
+                second.feed(7)
+                resume = await third.outgoing.get()
+                assert resume["op"] == 6 and resume["d"]["seq"] == 6
+
+        client.portal.call(drive)
+
+
+def test_gateway_reports_first_exception_even_when_chat_claim_dedupes_the_retry(discord, monkeypatch):
+    socket = Socket()
+    monkeypatch.setattr(gateway, "_DISPATCH_RETRY_DELAYS", (0, 0))
+    with discord(sockets=Sockets(socket)) as (core, client, block, api):
+        async def drive():
+            async with asyncio.timeout(3):
+                await finish_ready(socket, block)
+                dispatch = block.dispatch
+                retrying, release = asyncio.Event(), asyncio.Event()
+                recorded = []
+
+                def fail_after_claim(msg):
+                    recorded.append(msg.message)
+                    raise RuntimeError("post-claim failure")
+
+                async def hold_retry(event, data):
+                    if recorded:
+                        retrying.set()
+                        await release.wait()
+                    return await dispatch(event, data)
+
+                monkeypatch.setattr(block, "record_message", fail_after_claim)
+                monkeypatch.setattr(block, "dispatch", hold_retry)
+                socket.feed(0, message(), t="MESSAGE_CREATE", s=3)
+                await retrying.wait()
+                assert block._gateway._session.processed_seq == 2
+                assert core.store.one("SELECT message FROM chat_events WHERE block = ? AND message = ?", (block.name, ROOT))
+                assert [notice["key"] for notice in core.owner_notices()] == ["discord:discord:dispatch"]
+                release.set()
+                while block._gateway._session.processed_seq != 3:
+                    await asyncio.sleep(0)
+                assert recorded == [ROOT] and not api.routines
+                assert core.owner_notices() == []
+
+        client.portal.call(drive)
+
+
+@pytest.mark.parametrize("notice_storage_failure", [None, "record", "clear"])
+def test_gateway_dedupes_metadata_only_dispatch_notices_until_a_success(discord, monkeypatch, caplog, notice_storage_failure):
+    first, second = Socket(), Socket()
+    monkeypatch.setattr(gateway, "_DISPATCH_RETRY_DELAYS", (0, 0))
+    private_text = "private Discord body"
+    failure = "private exception detail"
+    with discord(sockets=Sockets(first, second)) as (core, client, block, _):
+        core.routes.set(destination="agent", agent="owner", project=None, target={"agent": "claude"}, defaults=None,
+                        allow_override=True, note="", by="owner")
+
+        async def drive():
+            async with asyncio.timeout(3):
+                await finish_ready(first, block)
+                attempts, watermarks = [], []
+                notice, clear = core.owner_notice, core.owner_notice_clear
+
+                async def fail_channel(channel_id):
+                    attempts.append(channel_id)
+                    raise RuntimeError(failure)
+
+                def record_failure(*args, **kwargs):
+                    watermarks.append(block._gateway._session.processed_seq)
+                    if notice_storage_failure == "record":
+                        raise RuntimeError(failure)
+                    return notice(*args, **kwargs)
+
+                def clear_failure(key):
+                    if block._gateway._session.processed_seq == 4 and notice_storage_failure == "clear":
+                        raise RuntimeError(failure)
+                    return clear(key)
+
+                monkeypatch.setattr(block, "_channel", fail_channel)
+                monkeypatch.setattr(core, "owner_notice", record_failure)
+                monkeypatch.setattr(core, "owner_notice_clear", clear_failure)
+                first.feed(0, message(content=private_text), t="MESSAGE_CREATE", s=3)
+                first.feed(0, message(id="101", content=private_text), t="MESSAGE_CREATE", s=4)
+                while block._gateway._session.processed_seq != 4:
+                    await asyncio.sleep(0)
+                assert attempts == [CHANNEL] * 6 and watermarks == [2, 3]
+                active = core.owner_notices()
+                assert [row["key"] for row in active] == ([] if notice_storage_failure == "record" else ["discord:discord:dispatch"])
+                first.feed(0, {"id": "42", "type": 0}, t="CHANNEL_CREATE", s=5)
+                while block._gateway._session.processed_seq != 5:
+                    await asyncio.sleep(0)
+                assert "42" in block.channels
+                last_seq = 5
+                if notice_storage_failure == "clear":
+                    assert core.owner_notices() == active
+                    first.feed(0, {"id": "43", "type": 0}, t="CHANNEL_CREATE", s=6)
+                    while block._gateway._session.processed_seq != 6:
+                        await asyncio.sleep(0)
+                    assert "43" in block.channels
+                    last_seq = 6
+                assert core.owner_notices() == []
+                first.feed(7)
+                resume = await second.outgoing.get()
+                assert resume["op"] == 6 and resume["d"]["seq"] == last_seq
+
+        client.portal.call(drive)
+        for value in (private_text, failure, MOCK_TOKEN, ready()["session_id"]):
+            assert value not in caplog.text
+        items = core.store.q("SELECT owner, data FROM inbox WHERE destination = 'mailbox'")
+        if notice_storage_failure == "record":
+            assert items == []
+            assert "dispatch failure notice could not be stored" in caplog.text
+            return
+        if notice_storage_failure == "clear":
+            assert "dispatch failure notice could not be cleared" in caplog.text
+        [item] = items
+        assert item["owner"] == "claude"
+        data = json.loads(item["data"])
+        assert data["subject"] == "Discord dispatch failed"
+        assert f"Gateway sequence 3. Discord message {ROOT}." in data["text"]
+        assert "failed on attempt 1 of 3" in data["text"]
+        for value in (private_text, failure, MOCK_TOKEN, ready()["session_id"]):
+            assert value not in item["data"]
+
+
+def test_gateway_replays_queue_overflow_from_the_processed_sequence(discord, monkeypatch):
+    first, second = Socket(), Socket()
+    monkeypatch.setattr(gateway, "random", SimpleNamespace(random=lambda: 0.5, uniform=lambda *_: 0))
+    with discord(sockets=Sockets(first, second)) as (_, client, block, _):
+        async def drive():
+            async with asyncio.timeout(3):
+                await finish_ready(first, block)
+                dispatch = block.dispatch
+                started, release = asyncio.Event(), asyncio.Event()
+
+                async def hold_message(event, data):
+                    if event == "MESSAGE_CREATE":
+                        started.set()
+                        await release.wait()
+                    return await dispatch(event, data)
+
+                monkeypatch.setattr(block, "dispatch", hold_message)
+                first.feed(0, message(author={"id": BOT}), t="MESSAGE_CREATE", s=3)
+                await started.wait()
+                for seq in range(4, 1028):
+                    first.feed(0, {}, t="TYPING_START", s=seq)
+                last_channel = {"id": "42", "type": 0}
+                first.feed(0, last_channel, t="CHANNEL_CREATE", s=1028)
+                resume = await second.outgoing.get()
+                assert resume["op"] == 6 and resume["d"]["seq"] == 2
+                assert "42" not in block.channels
+                release.set()
+                while block._gateway._session.processed_seq != 1027:
+                    await asyncio.sleep(0)
+                second.feed(0, last_channel, t="CHANNEL_CREATE", s=1028)
+                while "42" not in block.channels:
+                    await asyncio.sleep(0)
+                assert block._gateway._session.processed_seq == 1028
+
+        client.portal.call(drive)
+
+
+def test_gateway_does_not_resume_new_session_from_old_dispatch_progress(discord, monkeypatch):
+    first, second, third = Socket(), Socket(), Socket()
+    monkeypatch.setattr(gateway, "random", SimpleNamespace(random=lambda: 0.5, uniform=lambda *_: 0))
+    with discord(sockets=Sockets(first, second, third)) as (_, client, block, _):
+        async def drive():
+            async with asyncio.timeout(3):
+                await finish_ready(first, block)
+                dispatch = block.dispatch
+                old_started, new_started = asyncio.Event(), asyncio.Event()
+                release_old, release_new = asyncio.Event(), asyncio.Event()
+
+                async def hold_dispatch(event, data):
+                    if event == "MESSAGE_CREATE":
+                        old_started.set()
+                        await release_old.wait()
+                    if event == "READY":
+                        new_started.set()
+                        await release_new.wait()
+                    return await dispatch(event, data)
+
+                monkeypatch.setattr(block, "dispatch", hold_dispatch)
+                first.feed(0, message(author={"id": BOT}), t="MESSAGE_CREATE", s=8)
+                await old_started.wait()
+                first.feed(9, False)
+                assert (await second.outgoing.get())["op"] == 2
+                second.feed(0, ready(session_id="new_session"), t="READY", s=1)
+                second.feed(7)
+                while not second.closed:
+                    await asyncio.sleep(0)
+                release_old.set()
+                await new_started.wait()
+                assert block._gateway._session.processed_seq is None
+                assert third.outgoing.empty()
+                release_new.set()
+                resume = await third.outgoing.get()
+                assert resume["op"] == 6 and resume["d"]["session_id"] == "new_session" and resume["d"]["seq"] == 1
+
+        client.portal.call(drive)
+
+
 def test_gateway_skips_optional_intent_and_reconnects_after_claim_rotation(discord):
     first, second = Socket(), Socket()
     sockets = Sockets(first, second)

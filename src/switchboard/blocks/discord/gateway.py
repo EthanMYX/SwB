@@ -12,6 +12,7 @@ import sys
 from collections import deque
 from collections.abc import AsyncIterator, Callable
 from contextlib import AbstractAsyncContextManager, asynccontextmanager, suppress
+from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit, urlunsplit
 
@@ -35,6 +36,19 @@ _HEARTBEAT_ACK = 11
 
 _GATEWAY_HOST = re.compile(r"gateway(?:-[a-z0-9]+)*\.discord\.gg")
 _FATAL_CODES = frozenset({4004, 4010, 4011, 4012, 4013, 4014})
+_DISPATCH_RETRY_DELAYS = (0.25, 1.0)
+
+
+@dataclass
+class _Session:
+    id: str | None = None
+    resume_url: str | None = None
+    received_seq: int | None = None
+    processed_seq: int | None = None
+    first_processed: asyncio.Event = field(default_factory=asyncio.Event)
+
+
+type _Dispatch = tuple[_Session, int | None, str | None, dict[str, Any] | None]
 
 
 class _Reconnect(Exception):
@@ -112,17 +126,13 @@ class Gateway:
         self.connect = connect if connect is not None else _connect
         self.ready = False
         self.fatal_code: int | None = None
-        self._seq: int | None = None
-        self._session_id: str | None = None
-        self._resume_url: str | None = None
+        self._session = _Session()
 
     def _clear_session(self) -> None:
-        self._seq = None
-        self._session_id = None
-        self._resume_url = None
+        self._session = _Session()
 
     async def run(self, token: str) -> None:
-        queue: asyncio.Queue[tuple[str, dict[str, Any]]] = asyncio.Queue(maxsize=1024)
+        queue: asyncio.Queue[_Dispatch] = asyncio.Queue(maxsize=1024)
         worker = asyncio.create_task(self._dispatch(queue), name="discord-gateway-dispatch")
         try:
             url = None
@@ -142,7 +152,14 @@ class Gateway:
                         if url is None:
                             log.warning("Discord Gateway discovery did not return a valid endpoint")
                             raise _Reconnect()
-                    async with self.connect(self._resume_url or url) as socket:
+                    session = self._session
+                    if session.id is not None and session.received_seq is not None and session.processed_seq is None:
+                        try:
+                            async with asyncio.timeout(15):
+                                await session.first_processed.wait()
+                        except TimeoutError:
+                            self._clear_session()
+                    async with self.connect(self._session.resume_url or url) as socket:
                         try:
                             await self._listen(socket, token, queue)
                         finally:
@@ -176,7 +193,7 @@ class Gateway:
         self,
         socket: Any,
         token: str,
-        queue: asyncio.Queue[tuple[str, dict[str, Any]]],
+        queue: asyncio.Queue[_Dispatch],
     ) -> None:
         async with asyncio.timeout(15):
             hello = await _receive(socket)
@@ -194,22 +211,24 @@ class Gateway:
         interval = interval_ms / 1000
         next_heartbeat = loop.time() + random.random() * interval
         pending: deque[float] = deque()
+        session = self._session
 
         async def heartbeat() -> float:
             deadline = loop.time() + interval
             pending.append(deadline)
             async with asyncio.timeout(10):
-                await socket.send_json({"op": _HEARTBEAT, "d": self._seq})
+                await socket.send_json({"op": _HEARTBEAT, "d": session.received_seq})
             return deadline
 
         async with asyncio.timeout(10):
-            if self._session_id is not None and self._seq is not None:
+            if session.id is not None and session.processed_seq is not None:
                 await socket.send_json({
                     "op": _RESUME,
-                    "d": {"token": token, "session_id": self._session_id, "seq": self._seq},
+                    "d": {"token": token, "session_id": session.id, "seq": session.processed_seq},
                 })
             else:
                 self._clear_session()
+                session = self._session
                 await socket.send_json({
                     "op": _IDENTIFY,
                     "d": {
@@ -245,27 +264,74 @@ class Gateway:
                     pending.popleft()
             elif op == _DISPATCH:
                 event = payload.get("t")
-                if isinstance(event, str) and isinstance(data, dict):
-                    try:
-                        queue.put_nowait((event, data))
-                    except asyncio.QueueFull:
-                        log.warning("Discord Gateway dispatch queue is full; reconnecting to replay events")
-                        raise _Reconnect() from None
-                    if event == "READY":
-                        session_id = data.get("session_id")
-                        self._session_id = session_id if isinstance(session_id, str) and session_id else None
-                        self._resume_url = _gateway_url(data.get("resume_gateway_url")) if self._session_id else None
-                    if event in ("READY", "RESUMED"):
-                        self.block._credential_result(token, True)
-                        self.ready = True
                 seq = payload.get("s")
-                if type(seq) is int:
-                    self._seq = seq
+                seq = seq if type(seq) is int else None
+                if seq is not None and session.received_seq is not None and seq <= session.received_seq:
+                    continue
+                valid = isinstance(event, str) and isinstance(data, dict)
+                if not valid and seq is None:
+                    continue
+                try:
+                    queue.put_nowait((session, seq, event if valid else None, data if valid else None))
+                except asyncio.QueueFull:
+                    log.warning("Discord Gateway dispatch queue is full; reconnecting to replay events")
+                    raise _Reconnect() from None
+                if seq is not None:
+                    session.received_seq = seq
+                if not valid:
+                    continue
+                if event == "READY":
+                    session_id = data.get("session_id")
+                    session.id = session_id if isinstance(session_id, str) and session_id else None
+                    session.resume_url = _gateway_url(data.get("resume_gateway_url")) if session.id else None
+                if event in ("READY", "RESUMED"):
+                    self.block._credential_result(token, True)
+                    self.ready = True
 
-    async def _dispatch(self, queue: asyncio.Queue[tuple[str, dict[str, Any]]]) -> None:
+    async def _dispatch(self, queue: asyncio.Queue[_Dispatch]) -> None:
+        name = self.block.name
+        notice_key = f"discord:{name}:dispatch"
+        notice_cleared = False
         while True:
-            event, data = await queue.get()
+            session, seq, event, data = await queue.get()
             try:
-                await self.block.dispatch(event, data)
-            except Exception:
-                log.warning("Discord Gateway event dispatch failed")
+                if event is not None and data is not None:
+                    for attempt, delay in enumerate((*_DISPATCH_RETRY_DELAYS, None), 1):
+                        try:
+                            await self.block.dispatch(event, data)
+                        except Exception:
+                            if attempt == 1:
+                                notice_cleared = False
+                                self._notice_dispatch_failure(notice_key, seq, event, data)
+                            if delay is None:
+                                log.warning("Discord Gateway dispatch exhausted %s attempts for block %s at sequence %s", attempt, name, seq)
+                                break
+                            await asyncio.sleep(delay)
+                        else:
+                            if not notice_cleared:
+                                try:
+                                    self.block.core.owner_notice_clear(notice_key)
+                                except Exception:
+                                    log.warning("Discord Gateway dispatch failure notice could not be cleared for block %s at sequence %s", name, seq)
+                                else:
+                                    notice_cleared = True
+                            break
+                if seq is not None:
+                    session.processed_seq = seq
+                    session.first_processed.set()
+            finally:
+                queue.task_done()
+
+    def _notice_dispatch_failure(self, key: str, seq: int | None, event: str, data: dict[str, Any]) -> None:
+        name = self.block.name
+        attempts = len(_DISPATCH_RETRY_DELAYS) + 1
+        message_id = data.get("id") if event == "MESSAGE_CREATE" else None
+        text = f"Discord gateway dispatch for {name} failed on attempt 1 of {attempts}. Delivery may be incomplete."
+        if seq is not None:
+            text += f" Gateway sequence {seq}."
+        if isinstance(message_id, str) and re.fullmatch(r"[0-9]{1,20}", message_id):
+            text += f" Discord message {message_id}."
+        try:
+            self.block.core.owner_notice(key, "Discord dispatch failed", text)
+        except Exception:
+            log.warning("Discord Gateway dispatch failure notice could not be stored for block %s at sequence %s", name, seq)

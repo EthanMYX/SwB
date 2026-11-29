@@ -1,8 +1,9 @@
+import asyncio
 from functools import partial
 
 import pytest
 from conftest import CAPTAIN, Clock, call, error_text, payload
-from slackfix import BOT_USER, KEY_FULL, OWNER_A, Hooks
+from slackfix import BOT_USER, KEY_FULL, OWNER_A, TEAM_A, Hooks
 from test_listen import CHANNEL, EXTERNAL, THREAD, TS, handle_of, ingest, posted
 from test_listen import opened as listen_fixture
 
@@ -150,6 +151,102 @@ def test_slack_modes_dispatch_to_locked_capy_route(opened, capy, mode):
         [handle] = core.inbox.handles(owner="slack", destination="capy")
         assert handle["meta"]["route"] == "project" and handle["meta"]["channel_mode"]["mode"] == mode
         assert not fires
+
+
+@pytest.mark.parametrize("status", [None, 204, 403])
+def test_work_mode_diverts_only_after_durable_admission(opened, capy, status):
+    hooks = Hooks()
+    hooks.status = status or 200
+    with opened(channels=[], mapped="no-routine", capy=capy, hooks=hooks, sink_url=status is not None,
+                sink_targets=(), sink_default_target=None) as (core, client, _, fires):
+        core.routes.set(destination="capy", agent=None, project="no-routine", target={"captain": CAPTAIN},
+                        defaults={"delivery": "steer"}, allow_override=False, note="", by="owner")
+        assert set_mode(core, client, "work")["target"] == f"capy:captain:{CAPTAIN}"
+        push = ingest(core, client, type="app_mention", text=f"<@{BOT_USER}> private report", user=OWNER_A)
+        assert "_sink_admission" not in push
+        assert not fires
+        sent = [body for method, path, body in capy.requests if method == "POST" and path == f"/api/v1/threads/{CAPTAIN}/message"]
+        assert bool(sent) == (status is None)
+        [sink] = core.slack.sinks["team"]
+        assert sink.enqueued(push["id"]) == (status is not None)
+        for _ in range(100):
+            if sink.status()["queued"] == 0 and (status == 204 or core.owner_notices()):
+                break
+            client.portal.call(asyncio.sleep, 0.01)
+        if status is None:
+            assert not hooks.requests
+        else:
+            [body] = hooks.bodies("/a")
+            assert body["id"] == push["id"] and "_sink_admission" not in body
+        if status == 204:
+            assert core.owner_notices() == []
+        else:
+            [notice] = core.owner_notices()
+            suffix = "setup:missing-or-invalid-destination-URL" if status is None else "delivery:rejected"
+            assert notice["key"] == f"slack:sink:team:feed:{suffix}"
+            assert "private report" not in repr(notice)
+
+
+def test_sink_notice_groups_failures_and_reopens_after_delivery(opened):
+    hooks = Hooks()
+    with opened(channels=[], hooks=hooks, sink_default_target=None) as (core, client, _, _):
+        [sink] = core.slack.sinks["team"]
+        key = "slack:sink:team:feed:delivery:rejected"
+
+        async def deliver(ts, status):
+            hooks.status = status
+            event_id = f"{TEAM_A}:{CHANNEL}:{ts}"
+            assert sink.put({"id": event_id, "text": "private payload"})
+            async with asyncio.timeout(2):
+                while True:
+                    row = sink.store.db.execute("SELECT state,notified FROM sink_deliveries WHERE event_id=?", (event_id,)).fetchone()
+                    if row["state"] == "delivered" or row["notified"]:
+                        return event_id
+                    await asyncio.sleep(0.01)
+
+        client.portal.call(deliver, TS, 403)
+        [first] = core.owner_notices()
+        assert first["key"] == key
+        client.portal.call(deliver, "1700000500.000003", 404)
+        assert core.owner_notices() == [first]
+        client.portal.call(deliver, "1700000500.000004", 204)
+        assert core.owner_notices() == []
+        last_id = client.portal.call(deliver, "1700000500.000005", 403)
+        [last] = core.owner_notices()
+        assert last["key"] == key and last["handle"] != first["handle"]
+        stored = core.store.one("SELECT data FROM owner_delivery_pending WHERE handle = ?", (last["handle"],))
+        assert last_id in stored["data"] and "private payload" not in stored["data"]
+
+
+def test_tell_sender_notice_groups_owner_failures_and_reopens_after_send(opened):
+    with opened(channels=[]) as (core, client, world, _):
+        engine = core.slack
+        key = "slack:sender-notice:team:delivery"
+
+        def send(ts, *, team=TEAM_A):
+            event_id = f"{team}:{CHANNEL}:{ts}"
+            push = {"id": event_id, "workspace": "team", "team": team, "user": OWNER_A, "channel": CHANNEL,
+                    "thread_ts": None, "ts": ts}
+            return client.portal.call(engine.tell_sender, push, "private reply")
+
+        world.canned["chat_postEphemeral"] = lambda token, kwargs: {"ok": False}
+        assert not send(TS)
+        [first] = core.owner_notices()
+        assert first["key"] == key
+        assert not send("1700000500.000003")
+        assert core.owner_notices() == [first]
+        del world.canned["chat_postEphemeral"]
+        assert send("1700000500.000004", team="TFOREIGN")
+        assert core.owner_notices() == [first]
+        assert send("1700000500.000005")
+        assert core.owner_notices() == []
+        world.canned["chat_postEphemeral"] = lambda token, kwargs: {"ok": False}
+        ts = "1700000500.000006"
+        assert not send(ts)
+        [last] = core.owner_notices()
+        assert last["key"] == key and last["handle"] != first["handle"]
+        stored = core.store.one("SELECT data FROM owner_delivery_pending WHERE handle = ?", (last["handle"],))
+        assert f"{TEAM_A}:{CHANNEL}:{ts}" in stored["data"] and "private reply" not in stored["data"]
 
 
 def test_slack_assist_uses_actual_target_visibility_and_thread(opened):
