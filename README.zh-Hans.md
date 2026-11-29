@@ -9,12 +9,12 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9" alt="PyPI 版本"></a>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB" alt="支持的 Python 版本"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI 版本"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="支持的 Python 版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 镜像版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F" alt="最新版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="主分支持续集成状态"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128" alt="Apache 2.0 许可证"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新版本"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="主分支持续集成状态"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 许可证"></a>
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
@@ -22,6 +22,12 @@
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
+</p>
+
+其他符合 [SwB 要求](https://swb.one/zh-Hans/docs/setup/connect-another-app)的应用也可以通过通用连接方式接入。欢迎提交新的连接和收录。
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-chat-light.png" alt="聊天平台和事件来源" width="100%"></picture>
 </p>
 
 ## 实际使用
@@ -67,20 +73,25 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 
 | 应用 | 连接方式 | 消息传递 |
 | - | - | - |
+| **AI 助手** | | |
 | Claude Projects | 支持 OAuth 的自定义 MCP 连接器 | `wait`、`inbox` 或 Claude Code routine |
 | ChatGPT 和 dots | 支持 OAuth 的自定义 MCP 服务器 | `wait`、`inbox` 或 MCP 事件 |
 | Grok | 支持 OAuth 的自定义 MCP 连接器 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | Grok Bot | 使用密钥或签名的 routine Webhook | Webhook 启动 routine |
-| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
-| Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
-| Codex、Gemini CLI 和其他编程智能体 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
-| [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
-| 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
 | Muse | 支持 OAuth 的自定义 MCP 连接器 | 用 `muse_hook_setup` 提供的 Muse 钩子实时唤醒，也可使用 `inbox` |
+| [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
+| **终端智能体** | | |
+| Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
+| Codex、Gemini CLI 和其他 MCP 客户端 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
+| 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
+| **智能体工作台** | | |
+| Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
+| **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 应用 | 在消息列中回复 |
 | Discord | 机器人令牌 | 在消息列中回复 |
 | Telegram | 机器人令牌 | 在消息列中回复 |
 | 微信 ClawBot | 微信扫码 | 在所有者的单聊中发送文字回复 |
+| **事件来源** | | |
 | GitHub | Webhook 密钥 | 带签名的 Webhook |
 | Webhooks | 签名密钥或共享密钥 | 接收事件并发送带签名的消息 |
 
@@ -90,7 +101,11 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/how-it-works-dark.png"><img src="./docs/assets/readme/zh-Hans/how-it-works-light.png" alt="消息从应用经过 SwB 送到智能体" width="100%"></picture>
 </p>
 
-模块把应用连接到 SwB。参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。
+参阅[文档](https://swb.one/zh-Hans/docs)，了解配置、路由、记忆和工具。
+
+## SwB 的发起人
+
+SwB 由张哲涵发起。他正在寻找愿意使用、测试、参与贡献或 fork SwB 的人，欢迎在 X 上联系 [@zhehanz](https://x.com/zhehanz)。详见[关于](https://swb.one/zh-Hans/about)。一起开源吧！
 
 ## 许可证与贡献
 

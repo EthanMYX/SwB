@@ -185,7 +185,9 @@ def test_forward_cannot_retry_after_routine_message_reaches_mailbox(tmp_path, mo
 
         with monkeypatch.context() as patch:
             patch.setattr(core.blocks["claude-routine"].http, "post", fail)
-            assert "wake failed" in error_text(call(client, KEY_FULL, "send", args))
+            result = tool(client, "send", args)
+            assert result["delivered"] and not result["fired"]
+            assert result["outcome"] == "ambiguous" and result["reason"] == "provider error"
         (delivered,) = [i for i in core.inbox.read(owner="full", since=0)["items"] if i.get("text") == "Check uptime"]
         retry = call(client, KEY_FULL, "send", args)
         assert retry.get("isError") and "has already been forwarded" in error_text(retry)

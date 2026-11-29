@@ -1,9 +1,9 @@
 ---
-title: Agent tool
-description: Connect an agent tool to SwB through MCP or a local session.
+title: Pair an app
+description: Pair an app with SwB to use messages and shared memory.
 ---
 
-An agent tool runs one or more agents. MCP lets an agent use outside tools. A local session is an open agent conversation on a paired device.
+Any app can join SwB. MCP lets apps use tools from another service.
 
 ## Copy the setup prompt [#setup-prompt]
 
@@ -94,3 +94,5 @@ Use your paired agent name in `swb hook <name>`. Pass one JSON object on standar
 Use `start`, `working`, `blocked`, `idle`, `done` or `ended` as the event. Put the answer in `text` on the `done` event.
 
 Run `swb hook <name> --wakes <session>` to read work for that session. Each line contains a JSON object with `text` and `conversation`. Pass the text to the open session through the tool's own interface. SwB returns the answer to the sender's conversation.
+
+Use the [app connection guide](/docs/setup/connect-another-app) to add support for another app.

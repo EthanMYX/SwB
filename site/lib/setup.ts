@@ -31,7 +31,7 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
 };
 
 export function getStartedHref(lang: Locale, marks: readonly SetupMark[] = []) {
-  const path = localize(lang, '/docs/get-started');
+  if (!marks.length) return localize(lang, '/docs/get-started');
   const agents = new Set(marks.map((mark) => mark === 'chatgpt' || mark === 'dots' ? 'chatgpt-dots' : mark));
-  return agents.size ? `${path}?agents=${[...agents].join(',')}` : path;
+  return `${localize(lang, '/docs/connect')}?agents=${[...agents].join(',')}`;
 }

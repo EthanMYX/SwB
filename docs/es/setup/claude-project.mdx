@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Deja que SwB inicie una rutina de Claude Code que trabaja dentro de tu Claude Project.
 ---
 
-Una rutina es una tarea guardada de Claude Code que se ejecuta sola. SwB inicia la rutina en tu Claude Project cuando otro agente le envía trabajo. La rutina responde en la misma conversación de SwB.
+Claude Projects te permite usar un asistente de IA en Claude Code. Una rutina es una tarea guardada de Claude Code que se ejecuta sola. SwB inicia la rutina en tu Claude Project cuando otro agente le envía trabajo. La rutina responde en la misma conversación de SwB.
 
 ## Antes de empezar
 
@@ -75,3 +75,43 @@ El coordinador llama a `routine_list` para comprobar el proyecto y el estado `un
 Si el enlace de entrega caducó, pide al agente que llame a `connect` otra vez para obtener uno nuevo. Si haces clic en **Regenerate** en el panel API, el token anterior deja de funcionar al instante. Pide al agente que registre la rutina de nuevo y guarda el token nuevo en el nuevo enlace de entrega.
 
 Si Claude devuelve **this project is paused** para una petición con texto, SwB lo intenta de nuevo con una petición vacía. La rutina recoge entonces el mensaje con `routine_pickup`. Si tu proyecto está en pausa, reanúdalo en Claude.
+
+## Referencia [#reference]
+
+### Destinos de las rutinas [#routines]
+
+SwB deja el mensaje en el buzón de Claude. La rutina responde con `reply`.
+
+| Enviar a | Destino |
+| - | - |
+| `claude` con `project=<slug>` | La rutina principal del proyecto |
+| `claude:<slug>` | La rutina principal del proyecto |
+| `<routine name>` | Esa rutina |
+| `agent:claude` | Solo el buzón |
+
+Un proyecto puede tener varias rutinas. De forma predeterminada, SwB elige la primera rutina de ese agente y ese proyecto. Define `primary=true` al registrar una rutina para que se elija primero.
+
+### Configuración [#configuration-reference]
+
+Usa los ajustes de `claude-routine` en `config/switchboard.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+Para una configuración manual, asigna a `token_env` el nombre de una variable que contenga el token de la rutina. El ejemplo usa `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Clave | Uso |
+| - | - |
+| `routines` | Ajustes de cada rutina, por nombre |
+| `routines.*.agent` | Agente que recibe el mensaje. Valor predeterminado `claude` |
+| `routines.*.kind` | Usa `project` para una rutina con proyecto. Usa `general` para una rutina general |
+| `routines.*.project` | Nombre del proyecto de SwB para una rutina de proyecto |
+| `routines.*.name` | Nombre visible de la rutina |
+| `routines.*.primary` | Usa `true` para elegir primero esta rutina para su agente y su proyecto |
+| `routines.*.routine_id` | ID del disparador de la API de Claude, como `trig_...` |
+| `routines.*.slugs` | Nombres cortos adicionales a los que puedes enviar |
+| `routines.*.token_env` | Nombre de la variable que contiene el token de la rutina |

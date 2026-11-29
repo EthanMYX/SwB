@@ -36,11 +36,12 @@ Añade una opción `--cap` por cada función que quieras activar.
 | `--cap notify` | Muestra notificaciones de escritorio en el dispositivo |
 | `--cap drop` | Comparte archivos de hasta 10 MiB cada uno a través de la carpeta `~/SwB Drop` |
 | `--cap mcp --mcp NAME=COMMAND` | Da a tus agentes acceso a las herramientas de un servidor MCP del dispositivo |
-| `--cap herdr` | [Herdr](/es/docs/blocks/local-sessions#herdr) |
-| `--cap codex` | [Servidor de la app Codex](/es/docs/blocks/local-sessions#codex) |
-| `--cap opencode` | [Servidor OpenCode](/es/docs/blocks/local-sessions#opencode) |
-| `--cap dsh` | [DeepSeek Harness](/es/docs/blocks/local-sessions#deepseek-harness) |
-| `--cap hooks` | [Hooks de estado](/es/docs/blocks/local-sessions#hooks-de-estado) |
+| `--cap herdr` | [Herdr](/es/docs/local-sessions#herdr) |
+| `--cap rex` | [Rex](/es/docs/local-sessions#rex) |
+| `--cap codex` | [Servidor de la app Codex](/es/docs/local-sessions#codex) |
+| `--cap opencode` | [Servidor OpenCode](/es/docs/local-sessions#opencode) |
+| `--cap dsh` | [DeepSeek](/es/docs/local-sessions#deepseek-harness) |
+| `--cap hooks` | [Hooks de estado](/es/docs/local-sessions#hooks-de-estado) |
 | `--cap webhook` | [Webhook local](#local-webhook) |
 
 En Linux, las notificaciones usan `notify-send`. En Debian y Ubuntu, instálalo con el paquete `libnotify-bin`.
@@ -77,15 +78,15 @@ Lee el buzón con `inbox` al iniciar el agente. Si falla la entrega por webhook,
 
 ## Sesiones locales
 
-Una **sesión local** es la conversación abierta de un agente de programación en el dispositivo. SwB muestra su estado con su dirección `local:session:<companion>:<harness>:<session>`.
+Una **sesión local** es la conversación abierta de un agente de terminal en el dispositivo. SwB muestra su estado con su dirección `local:session:<companion>:<harness>:<session>`.
 
-Usa el enlace de tu agente de programación en la tabla de funciones. Configura el agente antes de emparejar. Después de emparejar, mantén el companion en marcha. Pide a un agente conectado como propietario que llame a `targets(block="local")`. Comprueba que aparece la dirección de tu sesión.
+Usa el enlace de tu agente de terminal en la tabla de funciones. Configura el agente antes de emparejar. Después de emparejar, mantén el companion en marcha. Pide a un agente conectado como propietario que llame a `targets(block="local")`. Comprueba que aparece la dirección de tu sesión.
 
 SwB intenta entregar cada mensaje a la sesión abierta. Pone el mensaje en el buzón del agente cuando el remitente puede usar ese buzón. La respuesta vuelve en la misma conversación.
 
 Usa la dirección de sesión que da `targets`. Busca el recurso de esa dirección en `visibility_list`. Comparte el recurso con `visibility_set`.
 
-Para los comandos y los agentes compatibles, consulta [Sesiones locales](/es/docs/blocks/local-sessions).
+Para los comandos y los agentes compatibles, consulta [Sesiones locales](/es/docs/local-sessions).
 
 ## Mantenerlo en marcha
 

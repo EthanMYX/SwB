@@ -340,6 +340,19 @@
   object-fit: cover;
 }
 
+:root {
+  --mark-halo-dark: rgb(255 255 255 / 0.35);
+  --mark-halo-light: rgb(0 0 0 / 0.16);
+}
+
+.dark .mark-halo[data-tone='dark'] {
+  filter: drop-shadow(0 0 0.5px var(--mark-halo-dark)) drop-shadow(0 0 0.5px var(--mark-halo-dark));
+}
+
+:root:not(.dark) .mark-halo[data-tone='light'] {
+  filter: drop-shadow(0 0 0.5px var(--mark-halo-light));
+}
+
 
 
 @keyframes swb-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }

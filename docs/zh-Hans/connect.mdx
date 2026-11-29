@@ -1,23 +1,17 @@
 ---
-title: 连接你的智能体
+title: 连接
 description: 把 SwB 添加到智能体，并设置它们的连接。
 ---
+
+import { ConnectPicker } from '@/components/connect-picker'
+
+<ConnectPicker lang="zh-Hans" />
+
+智能体是能读取和发送 SwB 消息的 AI。
 
 ## 把 SwB 添加到智能体
 
 如果应用与 SwB 在同一台电脑上，选择[所有者权限或配对](/zh-Hans/docs/setup/mcp-client)。如果应用运行在服务器上，把 SwB 添加为远程 MCP 服务器，并填写你的公网 MCP 地址，例如 `https://swb.example.com/mcp`。然后在 SwB 页面上批准这个应用的 [OAuth 登录](/zh-Hans/docs/owner-login#智能体登录)。
-
-| 应用 | 添加 SwB 的位置 |
-| - | - |
-| [本地 MCP 客户端](/zh-Hans/docs/setup/mcp-client) | 使用所有者密钥，或用配对码配对。在运行 SwB 的电脑上使用 `http://localhost:8870/mcp`。 |
-| Claude 和 Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI 和其他编程智能体 | `swb connect coding-agent --choose agent=codex` |
-
-如果是编程智能体，运行 `swb connect coding-agent` 列出支持的名称，再把 `codex` 换成列表中的名称。
 
 ## 问你的智能体
 
@@ -50,7 +44,7 @@ On every wake, call swb_guide and follow its guidance.
 | 智能体 | 技能 |
 | - | - |
 | Capy Captain 或协调者 | `swb-captain` |
-| 编程智能体 | `swb-coding-agent` |
+| 终端智能体 | `swb-coding-agent` |
 | routine 或其他智能体 | `swb-routine` |
 
 让智能体调用 `swb_guide(trigger="setup")`，获取与你的 SwB 版本对应的安装指引。
@@ -119,6 +113,7 @@ swb connect grok
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/zh-Hans/docs/setup/coding-agent](/zh-Hans/docs/setup/coding-agent) |
 | `setup-orca` | `swb://setup/orca` | [/zh-Hans/docs/setup/orca](/zh-Hans/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/zh-Hans/docs/setup/paseo](/zh-Hans/docs/setup/paseo) |
+| `setup-rex` | `swb://setup/rex` | [/zh-Hans/docs/setup/rex](/zh-Hans/docs/setup/rex) |
 | `setup-amp` | `swb://setup/amp` | [/zh-Hans/docs/setup/amp](/zh-Hans/docs/setup/amp) |
 | `setup-conductor` | `swb://setup/conductor` | [/zh-Hans/docs/setup/conductor](/zh-Hans/docs/setup/conductor) |
 | `setup-agent-tool` | `swb://setup/agent-tool` | [/zh-Hans/docs/setup/agent-tool](/zh-Hans/docs/setup/agent-tool) |

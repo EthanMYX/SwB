@@ -4,9 +4,10 @@ import { toast } from "sonner"
 import captain from "../../../../site/public/marks/captain.webp?no-inline"
 import { selectCodingAgents, setupChoices } from "../../../../site/lib/setup-picker"
 import { personalizeSwb, siteUrl } from "../../../../site/lib/urls"
-import { isConnectionPlatform } from "@/app/navigation"
+import { connectionGroup, isConnectionPlatform } from "@/app/navigation"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
+import { appGroups } from "@/i18n/app-groups"
 import { agentToolNames, type AgentTool } from "@/lib/agent-identity"
 import { isObject, requestJson } from "@/lib/api"
 import { connectionQuery } from "@/lib/connections"
@@ -22,6 +23,12 @@ const choices = [
     .filter(id => !sharedChoiceIds.has(id))
     .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
 ]
+const agentWorkspaces = new Set(["capy-captain", "conductor", "orca", "paseo"])
+const choiceGroups = appGroups.map(group => ({
+  group,
+  choices: choices.filter(({ id, prompt }) => group === (isConnectionPlatform(id) ? connectionGroup(id)
+    : agentWorkspaces.has(id) ? "agentWorkspaces" : id === "amp" || prompt === "coding-agent" ? "terminalAgents" : "assistants")),
+}))
 
 function setupDocs(prompt: string, origin: string, version: string, locale: Locale) {
   const prefix = locale === "en" ? "" : `/${locale}`
@@ -65,29 +72,34 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
   return (
     <section className="border-b pb-4" aria-labelledby="connect-agent">
       <h2 id="connect-agent" className="text-heading-md">{t("agents.setup.heading")}</h2>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-        {choices.map((choice) => {
-          const { id, mark, name, prompt } = choice
-          const label = id === "webhook" ? t("agents.setup.webhooks") : name
-          return (
-            <li key={id} className="flex min-w-0 flex-col justify-between gap-2 border-b py-2.5">
-              <div className="flex min-w-0 items-center gap-2 text-label-sm">
-                {id === "capy-captain" ? <img src={captain} alt="" className="size-6 shrink-0 rounded-md object-cover" /> : <LogoTile kind={mark} />}
-                <span className="wrap-anywhere">{label}</span>
-                {(registered.has(id) || id === "gemini-cli" && registered.has("gemini")
-                  || id === "grok-bot" && registered.has("grok-routine")) &&
-                  <span className="ms-auto text-muted-foreground" title={t("agents.list.registered")}><Check aria-label={t("agents.list.registered")} role="img" className="size-4" /></span>}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <Button variant="outline" size="sm" className="min-h-8 px-2" aria-label={t("agents.setup.copyNamed", { name: label })}
-                  disabled={!setup.data?.prompts[prompt]} onClick={() => void copy(choice)}><Copy aria-hidden /> {t("agents.setup.copy")}</Button>
-                <a href={setup.data && setupDocs(prompt, publicOrigin, setup.data.docs_version, locale)} aria-label={t("agents.setup.namedGuide", { name: label })}
-                  className="text-caption text-muted-foreground underline-offset-2 hover:underline" target="_blank" rel="noreferrer">{t("agents.setup.guide")}</a>
-              </div>
-            </li>
-          )
-        })}
-      </ul>
+      {choiceGroups.map(({ group, choices }) => (
+        <section key={group} className="mt-4" aria-labelledby={`connect-${group}`}>
+          <h3 id={`connect-${group}`} className="text-label-sm">{t(`appGroups.${group}`)}</h3>
+          <ul className="grid grid-cols-2 gap-x-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            {choices.map((choice) => {
+              const { id, mark, name, prompt } = choice
+              const label = id === "webhook" ? t("agents.setup.webhooks") : name
+              return (
+                <li key={id} className="flex min-w-0 flex-col justify-between gap-2 border-b py-2.5">
+                  <div className="flex min-w-0 items-center gap-2 text-label-sm">
+                    {id === "capy-captain" ? <img src={captain} alt="" className="size-6 shrink-0 rounded-md object-cover" /> : <LogoTile kind={mark} />}
+                    <span className="wrap-anywhere">{label}</span>
+                    {(registered.has(id) || id === "gemini-cli" && registered.has("gemini")
+                      || id === "grok-bot" && registered.has("grok-routine")) &&
+                      <span className="ms-auto text-muted-foreground" title={t("agents.list.registered")}><Check aria-label={t("agents.list.registered")} role="img" className="size-4" /></span>}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                    <Button variant="outline" size="sm" className="min-h-8 px-2" aria-label={t("agents.setup.copyNamed", { name: label })}
+                      disabled={!setup.data?.prompts[prompt]} onClick={() => void copy(choice)}><Copy aria-hidden /> {t("agents.setup.copy")}</Button>
+                    <a href={setup.data && setupDocs(prompt, publicOrigin, setup.data.docs_version, locale)} aria-label={t("agents.setup.namedGuide", { name: label })}
+                      className="text-caption text-muted-foreground underline-offset-2 hover:underline" target="_blank" rel="noreferrer">{t("agents.setup.guide")}</a>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      ))}
     </section>
   )
 }

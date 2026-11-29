@@ -1,0 +1,54 @@
+---
+title: 다른 앱 연결
+description: 어떤 앱이든 SwB에 연결하세요.
+---
+
+모든 앱이 SwB에 참여할 수 있습니다. 앱은 MCP로 다른 서비스의 도구를 사용할 수 있습니다.
+
+## MCP 연결 [#mcp]
+
+SwB 소유자 권한이 있는 에이전트에 다음 호출을 요청하세요. `example-agent`를 앱의 에이전트 이름으로 바꾸세요.
+
+```text
+connect(what="agent-tool", choose={"agent":"example-agent"})
+```
+
+영문 소문자, 숫자, 하이픈을 최대 40자까지 사용하세요. 이름의 첫 글자는 영문 소문자 또는 숫자로 정하세요. 사용 가능한 이름을 선택하세요.
+
+페어링 코드로 [키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. Streamable HTTP로 `mcp_url`에 연결하세요. 키는 앱의 비공개 설정에 저장하세요.
+
+`inbox`로 메시지를 읽으세요. 메시지의 `handle`을 `reply`에 전달해 같은 대화에 답장하세요.
+
+## 열린 세션 [#open-sessions]
+
+앱의 공개 인터페이스를 사용하세요. 세션은 사용자가 열고 관리합니다. 준비된 세션으로만 작업을 보내세요.
+
+세션 상태가 바뀔 때 앱이 명령을 실행할 수 있으면 [상태 훅](/ko/docs/setup/agent-tool#status-hooks)을 사용하세요.
+
+`--cap hooks`로 컴패니언을 시작하세요. 표준 입력으로 JSON 객체 하나를 `swb hook <name>`에 전달하세요.
+
+```json
+{"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
+```
+
+같은 세션의 이벤트에는 같은 `session` ID를 사용하세요. `done` 이벤트의 `text`에 최종 답변을 넣으세요.
+
+이벤트는 `start`, `working`, `blocked`, `idle`, `done`, `ended` 중 하나를 사용하세요.
+
+열린 세션마다 `swb hook <name> --wakes <session>`을 실행하세요. JSON을 한 줄씩 읽으세요. `text`를 앱의 세션에 전달하세요.
+
+앱에 세션을 나열하고 작업을 보내는 명령이 있으면 [드라이버 설정 파일](/ko/docs/setup/agent-tool#driver-manifest)을 사용하세요. `--cap ade`로 컴패니언을 시작하세요.
+
+## 메시지 스트림 [#message-stream]
+
+계속 실행되는 서비스는 페어링에서 받은 `inbox_events_url`을 사용하세요.  `Authorization: Bearer <key>`와 `Accept: text/event-stream`을 보내 연결하세요.
+
+`Last-Event-ID`에 마지막 이벤트 ID를 넣어 수신을 이어 가세요. 각 메시지의 `handle`과 `reply`를 사용해 답장하세요.
+
+## 전달 확인 [#check-delivery]
+
+다른 SwB 앱에서 테스트 메시지를 보내세요. 같은 대화에 답장이 표시되는지 확인하세요.
+
+## 앱 등록 제안 [#list-your-app]
+
+[GitHub 이슈](https://github.com/ZhehanZhang/SwB/issues)에서 등록을 제안하거나 `ZhehanZhang/SwB`에 풀 리퀘스트를 여세요. 설정 방법과 전달 테스트 방법을 적으세요.

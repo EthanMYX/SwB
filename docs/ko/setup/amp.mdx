@@ -3,11 +3,15 @@ title: Amp
 description: Amp를 SwB에 연결해 메시지를 받습니다.
 ---
 
+Amp는 컴퓨터의 터미널에서 실행되는 AI 에이전트입니다. 코드를 변경할 수 있습니다.
+
+Amp의 스레드는 Amp 안의 대화입니다.
+
 ## 설정 프롬프트 복사 [#setup-prompt]
 
 <SetupPrompt name="amp" lang="ko" />
 
-이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요.
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 `connect(what="amp")`를 호출해 설정을 가져옵니다.
 
 페어링 코드를 받으면 [에이전트 키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. 이 키를 받으면 같은 이름의 세션에 메시지를 보낼 수 있습니다.
 
@@ -19,9 +23,19 @@ Amp를 실행하는 기기에 SwB 플러그인을 설치하세요.
 swb hook amp --install-plugin
 ```
 
+Amp가 `swb` 명령을 실행할 수 있게 설정하세요. Amp와 같은 기기에서 컴패니언을 시작하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+[기기를 페어링하세요](/ko/docs/companion#기기-페어링). 입력 화면에서 기기용 일회용 코드를 입력하세요.
+
 돌려받은 MCP 설정을 `~/.config/amp/settings.json`의 `amp.mcpServers`에 추가하세요.
 
-[Amp 로컬 세션](/ko/docs/blocks/local-sessions#amp)의 안내를 따르세요.
+Amp에서 새 로컬 스레드를 여세요.
+
+소유자 권한이 있는 에이전트에 `targets(block="local")` 호출을 요청하세요. 결과에 나온 열린 세션에 테스트 메시지를 보내세요. `result`로 답장을 읽으세요.
 </Tab>
 <Tab value="클라우드 스레드">
 예시 주소를 내 SwB의 공개 HTTPS MCP 주소로 바꾸세요.
@@ -35,3 +49,7 @@ Amp가 키를 묻는 창에 키를 입력하세요.
 `inbox`로 메시지를 읽고 `reply`로 답장하세요.
 </Tab>
 </Tabs>
+
+## 참고 [#reference]
+
+플러그인이 메시지를 전달하고 원래 대화에 답장을 보냅니다.

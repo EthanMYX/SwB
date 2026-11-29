@@ -7,8 +7,8 @@ import contextlib
 import json
 import logging
 import re
-from collections import OrderedDict
 from io import BytesIO
+from sqlite3 import Connection
 from typing import TYPE_CHECKING, Any, AsyncIterator
 
 import qrcode
@@ -17,7 +17,9 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat import ChatBlock, Incoming, Persona, Space
-from ...chat_routing import ChannelCaps
+from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
+from ...i18n import owner_locale, t
+from ...notice_title import NoticeTitle
 from .. import Action, BlockError, Call, Manifest
 from .api import DEFAULT_BASE_URL, Session, WeChatAPI, WeChatError, WeChatTimeout, valid_base_url
 
@@ -34,6 +36,16 @@ QR_ATTEMPTS = 3
 POLL_INTERVAL_S = 1
 PIN_POLL_INTERVAL_S = 3
 MAX_REPLY_CONTEXTS = 512
+REPLY_CONTEXT_TTL_S = 24 * 60 * 60
+CONTEXT_SECRET_PREFIX = "reply-context:"
+TEXT_ONLY_HINT = t("owner.wechat.textOnly", locale="en")
+MEDIA_ITEMS = {2: "image_item", 3: "voice_item", 4: "file_item", 5: "video_item"}
+CONTEXT_SCHEMA = """
+CREATE TABLE IF NOT EXISTS wechat_reply_contexts (
+  block TEXT NOT NULL, root TEXT NOT NULL, expires_at REAL NOT NULL, hinted INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY (block, root)
+);
+"""
 
 
 def _session(raw: Any) -> Session | None:
@@ -87,7 +99,9 @@ class WeChatBlock(ChatBlock):
         self._pin: asyncio.Future[str] | None = None
         self._login_task: asyncio.Task[None] | None = None
         self._poll_task: asyncio.Task[None] | None = None
-        self._contexts: OrderedDict[str, str] = OrderedDict()
+        self._poll_health = TransportHealth(core, self.name, SPACE, "poll")
+        core.store.db.executescript(CONTEXT_SCHEMA)
+        core.store.tx(self._prune_contexts)
         self._bound: Session | None = None
         self._cursor = ""
         self._binding_fault = False
@@ -111,6 +125,58 @@ class WeChatBlock(ChatBlock):
             "baseurl": bound.base_url, "cursor": cursor, "needs_login": reconnect,
         }), actor="wechat")
 
+    def _save_binding(self, bound: Session, cursor: str, *, reconnect: bool = False) -> None:
+        def write(db: Connection) -> None:
+            self._save(bound, cursor, reconnect=reconnect)
+            self._prune_contexts(db, clear=True)
+
+        self.core.store.tx(write)
+
+    def _prune_contexts(self, db: Connection, *, clear: bool = False) -> None:
+        if clear:
+            db.execute("DELETE FROM wechat_reply_contexts WHERE block = ?", (self.name,))
+        else:
+            db.execute(
+                "DELETE FROM wechat_reply_contexts WHERE block = ? AND (expires_at <= ? OR root IN ("
+                "SELECT root FROM wechat_reply_contexts WHERE block = ? ORDER BY rowid DESC LIMIT -1 OFFSET ?))",
+                (self.name, self.core.clock(), self.name, MAX_REPLY_CONTEXTS),
+            )
+        db.execute(
+            "DELETE FROM block_secrets WHERE block = ? AND name LIKE ? AND NOT EXISTS ("
+            "SELECT 1 FROM wechat_reply_contexts WHERE block = block_secrets.block AND root = substr(block_secrets.name, ?))",
+            (self.name, CONTEXT_SECRET_PREFIX + "%", len(CONTEXT_SECRET_PREFIX) + 1),
+        )
+
+    def _remember_context(self, root: str, context: str | None, *, unsupported: bool) -> bool:
+        def write(db: Connection) -> bool:
+            now = self.core.clock()
+            secret = CONTEXT_SECRET_PREFIX + root
+            db.execute(
+                "INSERT INTO wechat_reply_contexts(block, root, expires_at, hinted) VALUES (?, ?, ?, 0) "
+                "ON CONFLICT(block, root) DO NOTHING",
+                (self.name, root, now + REPLY_CONTEXT_TTL_S),
+            )
+            if context and not self.claims.stored(secret):
+                self.claims.put(secret, context, actor="wechat")
+            hinted = unsupported and db.execute(
+                "UPDATE wechat_reply_contexts SET hinted = 1 WHERE block = ? AND root = ? AND hinted = 0 AND expires_at > ?",
+                (self.name, root, now),
+            ).rowcount == 1
+            self._prune_contexts(db)
+            return hinted
+
+        return self.core.store.tx(write)
+
+    def _reply_context(self, space: str, channel: str, message: str) -> str | None:
+        bound = self._bound
+        if (bound is None or not self.connected() or space != SPACE or channel != bound.owner_id
+                or not message.startswith(f"{bound.bot_id}/")):
+            return None
+        if self.core.store.one("SELECT 1 FROM wechat_reply_contexts WHERE block = ? AND root = ? AND expires_at > ?",
+                               (self.name, message, self.core.clock())):
+            return self.claims.get(CONTEXT_SECRET_PREFIX + message)
+        return None
+
     def connected(self) -> bool:
         return self._state == "confirmed"
 
@@ -120,6 +186,7 @@ class WeChatBlock(ChatBlock):
     def setup(self) -> dict[str, Any]:
         return {
             "owner_id": self._bound.owner_id if self._bound else None,
+            "transport_health": self._poll_health.status(),
             "login": {
                 "state": self._state, "generation": self._generation, "has_qr": self._image is not None,
                 "can_start": (self._running and not self._binding_fault and not self.connected()
@@ -249,9 +316,8 @@ class WeChatBlock(ChatBlock):
                     if self._poll_task is not None and not self._poll_task.done():
                         await asyncio.gather(self._poll_task, return_exceptions=True)
                     cursor = self._cursor if self._bound and self._bound.bot_id == bound.bot_id else ""
-                    self._save(bound, cursor)
+                    self._save_binding(bound, cursor)
                     self._bound, self._cursor = bound, cursor
-                    self._contexts.clear()
                     self._state = "confirmed"
                     self._spawn_poll(bound)
                     return
@@ -291,10 +357,10 @@ class WeChatBlock(ChatBlock):
     def _reconnect(self, bound: Session) -> None:
         if self._bound is bound and self.connected():
             self._state = "reconnect"
-            self._contexts.clear()
             if self._poll_task is not None and self._poll_task is not asyncio.current_task():
                 self._poll_task.cancel()
-            self._save(bound, self._cursor, reconnect=True)
+
+            self._save_binding(bound, self._cursor, reconnect=True)
 
     async def _poll(self, bound: Session) -> None:
         await self.core.updates.wait_until_live()
@@ -302,18 +368,20 @@ class WeChatBlock(ChatBlock):
         with contextlib.suppress(WeChatError):
             await self._api.notify(bound, start=True)
         try:
-            while self.connected():
+            while self.connected() and self._bound is bound:
                 try:
                     result = await self._api.updates(bound, self._cursor, timeout_ms)
-                    if not self.connected():
+                    if not self.connected() or self._bound is not bound:
                         return
                     messages = result.get("msgs", [])
                     if not isinstance(messages, list):
                         raise ValueError("invalid messages")
                     for message in messages:
-                        if not self.connected():
+                        if not self.connected() or self._bound is not bound:
                             return
                         await self._receive(bound, message)
+                    if not self.connected() or self._bound is not bound:
+                        return
                     cursor = result.get("get_updates_buf")
                     if isinstance(cursor, str) and cursor and cursor != self._cursor:
                         self._save(bound, cursor)
@@ -321,64 +389,78 @@ class WeChatBlock(ChatBlock):
                     suggested = result.get("longpolling_timeout_ms")
                     if type(suggested) is int and 1_000 <= suggested <= 120_000:
                         timeout_ms = suggested
+                    self._poll_health.success()
                     delay = 2
                     if not messages:
                         await asyncio.sleep(POLL_INTERVAL_S)
                 except WeChatTimeout:
                     delay = 2
                 except WeChatError as exc:
+                    self._poll_health.failure()
                     if exc.code == -14 or exc.status_code == 401:
                         self._reconnect(bound)
                         return
                     await asyncio.sleep(delay)
                     delay = min(30, delay * 2)
                 except Exception:
+                    self._poll_health.failure()
                     log.error("WeChat ClawBot could not process an update")
                     await asyncio.sleep(delay)
                     delay = min(30, delay * 2)
         finally:
-            if self.connected():
+            if self.connected() and self._bound is bound:
                 with contextlib.suppress(WeChatError):
                     await self._api.notify(bound, start=False)
 
     async def _receive(self, bound: Session, raw: Any) -> None:
-        if (not isinstance(raw, dict) or raw.get("from_user_id") != bound.owner_id or raw.get("group_id")
-                or raw.get("message_type") != 1 or raw.get("to_user_id") not in (None, "", bound.bot_id)):
+        if (self._bound is not bound or not self.connected() or not isinstance(raw, dict)
+                or raw.get("from_user_id") != bound.owner_id or raw.get("group_id")
+                or type(raw.get("message_type")) is not int or raw["message_type"] != 1
+                or raw.get("to_user_id") not in (None, "", bound.bot_id)):
             return
         items = raw.get("item_list")
         if not isinstance(items, list) or not items:
             return
-        lines = []
+        lines, unsupported = [], False
         for item in items:
-            if not isinstance(item, dict) or item.get("type") != 1 or not isinstance(item.get("text_item"), dict):
-                return
-            text = item["text_item"].get("text")
-            if not isinstance(text, str):
-                return
-            lines.append(text)
+            if not isinstance(item, dict) or type(kind := item.get("type")) is not int or kind <= 0:
+                continue
+            if kind in MEDIA_ITEMS and isinstance(item.get(MEDIA_ITEMS[kind]), dict):
+                unsupported = True
+            elif kind == 1 and isinstance(part := item.get("text_item"), dict) and isinstance(text := part.get("text"), str):
+                lines.append(text)
         text = "\n".join(lines)
         ident = raw.get("message_id")
-        if type(ident) is not int or ident <= 0 or not text.strip():
+        if type(ident) is not int or ident <= 0 or not (text.strip() or unsupported):
             return
         root = f"{bound.bot_id}/{ident}"
         context = raw.get("context_token")
-        if isinstance(context, str) and context and len(context) <= 8192:
-            self._contexts[root] = context
-            self._contexts.move_to_end(root)
-            if len(self._contexts) > MAX_REPLY_CONTEXTS:
-                self._contexts.popitem(last=False)
-        await self.ingest(Incoming(space=SPACE, channel=bound.owner_id, message=root, user=bound.owner_id,
-                                   text=text, dm=True, channel_name="Direct message"))
+        if not isinstance(context, str) or not context or len(context) > 8192 or not context.isascii() or not context.isprintable():
+            context = None
+        if context:
+            self._remember_context(root, context, unsupported=False)
+        if text.strip():
+            await self.ingest(Incoming(space=SPACE, channel=bound.owner_id, message=root, user=bound.owner_id,
+                                       text=text, dm=True, channel_name="Direct message"))
+        if unsupported and self._remember_context(root, None, unsupported=True):
+            key = problem_key(self.name, SPACE, "unsupported_input")
+            try:
+                await self.post(SPACE, bound.owner_id, t("owner.wechat.textOnly", locale=owner_locale(self.core)), root=root)
+            except BlockError:
+                channel_notice(self.core, key, NoticeTitle("wechatFormat", "WeChat message format"), TEXT_ONLY_HINT,
+                               project=self.spaces[SPACE].project)
+            else:
+                self.core.owner_notice_clear(key)
 
     def can_reply_to(self, space: str, channel: str, message: str) -> bool:
-        return message in self._contexts
+        return self._reply_context(space, channel, message) is not None
 
     async def post(self, space: str, channel: str, text: str, *, root: str | None = None, reply_to: str | None = None,
                    persona: Persona | None = None) -> str | list[str]:
         bound = self._bound
         if not self.connected() or bound is None or space != SPACE or channel != bound.owner_id:
             raise BlockError("WeChat ClawBot replies go to the connected owner")
-        context = self._contexts.get(reply_to or root or "")
+        context = self._reply_context(space, channel, reply_to or root or "")
         if not context:
             raise BlockError("Reply to a recent message from the WeChat owner")
         try:

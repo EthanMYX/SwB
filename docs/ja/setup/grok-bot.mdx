@@ -3,7 +3,7 @@ title: Grok Bot
 description: カスタムコネクターと、SwB が起こすルーティンで、Grok Bot を SwB に接続します。
 ---
 
-Grok Bot は、xAI のデスクトップ用エージェントアプリです。ルーティンとは、保存したタスクです。この接続では Webhook を使います。Webhook とは、SwB がルーティンを開始するために呼び出す Web アドレスです。
+Grok Bot は、xAI のデスクトップアプリで使う AI アシスタントです。ルーティンとは、Grok Bot に保存したタスクです。SwB は Web アドレスを呼び出してルーティンを起動します。このアドレスを Webhook と呼びます。
 
 ## 始める前に
 
@@ -82,3 +82,44 @@ OAuth のサインインに失敗したら、別の SwB のオーナー用クラ
 ルーティンの開始には `grok-routine:routine:<routine>` を使います。Grok のメールボックスに送るときは `agent:grok` を使います。
 
 受け取りリンクは 1 回だけ使えて、30 分で期限が切れます。新しいリンクが必要なときは、もう一度 `connect` を呼び出してください。保存した値を変えるときは、`choose.replace` を `url` か `secret` にして `connect` を呼び出してください。
+
+## リファレンス [#reference]
+
+### ターミナルから設定する [#terminal-setup]
+
+ターミナルからセットアップを始めるには、`swb connect grok-bot` を実行してください。
+
+ルーティンを登録するには、`project-triage` をルーティン名に置き換えてください。`example` を SwB プロジェクトの短い名前に置き換えてください。
+
+```bash
+swb connect grok-bot --choose name=project-triage project=example auth=key
+```
+
+### ルーティンの起動 [#how-a-wake-works]
+
+`auth=key` では、SwB は既定で `Authorization` ヘッダーにキーを入れて送ります。`auth=signature` では、SwB がリクエストに署名します。リクエストには、本文、会話 ID、送信者、信頼レベルが入ります。プロジェクトがあれば、それも入ります。ルーティンは、信頼レベルが `owner` のリクエストに `reply` で応答します。
+
+ルーティンには、その名前で送ります。プロジェクトのメインのルーティンには `grok:<slug>` で送ります。
+
+### 設定 [#configuration-reference]
+
+`config/switchboard.yaml` で `grok-routine` を設定します。
+
+手動でセットアップするときは、`url_env` と `secret_env` で指定した変数を、サーバーの環境で設定してください。
+
+```yaml
+blocks:
+  grok-routine:
+    routines:
+      project-triage: {project: example, url_env: SWB_EXAMPLE_GROK_URL, auth: key, secret_env: SWB_EXAMPLE_GROK_SECRET}
+```
+
+| キー | 用途 |
+| - | - |
+| `routines` | ルーティン名と設定の対応表 |
+| `routines.*.project` | SwB のプロジェクトの短い名前。汎用のルーティンには `null` を使います |
+| `routines.*.primary` | `true` にすると、そのプロジェクトでこのルーティンを最初に選びます |
+| `routines.*.auth` | キーを送るときは `key`、リクエストに署名するときは `signature` を使います。既定値は `key` |
+| `routines.*.header` | キーか署名を入れる HTTP ヘッダー。既定値は、`key` では `Authorization`、`signature` では `Webhook-Signature` です |
+| `routines.*.url_env` | 公開 HTTPS の Webhook アドレスを入れた変数の名前 |
+| `routines.*.secret_env` | キーか署名用シークレットを入れた変数の名前 |

@@ -1,24 +1,17 @@
 ---
-title: Connect your agents
+title: Connect
 description: Add SwB to your agents and set up their connections.
 ---
+
+import { ConnectPicker } from '@/components/connect-picker'
+
+<ConnectPicker lang="en" />
+
+An agent is an AI that can read and send SwB messages.
 
 ## Add SwB to an agent
 
 For an app on the SwB computer, choose [owner access or pairing](/docs/setup/mcp-client). For an app that runs on a server, add SwB as a remote MCP server. Use your public MCP address, for example `https://swb.example.com/mcp`. Approve the app's [OAuth sign-in](/docs/owner-login#agent-sign-in) on the SwB page.
-
-| App | Where to add SwB |
-| - | - |
-| [Local MCP client](/docs/setup/mcp-client) | Use an owner key or pair with a code. Use `http://localhost:8870/mcp` on the SwB computer. |
-| Claude and Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| [OpenClaw](/docs/setup/openclaw) | `swb connect openclaw` |
-| Codex, Gemini CLI and other coding agents | `swb connect coding-agent --choose agent=codex` |
-
-For a coding agent, run `swb connect coding-agent` to list the supported names. Replace `codex` with the name from that list.
 
 ## Ask your agent
 
@@ -51,7 +44,7 @@ A skill is a file of instructions that an app can load. Choose the skill for you
 | Agent | Skill |
 | - | - |
 | Capy Captain or coordinator | `swb-captain` |
-| Coding agent | `swb-coding-agent` |
+| Terminal agent | `swb-coding-agent` |
 | Routine or other agent | `swb-routine` |
 
 Ask your agent to call `swb_guide(trigger="setup")` for the install instructions for your SwB version.
@@ -121,6 +114,7 @@ Agents can read setup text as an MCP prompt or resource. A prompt is text to giv
 | `setup-openclaw` | `swb://setup/openclaw` | [/docs/setup/openclaw](/docs/setup/openclaw) |
 | `setup-orca` | `swb://setup/orca` | [/docs/setup/orca](/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/docs/setup/paseo](/docs/setup/paseo) |
+| `setup-rex` | `swb://setup/rex` | [/docs/setup/rex](/docs/setup/rex) |
 | `setup-amp` | `swb://setup/amp` | [/docs/setup/amp](/docs/setup/amp) |
 | `setup-conductor` | `swb://setup/conductor` | [/docs/setup/conductor](/docs/setup/conductor) |
 | `setup-agent-tool` | `swb://setup/agent-tool` | [/docs/setup/agent-tool](/docs/setup/agent-tool) |

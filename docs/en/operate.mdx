@@ -7,6 +7,12 @@ description: Back up and upgrade SwB or export its memory.
 
 Run `swb routine wake HANDLE` on the SwB host as the user that runs SwB. Replace `HANDLE` with the ID of a delivered mailbox message. SwB keeps the message and skips a wake that already succeeded.
 
+Run `swb status` to check for stuck messages. Run `swb routine stuck` on the SwB host to list their handles.
+
+Run `swb trace HANDLE` to see wake results and push receipts. A push receipt records a stream send, a poll response or a successful webhook response.
+
+Run `swb routine wake --stuck` on the SwB host to retry eligible wakes. SwB skips wakes with an uncertain result to prevent duplicate runs.
+
 ## Backups and upgrades [#backups-and-upgrades]
 
 Run `swb backup` while SwB runs or after it stops. The command saves a private archive in the data folder under `backups`. An archive is one file that holds a group of files. Use `--out` to set its path.

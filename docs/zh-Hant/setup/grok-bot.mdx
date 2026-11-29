@@ -3,7 +3,7 @@ title: Grok Bot
 description: 用自訂連接器和可由 SwB 喚醒的 routine，把 Grok Bot 連接到 SwB。
 ---
 
-Grok Bot 是 xAI 的桌面代理應用程式。routine 是一項儲存起來的任務。這種連線方式使用 Webhook，也就是 SwB 呼叫後就會啟動 routine 的網址。
+Grok Bot 是你在 xAI 電腦版應用程式中使用的 AI 助理。routine 是儲存在 Grok Bot 中的任務。SwB 呼叫一個網址來啟動 routine。這個網址稱為 Webhook。
 
 ## 開始之前
 
@@ -82,3 +82,44 @@ Grok Bot 是 xAI 的桌面代理應用程式。routine 是一項儲存起來的�
 用 `grok-routine:routine:<routine>` 啟動 routine。用 `agent:grok` 傳送到 Grok 信箱。
 
 認領連結只能使用一次，30 分鐘後過期。需要新連結時，再次呼叫 `connect`。如果要變更已儲存的值，就呼叫 `connect`，並把 `choose.replace` 設為 `url` 或 `secret`。
+
+## 參考 [#reference]
+
+### 透過終端機設定 [#terminal-setup]
+
+若要從終端機開始設定，請執行 `swb connect grok-bot`。
+
+若要註冊 routine，請將 `project-triage` 換成 routine 的名稱。將 `example` 換成 SwB 專案的短名稱。
+
+```bash
+swb connect grok-bot --choose name=project-triage project=example auth=key
+```
+
+### 啟動 routine [#how-a-wake-works]
+
+使用 `auth=key` 時，SwB 預設把金鑰放在 `Authorization` 標頭中傳送。使用 `auth=signature` 時，SwB 會簽署請求。請求包含文字、對話識別碼、傳送者和信任等級，有專案時也會包含專案。請求的信任等級為 `owner` 時，routine 會呼叫 `reply`。
+
+用 routine 的名稱傳送給它，或用 `grok:<slug>` 傳送給專案的主要 routine。
+
+### 設定 [#configuration-reference]
+
+在 `config/switchboard.yaml` 中設定 `grok-routine`。
+
+如果要手動設定，在伺服器環境中設定 `url_env` 和 `secret_env` 所指定的變數。
+
+```yaml
+blocks:
+  grok-routine:
+    routines:
+      project-triage: {project: example, url_env: SWB_EXAMPLE_GROK_URL, auth: key, secret_env: SWB_EXAMPLE_GROK_SECRET}
+```
+
+| 鍵 | 用途 |
+| - | - |
+| `routines` | routine 名稱與設定的對應表 |
+| `routines.*.project` | SwB 專案的短名稱。通用 routine 填 `null` |
+| `routines.*.primary` | 設為 `true` 時，優先為它的專案選取這個 routine |
+| `routines.*.auth` | `key` 傳送金鑰，`signature` 簽署請求。預設為 `key` |
+| `routines.*.header` | 放置金鑰或簽章的 HTTP 標頭。`key` 預設為 `Authorization`，`signature` 預設為 `Webhook-Signature` |
+| `routines.*.url_env` | 存放公開 HTTPS Webhook 網址的變數名稱 |
+| `routines.*.secret_env` | 存放金鑰或簽署密鑰的變數名稱 |

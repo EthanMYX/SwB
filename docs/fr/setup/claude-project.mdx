@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Laissez SwB lancer une routine Claude Code qui travaille dans votre Claude Project.
 ---
 
-Une routine est une tâche Claude Code enregistrée qui s'exécute d'elle-même. SwB lance la routine dans votre Claude Project quand un autre agent lui confie du travail. La routine répond dans la même conversation SwB.
+Claude Projects permet d’utiliser un assistant IA dans Claude Code. Une routine est une tâche Claude Code enregistrée qui s'exécute d'elle-même. SwB lance la routine dans votre Claude Project quand un autre agent lui confie du travail. La routine répond dans la même conversation SwB.
 
 ## Avant de commencer
 
@@ -75,3 +75,43 @@ Le coordinateur appelle `routine_list` pour vérifier le projet et l'état `unte
 Si le lien de saisie a expiré, demandez à l'agent de rappeler `connect` pour obtenir un nouveau lien. Si vous cliquez sur **Regenerate** dans le panneau API, l'ancien jeton cesse aussitôt de fonctionner. Demandez à l'agent d'enregistrer de nouveau la routine, puis enregistrez le nouveau jeton via le nouveau lien de saisie.
 
 Si Claude renvoie **this project is paused** pour une requête avec du texte, SwB réessaie avec une requête vide. La routine récupère alors le message avec `routine_pickup`. Si votre projet est en pause, reprenez-le dans Claude.
+
+## Référence [#reference]
+
+### Adresses des routines [#routines]
+
+SwB dépose le message dans la boîte aux lettres de Claude. La routine répond avec `reply`.
+
+| Envoyer à | Destination |
+| - | - |
+| `claude` avec `project=<slug>` | Routine principale du projet |
+| `claude:<slug>` | Routine principale du projet |
+| `<routine name>` | Cette routine |
+| `agent:claude` | Boîte aux lettres seule |
+
+Un projet peut avoir plusieurs routines. Par défaut, SwB choisit la première routine de cet agent et de ce projet. Ajoutez `primary=true` à l'enregistrement d'une routine pour la choisir en premier.
+
+### Configuration [#configuration-reference]
+
+Utilisez les paramètres `claude-routine` dans `config/switchboard.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+Pour une configuration manuelle, définissez `token_env` sur une variable qui contient le jeton de la routine. L'exemple utilise `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Clé | Usage |
+| - | - |
+| `routines` | Table qui associe chaque nom de routine à ses paramètres |
+| `routines.*.agent` | Agent qui reçoit le message. Valeur par défaut `claude` |
+| `routines.*.kind` | Indiquez `project` pour une routine liée à un projet. Indiquez `general` pour une routine générale |
+| `routines.*.project` | Nom du projet SwB d'une routine de projet |
+| `routines.*.name` | Nom affiché de la routine |
+| `routines.*.primary` | Indiquez `true` pour choisir cette routine en premier pour son agent et son projet |
+| `routines.*.routine_id` | ID du déclencheur API Claude, par exemple `trig_...` |
+| `routines.*.slugs` | Noms courts supplémentaires utilisables comme destination |
+| `routines.*.token_env` | Nom de la variable qui contient le jeton de la routine |

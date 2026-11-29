@@ -3,7 +3,7 @@ title: Grok Bot
 description: Verbinden Sie Grok Bot mit SwB über einen Custom Connector und eine Routine, die SwB weckt.
 ---
 
-Grok Bot ist die Desktop-Agenten-App von xAI. Eine Routine ist eine gespeicherte Aufgabe. Diese Verbindung nutzt einen Webhook, eine Webadresse, die SwB aufruft, um die Routine zu starten.
+Grok Bot ist ein KI-Assistent in der Desktop-App von xAI. Grok Bot nutzt Routinen für gespeicherte Aufgaben. SwB ruft eine Webadresse auf, um die Routine zu starten. Diese Adresse heißt Webhook.
 
 ## Voraussetzungen
 
@@ -82,3 +82,44 @@ Kopieren Sie den Wert **key**. Mit dem Standard-Header ergänzt SwB `Authorizati
 Mit `grok-routine:routine:<routine>` starten Sie die Routine. Mit `agent:grok` senden Sie an das Postfach von Grok.
 
 Claim-Links gelten einmalig und laufen nach 30 Minuten ab. Für einen neuen Link rufen Sie `connect` erneut auf. Um einen gespeicherten Wert zu ändern, rufen Sie `connect` auf und setzen `choose.replace` auf `url` oder `secret`.
+
+## Referenz [#reference]
+
+### Einrichtung im Terminal [#terminal-setup]
+
+Starten Sie die Einrichtung im Terminal mit `swb connect grok-bot`.
+
+Ersetzen Sie zum Registrieren `project-triage` durch den Namen der Routine. Ersetzen Sie `example` durch den Kurznamen Ihres SwB-Projekts.
+
+```bash
+swb connect grok-bot --choose name=project-triage project=example auth=key
+```
+
+### Routine starten [#how-a-wake-works]
+
+Mit `auth=key` sendet SwB den Schlüssel standardmäßig im Header `Authorization`. Mit `auth=signature` signiert SwB die Anfrage. Die Anfrage enthält den Text, die Unterhaltungs-ID, den Absender und die Vertrauensstufe. Sie enthält auch das Projekt, sofern vorhanden. Bei Anfragen mit der Vertrauensstufe `owner` ruft die Routine `reply` auf.
+
+Senden Sie an eine Routine über ihren Namen oder an `grok:<slug>` für die Hauptroutine eines Projekts.
+
+### Konfiguration [#configuration-reference]
+
+Nutzen Sie die Einstellungen für `grok-routine` in `config/switchboard.yaml`.
+
+Für die manuelle Einrichtung setzen Sie die Variablen aus `url_env` und `secret_env` in Ihrer Serverumgebung.
+
+```yaml
+blocks:
+  grok-routine:
+    routines:
+      project-triage: {project: example, url_env: SWB_EXAMPLE_GROK_URL, auth: key, secret_env: SWB_EXAMPLE_GROK_SECRET}
+```
+
+| Schlüssel | Zweck |
+| - | - |
+| `routines` | Zuordnung von Routinennamen zu Einstellungen |
+| `routines.*.project` | Kurzname des SwB-Projekts. `null` für eine allgemeine Routine |
+| `routines.*.primary` | Mit `true` wählt SwB diese Routine zuerst für ihr Projekt |
+| `routines.*.auth` | `key` sendet einen Schlüssel, `signature` signiert die Anfrage. Standard `key` |
+| `routines.*.header` | HTTP-Header für den Schlüssel oder die Signatur. Standard ist `Authorization` für `key` und `Webhook-Signature` für `signature` |
+| `routines.*.url_env` | Name der Variablen mit der öffentlichen HTTPS-Adresse des Webhooks |
+| `routines.*.secret_env` | Name der Variablen mit dem Schlüssel oder dem Signatur-Secret |

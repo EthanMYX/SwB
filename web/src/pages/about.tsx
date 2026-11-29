@@ -212,7 +212,7 @@ export function AboutPage() {
                     </div>
                   ))}
                 </dl>
-              ) : <p className="mt-2 text-muted-foreground">{t.plural("about.blocks.enabled", about.data.blocks.length)}</p>}
+              ) : <p className="mt-2 text-muted-foreground">{t("about.blocks.enabled.other", { count: 0 })}</p>}
             </section>
           )}
         </div>

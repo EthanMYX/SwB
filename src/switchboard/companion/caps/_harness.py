@@ -7,7 +7,7 @@ from typing import Any
 from unicodedata import category
 
 from ..client import Disconnected
-from .base import ActionSpec, CapabilityError
+from .base import ActionSpec, CapabilityError, CompanionContext
 
 _MAX_PROMPT = 60_000
 _PROMPT_FIELDS = ("session", "text", "conversation", "agent")
@@ -52,7 +52,7 @@ def folder_name(value: object) -> str:
     return name if name.isprintable() and name not in {".", ".."} and ":" not in name else ""
 
 
-async def reconnect(listen: Callable[[], Awaitable[None]]) -> None:
+async def reconnect(listen: Callable[[], Awaitable[None]], ctx: CompanionContext | None = None) -> None:
     loop = asyncio.get_running_loop()
     delay = 1
     while True:
@@ -63,6 +63,8 @@ async def reconnect(listen: Callable[[], Awaitable[None]]) -> None:
             raise
         except Exception:
             pass
+        if ctx is not None:
+            ctx.health("capability_loop", True)
         if loop.time() - started >= 30:
             delay = 1
         await asyncio.sleep(delay)

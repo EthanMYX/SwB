@@ -226,10 +226,11 @@ class Updates:
             )
             db.execute("INSERT OR REPLACE INTO update_prompts (version, reason, at, handle) VALUES (?, ?, ?, ?)",
                        (key, reason, now, handle))
-            return recipient
+            return handle if recipient else None
 
-        if self.core.store.tx(write):
+        if handle := self.core.store.tx(write):
             self.core.inbox.signal_waiters()
+            self.core.owner_delivery.schedule(handle)
 
     def _reason(self, release: Release) -> str | None:
         version = version_key(release.version)

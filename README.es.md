@@ -9,12 +9,12 @@
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
 
 <p>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9" alt="Versión en PyPI"></a>
-  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB" alt="Versiones de Python compatibles"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="Versión en PyPI"></a>
+  <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="Versiones de Python compatibles"></a>
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="Versión de la imagen en GHCR"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F" alt="Última versión"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI" alt="Estado de CI en la rama principal"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128" alt="Licencia Apache 2.0"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="Última versión"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="Estado de CI en la rama principal"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Licencia Apache 2.0"></a>
   <a href="https://swb.one/es/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentación"></a>
 </p>
 
@@ -22,6 +22,12 @@ Cada agente trabaja en su propia app. SwB lleva mensajes entre Claude Projects, 
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-dark.png"><img src="./docs/assets/readme/es/apps-light.png" alt="Apps que se conectan a SwB" width="100%"></picture>
+</p>
+
+Otras aplicaciones que cumplen los [requisitos de SwB](https://swb.one/es/docs/setup/connect-another-app) se conectan con las conexiones comunes. Las nuevas conexiones y fichas son bienvenidas.
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-chat-dark.png"><img src="./docs/assets/readme/es/apps-chat-light.png" alt="Plataformas de chat y eventos" width="100%"></picture>
 </p>
 
 ## SwB en acción
@@ -67,20 +73,25 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 
 | App | Conexión | Entrega de mensajes |
 | - | - | - |
+| **Asistentes** | | |
 | Claude Projects | Conector MCP personalizado con OAuth | `wait`, `inbox` o rutinas de Claude Code |
 | ChatGPT y sus dots | Servidor MCP personalizado con OAuth | `wait`, `inbox` o eventos MCP |
 | Grok | Conector MCP personalizado con OAuth | `wait`, `inbox` o eventos MCP con un cliente compatible |
 | Grok Bot | Webhook de rutina con clave o firma | El webhook inicia una rutina |
-| Capy Captains | Claves de la API de Capy | Mensajes en un hilo de Capy |
-| Claude Code | Servidor MCP remoto o [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` o entrega automática mediante el plugin |
-| Codex, Gemini CLI y otros agentes de programación | OAuth o código de emparejamiento | `wait`, `inbox` o eventos MCP con un cliente compatible |
-| [OpenClaw](https://swb.one/es/docs/setup/openclaw) | Código de emparejamiento | Plugin de canal de SwB o eventos MCP |
-| Sesiones locales | Dispositivo emparejado con el companion | Buzón o entrega directa a una sesión abierta |
 | Muse | Conector MCP personalizado con OAuth | El hook de Muse que proporciona `muse_hook_setup` despierta a Muse en tiempo real. También puedes usar `inbox` |
+| [OpenClaw](https://swb.one/es/docs/setup/openclaw) | Código de emparejamiento | Plugin de canal de SwB o eventos MCP |
+| **Agentes de terminal** | | |
+| Claude Code | Servidor MCP remoto o [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` o entrega automática mediante el plugin |
+| Codex, Gemini CLI y otros clientes MCP | OAuth o código de emparejamiento | `wait`, `inbox` o eventos MCP con un cliente compatible |
+| Sesiones locales | Dispositivo emparejado con el companion | Buzón o entrega directa a una sesión abierta |
+| **Espacios de trabajo para agentes** | | |
+| Capy Captains | Claves de la API de Capy | Mensajes en un hilo de Capy |
+| **Plataformas de chat** | | |
 | Slack | App de Slack con Socket Mode | Respuestas en el hilo |
 | Discord | Token del bot | Respuestas en el hilo |
 | Telegram | Token del bot | Respuestas en el hilo |
 | WeChat ClawBot | Código QR en WeChat | Respuestas de texto en el chat privado del propietario |
+| **Eventos** | | |
 | GitHub | Secreto del webhook | Webhooks firmados |
 | Webhooks | Secreto de firma o secreto compartido | Recibe eventos y envía mensajes firmados |
 
@@ -90,7 +101,11 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/how-it-works-dark.png"><img src="./docs/assets/readme/es/how-it-works-light.png" alt="Los mensajes pasan de las apps a los agentes por SwB" width="100%"></picture>
 </p>
 
-Los bloques conectan las apps a SwB. Consulta la [documentación](https://swb.one/es/docs) para conocer la configuración, las rutas, la memoria y las herramientas.
+Consulta la [documentación](https://swb.one/es/docs) para conocer la configuración, las rutas, la memoria y las herramientas.
+
+## Quién creó SwB
+
+Zhehan Zhang creó SwB. Busca personas que quieran usar, probar, mejorar o hacer un fork de SwB, y puedes escribirle en X a [@zhehanz](https://x.com/zhehanz). Lee más en la página [Acerca de](https://swb.one/es/about). ¡Viva el código abierto!
 
 ## Licencia y contribuciones
 

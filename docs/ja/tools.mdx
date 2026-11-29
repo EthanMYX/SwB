@@ -15,7 +15,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | メモリとプロジェクト | `context_pack` と `project_list` は、キーが許す範囲で使います。メモリのツールは、グラントのあるスコープで使います |
 | ルート | `routes_list` と `routes_resolve` を使います。`routes_set` と `routes_remove` では、`agent` に自分のエージェント名を設定します。プロジェクトは、キーのスコープにあるものを使います |
 | セットアップ | 状態の確認には `switchboard_status` と `modes_status` を使います。クライアント向けの手順には `connect` を使います。ブロックのセットアップとペアリングコードの発行には、オーナーのサインインを使います |
-| ブロック | ブロックのツールは、与えられたアクセスと、チャンネルモードが許す操作の範囲で使います |
+| 接続 | ブロックのツールは、与えられたアクセスと、チャンネルモードが許す操作の範囲で使います |
 
 `login_link`、`connect_code`、`connect_list`、`connect_revoke`、`visibility_list`、`visibility_set` には、無制限のオーナーのサインインが必要です。`project_create`、`project_update`、`project_sync`、`space_mode` にもこのサインインを使ってください。このサインインでは、`memory_promote`、`routine_register`、`routine_add`、`routine_remove`、`discord_provision`、`telegram_provision` も使えます。
 
@@ -139,7 +139,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 
 ### swb_guide
 
-呼び出したエージェント向けに、SwB の最新の指示を返します。SwB はサインイン情報から役割を決めます。Capy Captain とコーディネーターには `captain` を割り当てます。コーディングエージェントには `coding-agent` を割り当てます。その他のエージェントには `routine` を割り当てます。
+呼び出したエージェント向けに、SwB の最新の指示を返します。SwB はサインイン情報から役割を決めます。Capy Captain とコーディネーターには `captain` を割り当てます。ターミナルエージェントには `coding-agent` を割り当てます。その他のエージェントには `routine` を割り当てます。
 
 任意の `trigger` には `wake`、`message`、`handoff`、`setup` を指定できます。初期値は `wake` です。任意の `include_docs` の初期値は `false` です。`true` にすると、この SwB の版に対応するリンク先のページが `docs` に入ります。
 
@@ -181,7 +181,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 
 1 つの配信先のルートを確認または削除するときは、`block` を使います。既定では、`routes_resolve` はエージェントとプロジェクトの組み合わせ、プロジェクト、エージェント、全体のルートの順に確認します。各段階では、ブロックを順に確認し、次に `agent` を確認します。既定では、`routes_remove` も、指定したエージェントとプロジェクトについて同じ順番で配信先を確認します。
 
-## ブロックのツール
+## 接続用ツール [#ブロックのツール]
 
 ### Capy
 
@@ -262,7 +262,7 @@ GitHub の会話の操作では、SwB の会話 ID を `conversation` か `handl
 | `github_notify_owner` | Issue かプルリクエストへのリンクを付けて、オーナー宛てのメッセージをルーティングします |
 | `github_reply` | SwB の会話のきっかけになった GitHub のスレッドに返信します |
 
-### [Webhooks](/ja/docs/blocks/webhooks)
+### [Webhooks](/ja/docs/setup/webhooks)
 
 | ツール | 用途 |
 | - | - |

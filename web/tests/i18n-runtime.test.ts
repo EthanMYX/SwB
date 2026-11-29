@@ -36,7 +36,7 @@ test("server messages use known catalog keys and safely fall back", async () => 
 test("selects a plural form and formats the count for the active locale", () => {
   const t = translator("en")
   assert.equal(t.plural("about.blocks.enabled", 1), "1 enabled block")
-  assert.equal(t.plural("about.blocks.enabled", 2), "2 enabled blocks")
+  assert.equal(t.plural("about.blocks.enabled", 2), "2 integrations")
   const de = formatter("de")
   assert.equal(de.number(1.5), "1,5")
   assert.equal(de.date(Date.UTC(2026, 0, 2), { dateStyle: "short", timeZone: "UTC" }), "02.01.26")

@@ -36,11 +36,12 @@ uvx swb.one companion connect https://swb.example.com --cap notify
 | `--cap notify` | 在裝置上顯示桌面通知 |
 | `--cap drop` | 透過 `~/SwB Drop` 資料夾分享檔案，每個檔案上限 10 MiB |
 | `--cap mcp --mcp NAME=COMMAND` | 讓代理使用裝置上 MCP 伺服器的工具 |
-| `--cap herdr` | [Herdr](/zh-Hant/docs/blocks/local-sessions#herdr) |
-| `--cap codex` | [Codex app server](/zh-Hant/docs/blocks/local-sessions#codex) |
-| `--cap opencode` | [OpenCode 伺服器](/zh-Hant/docs/blocks/local-sessions#opencode) |
-| `--cap dsh` | [DeepSeek Harness](/zh-Hant/docs/blocks/local-sessions#deepseek-harness) |
-| `--cap hooks` | [狀態掛鉤](/zh-Hant/docs/blocks/local-sessions#狀態掛鉤) |
+| `--cap herdr` | [Herdr](/zh-Hant/docs/local-sessions#herdr) |
+| `--cap rex` | [Rex](/zh-Hant/docs/local-sessions#rex) |
+| `--cap codex` | [Codex app server](/zh-Hant/docs/local-sessions#codex) |
+| `--cap opencode` | [OpenCode 伺服器](/zh-Hant/docs/local-sessions#opencode) |
+| `--cap dsh` | [DeepSeek](/zh-Hant/docs/local-sessions#deepseek-harness) |
+| `--cap hooks` | [狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤) |
 | `--cap webhook` | [本機 Webhook](#local-webhook) |
 
 在 Linux 上，通知使用 `notify-send`。在 Debian 和 Ubuntu 上，安裝 `libnotify-bin` 套件即可取得。
@@ -77,15 +78,15 @@ Webhook 讓應用程式透過指定網址接收訊息。
 
 ## 本機工作階段
 
-**本機工作階段**是程式開發代理在裝置上開啟中的對話。SwB 會列出它的狀態和 `local:session:<companion>:<harness>:<session>` 位址。
+**本機工作階段**是終端機代理在裝置上開啟中的對話。SwB 會列出它的狀態和 `local:session:<companion>:<harness>:<session>` 位址。
 
-在「選擇功能」的表格中找到你的程式開發代理，開啟對應的連結。配對前先設定好這個代理，配對後讓 Companion 持續執行。然後請一個以擁有者身分登入的代理呼叫 `targets(block="local")`，確認你的工作階段位址出現在結果中。
+在「選擇功能」的表格中找到你的終端機代理，開啟對應的連結。配對前先設定好這個代理，配對後讓 Companion 持續執行。然後請一個以擁有者身分登入的代理呼叫 `targets(block="local")`，確認你的工作階段位址出現在結果中。
 
 SwB 會嘗試把每則訊息送到開啟中的工作階段。傳送者可以使用該代理的信箱時，SwB 會把訊息放進信箱。回覆會回到同一段對話中。
 
 使用 `targets` 回傳的工作階段位址，在 `visibility_list` 中找到該位址對應的資源，再用 `visibility_set` 分享這項資源。
 
-指令和支援的代理見[本機工作階段](/zh-Hant/docs/blocks/local-sessions)。
+指令和支援的代理見[本機工作階段](/zh-Hant/docs/local-sessions)。
 
 ## 保持執行
 

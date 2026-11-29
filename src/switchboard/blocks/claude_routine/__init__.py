@@ -23,11 +23,13 @@ import os
 import re
 import secrets
 import sqlite3
+from asyncio import sleep
 from typing import TYPE_CHECKING, Any
 
 import httpx
 
 from .. import Action, Address, Block, BlockError, Call, Manifest, TargetKind
+from .._routine_retry import http_failure, retry_delay
 from ...audit import iso
 from ...block_env import claude_token_env
 from ...config import SLUG_RE
@@ -684,11 +686,14 @@ class ClaudeRoutineBlock(Block):
         call.note(target=name)
         return {"removed": self.remove(name)}
 
-    async def targets(self) -> list[dict[str, Any]]:
+    def routine_targets(self) -> list[dict[str, Any]]:
         routines = self.routines()
         return [{"kind": "routine", "id": n, "name": (f"Claude: {r['title']}" if r["source"] == "stored" and r["title"] else r["title"])
                  or (f"Claude: {r['project']}" if r["project"] else f"{n} (Claude routine)"),
                  "slugs": self.slugs(r, routines), **({"project": r["project"]} if r["project"] else {})} for n, r in routines.items()]
+
+    async def targets(self) -> list[dict[str, Any]]:
+        return self.routine_targets()
 
     def page_rows(self) -> list[tuple[str, str, str, bool | None]]:
         return [(f"routine {r['name']}", f"{r['kind']}{': ' + r['project'] if r['project'] else ''} ({r['routine_id'] or 'no id'})", r["status"],
@@ -700,11 +705,29 @@ class ClaudeRoutineBlock(Block):
             raise BlockError(f"no routine {name!r}; routines: {', '.join(self.routines()) or 'none'}")
         return {"routine": name}, {}
 
-    def effective_target(self, addr: Any, project: str | None) -> Any:
-        from .. import Address
+    def routine_agent(self, address: Address) -> str | None:
+        routine = self.routines().get(address.id.lower()) if address.kind in ("", "routine") else None
+        return routine["agent"] if routine else None
 
-        routine = self.pick(f"routine:{addr.id}" if addr.id else None, project) if addr.kind in ("routine", "") else None
-        return Address(self.name, "routine", routine["name"]) if routine else addr
+    def effective_target(self, addr: Address, project: str | None) -> Address:
+        return self.plan_routine(addr, project)[0] if addr.kind in ("", "routine") else addr
+
+    def plan_routine(self, address: Address, project: str | None) -> tuple[Address, str | None, str | None]:
+        if address.kind not in ("", "routine"):
+            raise BlockError("Choose a Claude routine target.")
+        routine, project = self._select(address.id or None, project)
+        return Address(self.name, "routine", routine["name"]), routine["agent"], project
+
+    def _select(self, target: str | None, project: str | None) -> tuple[dict[str, Any], str | None]:
+        project = (project or "").strip().lower().removeprefix("project:") or None
+        if target is not None and target.removeprefix("routine:").strip().lower() not in self.routines():
+            raise BlockError("No Claude routine matches that target.")
+        routine = self.pick(target, project)
+        if routine is None:
+            raise BlockError("No Claude routine matches the mailbox and project.")
+        if project and routine["project"] and routine["project"] != project:
+            raise BlockError("That Claude routine belongs to a different Switchboard project.")
+        return routine, project or routine["project"]
 
     def wake_target(self, agent: str, project: str | None) -> Address | None:
         p = (project or "").strip().lower().removeprefix("project:") or None
@@ -732,17 +755,9 @@ class ClaudeRoutineBlock(Block):
         if target is None:
             route, _tried = self.core.routes.resolve(destination=self.name, agent=call.principal.routing_identity, project=project)
             target = f"routine:{route.target['routine']}" if route is not None else None
-        routine = self.pick(target, project)
-        if routine is None:
-            raise BlockError(f"no routine for that; routines: {', '.join(self.routines()) or 'none'}")
-        name = routine["name"]
-        project = project or routine["project"]
-        out = await self.core.agent_send(call.principal, to=routine["agent"], text=task, project=project, allow_self=True,
-                                         handle=call.handle, handle_meta=call.handle_meta, title=title, dry_run=call.dry_run, _wake=False)
-        if call.dry_run:
-            return {**out, "to": f"{self.name}:routine:{name}"}
-        call.handle = out["handle"]
-        return {**out, **(await self.core.fire_mailbox(call, target=name, task=task))}
+        routine, project = self._select(target, project)
+        return await self.core.send_routine_mailbox(call, target=routine["name"], agent=routine["agent"], task=task,
+                                                    project=project, title=title)
 
     async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
         routine = self.routines().get(target)
@@ -754,35 +769,76 @@ class ClaudeRoutineBlock(Block):
         token = self.token(routine)
         base = {"routine": name, "routine_project": routine["project"]}
         if not token or not routine["routine_id"]:
-            return {**base, "fired": False, "note": f"no token for routine {name}: left in the {routine['agent']} mailbox"}
+            return {**base, "fired": False, "outcome": "failed", "reason": "credentials_unavailable",
+                    "note": f"no token for routine {name}: left in the {routine['agent']} mailbox"}
         stored = routine["source"] == "stored"
         credential = f"routine:{name}" if stored else routine["token_env"]
         tag = _credential_tag(routine["sealed"]) if stored else self.core.credential_tag(credential, token)
         text = lead_with_subject(item["subject"], task.strip()[:MAX_TEXT]) + reply_hint(
             handle, sender, routine["project"], listen=bool(record["meta"].get("listen")))
         headers = {"Authorization": f"Bearer {token}", "anthropic-version": API_VERSION}
+        url = FIRE_URL.format(routine_id=routine["routine_id"])
+
+        def attempt_state(started: bool, bare: bool) -> None:
+            if not bare:
+                self.core.routine_attempt(call, started=started)
+                return
+
+            def update(db: sqlite3.Connection) -> None:
+                self.core.routine_attempt(call, started=started)
+                if started:
+                    db.execute("INSERT OR IGNORE INTO routine_pickups(handle, routine, routine_id, project, text, created_at) "
+                               "VALUES (?,?,?,?,?,?)", (handle, name, routine["routine_id"], record["project"], text, self.core.clock()))
+                else:
+                    db.execute("DELETE FROM routine_pickups WHERE handle = ? AND picked_at IS NULL", (handle,))
+
+            self.core.store.tx(update)
+
         bare = False
-        try:
-            resp = await self.http.post(FIRE_URL.format(routine_id=routine["routine_id"]), json={"text": text}, headers=headers)
-            if resp.status_code == 403 and PAUSED in resp.text:
-                bare = True
-                resp = await self.http.post(FIRE_URL.format(routine_id=routine["routine_id"]), json={}, headers=headers)
-        except httpx.HTTPError as e:
-            log.warning("routine %s: fire failed: %s", name, type(e).__name__)
-            self._record_fire(name, f"failed: {type(e).__name__}", credential=credential, tag=tag)
-            return {**base, "fired": False, "note": f"routine {name} didn't start ({type(e).__name__}); the message is in the mailbox"}
-        if resp.status_code >= 300:
-            log.warning("routine %s: fire HTTP %d", name, resp.status_code)
-            self._record_fire(name, f"failed: HTTP {resp.status_code}", credential=credential, tag=tag)
-            if tag is not None and resp.status_code == 401:
+        retries = 0
+        while True:
+            status = None
+            retry_after = None
+            retry = False
+            attempt_state(True, bare)
+            try:
+                resp = await self.http.post(url, json={} if bare else {"text": text}, headers=headers)
+            except (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout):
+                outcome, reason, failure = "failed", "connect_failed", "connection failed"
+                retry = True
+            except (httpx.HTTPError, OSError):
+                outcome, reason, failure = "ambiguous", "request_unconfirmed", "request failed"
+            else:
+                status = resp.status_code
+                if resp.is_success:
+                    break
+                if status == 403 and not bare and PAUSED in resp.text:
+                    attempt_state(False, bare)
+                    bare = True
+                    continue
+                outcome, reason, retry = http_failure(status)
+                if retry:
+                    retry_after = resp.headers.get("Retry-After")
+                failure = f"HTTP {status}"
+            if outcome == "failed":
+                attempt_state(False, bare)
+                if retry and (delay := retry_delay(retries, retry_after, self.core.clock())) is not None:
+                    retries += 1
+                    await sleep(delay)
+                    continue
+            log.warning("routine %s: fire %s (%s)", name, outcome, failure)
+            self._record_fire(name, f"{outcome}: {failure}", credential=credential, tag=tag)
+            if tag is not None and status == 401 and self.credential_version(credential) == tag:
                 self.core.credential_rejected(self, credential, tag, kind=None if stored else "token")
-            return {**base, "fired": False, "note": f"routine {name} didn't start (HTTP {resp.status_code}); the message is in the mailbox"}
+                reason = "credentials_rejected"
+            started = "may have started" if outcome == "ambiguous" else "didn't start"
+            return {**base, "fired": False, "outcome": outcome, "reason": reason,
+                    "note": f"routine {name} {started} ({failure}); the message is in the mailbox"}
         self._record_fire(name, "ok", credential=credential, tag=tag)
-        if tag is not None and resp.is_success:
+        if tag is not None:
             self.core.credential_accepted(self, credential, tag)
         if bare:
-            self.core.store.x("INSERT OR REPLACE INTO routine_pickups(handle, routine, routine_id, project, text, created_at) VALUES (?,?,?,?,?,?)",
-                              (handle, name, routine["routine_id"], record["project"], text, self.core.clock()))
+            log.info("routine %s: fire text refused with HTTP 403 (%s); woke it without text for routine_pickup", name, PAUSED)
         try:
             body = resp.json()
         except ValueError:
@@ -790,11 +846,10 @@ class ClaudeRoutineBlock(Block):
         if not isinstance(body, dict):
             body = {}
         session = {"session_id": body.get("claude_code_session_id"), "session_url": body.get("claude_code_session_url"), "routine": name}
-        self.core.inbox.update_handle(handle, state={"routine": {**session, "bare": bare}})
         return {**base, "fired": True, **session, **({"woken_without_text": True} if bare else {}),
+                "routine_state": {**session, "bare": bare},
                 "note": "the session answers with reply; it arrives in your inbox with in_reply_to set to this conversation (final=true for the answer)"
-                        + ("; Anthropic refused the text for this Project routine (403 'this project is paused', anthropics/claude-code#102874), "
-                           "so it was woken without it and collects the message with routine_pickup" if bare else "")}
+                        + ("; the routine collects the message from its mailbox" if bare else "")}
 
     def pickup(self, routine: str | None, source: str, *, claude_project: str | None = None, project: str | None = None) -> dict[str, Any]:
         """The oldest message waiting for one of the caller's routines, with the switchboard note. Filter by routine

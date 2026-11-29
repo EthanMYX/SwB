@@ -1,23 +1,17 @@
 ---
-title: エージェントを接続する
+title: 接続
 description: エージェントに SwB を追加して、各アプリとの接続を設定します。
 ---
+
+import { ConnectPicker } from '@/components/connect-picker'
+
+<ConnectPicker lang="ja" />
+
+エージェントは、SwB のメッセージを読み取って送信できる AI です。
 
 ## エージェントに SwB を追加する
 
 SwB と同じパソコンにあるアプリでは、[オーナー権限かペアリング](/ja/docs/setup/mcp-client)を選んでください。サーバーで動くアプリでは、SwB をリモート MCP サーバーとして追加してください。`https://swb.example.com/mcp` のような公開 MCP アドレスを使ってください。SwB のページで、そのアプリの [OAuth サインイン](/ja/docs/owner-login#エージェントのサインイン)を承認してください。
-
-| アプリ | SwB を追加する場所 |
-| - | - |
-| [ローカル MCP クライアント](/ja/docs/setup/mcp-client) | オーナーキーを使うか、コードでペアリングします。SwB のパソコンでは `http://localhost:8870/mcp` を使います。 |
-| Claude と Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI などのコーディングエージェント | `swb connect coding-agent --choose agent=codex` |
-
-コーディングエージェントで使える名前は、`swb connect coding-agent` を実行すると一覧できます。`codex` を、その一覧にある名前に置き換えてください。
 
 ## エージェントに頼む
 
@@ -50,7 +44,7 @@ On every wake, call swb_guide and follow its guidance.
 | エージェント | スキル |
 | - | - |
 | Capy Captain またはコーディネーター | `swb-captain` |
-| コーディングエージェント | `swb-coding-agent` |
+| ターミナルエージェント | `swb-coding-agent` |
 | ルーティンやその他のエージェント | `swb-routine` |
 
 エージェントに `swb_guide(trigger="setup")` を呼び出してもらい、SwB のバージョンに合ったインストール方法を確認してください。
@@ -119,6 +113,7 @@ swb connect grok
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/docs/setup/coding-agent](/ja/docs/setup/coding-agent) |
 | `setup-orca` | `swb://setup/orca` | [/docs/setup/orca](/ja/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/docs/setup/paseo](/ja/docs/setup/paseo) |
+| `setup-rex` | `swb://setup/rex` | [/docs/setup/rex](/ja/docs/setup/rex) |
 | `setup-amp` | `swb://setup/amp` | [/docs/setup/amp](/ja/docs/setup/amp) |
 | `setup-conductor` | `swb://setup/conductor` | [/docs/setup/conductor](/ja/docs/setup/conductor) |
 | `setup-agent-tool` | `swb://setup/agent-tool` | [/docs/setup/agent-tool](/ja/docs/setup/agent-tool) |

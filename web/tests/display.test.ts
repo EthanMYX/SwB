@@ -117,7 +117,7 @@ test("console identities distinguish the owner, a delegated agent and an unknown
   assert.deepEqual(consoleIdentity({ kind: "owner", name: "Alex Rivera", mark: "capy" }), owner)
   const delegate = consoleIdentity({ kind: "delegate", name: "Claude Code", mark: "claude-code" })
   assert.deepEqual(delegate, { kind: "delegate", label: "Claude Code for you", mark: "claude-code" })
-  assert.deepEqual(consoleIdentity({ source: "connect:dsh" }), { kind: "agent", label: "DeepSeek Harness", mark: "dsh" })
+  assert.deepEqual(consoleIdentity({ source: "connect:dsh" }), { kind: "agent", label: "DeepSeek", mark: "dsh" })
   const client = consoleIdentity({ source: "oauth:local-client", name: "Local Client" })
   assert.deepEqual(client, { kind: "person", label: "Local Client" })
   assert.deepEqual(consoleIdentity({ kind: "person", name: "Claude Code" }), { kind: "person", label: "Claude Code" })
@@ -170,7 +170,7 @@ test("inbox preserves participant labels and uses provider and agent identities 
   assert.equal(senderIdentity({ kind: "capy_thread", title: "ChatGPT" })?.mark, "capy")
 })
 
-test("agent tools have canonical names and logos and keep custom mailbox names", () => {
+test("local agent tools have canonical names and logos and keep custom mailbox names", () => {
   for (const [kind, label] of [["amp", "Amp"], ["conductor", "Conductor"], ["openclaw", "OpenClaw"], ["orca", "Orca"], ["paseo", "Paseo"]]) {
     assert.equal(principalLabel(kind), label)
     assert.equal(agentLogo(kind), kind)

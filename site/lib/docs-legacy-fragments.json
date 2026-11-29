@@ -1,0 +1,234 @@
+{
+  "en": {
+    "claude": {
+      "add-the-connector": "claude#add-swb-to-claude",
+      "connect-a-claude-project": "claude-project#copy-the-setup-prompt",
+      "routines": "claude-project#routines",
+      "config": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "add-swb-to-chatgpt": "chatgpt#add-swb-to-chatgpt",
+      "hear-new-messages": "chatgpt#mcp-events",
+      "chatgpt-dots": "dots#chatgpt-dots",
+      "config": "dots#configuration-reference"
+    },
+    "grok": {
+      "add-the-connector": "grok#add-swb-to-grok",
+      "wake-grok-bot-with-a-routine": "grok-bot#terminal-setup",
+      "how-a-wake-works": "grok-bot#how-a-wake-works",
+      "config": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "turn-on-the-block": "capy-captain#before-you-start",
+      "connect-capy-as-an-agent": "capy-captain#before-you-start",
+      "send-to-a-capy-captain": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "send-keys": "capy-captain#send-keys",
+      "projects-link-themselves": "capy-captain#project-links",
+      "config": "capy-captain#configuration-reference"
+    }
+  },
+  "de": {
+    "claude": {
+      "connector-hinzufügen": "claude#swb-zu-claude-hinzufügen",
+      "claude-project-verbinden": "claude-project#einrichtungsprompt-kopieren",
+      "routinen": "claude-project#routines",
+      "konfiguration": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "swb-zu-chatgpt-hinzufügen": "chatgpt#swb-zu-chatgpt-hinzufügen",
+      "neue-nachrichten-empfangen": "chatgpt#mcp-events",
+      "chatgpt-dots": "dots#chatgpt-dots",
+      "konfiguration": "dots#configuration-reference"
+    },
+    "grok": {
+      "connector-hinzufügen": "grok#swb-zu-grok-hinzufügen",
+      "grok-bot-mit-einer-routine-wecken": "grok-bot#terminal-setup",
+      "so-funktioniert-das-wecken": "grok-bot#how-a-wake-works",
+      "konfiguration": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "block-aktivieren": "capy-captain#voraussetzungen",
+      "capy-als-agent-verbinden": "capy-captain#voraussetzungen",
+      "an-einen-capy-captain-senden": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "sendeschlüssel": "capy-captain#send-keys",
+      "projekte-verknüpfen-sich-selbst": "capy-captain#project-links",
+      "konfiguration": "capy-captain#configuration-reference"
+    }
+  },
+  "es": {
+    "claude": {
+      "añadir-el-conector": "claude#añadir-swb-a-claude",
+      "conectar-un-claude-project": "claude-project#copiar-el-prompt-de-configuración",
+      "rutinas": "claude-project#routines",
+      "configuración": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "añadir-swb-a-chatgpt": "chatgpt#añadir-swb-a-chatgpt",
+      "recibir-avisos-de-mensajes-nuevos": "chatgpt#mcp-events",
+      "dots-de-chatgpt": "dots#chatgpt-dots",
+      "configuración": "dots#configuration-reference"
+    },
+    "grok": {
+      "añadir-el-conector": "grok#añadir-swb-a-grok",
+      "despertar-a-grok-bot-con-una-rutina": "grok-bot#terminal-setup",
+      "cómo-swb-despierta-la-rutina": "grok-bot#how-a-wake-works",
+      "configuración": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "activar-el-bloque": "capy-captain#antes-de-empezar",
+      "conectar-capy-como-agente": "capy-captain#antes-de-empezar",
+      "enviar-a-un-capy-captain": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "claves-de-envío": "capy-captain#send-keys",
+      "los-proyectos-se-vinculan-solos": "capy-captain#project-links",
+      "configuración": "capy-captain#configuration-reference"
+    }
+  },
+  "fr": {
+    "claude": {
+      "ajouter-le-connecteur": "claude#ajouter-swb-à-claude",
+      "connecter-un-claude-project": "claude-project#copier-le-prompt-de-configuration",
+      "routines": "claude-project#routines",
+      "configuration": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "ajouter-swb-à-chatgpt": "chatgpt#ajouter-swb-à-chatgpt",
+      "recevoir-les-nouveaux-messages": "chatgpt#mcp-events",
+      "dots-chatgpt": "dots#chatgpt-dots",
+      "configuration": "dots#configuration-reference"
+    },
+    "grok": {
+      "ajouter-le-connecteur": "grok#ajouter-swb-à-grok",
+      "réveiller-grok-bot-avec-une-routine": "grok-bot#terminal-setup",
+      "fonctionnement-dun-réveil": "grok-bot#how-a-wake-works",
+      "configuration": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "activer-le-bloc": "capy-captain#avant-de-commencer",
+      "connecter-capy-comme-agent": "capy-captain#avant-de-commencer",
+      "envoyer-à-un-capy-captain": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "clés-denvoi": "capy-captain#send-keys",
+      "liaison-automatique-des-projets": "capy-captain#project-links",
+      "configuration": "capy-captain#configuration-reference"
+    }
+  },
+  "ja": {
+    "claude": {
+      "コネクターを追加する": "claude#claude-に-swb-を追加する",
+      "claude-project-を接続する": "claude-project#セットアップ用プロンプトをコピーする",
+      "ルーティン": "claude-project#routines",
+      "設定": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "chatgpt-に-swb-を追加する": "chatgpt#chatgpt-に-swb-を追加する",
+      "新しいメッセージを受け取る": "chatgpt#mcp-events",
+      "chatgpt-の-dots": "dots#chatgpt-dots",
+      "設定": "dots#configuration-reference"
+    },
+    "grok": {
+      "コネクターを追加する": "grok#grok-に-swb-を追加する",
+      "ルーティンで-grok-bot-を起こす": "grok-bot#terminal-setup",
+      "起動のしくみ": "grok-bot#how-a-wake-works",
+      "設定": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "ブロックを有効にする": "capy-captain#始める前に",
+      "capy-をエージェントとして接続する": "capy-captain#始める前に",
+      "capy-captain-に送る": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "送信キー": "capy-captain#send-keys",
+      "プロジェクトの自動リンク": "capy-captain#project-links",
+      "設定": "capy-captain#configuration-reference"
+    }
+  },
+  "ko": {
+    "claude": {
+      "커넥터-추가": "claude#claude에-swb-추가",
+      "claude-project-연결": "claude-project#설정-프롬프트-복사",
+      "루틴": "claude-project#routines",
+      "설정": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "chatgpt에-swb-추가": "chatgpt#chatgpt에-swb-추가",
+      "새-메시지-받기": "chatgpt#mcp-events",
+      "chatgpt-dots": "dots#chatgpt-dots",
+      "설정": "dots#configuration-reference"
+    },
+    "grok": {
+      "커넥터-추가": "grok#grok에-swb-추가",
+      "루틴으로-grok-bot-깨우기": "grok-bot#terminal-setup",
+      "깨우기의-작동-방식": "grok-bot#how-a-wake-works",
+      "설정": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "블록-켜기": "capy-captain#시작하기-전에",
+      "capy를-에이전트로-연결": "capy-captain#시작하기-전에",
+      "capy-captain에게-보내기": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "전송-키": "capy-captain#send-keys",
+      "프로젝트-자동-연결": "capy-captain#project-links",
+      "설정": "capy-captain#configuration-reference"
+    }
+  },
+  "zh-Hans": {
+    "claude": {
+      "添加连接器": "claude#把-swb-添加到-claude",
+      "连接-claude-project": "claude-project#复制设置提示词",
+      "routine": "claude-project#routines",
+      "配置": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "把-swb-添加到-chatgpt": "chatgpt#把-swb-添加到-chatgpt",
+      "接收新消息通知": "chatgpt#mcp-events",
+      "chatgpt-dots": "dots#chatgpt-dots",
+      "配置": "dots#configuration-reference"
+    },
+    "grok": {
+      "添加连接器": "grok#把-swb-添加到-grok",
+      "用-routine-唤醒-grok-bot": "grok-bot#terminal-setup",
+      "唤醒的工作方式": "grok-bot#how-a-wake-works",
+      "配置": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "启用模块": "capy-captain#开始之前",
+      "把-capy-作为智能体接入": "capy-captain#开始之前",
+      "发送给-capy-captain": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "发送密钥": "capy-captain#send-keys",
+      "项目自动关联": "capy-captain#project-links",
+      "配置": "capy-captain#configuration-reference"
+    }
+  },
+  "zh-Hant": {
+    "claude": {
+      "新增連接器": "claude#把-swb-加入-claude",
+      "連接-claude-project": "claude-project#複製設定提示詞",
+      "routine": "claude-project#routines",
+      "設定": "claude-project#configuration-reference"
+    },
+    "chatgpt": {
+      "把-swb-加入-chatgpt": "chatgpt#把-swb-加入-chatgpt",
+      "接收新訊息通知": "chatgpt#mcp-events",
+      "chatgpt-dots": "dots#chatgpt-dots",
+      "設定": "dots#configuration-reference"
+    },
+    "grok": {
+      "新增連接器": "grok#把-swb-加入-grok",
+      "用-routine-喚醒-grok-bot": "grok-bot#terminal-setup",
+      "喚醒的運作方式": "grok-bot#how-a-wake-works",
+      "設定": "grok-bot#configuration-reference"
+    },
+    "capy": {
+      "啟用模組": "capy-captain#開始之前",
+      "把-capy-連接為代理": "capy-captain#開始之前",
+      "傳送給-capy-captain": "capy-captain#captain-routing",
+      "mcp-tasks": "capy-captain#mcp-tasks",
+      "傳送用的金鑰": "capy-captain#send-keys",
+      "專案自動連結": "capy-captain#project-links",
+      "設定": "capy-captain#configuration-reference"
+    }
+  }
+}

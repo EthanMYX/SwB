@@ -18,6 +18,7 @@ version: 2
 # A conversation pauses after this many turns.
 # A new send starts at zero. null switches it off.
 turn_cap: 200
+stuck_handle_s: 900
 
 updates:
   automatic: true

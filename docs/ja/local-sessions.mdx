@@ -1,0 +1,178 @@
+---
+title: ローカルセッション
+description: ペアリング済みのデバイスで動くターミナルエージェントにメッセージを送ります。
+---
+
+ローカルセッションとは、ペアリング済みのデバイス上で、ターミナルエージェントが開いている作業場所です。SwB はこれを送信先として一覧表示します。送信先とは、メッセージを受け取れるアドレスです。
+
+## デバイスをペアリングする
+
+[デバイスをペアリングする](/ja/docs/companion#デバイスをペアリングする)の手順に従ってください。下にある、お使いのエージェント用のコマンドを使ってください。`https://swb.example.com` を、実際の SwB のアドレスに置き換えてください。機能ごとに `--cap` オプションを 1 つずつ使ってください。ペアリング済みのデバイスの機能を変えるときは、先に[接続を解除](/ja/docs/companion#接続を解除する)してください。
+
+オーナーのエージェントから `targets(block="local")` を呼び出し、各セットアップを確認してください。セッションのアドレスをコピーしてください。形式は `local:session:<companion>:<harness>:<session>` です。 アドレスには、エージェントを実行するプログラムが含まれます。
+
+## メッセージを送る
+
+`send` の `to` にセッションのアドレスを渡してください。SwB は、開いているセッションにメッセージを届けようとします。対応するエージェントがあるセッションでは、メールボックスへの配信に、そのエージェントのメールボックスへのアクセスが必要です。返ってきた会話 ID を `result` に渡して、返信を読んでください。
+
+| 状態 | 意味 |
+| --- | --- |
+| `working` | エージェントが作業中です |
+| `blocked` | エージェントが承認か入力を待っています |
+| `idle` | エージェントは作業を受け付けられます |
+| `done` | エージェントが作業を完了しました |
+| `unknown` | 状態を確認中です |
+
+`blocked` のセッションでは、セッションの中で要求に応えてください。送信者がそのメールボックスを使える場合、SwB はメッセージをメールボックスに残します。
+
+コンパニオンは、セッションの状態を SwB サーバーに報告します。セッション名とフォルダー名も報告できます。コンパニオンが直接届けたメッセージには、それぞれ 1 つの回答を返せます。セッションのそれ以外の内容は、デバイスの中にとどまります。
+
+## ステータスフック
+
+フックは、エージェントが変化を報告したときにコマンドを実行するしくみです。ステータスフックは macOS と Linux で動きます。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+[pipx](/ja/docs/install) で `swb` コマンドをインストールしてください。エージェントのコマンド検索パスで `swb` を使えるようにしてください。`SWB_COMPANION_HOME` を設定する場合は、エージェントとコンパニオンで同じフォルダーを使ってください。
+
+| エージェント | イベントのコマンド | 設定 |
+| --- | --- | --- |
+| Claude Code | `swb hook claude-code` | `channel/hooks/hooks.json` の `hooks` を `~/.claude/settings.json` にマージします |
+| Gemini CLI | `swb hook gemini` | 下の例のように、チェックアウトから SwB の拡張機能をインストールします |
+| Codex | `swb hook codex` | `integrations/codex/hooks.json` の `hooks` を `~/.codex/hooks.json` にマージします |
+
+ファイルは [SwB のリリースのチェックアウト](/ja/docs/deploy#docker-compose)にあるものを使ってください。SwB の Claude Code プラグインにも、これらのフックが入っています。Codex の設定フォルダーを変えている場合は、そのフォルダーの `hooks.json` を使ってください。
+
+```sh
+gemini extensions install /path/to/SwB/integrations/gemini
+```
+
+フックを設定したら、新しいセッションを開いてください。`targets(block="local")` にそのアドレスが表示されることを確認してください。hooks の機能だけを使う場合、セッションはメールボックスでメッセージを受け取ります。
+
+## Herdr
+
+Herdr のペインでターミナルエージェントを開いてください。ペインとは、ターミナル内の 1 つの領域です。コンパニオンは、Herdr のソケットからセッションのイベントを受け取ります。ソケットとは、同じデバイス上のプログラム同士が使う接続です。
+
+名前付きのセッションや独自のソケットのパスについては、[Herdr のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)をご覧ください。
+
+```sh
+swb companion connect https://swb.example.com --cap herdr --cap hooks
+```
+
+ペインから返信を受け取るときは、対応する[ステータスフック](#ステータスフック)を設定してください。`local:session:<companion>:herdr:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。メッセージがペインに表示されることを確認してください。ステータスフックを設定した場合は、`result` で返信を確認してください。
+
+## Rex [#rex]
+
+Rex は Superlogical のターミナルアプリです。Rex サーバーは、セッションを動かし続けます。ペインとは、Rex のターミナル内の 1 つの領域です。各ペインには、一定のブロック ID があります。
+
+Rex 0.1.0-preview.25 以降を使ってください。コンパニオンは、デバイス上の Rex サーバーのターミナルペインを一覧表示します。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+各ペインは、`local:session:<companion>:rex:<block uuid>` という送信先になります。ブロック UUID は、ブロック ID のうち `block:` の後ろの部分です。SwB はメッセージをペインに貼り付けて、Enter キーを押します。SwB がメッセージを届けるのは、既知のエージェントが動いているペインです。たとえば Claude Code、Codex、Gemini CLI です。シェルやほかのプログラムが動いているペインでは、SwB はメッセージをメールボックスに保管します。
+
+ペインから返信を受け取るときは、対応する[ステータスフック](#ステータスフック)を設定してください。フックは、Rex が各ペインに設定する `REX_BLOCK` を読み取ります。ステータスフックが報告するまで、セッションの状態は `unknown` と表示されます。送信先に短いテストメッセージを送ってください。メッセージがペインに表示されることを確認してください。ステータスフックを設定した場合は、`result` で返信を確認してください。
+
+ほかの Rex ホストのペインも一覧に出すには、`SWB_REX_HOSTS` に `rex hosts` のホスト名をカンマ区切りで設定してください。ホストとは、Rex サーバーが動いているコンピューターです。ステータスフックは、エージェントが動く場所で実行されます。返信が届くのは、コンパニオンと同じデバイスのペインです。ほかのホストで返信を受け取るには、そのホストでもコンパニオンを実行してください。詳しくは [Rex セットアップ](/ja/docs/setup/rex)をご覧ください。
+
+## Codex
+
+Codex app server は、開いている Codex のセッションをほかのプログラムから使えるようにするプロセスです。1 つ目のターミナルで起動してください。
+
+```sh
+codex app-server --listen unix://
+```
+
+2 つ目のターミナルでセッションを開いてください。
+
+```sh
+codex --remote unix://
+```
+
+コンパニオンには別のターミナルを使ってください。すべてのターミナルで、同じ Codex の設定フォルダーを使ってください。独自のソケットを使うときは、上の両方のコマンドで `unix://<path>` を使います。コンパニオンのターミナルで、`SWB_CODEX_SOCKET` にそのパスを設定してください。
+
+```sh
+swb companion connect https://swb.example.com --cap codex
+```
+
+コンパニオンは、app server からセッションのイベントを読みます。`local:session:<companion>:codex:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。
+
+## OpenCode
+
+デバイスで OpenCode のサーバーを起動してください。
+
+```sh
+opencode serve --hostname 127.0.0.1 --port 4096
+```
+
+そのサーバーでセッションを開いてください。`SWB_OPENCODE_URL` に、サーバーのローカルアドレスを設定してください。パスワードで保護したサーバーについては、[OpenCode のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228)をご覧ください。
+
+```sh
+SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
+```
+
+コンパニオンは、OpenCode のサーバーからセッションのイベントを読みます。`local:session:<companion>:opencode:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。
+
+## DeepSeek [#deepseek-harness]
+
+DeepSeek `0.2.2-rc.5` を使ってください。プロファイルとは、アプリの設定をまとめたものです。`web` プロファイルに SwB のブリッジをインストールしてください。ブリッジは、セッションのイベントをコンパニオンに送ります。
+
+`release/1.0` ブランチのローカルコピーを使ってください。`/path/to/SwB` を、そのコピーの完全なパスに置き換えてください。
+
+```sh
+dsh plugin --profile web add /path/to/SwB/integrations/dsh
+```
+
+`web` プロファイルで DeepSeek を再起動してください。セッションを開いてください。`SWB_COMPANION_HOME` を設定する場合は、DeepSeek とコンパニオンで同じ絶対パスを使ってください。
+
+```sh
+swb companion connect https://swb.example.com --cap dsh
+```
+
+`local:session:<companion>:dsh:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。
+
+## セッションを開くアプリ [#agent-tools]
+
+`--cap ade` を使うと、コンパニオンがドライバーを読み込みます。ドライバーは、アプリが開いたセッションの一覧取得とメッセージの送信に使う設定です。SwB には Orca と Paseo のドライバーが入っています。Amp は `--cap hooks` と Amp 用の SwB プラグインを使います。
+
+オーナー権限のあるエージェントで `targets(block="local")` を呼び出してください。表示された完全なアドレス `local:session:<companion>:<harness>:<session>` にテストメッセージを送ってください。 アドレスには、エージェントを実行するプログラムが含まれます。
+
+### Orca [#orca]
+
+Orca で作業を受け取るエージェントを開いてください。`orca` コマンドを使える別の Orca ターミナルでコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB は Orca のメッセージ機能を使って、開いているエージェントに仕事を渡します。エージェントの返信は元の会話に戻ります。[Orca セットアップ](/ja/docs/setup/orca)の手順に従ってください。
+
+### Paseo [#paseo]
+
+Paseo のバックグラウンドサービスを起動してください。作業を受け取るエージェントを開いてください。同じデバイスで `paseo` コマンドを使える状態でコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+SwB は待機中のセッションにメッセージを届けます。Paseo のエージェント内でコンパニオンを起動すると、そのエージェントが送信元になります。[Paseo セットアップ](/ja/docs/setup/paseo)の手順に従ってください。
+
+### Amp [#amp]
+
+Amp を実行するデバイスに SwB のプラグインを入れてください。
+
+```sh
+swb hook amp --install-plugin
+```
+
+Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスでコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+コンパニオンの起動後に Amp でスレッドを開いてください。プラグインがメッセージを届け、回答を元の会話に返します。[Amp セットアップ](/ja/docs/setup/amp)の手順に従ってください。

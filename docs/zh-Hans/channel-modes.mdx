@@ -15,7 +15,7 @@ description: 选择 SwB 在每个空间中处理消息的方式。
 
 在 Slack、Discord 和 Telegram 上，你发出的提及和私信在任何模式下都按 `work` 处理。频道和目标的访问权限仍由可见性设置控制。
 
-要在 GitHub 上使用 `work` 模式，把你的账号编号添加到该空间的[所有者列表](/zh-Hans/docs/blocks/github#所有者账号)。
+要在 GitHub 上使用 `work` 模式，把你的账号编号添加到该空间的[所有者列表](/zh-Hans/docs/setup/github#所有者账号)。
 
 ## 设置模式
 
@@ -73,7 +73,7 @@ visibility_set(resource="target:beta", visibility="shared")
 
 接收摘要的智能体用 `inbox` 或 `wait` 读取摘要。同一空间和目标的新事件会加入最新一份未读摘要。摘要保留事件总数和最近的 200 个事件。每个事件列出作者、摘录和相关链接。摘要的信任等级为 `external`。
 
-Watch 模式让智能体保持休眠。摘要在收件箱中阅读。[GitHub 事件的接收目标](/zh-Hans/docs/blocks/github)仍会收到每个事件的副本。
+Watch 模式让智能体保持休眠。摘要在收件箱中阅读。[GitHub 事件的接收目标](/zh-Hans/docs/setup/github)仍会收到每个事件的副本。
 
 ## 分流操作
 

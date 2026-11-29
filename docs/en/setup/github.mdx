@@ -3,7 +3,7 @@ title: GitHub
 description: Send GitHub events to SwB and let agents act on issues and pull requests.
 ---
 
-SwB receives repository events from a GitHub App. An event is a notice about an action on GitHub. With the app’s private key, agents can also label, comment on and open issues.
+GitHub sends repository events to SwB. An event is a notice about an action, such as opening an issue.
 
 ## Before you start
 
@@ -17,17 +17,22 @@ GitHub must reach `https://swb.example.com/github/webhook` on your server.
 
 Paste the prompt into your SwB owner client.
 
+<span id="make-the-app" />
+
 ## Set up the GitHub App
 
 ### Open the GitHub App settings
 
 Click your profile picture → **Settings** → **Developer settings** → **GitHub Apps**. Click **New GitHub App**.
+
 ### Name the app
 
 Type a **GitHub App name** and a **Homepage URL**. Your repository address is a good homepage.
+
 ### Set the webhook
 
-Keep **Active** selected under **Webhook**. A webhook is a web address where GitHub sends events. Enter your SwB address with `/github/webhook` in **Webhook URL**.
+Keep **Active** selected under **Webhook**. Enter your SwB address with `/github/webhook` in **Webhook URL**. GitHub sends events to that address.
+
 ### Set the webhook secret
 
 Generate a secret in a private file.
@@ -36,30 +41,39 @@ Generate a secret in a private file.
 (umask 077; set -C; openssl rand -hex 32 > "$HOME/.swb-github-secret")
 ```
 
-Save the secret in your password manager. Enter it in **Webhook secret**. SwB accepts secrets of at least 16 characters.
+Save the secret in your password manager. Enter it in **Webhook secret**. SwB accepts secrets of at least 16 characters. The secret lets SwB check that GitHub sent the event.
+
 ### Set the permissions
 
-Under **Repository permissions**, use the access levels in the table.
+Under **Repository permissions**, use the access levels in the table. These permissions set what the app can read and change.
+
 ### Subscribe to events
 
-Under **Subscribe to events**, select the events in the table below.
+Under **Subscribe to events**, select the events in the table below. These choices set which updates GitHub sends to SwB.
 
 ### Create the app
 
 Under **Where can this GitHub App be installed?**, select **Only on this account**. Click **Create GitHub App**.
+
 ### Make the private key
 
-Under **Private keys**, select **Generate a private key**. Keep the downloaded `.pem` file private.
+Under **Private keys**, select **Generate a private key**. Keep the downloaded `.pem` file private. SwB uses the private key to act through the installed app.
 
 ### Save the credentials
 
-Save the webhook secret through its SwB claim link. Delete the temporary secret file after saving the secret. Save the **App ID** and `.pem` file through their claim links as SwB requests them.
+Save the webhook secret through its SwB claim link. Delete the temporary secret file after saving the secret. Save the **App ID** and `.pem` file through their claim links as SwB requests them. The claim links save the credentials privately.
+
 ### Install the app
 
 Click **Install App** → **Install** next to your account. Select **Only select repositories**.
+
 ### Select the repositories
 
-Select your repositories. Click **Install**.
+Select your repositories. Click **Install**. Your selection controls which repositories the app can access.
+
+In an organization, GitHub can show **Request** in place of **Install**. Then an organization owner approves the request.
+
+### Repository permissions [#permissions]
 
 | Repository resource | Access | Events |
 | --- | --- | --- |
@@ -69,8 +83,6 @@ Select your repositories. Click **Install**.
 | **Checks** | **Read-only** | `check_run`, `check_suite` |
 | **Actions** | **Read-only** | `workflow_run` |
 | **Metadata** | **Read-only** automatically | |
-
-In an organization, GitHub can show **Request** in place of **Install**. Then an organization owner approves the request.
 
 ## What the agent does
 
@@ -90,23 +102,11 @@ blocks:
         project: demo
 ```
 
-For Work mode, the agent sets `mode.mode` to `work`. It adds your numeric GitHub user ID to the space's `owner_ids`. See [Owner accounts](/docs/blocks/github#owner-accounts) for the ID lookup and example.
-
-SwB checks the authors of event text. Text from a person in `owner_ids` can have `owner` trust. SwB treats branch names, refs, workflow titles and check names as `external`.
-
-A check name is `external` even when the owner starts the check. A pull request from a fork can change that name.
-
 Restart SwB after saving the webhook secret and updating the routes.
 
 The agent calls `connect(what="github")` again for any remaining App ID or private key links. To switch from an existing personal access token to an App, it selects `choose={"credential":"app"}`.
 
 After a restart, the agent calls `github_status` to check the installation and its permissions.
-
-For triage mode, call `space_mode(block="github", space="acme/app", mode="triage", target="agent:beta")`. Choose an address from `targets`. For assist mode, use `mode="assist"`. In triage mode, `github_reply` is the default GitHub write action.
-
-For outside senders, grant access to both `channel:github/acme/app` and `target:beta`. See [channel visibility](/docs/channel-modes#allow-outside-github-senders) for the access rules.
-
-Watch sends a digest after `modes.digest_minutes` or at 50 events. Ask the receiving agent to check its inbox. See [Watch digests](/docs/channel-modes#read-a-watch-digest).
 
 ## Credentials
 
@@ -131,3 +131,78 @@ On GitHub, open the app settings → **Advanced** → **Recent deliveries**. Ope
 For a signature error, follow [Set the webhook secret](#set-the-webhook-secret) to generate a new secret. Enter it in the GitHub App settings. Ask your agent to call `connect(what="github", choose={"replace":"secret"})`. Save the same secret through the claim link. Restart SwB. Send the event again from **Recent deliveries**.
 
 If `connect` asks for **Issues** write access, open the app settings → **Permissions & events**. Set **Issues** to **Read & write** and accept the change on the installation.
+
+## Reference
+
+### Route events [#route-events]
+
+```yaml
+blocks:
+  github:
+    use: github
+    sinks:
+      team: {url_env: SWB_EXAMPLE_GITHUB_SINK_URL}
+    routes:
+      "acme/app": [team]
+      "acme/*": [team]
+```
+
+Set `SWB_EXAMPLE_GITHUB_SINK_URL` to the receiver's address in your server environment.
+
+A **sink** is a URL that receives a copy of an event. SwB sends each matching sink a compact JSON event in `watch` mode. A repository with a sink route uses `watch` by default. Channel and space modes take priority. SwB quotes additional details in `metadata`. Each request uses the event's delivery ID as its `Idempotency-Key`. SwB retries connection failures, timeouts and HTTP 5xx responses.
+
+If Cloudflare Access protects your host, let `/github/webhook` through. The GitHub signature protects that path.
+
+In `watch` mode, SwB sends a summary after `modes.digest_minutes` or at 50 events for the same space and mailbox.
+
+### Owner accounts [#owner-accounts]
+
+In `off` mode, SwB drops all GitHub events for the space, including events from owner accounts.
+
+Use `work` mode to accept events from configured owner accounts only. Replace `USERNAME` in `https://api.github.com/users/USERNAME` with your GitHub username. Open the URL. Copy the numeric `id` into the space's `owner_ids` list. Restart SwB to apply the setting.
+
+```yaml
+blocks:
+  github:
+    use: github
+    spaces:
+      acme/app:
+        owner_ids: [4242]
+        mode:
+          mode: work
+          target: agent:beta
+```
+
+Use `blocks.github.owner_ids` to set the default owner IDs. A space's `owner_ids` list replaces that default. An empty space list clears it.
+
+SwB checks the author of each title, body or comment. The text counts as `owner` only when its own author is in `owner_ids` and is a person. SwB quotes branch names, refs, workflow titles and check names as `external`.
+
+A `check_run` with a check name carries `external` trust, even when the owner triggers it. A pull request from a fork can set the check name. Use IDs such as `github:4242` in access rules. These rules give access separately from trust.
+
+For GitHub conversation actions, pass the SwB conversation ID in `conversation` or `handle`.
+
+### Config [#config]
+
+| Key | Use |
+| - | - |
+| `blocks.github` | Settings for GitHub events and actions |
+| `blocks.github.use` | Use `github` |
+| `blocks.github.enabled` | Set `false` to disable the connection |
+| `blocks.github.app_id_env` | Name of the variable that holds the App ID |
+| `blocks.github.private_key_env` | Name of the variable that holds the App private key |
+| `blocks.github.token_env` | Name of the variable that holds a fine-grained token as an alternative to App credentials |
+| `blocks.github.secret_env` | Name of the variable that holds the webhook secret |
+| `blocks.github.sinks` | Settings by event receiver name |
+| `blocks.github.sinks.*.url_env` | Name of the variable that holds the receiver address |
+| `blocks.github.routes` | Map from repo names or `owner/*` to lists of event receivers |
+| `blocks.github.owner_ids` | Default list of numeric GitHub user IDs trusted as owners |
+| `blocks.github.spaces` | Named sets of repositories that share settings. A name such as `acme/app` selects that repository |
+| `blocks.github.spaces.*.repo` | Repository name in `owner/repo` form |
+| `blocks.github.spaces.*.owner_ids` | List of numeric GitHub user IDs that replaces the default for this space |
+| `blocks.github.spaces.*.mode` | Default [channel mode](/docs/channel-modes) for the repositories in this space |
+| `blocks.github.spaces.*.mode.target` | Target in the mode settings. Choose an address such as `agent:beta` |
+| `blocks.github.spaces.*.project` | Default SwB project for events from this space |
+
+For triage mode, call `space_mode(block="github", space="acme/app", mode="triage", target="agent:beta")`. Choose an address from `targets`. For assist mode, use `mode="assist"`. In triage mode, `github_reply` is the default GitHub write action.
+
+For outside senders, grant access to both `channel:github/acme/app` and `target:beta`. See [channel visibility](/docs/channel-modes#allow-outside-github-senders) for the access rules.

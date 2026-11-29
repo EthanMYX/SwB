@@ -1,0 +1,56 @@
+---
+title: Gemini CLI
+description: Conecta Gemini CLI a SwB.
+---
+
+Gemini CLI es un agente de IA que se ejecuta en el terminal de tu ordenador. Puede modificar código.
+
+MCP permite que las apps usen herramientas de otro servicio.
+
+Pide a un agente con acceso de propietario en SwB que haga esta llamada. Usa el método de acceso que indique SwB.
+
+```text
+connect(what="coding-agent", choose={"agent":"gemini-cli"})
+```
+
+Si SwB devuelve un código de emparejamiento, [obtén la clave](/es/docs/setup/mcp-client#obtener-la-clave). Usa los ajustes de SwB.
+
+## Iniciar sesión en SwB [#sign-in]
+
+Incorpora esta entrada a `~/.gemini/settings.json`. Sustituye la dirección del ejemplo por tu dirección MCP de SwB.
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "httpUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Abre Gemini CLI y escribe `/mcp auth swb`. Pulsa **Approve** en la página **Connect to SwB**.
+
+## Comprobar la conexión [#check-connection]
+
+Ejecuta este comando para comprobar que aparece `swb`.
+
+```sh
+gemini mcp list
+```
+
+Pide a Gemini CLI que llame a `inbox`. Envía un mensaje de prueba desde otra app de SwB. Pide a Gemini CLI que responda con `reply`.
+
+## Referencia [#reference]
+
+Reinicia Gemini CLI tras cambiar los ajustes. Pon la dirección de SwB en `httpUrl`. Para leer mensajes, usa `wait` o `inbox`.
+
+### Hooks de estado [#status-hooks]
+
+Configura los [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para que SwB muestre el estado de la sesión.
+
+Instala la extensión de SwB desde una copia local del repositorio de SwB.
+
+```sh
+gemini extensions install /path/to/SwB/integrations/gemini
+```

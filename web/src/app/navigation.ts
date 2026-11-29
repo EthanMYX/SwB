@@ -27,6 +27,10 @@ export function isConnectionPlatform(value: string | undefined): value is Connec
   return connectionPlatforms.some(platform => platform === value)
 }
 
+export function connectionGroup(platform: ConnectionPlatform) {
+  return platform === "github" || platform === "webhook" ? "events" : "chatPlatforms"
+}
+
 export function isSection(pathname: string, to: string) {
   return pathname === to || pathname.startsWith(`${to}/`)
 }

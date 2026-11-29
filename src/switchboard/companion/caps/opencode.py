@@ -526,6 +526,7 @@ class OpenCodeCapability(Capability):
                             raise CapabilityError(_UNAVAILABLE)
                         self._routes = routes
                         await self._snapshot(client, routes, ctx)
+                        ctx.health("capability_loop", False)
                         try:
                             async with asyncio.TaskGroup() as tasks:
                                 waiters: dict[str, asyncio.Task[None]] = {}
@@ -565,4 +566,4 @@ class OpenCodeCapability(Capability):
             finally:
                 self._routes = None
 
-        await reconnect(listen)
+        await reconnect(listen, ctx)

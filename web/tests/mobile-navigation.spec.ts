@@ -58,6 +58,7 @@ async function expectTab(page: Page, label: string, to: string) {
 test("About and page metadata use the shared tagline", async ({ page }) => {
   await page.goto("/about")
   await expect(page.getByText(TAGLINE.en, { exact: true })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Integrations" })).toContainText("0 integrations")
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", TAGLINE.en)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", PRODUCT_NAME)
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", TAGLINE.en)
@@ -103,7 +104,7 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
   await region.screenshot({ path: testInfo.outputPath("local-agent-tools.png"), animations: "disabled" })
 })
 
-test("Agents shows setup tools before registration", async ({ page }) => {
+test("Agents groups apps for setup before registration", async ({ page }, testInfo) => {
   const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
@@ -114,8 +115,20 @@ test("Agents shows setup tools before registration", async ({ page }) => {
       prompts: Object.fromEntries(tools.map(name => [name.toLowerCase(), `Set up ${name}.`])) },
   }))
   await page.goto("/agents")
-  const setup = page.getByRole("region", { name: "Connect an agent" })
+  const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
+  const groups = [
+    ["Assistants", ["Claude Project", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
+    ["Terminal agents", ["Claude Code", "Codex", "Gemini CLI", "Amp"]],
+    ["Agent workspaces", ["Capy Captain", "Conductor", "Orca", "Paseo"]],
+    ["Chat platforms", ["Slack", "Discord", "Telegram", "WeChat ClawBot"]],
+    ["Events", ["GitHub", "Webhooks"]],
+  ] as const
+  for (const [heading, members] of groups) {
+    const group = setup.getByRole("region", { name: heading, exact: true })
+    await expect(group.getByRole("listitem")).toHaveCount(members.length)
+    for (const name of members) await expect(group.getByText(name, { exact: true })).toBeVisible()
+  }
   const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
   for (const name of tools) {
@@ -134,7 +147,26 @@ test("Agents shows setup tools before registration", async ({ page }) => {
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }
+  await setup.screenshot({ path: testInfo.outputPath("agent-setup.png"), animations: "disabled" })
 })
+
+for (const [locale, labels] of [
+  ["zh-CN", ["AI 助手", "终端智能体", "智能体工作台", "聊天平台", "事件来源"]],
+  ["zh-TW", ["AI 助理", "終端機代理", "代理工作台", "聊天平台", "事件來源"]],
+] as const) {
+  test.describe(locale, () => {
+    test.use({ locale })
+    test("localizes the app and connection groups", async ({ page }) => {
+      await page.goto("/agents")
+      for (const name of labels) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+      await page.goto("/settings")
+      const chat = page.getByRole("region", { name: labels[3], exact: true })
+      const events = page.getByRole("region", { name: labels[4], exact: true })
+      await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^WeChat ClawBot/])
+      await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhook/])
+    })
+  })
+}
 
 test("desktop rail uses smaller one-line labels within unchanged hit targets", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
@@ -286,7 +318,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   const url = "https://example.test/fixture-pairing-url"
   let companions = [
     { id: "device-1", name: "Studio Mac", platform: "darwin", online: true, last_seen: 1, capabilities: ["notify"] },
-    { id: "device-2", name: "Workshop Laptop", platform: "linux", online: false, last_seen: 0, capabilities: ["notify"] },
+    { id: "device-2", name: "Workshop Laptop", platform: "linux", online: false, last_seen: 0, capabilities: ["ade"] },
   ]
   await page.route("**/auth/session", route => route.fulfill({
     json: { signed_in: true, via: "access", csrf, methods: { passkeys: 0, oidc: null, access: true } },
@@ -323,6 +355,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   await expect(mac.getByText("notify", { exact: true })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "linux" })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "Offline" })).toBeVisible()
+  await expect(laptop.getByText("Agent workspaces", { exact: true })).toBeVisible()
   await expect(pairingCode).toHaveCount(0)
   await connections.screenshot({ path: testInfo.outputPath("connections-desktop.png") })
 

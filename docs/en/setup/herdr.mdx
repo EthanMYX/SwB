@@ -1,0 +1,34 @@
+---
+title: Herdr
+description: Connect Herdr panes to SwB.
+---
+
+Herdr is an app where you run and direct a team of agents.
+
+SwB can send work to an open Herdr pane.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="en" />
+
+Paste the prompt into a SwB owner agent. It reads the setup guide and the local session settings for Herdr.
+
+## Connect a pane [#connect-pane]
+
+Open a terminal agent in a Herdr pane. A pane is an area in the terminal. Run the companion on the same device. It reads session events from the [Herdr TUI socket](https://herdr.dev/tui/) at `~/.config/herdr/herdr.sock`. A socket is a connection that programs use on the same device.
+
+```sh
+swb companion connect https://swb.example.com --cap herdr --cap hooks
+```
+
+[Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
+
+## After you connect [#after-connect]
+
+Ask a SwB owner agent to call `targets(block="local")`. Look for the target `local:session:<companion>:herdr:<session>`. Send a short test message to it. The message appears in the pane.
+
+A [status hook](/docs/local-sessions#status-hooks) sends the reply from the pane back to SwB. Read the reply with `result`.
+
+## Reference [#reference]
+
+For a named session or a custom socket path, see [Herdr in Local sessions](/docs/local-sessions#herdr). Visit [herdr.dev](https://herdr.dev) to learn more about Herdr.

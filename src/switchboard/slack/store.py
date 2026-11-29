@@ -100,6 +100,9 @@ class Store:
     def save_claimed_event(self, event: dict[str, Any]) -> None:
         self._exec("UPDATE events SET kind=?, payload=? WHERE id=?", (event["kind"], json.dumps(event), event["id"]))
 
+    def release_event(self, event: dict[str, Any]) -> None:
+        self._exec("DELETE FROM events WHERE id=?", (event["id"],))
+
     def recent_events(self, workspaces: Iterable[str], kind: str | None = None, since: float | None = None, limit: int = 50) -> list[dict[str, Any]]:
         ws = list(workspaces)
         if not ws:

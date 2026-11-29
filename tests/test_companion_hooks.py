@@ -475,6 +475,7 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
     release = asyncio.Event()
     capability = HooksCapability()
     writers = []
+    health = []
 
     async def emit(kind, payload):
         emitted.put_nowait(payload["session"])
@@ -497,7 +498,8 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
             "harness": "amp", "session_id": f"event-{index}", "hook_event_name": "start",
         }).encode() + b"\n"
 
-    async with receiver(hook_home, CompanionContext("companion", emit), capability=capability) as path:
+    async with receiver(hook_home, CompanionContext("companion", emit, lambda *report: health.append(report)),
+                        capability=capability) as path:
         try:
             for index in range(32):
                 await subscribe(path, index)
@@ -512,12 +514,14 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
                 writer.write(event(index))
             await asyncio.wait_for(asyncio.gather(*(reader.read() for reader, _ in clients)), 2)
             await send(path, event(65))
+            assert health[-1] == ("hook_queue", True)
             release.set()
             assert {await asyncio.wait_for(emitted.get(), 2) for _ in range(64)} == {
                 f"event-{index}" for index in range(1, 65)
             }
             await send(path, event(66))
             assert await asyncio.wait_for(emitted.get(), 2) == "event-66"
+            assert health[-1] == ("hook_queue", False)
 
             writers[0].close()
             async with asyncio.timeout(2):
@@ -724,3 +728,37 @@ async def test_auto_memory_opt_out_and_hook_failure_are_silent(claude_home, hook
         await run_cli("claude-code", b'{"session_id":"test-123","hook_event_name":"SessionStart"}')
         assert await asyncio.wait_for(emitted.get(), 2) == "hooks.session"
         assert emitted.empty()
+
+
+REX_PANE = "01a228fd-1b76-7a41-9088-ebf4cf265b06"
+
+
+@pytest.mark.parametrize(("value", "kept"), [
+    (f"block:{REX_PANE}", REX_PANE), (REX_PANE, REX_PANE), ("block:not-a-uuid", None),
+    (f"session:{REX_PANE}", None), (f"block:{REX_PANE.upper()}", None), (None, None),
+])
+def test_hook_keeps_only_a_rex_block_id_from_the_environment(value, kept):
+    raw = {"session_id": "abc", "hook_event_name": "Stop", "last_assistant_message": "done", "rex_block": REX_PANE}
+    assert event_payload("claude-code", raw, from_stdin=True, rex_block=value).get("rex_block") == kept
+    assert event_payload("claude-code", {**raw, "text": "done"}).get("rex_block") == REX_PANE
+
+
+async def test_hook_reply_reaches_a_rex_wake(hook_home, monkeypatch):
+    shared = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.hooks.harness", lambda: shared)
+    emitted = asyncio.Queue()
+
+    async def emit(kind, value):
+        emitted.put_nowait((kind, value))
+        return {}
+
+    async with receiver(hook_home, CompanionContext("companion", emit)) as path:
+        shared.expect([f"rex:{REX_PANE}"], REX_PANE, "conversation", "claude-code")
+        line = json.dumps({"harness": "claude-code", "session_id": "abc", "hook_event_name": "Stop",
+                           "text": "Review done.", "rex_block": REX_PANE}).encode()
+        await send(path, line + b"\n")
+        assert (await asyncio.wait_for(emitted.get(), 2))[0] == "hooks.session"
+        assert await asyncio.wait_for(emitted.get(), 2) == (
+            "hooks.reply", {"session": REX_PANE, "conversation": "conversation", "agent": "claude-code", "text": "Review done."},
+        )
+        assert not shared.wakes

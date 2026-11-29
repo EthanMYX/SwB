@@ -4,7 +4,7 @@ import { Apple, ChevronRight, ExternalLink, KeyRound, LogOut, Monitor, PanelsTop
 import { Link } from "react-router-dom"
 import { toast } from "sonner"
 import { PRODUCT_NAME } from "@/app/brand"
-import { connectionName, connectionPlatforms } from "@/app/navigation"
+import { connectionGroup, connectionName, connectionPlatforms } from "@/app/navigation"
 import { preloadOnTouch } from "@/app/route-pages"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { ConfirmAction } from "@/components/console/confirm-action"
@@ -72,6 +72,7 @@ export function SettingsPage() {
   const passkeys = useQuery(passkeysQuery)
   const connections = useQueries({ queries: connectionPlatforms.map(connectionQuery) })
   const companions = useQuery(companionsQuery)
+  const devices = companions.data?.companions ?? []
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState("")
   const csrf = session?.csrf ?? null
@@ -209,25 +210,8 @@ export function SettingsPage() {
             </Button>
           </div>
         )}
-        <ul className="mt-2">
-          {connectionPlatforms.map((platform, index) => {
-            const connection = connections[index]
-            const state = connection.data?.state ?? (connection.isPending ? "loading" : "unavailable")
-            return (
-              <li key={platform}>
-                <Link to={`/connections/${platform}`} {...preloadOnTouch(`/connections/${platform}`)}
-                  className="console-pressable group grid min-h-row grid-cols-fill-auto-auto items-center gap-3 rounded-sm border-b py-2 text-body-sm">
-                  <span className="flex items-center gap-2.5">
-                    <LogoTile kind={platform} />
-                    <span className="group-hover:underline">{connectionName(platform, t)}</span>
-                  </span>
-                  <ConnectionStatus state={state} />
-                  <ChevronRight aria-hidden className="size-3.5" />
-                </Link>
-              </li>
-            )
-          })}
-          {companions.data?.companions.map(companion => (
+        {devices.length > 0 && <ul className="mt-2">
+          {devices.map(companion => (
             <li key={companion.id}
               className="grid min-h-row grid-cols-fill-auto items-center gap-x-3 border-b py-2 text-body-sm sm:grid-cols-fill-fill-auto">
               <span className="flex min-w-0 items-center gap-2.5">
@@ -236,7 +220,7 @@ export function SettingsPage() {
                 <Lamp state={companion.online ? "on" : "off"} label={companion.online ? t("settings.devices.online") : t("settings.devices.offline")} />
               </span>
               <span className="order-last col-span-2 wrap-anywhere ps-8.5 text-muted-foreground sm:order-none sm:col-span-1 sm:ps-0">
-                {format.list(companion.capabilities, { style: "narrow" })}
+                {format.list(companion.capabilities.map(capability => capability === "ade" ? t("appGroups.agentWorkspaces") : capability), { style: "narrow" })}
               </span>
               <ConfirmAction title={t("settings.devices.confirmDisconnect", { name: companion.name })} action={t("settings.devices.disconnect")} onConfirm={() => disconnect.mutate(companion.id)}>
                 <Button variant="ghost" size="sm" className="text-muted-foreground" disabled={!csrf || disconnect.isPending}
@@ -246,10 +230,35 @@ export function SettingsPage() {
               </ConfirmAction>
             </li>
           ))}
-        </ul>
+        </ul>}
         {companions.isError && !companions.data && (
           <DataState kind="error" message={t("settings.devices.unavailable")} onRetry={() => void companions.refetch()} />
         )}
+        {(["chatPlatforms", "events"] as const).map(group => (
+          <section key={group} className="mt-4" aria-labelledby={`settings-${group}`}>
+            <h3 id={`settings-${group}`} className="text-label-sm" >{t(`appGroups.${group}`)}</h3>
+            <ul>
+              {connectionPlatforms.map((platform, index) => {
+                if (connectionGroup(platform) !== group) return null
+                const connection = connections[index]
+                const state = connection.data?.state ?? (connection.isPending ? "loading" : "unavailable")
+                return (
+                  <li key={platform}>
+                    <Link to={`/connections/${platform}`} {...preloadOnTouch(`/connections/${platform}`)}
+                      className="console-pressable group grid min-h-row grid-cols-fill-auto-auto items-center gap-3 rounded-sm border-b py-2 text-body-sm">
+                      <span className="flex items-center gap-2.5">
+                        <LogoTile kind={platform} />
+                        <span className="group-hover:underline">{connectionName(platform, t)}</span>
+                      </span>
+                      <ConnectionStatus state={state} />
+                      <ChevronRight aria-hidden className="size-3.5" />
+                    </Link>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
       </section>
 
       {settings.data && (

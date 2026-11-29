@@ -1,0 +1,34 @@
+---
+title: Herdr
+description: Conecta los paneles de Herdr a SwB.
+---
+
+Herdr es una app donde ejecutas y diriges un equipo de agentes.
+
+SwB puede enviar tareas a un panel abierto de Herdr.
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente lee la guía de configuración y los ajustes de sesiones locales para Herdr.
+
+## Conectar un panel [#connect-pane]
+
+Abre un agente de terminal en un panel de Herdr. Un panel es un área de la terminal. Ejecuta el companion en el mismo dispositivo. El companion lee los eventos de sesión del [socket de Herdr TUI](https://herdr.dev/tui/) en `~/.config/herdr/herdr.sock`. Un socket es una conexión que usan los programas dentro del mismo dispositivo.
+
+```sh
+swb companion connect https://swb.example.com --cap herdr --cap hooks
+```
+
+[Empareja el dispositivo](/es/docs/companion#emparejar-un-dispositivo). Introduce el código de un solo uso cuando se solicite.
+
+## Después de conectar [#after-connect]
+
+Pide a un agente con acceso de propietario que llame a `targets(block="local")`. Busca el destino `local:session:<companion>:herdr:<session>`. Envíale un mensaje corto de prueba. El mensaje aparece en el panel.
+
+Un [hook de estado](/es/docs/local-sessions#hooks-de-estado) devuelve a SwB la respuesta del panel. Lee la respuesta con `result`.
+
+## Referencia [#reference]
+
+Para una sesión con nombre o una ruta de socket personalizada, consulta [Herdr en Sesiones locales](/es/docs/local-sessions#herdr). Visita [herdr.dev](https://herdr.dev) para conocer más sobre Herdr.

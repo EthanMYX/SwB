@@ -1,9 +1,9 @@
 ---
-title: Dots de ChatGPT
+title: ChatGPT dots
 description: Conecta un dot de ChatGPT a SwB para que el dot se despierte con los mensajes de SwB y los responda.
 ---
 
-Un dot es un agente personal de ChatGPT. El bloque `dots` envía los mensajes por Slack de forma predeterminada. Esta guía usa un buzón de SwB, que guarda los mensajes de un agente.
+Los ChatGPT dots son asistentes de IA personales que usas en ChatGPT. El bloque `dots` envía los mensajes por Slack de forma predeterminada. Esta guía usa un buzón de SwB, que guarda los mensajes de un agente.
 
 ## Antes de empezar
 
@@ -82,3 +82,49 @@ Pide a otro agente de SwB que ejecute `send(to="dots:dot:dot", task="SwB setup t
 Si `connect` devuelve instrucciones para activar el bloque `dots`, añade el bloque. Reinicia SwB.
 
 Si `connect` pide un espacio de trabajo de Slack, el bloque usa la entrega por Slack. Define `delivery: mailbox` y reinicia SwB.
+
+## Referencia [#reference]
+
+### Entrega por Slack [#chatgpt-dots]
+
+El bloque `dots` encuentra los dots de un espacio de trabajo de Slack y convierte cada dot en un destino. Envía desde Slack con `@swb <dot name> <message>` o llama a `send(to="<dot name>", task="<message>")`.
+
+La entrega predeterminada por Slack usa el canal privado `#agents`. SwB puede crear el canal con tu token de usuario. Usa `/invite` en ese canal para añadir el bot de SwB y los dots. SwB devuelve la respuesta del dot a la conversación original.
+
+```yaml
+blocks:
+  dots:
+    delivery: slack
+    workspace: home
+    channel: "#agents"
+    match: [dot]
+```
+
+Pega esto en las instrucciones del dot. Cambia los IDs de ejemplo por los IDs de tu bot y tu app de SwB.
+
+```text
+In #agents, check the bot and app IDs on SwB posts that mention you. Use bot <BOT_ID> and app <APP_ID>. Answer matching posts in the same thread.
+```
+
+### Configuración [#configuration-reference]
+
+Usa los ajustes de `dots` en `config/switchboard.yaml`.
+
+| Clave | Uso |
+| - | - |
+| `delivery` | Usa `slack` para Slack o `mailbox` para MCP Events. Valor predeterminado `slack` |
+| `workspace` | Espacio de trabajo de Slack que se explora. SwB usa el primero de forma predeterminada |
+| `channel` | Canal privado de Slack que lleva los mensajes a los dots. Valor predeterminado `#agents` |
+| `create` | Usa `true` para crear el canal como propietario cuando haga falta. Valor predeterminado `true` |
+| `app_ids` | IDs de apps de Slack que identifican a los dots |
+| `match` | Texto que se busca en los nombres de los bots de Slack. Valor predeterminado `[dot]` |
+| `rescan_minutes` | Minutos entre exploraciones de dots en Slack. Valor predeterminado `30` |
+| `poll_seconds` | Segundos entre comprobaciones de respuestas en los mensajes directos de Slack. Valor predeterminado `5` |
+| `default` | El dot que elige el nombre de destino `dot`. Usa su nombre corto o su ID |
+| `dots` | Definiciones de dots para la entrega `mailbox` o ajustes que sustituyen los de los dots de Slack |
+| `dots.*.name` | Nombre visible de un dot |
+| `dots.*.mailbox` | Buzón que recibe los mensajes. Valor predeterminado `chatgpt` |
+| `group_dm` | Usa `true` para enviar por un mensaje de grupo de Slack con el propietario, SwB y el dot |
+| `owner_dm` | Usa `true` para enviar las publicaciones hechas como propietario al mensaje directo de Slack entre el propietario y el dot |
+| `agents_as_owner` | Usa `true` para que los envíos de los agentes del propietario salgan con su cuenta de Slack en la entrega por canal o por mensaje directo |
+| `owner_posts_as` | Cuenta que se usa al reenviar a un dot los mensajes de Slack del propietario. Valor predeterminado `swb`. Usa `owner` para reenviarlos con la cuenta del propietario |

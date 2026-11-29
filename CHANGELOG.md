@@ -2,6 +2,12 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - Unreleased
+
+### Added
+
+Wake an agent in a Rex pane on a paired device. The companion lists Rex panes as local sessions with `--cap rex`, and status hooks carry the reply.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

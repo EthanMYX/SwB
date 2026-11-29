@@ -95,8 +95,8 @@ class GitHubAPI:
         self.token_env = token_env
         self.http: httpx.AsyncClient | None = None
         self.tokens: dict[str, tuple[str, float, str, tuple[str, str, str, str]]] = {}
-        self.pat_actor: str | None = None
-        self._verified_pat = ""
+        self._verified_pat: tuple[str, str] | None = None
+        self._pat_check: tuple[str, str] | None = None
         self._key_source: str | None = None
         self._key: RSAPrivateKey | None = None
 
@@ -157,7 +157,7 @@ class GitHubAPI:
         except ValueError:
             raise BlockError("GitHub returned an invalid API response") from None
         if list_response and isinstance(data, list):
-            return {}
+            return {"labels": data}
         if not isinstance(data, dict):
             raise BlockError("GitHub returned an invalid API response")
         return data
@@ -167,11 +167,25 @@ class GitHubAPI:
 
     async def verify_pat(self, token: str) -> list[str] | None:
         credential = self.token_env, self.core.credential_tag(self.token_env, token)
-        response = await self._response("GET", "/user", token, credential=credential)
-        self.pat_actor = provider_id(self._data(response).get("id"))
-        self._verified_pat = token
+        try:
+            response = await self._response("GET", "/user", token, credential=credential)
+            actor = provider_id(self._data(response).get("id"))
+            if actor is None:
+                raise BlockError("GitHub did not return a valid token account ID")
+        except BlockError as exc:
+            self._pat_check = (token, str(exc))
+            self._verified_pat = None
+            raise
+        self._pat_check = None
+        self._verified_pat = token, actor
         raw = response.headers.get("X-OAuth-Scopes")
         return None if raw is None else sorted({scope.strip() for scope in raw.split(",") if scope.strip()})
+
+    @property
+    def pat_problem(self) -> str | None:
+        if self._pat_check and self.auth_type() == "pat" and self._pat_check[0] == self.credentials()[3]:
+            return self._pat_check[1]
+        return None
 
     def app_jwt(self) -> str:
         app_id, installation_id, key, _ = self.credentials()
@@ -200,10 +214,22 @@ class GitHubAPI:
         match = INSTALLATION_URL_RE.fullmatch(url) if isinstance(url, str) else None
         return ident, permissions, url if match and match["id"] == ident else None
 
-    async def write(self, repo: str, path: str, data: dict[str, Any], required: tuple[str, ...], *, method: str = "POST") -> dict[str, Any]:
+    async def issue_event(self, repo: str, number: str, actor: str) -> str:
+        token, verified_actor = self._verified_pat or ("", "")
+        if actor != verified_actor or token != self.credentials()[3]:
+            raise BlockError("The verified GitHub token changed during the write")
+        issue = await self.request("GET", f"/repos/{repo}/issues/{number}", token)
+        if provider_id(issue.get("number")) != number:
+            raise BlockError("GitHub did not return the requested issue")
+        return "pull_request" if "pull_request" in issue else "issues"
+
+    async def write(self, repo: str, path: str, data: dict[str, Any], required: tuple[str, ...], *,
+                    method: str = "POST") -> tuple[dict[str, Any], str | None]:
         credentials = self.credentials()
+        auth_type = self.auth_type()
         credential = None
-        if self.auth_type() == "app":
+        actor = None
+        if auth_type == "app":
             cached = self.tokens.get(repo)
             if cached and cached[1] > self.core.clock() + 60 and cached[2] in required and cached[3] == credentials:
                 token = cached[0]
@@ -225,16 +251,17 @@ class GitHubAPI:
                 except (KeyError, TypeError, ValueError, OverflowError):
                     expiration = 0
                 self.tokens[repo] = (token, expiration, permission, credentials)
-        elif self.auth_type() == "pat":
+        elif auth_type == "pat":
             token = credentials[3]
             credential = self.token_env, self.core.credential_tag(self.token_env, token)
-            if self._verified_pat != token:
-                self.pat_actor = None
+            if not self._verified_pat or self._verified_pat[0] != token:
                 try:
                     await self.verify_pat(token)
                 except BlockError:
                     pass
+            if self._verified_pat and self._verified_pat[0] == token:
+                actor = self._verified_pat[1]
         else:
             raise BlockError("Connect a GitHub App or a repository-scoped GitHub token before using GitHub writes")
         return await self.request(method, f"/repos/{repo}{path}", token, credential=credential,
-                                  list_response=path.endswith("/labels"), json=data)
+                                  list_response=path.endswith("/labels"), json=data), actor
