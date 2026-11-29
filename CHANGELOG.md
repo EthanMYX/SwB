@@ -10,6 +10,8 @@ Connect WeChat ClawBot to a self-hosted SwB instance. The owner scans a QR code 
 
 Connect Orca, Paseo, Amp, Conductor, or another agent tool. The agent port supports MCP connections, status hooks, and delivery to open local sessions. The Conductor Cloud block can also send work to a project or session. [#88](https://github.com/ZhehanZhang/SwB/pull/88)
 
+Connect OpenClaw and other personal agent tools. Companion webhooks are signed, and each personal agent keeps its own key and routes. [#90](https://github.com/ZhehanZhang/SwB/pull/90)
+
 Fetch guidance for the current role, project, and server version with `swb_guide`. SwB bundles skills for routines, coding agents, and captains. [#75](https://github.com/ZhehanZhang/SwB/pull/75)
 
 Run SwB at login with `swb service`. Follow the route and delivery of a message with `swb trace`. Rename a paired agent with `swb rename-agent` and keep its key and routes. [#79](https://github.com/ZhehanZhang/SwB/pull/79)
@@ -22,7 +24,7 @@ Install verified minor and patch updates on supported local installs and supervi
 
 Use the published package name `swb.one` in install commands. The docs, prompts, and release notes use that name. The command remains `swb`. Simplified and Traditional Chinese docs track the final 1.0 guides. All eight languages cover the newer operating and setup features. Header controls stay in place between pages. [#65](https://github.com/ZhehanZhang/SwB/pull/65), [#68](https://github.com/ZhehanZhang/SwB/pull/68), [#92](https://github.com/ZhehanZhang/SwB/pull/92)
 
-Switch docs versions from every site page and open docs at a versioned address. Ask your own agent for help in place of the site's Ask AI feature. [#74](https://github.com/ZhehanZhang/SwB/pull/74), [#97](https://github.com/ZhehanZhang/SwB/pull/97)
+Switch docs versions from every site page and open docs at a versioned address. Ask your own agent for help in place of the site's Ask AI feature. [#74](https://github.com/ZhehanZhang/SwB/pull/74), [#97](https://github.com/ZhehanZhang/SwB/pull/97), [#125](https://github.com/ZhehanZhang/SwB/pull/125)
 
 Install SwB skills through the plugin marketplace or the Skills CLI. GitHub Release assets provide ZIPs for Claude.ai workspaces that use file uploads. [#99](https://github.com/ZhehanZhang/SwB/pull/99)
 
