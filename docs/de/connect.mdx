@@ -1,23 +1,17 @@
 ---
-title: Agenten verbinden
+title: Verbinden
 description: Fügen Sie SwB zu Ihren Agenten hinzu und richten Sie ihre Verbindungen ein.
 ---
+
+import { ConnectPicker } from '@/components/connect-picker'
+
+<ConnectPicker lang="de" />
+
+Ein Agent ist eine KI, die SwB-Nachrichten lesen und senden kann.
 
 ## SwB zu einem Agenten hinzufügen
 
 Für eine App auf dem SwB-Computer wählen Sie [Inhaberzugriff oder Kopplung](/de/docs/setup/mcp-client). Für eine App, die auf einem Server läuft, fügen Sie SwB als Remote-MCP-Server hinzu. Verwenden Sie Ihre öffentliche MCP-Adresse, zum Beispiel `https://swb.example.com/mcp`. Geben Sie die [OAuth-Anmeldung](/de/docs/owner-login#agent-anmeldung) der App auf der Seite von SwB frei.
-
-| App | Wo Sie SwB hinzufügen |
-| - | - |
-| [Lokaler MCP-Client](/de/docs/setup/mcp-client) | Verwenden Sie einen Inhaberschlüssel oder koppeln Sie mit einem Code. Verwenden Sie `http://localhost:8870/mcp` auf dem SwB-Computer. |
-| Claude und Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex, Gemini CLI und andere Coding-Agenten | `swb connect coding-agent --choose agent=codex` |
-
-Für einen Coding-Agenten führen Sie `swb connect coding-agent` aus, um die unterstützten Namen aufzulisten. Ersetzen Sie `codex` durch den Namen aus dieser Liste.
 
 ## Agenten fragen
 
@@ -50,7 +44,7 @@ Ein Skill ist eine Datei mit Anweisungen für eine App. Wählen Sie den Skill f�
 | Agent | Skill |
 | - | - |
 | Capy Captain oder Koordinator | `swb-captain` |
-| Coding-Agent | `swb-coding-agent` |
+| Terminal-Agent | `swb-coding-agent` |
 | Routine oder anderer Agent | `swb-routine` |
 
 Bitten Sie Ihren Agenten, mit `swb_guide(trigger="setup")` die Installationsanleitung für Ihre SwB-Version abzurufen.

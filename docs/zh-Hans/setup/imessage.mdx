@@ -3,6 +3,8 @@ title: iMessage
 description: 将 Mac 上的「信息」连接到 SwB。
 ---
 
+SwB Companion 通过 Mac 上的「信息」接收你的消息，并发送智能体的回复。只有设置中列出的所有者电话号码和 Apple ID 邮箱地址可以向 SwB 发送消息。
+
 在 Mac 上用单独的 Apple ID 登录「信息」。用 iPhone 向该账号发一条消息。也可以在 Mac 上登录自己的 Apple ID，再用 iPhone 给自己的号码发消息。
 
 将下方的设置提示词发给有 SwB 所有者权限的智能体。提示词会让智能体连接 Mac，并设置消息的去向。
@@ -15,4 +17,22 @@ description: 将 Mac 上的「信息」连接到 SwB。
 
 用 iPhone 发送一条文字消息。第一次回复时，在 macOS 的自动化提示中允许 SwB Companion 控制「信息」。在同一个聊天中查看回复。让 Mac 保持唤醒和登录状态，以便收发消息。
 
-[iMessage 模块](/zh-Hans/docs/blocks/imessage)
+## 参考
+
+### 选择回复者 [#选择回复者]
+
+在 iMessage 连接页面的 Answers here 中选择智能体。
+
+[选择聊天中的回复者](/zh-Hans/docs/chat-answers)
+
+### 设置 [#模块设置]
+
+| 键 | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage 设置 |
+| `blocks.imessage.use` | 设为 `imessage` |
+| `blocks.imessage.enabled` | 设为 `true` 以打开连接 |
+| `blocks.imessage.handles` | 填写一至八个所有者的标识。电话号码须带国家或地区代码，也可填写 Apple ID 邮箱地址。 |
+| `blocks.imessage.companion` | 可选的 Companion 名称或设备 ID |
+| `blocks.imessage.project` | 可选的 SwB 聊天项目 |
+| `blocks.imessage.default_target` | 可选的默认智能体地址 |

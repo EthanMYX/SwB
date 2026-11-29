@@ -45,9 +45,9 @@ Das einfache `swb up` behält vorhandene Konfigurationsdateien bei. Wenn die Ins
 
 Unter Linux und macOS setzt SwB den Datenordner auf den privaten Modus `0700`. Datenbankdateien setzt es auf den privaten Modus `0600`.
 
-## Blöcke
+## Verbindungen [#blöcke]
 
-Einige Blöcke können mit Zugangsdaten aus der Umgebung starten. Die Einrichtung beschreibt [Blöcke](/de/docs/blocks). Das [Umgebungsbeispiel des Releases](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) zeigt die Namen der Zugangsdaten für benannte Workspaces und Routinen.
+Einige Blöcke können mit Zugangsdaten aus der Umgebung starten. Die Einrichtung beschreibt [Verbinden](/de/docs/connect). Das [Umgebungsbeispiel des Releases](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) zeigt die Namen der Zugangsdaten für benannte Workspaces und Routinen.
 
 ### Conductor Cloud [#conductor]
 
@@ -178,7 +178,7 @@ Verwenden Sie `private` für den Inhaber und seine Agenten. Mit `shared` öffnen
 | `blocks.github.owner_ids` | Standardliste numerischer GitHub-Benutzer-IDs, die als Inhaber gelten |
 | `blocks.github.spaces.*.owner_ids` | Liste numerischer GitHub-Benutzer-IDs, die den Standard für diesen Raum ersetzt |
 
-GitHub verwendet die Vertrauensstufen `owner` und `external`. Auf Slack, Discord und Telegram entscheidet SwB anhand von `known`, wessen Nachrichten es annimmt. Nachrichten anderer Absender behalten die Vertrauensstufe `external`. Die Einrichtung des Modus `work` beschreibt [Inhaberkonten](/de/docs/blocks/github#inhaberkonten).
+GitHub verwendet die Vertrauensstufen `owner` und `external`. Auf Slack, Discord und Telegram entscheidet SwB anhand von `known`, wessen Nachrichten es annimmt. Nachrichten anderer Absender behalten die Vertrauensstufe `external`. Die Einrichtung des Modus `work` beschreibt [Inhaberkonten](/de/docs/setup/github#inhaberkonten).
 
 ## MCP
 

@@ -3,6 +3,8 @@ title: iMessage
 description: Connectez l’app Messages de votre Mac à SwB.
 ---
 
+SwB Companion utilise Messages sur votre Mac. Il reçoit vos messages et envoie les réponses de l’agent. Seuls les numéros et les adresses e-mail du propriétaire indiqués dans les paramètres peuvent envoyer des messages à SwB.
+
 Sur votre Mac, connectez-vous à Messages avec un autre identifiant Apple. Envoyez un message à ce compte depuis votre iPhone. Si vous utilisez votre identifiant habituel sur le Mac, envoyez un message à votre propre numéro depuis l’iPhone.
 
 Donnez ce prompt à un agent qui a les droits du propriétaire dans SwB. Le prompt demande à l’agent de connecter le Mac et de définir la destination de vos messages.
@@ -15,4 +17,22 @@ Sur le Mac, ouvrez **Réglages Système**. Dans **Confidentialité et sécurité
 
 Envoyez un message texte depuis votre iPhone. À la première réponse, autorisez SwB Companion à contrôler Messages dans la demande d’automatisation de macOS. Vérifiez la réponse dans la même conversation. Gardez le Mac actif et la session ouverte pour recevoir les messages et envoyer les réponses.
 
-[Bloc iMessage](/fr/docs/blocks/imessage)
+## Référence
+
+### Choisir qui répond [#choisir-qui-répond]
+
+Choisissez un agent dans **Answers here** sur la connexion iMessage.
+
+[Choisir qui répond dans un chat](/fr/docs/chat-answers)
+
+### Paramètres [#paramètres-du-bloc]
+
+| Clé | Usage |
+| - | - |
+| `blocks.imessage` | Paramètres d’iMessage |
+| `blocks.imessage.use` | Utilisez `imessage` |
+| `blocks.imessage.enabled` | Utilisez `true` pour charger la connexion |
+| `blocks.imessage.handles` | Saisissez un à huit numéros avec indicatif international ou adresses e-mail des identifiants Apple du propriétaire |
+| `blocks.imessage.companion` | Nom facultatif de Companion ou identifiant de l’appareil |
+| `blocks.imessage.project` | Projet SwB facultatif pour la conversation |
+| `blocks.imessage.default_target` | Adresse facultative de l’agent par défaut |

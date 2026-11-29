@@ -3,11 +3,15 @@ title: Amp
 description: 把 Amp 连接到 SwB，接收并回复消息。
 ---
 
+Amp 是在你电脑的终端中运行、可以修改代码的 AI 智能体。
+
+Amp 的线程是 Amp 中的一段对话。
+
 ## 复制设置提示词 [#setup-prompt]
 
 <SetupPrompt name="amp" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="amp")` 获取设置。
 
 收到配对码后，换取[智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。这样 SwB 就能给同名的本地会话发送消息。
 
@@ -19,9 +23,19 @@ description: 把 Amp 连接到 SwB，接收并回复消息。
 swb hook amp --install-plugin
 ```
 
+确认 Amp 能运行 `swb` 命令。在运行 Amp 的设备上启动 Companion。
+
+```sh
+swb companion connect https://swb.example.com --cap hooks
+```
+
+[配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
+
 把返回的 MCP 设置添加到 `~/.config/amp/settings.json` 的 `amp.mcpServers` 中。
 
-按[Amp 本地会话](/zh-Hans/docs/blocks/local-sessions#amp)中的说明操作。
+在 Amp 中打开一个新的本地线程。
+
+请具有所有者权限的智能体调用 `targets(block="local")`。向结果中的一个会话发送测试消息。用 `result` 读取回复。
 </Tab>
 <Tab value="云端线程">
 把示例地址换成你的 SwB 公网 HTTPS MCP 地址。
@@ -35,3 +49,7 @@ amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
 用 `inbox` 读取消息，再用 `reply` 回复。
 </Tab>
 </Tabs>
+
+## 参考 [#reference]
+
+插件会把消息交给 Amp，并把回答送回原对话。

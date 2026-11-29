@@ -3,6 +3,8 @@ title: iMessage
 description: Mac の「メッセージ」を SwB に接続します。
 ---
 
+SwB Companion は Mac の「メッセージ」でメッセージを受け取り、エージェントの返信を送ります。SwB への送信元は、設定に登録したオーナーの電話番号と Apple ID のメールアドレスに限ります。
+
 Mac の「メッセージ」に別の Apple ID でサインインしてください。iPhone からそのアカウントにメッセージを送ってください。Mac で自分の Apple ID を使う場合は、iPhone から自分の電話番号にメッセージを送ってください。
 
 次のプロンプトを、SwB のオーナー権限を持つエージェントに渡してください。プロンプトはエージェントに Mac の接続とメッセージの宛先の設定を依頼します。
@@ -15,4 +17,22 @@ Mac で **システム設定** を開いてください。**プライバシー�
 
 iPhone からテキストメッセージを送ってください。最初の返信時に、macOS のオートメーションの確認画面で SwB Companion による「メッセージ」の操作を許可してください。同じチャットに届く返信を確認してください。メッセージをやり取りできるように、Mac を起動し、サインインした状態にしてください。
 
-[iMessage ブロック](/ja/docs/blocks/imessage)
+## リファレンス
+
+### 応答するエージェントを選ぶ [#応答するエージェントを選ぶ]
+
+iMessage の接続画面で **Answers here** からエージェントを選びます。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+### 設定 [#ブロックの設定]
+
+| キー | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage の設定 |
+| `blocks.imessage.use` | `imessage` を指定します |
+| `blocks.imessage.enabled` | `true` を指定すると接続を読み込みます |
+| `blocks.imessage.handles` | オーナーの国番号付き電話番号または Apple ID のメールアドレスを 1 件から 8 件指定します |
+| `blocks.imessage.companion` | コンパニオンの名前またはデバイス ID を指定できます |
+| `blocks.imessage.project` | チャットで使う SwB プロジェクトを指定できます |
+| `blocks.imessage.default_target` | チャットの既定のエージェントのアドレスを指定できます |

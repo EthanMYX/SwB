@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { Webhook } from 'lucide-react';
-import imessage from '../../web/src/assets/imessage.svg';
 import wechat from '../../web/src/assets/wechat.svg';
+import tones from '@/lib/mark-tones.json';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
@@ -24,18 +24,27 @@ const avatar: Partial<Record<MarkKind, string>> = {
 const platform: Partial<Record<MarkKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
   github: ['/marks/github.svg', 'var(--foreground)'],
+  imessage: ['/marks/imessage.svg', 'var(--foreground)'],
 };
 const platformColor: Partial<Record<MarkKind, string>> = {
   discord: '/marks/discord.svg',
   telegram: '/marks/telegram.svg',
   wechat: wechat.src,
-  imessage: imessage.src,
 };
+
+export function markTone(key: string) {
+  const { tone } = (tones as Record<string, { tone: string }>)[key] ?? {};
+  return tone === 'dark' || tone === 'light' ? tone : undefined;
+}
 
 export function MarkTile({ kind, className = '', style }: { kind: MarkKind; className?: string; style?: CSSProperties }) {
   const face = avatar[kind];
   if (face) {
-    return <span className={`swb-mark-tile swb-mark-avatar ${className}`} style={style} aria-hidden="true"><img src={face} alt="" /></span>;
+    return (
+      <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(face.slice(1))} style={style} aria-hidden="true">
+        <img src={face} alt="" />
+      </span>
+    );
   }
   const masked = platform[kind];
   return (

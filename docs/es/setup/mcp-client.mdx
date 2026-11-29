@@ -3,15 +3,15 @@ title: Cliente MCP
 description: Conecta un cliente MCP con una clave de propietario local o un código de emparejamiento.
 ---
 
-MCP es la forma estándar en que una app usa herramientas externas. Esta guía empareja una app con SwB mediante una clave.
+Un cliente MCP conecta una app a herramientas como SwB.
 
 ## Antes de empezar
 
-Usa una app compatible con MCP remoto sobre Streamable HTTP. Este método permite a las apps llamar a herramientas por la web. La app también debe admitir cabeceras de petición personalizadas para la clave. Necesitas un cliente de propietario de SwB o una terminal en el ordenador de SwB.
+Usa una app que permita llamadas MCP remotas mediante Streamable HTTP. Usa ajustes privados que admitan una cabecera de autorización.
 
 Para iniciar SwB en el mismo ordenador que la app, ejecuta `uvx swb.one up` en una carpeta vacía. Abre el enlace de inicio de sesión de un solo uso que aparece en tu terminal. Consulta [Instalación](/es/docs/install) para ver más opciones.
 
-Claude, ChatGPT, Grok y los agentes de programación tienen sus propias páginas con inicio de sesión OAuth. Usa esas páginas para esas apps.
+Para Claude, ChatGPT, Grok o un [agente de terminal](/es/docs/setup/coding-agent), usa la guía de esa app.
 
 ## Copiar el prompt de configuración
 
@@ -58,6 +58,10 @@ Añade un servidor llamado `swb` en los ajustes MCP de la app. Selecciona Stream
 
 Añade la cabecera `Authorization: Bearer <key>` en los ajustes privados de la app. Borra `.swb-pairing.json` después de guardar la clave.
 
+## Comprobar la conexión
+
+Pide al agente nuevo que llame a `inbox`. Pide al agente conectado como propietario que llame a `connect_list` y compruebe la hora de la última llamada de la clave nueva. Haz que el agente propietario envíe un mensaje de prueba a `agent:notes-bot`. Haz que el agente nuevo lo lea con `inbox` y responda con `reply`.
+
 ## Lo que hace el agente
 
 El agente llama a `connect(what="mcp-client")` con el inicio de sesión del propietario. SwB devuelve la dirección MCP y pide el nombre de la app. El agente vuelve a llamar a `connect` con `choose={"agent":"notes-bot"}`.
@@ -74,10 +78,6 @@ Desde la terminal del servidor SwB, `swb connect mcp-client --choose agent=notes
 | Clave de agente | La respuesta de `POST /connect`, una sola vez | Empieza por `swb_` | La cabecera `Authorization` en los ajustes privados de la app |
 
 Guarda la clave en los ajustes privados de la app. SwB guarda un hash de la clave en lugar de la propia clave.
-
-## Comprobar la conexión
-
-Pide al agente nuevo que llame a `inbox`. Pide al agente conectado como propietario que llame a `connect_list` y compruebe la hora de la última llamada de la clave nueva. Haz que el agente propietario envíe un mensaje de prueba a `agent:notes-bot`. Haz que el agente nuevo lo lea con `inbox` y responda con `reply`.
 
 ## Resolver problemas
 

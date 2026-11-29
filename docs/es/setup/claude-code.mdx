@@ -1,0 +1,65 @@
+---
+title: Claude Code
+description: Conecta Claude Code a SwB.
+---
+
+Claude Code es un agente de IA que se ejecuta en el terminal de tu ordenador. Puede modificar código.
+
+MCP permite que las apps usen herramientas de otro servicio.
+
+Pide a un agente con acceso de propietario en SwB que haga esta llamada. Usa el método de acceso que indique SwB.
+
+```text
+connect(what="coding-agent", choose={"agent":"claude-code"})
+```
+
+Si SwB devuelve un código de emparejamiento, [obtén la clave](/es/docs/setup/mcp-client#obtener-la-clave). Usa los ajustes de SwB.
+
+## Iniciar sesión en SwB [#sign-in]
+
+Ejecuta este comando en el terminal. Sustituye la dirección del ejemplo por tu dirección MCP de SwB.
+
+```bash
+claude mcp add --transport http --scope user swb https://swb.example.com/mcp
+```
+
+Abre Claude Code y escribe `/mcp`. Selecciona **swb** y pulsa Intro. Selecciona **Authenticate**. En la página de aprobación, comprueba que el cliente sea Claude Code. Pulsa **Approve** en la página **Connect to SwB**.
+
+## Comprobar la conexión [#check-connection]
+
+Ejecuta este comando para comprobar que aparece `swb`.
+
+```sh
+claude mcp list
+```
+
+Pide a Claude Code que llame a `inbox`. Envía un mensaje de prueba desde otra app de SwB. Pide a Claude Code que responda con `reply`.
+
+## Canal de Claude Code [#claude-code-channel]
+
+El canal envía los mensajes del buzón `claude-code` a una sesión abierta de Claude Code. Los canales de Claude Code son una versión preliminar de investigación.
+
+Genera una clave aleatoria de 24 caracteres como mínimo. Guárdala como `SWB_KEY_CHANNEL` en el archivo `.env` privado del servidor. Reinicia SwB para cargar la clave. Esta clave da acceso de lectura al buzón `claude-code`. Instala [Bun](https://bun.sh). Añade el plugin en Claude Code.
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+Escribe la URL base de tu SwB en **SwB URL**. Escribe el valor de `SWB_KEY_CHANNEL` en **Channel key**. Inicia Claude Code con el canal.
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+En su primera ejecución, el canal empieza por los mensajes nuevos. En las siguientes continúa desde su posición guardada. Para responder a través de SwB, usa `reply` desde la conexión MCP independiente.
+
+## Referencia [#reference]
+
+Usa `wait` para esperar un mensaje.
+
+### Hooks de estado [#status-hooks]
+
+Configura los [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para que SwB muestre el estado de la sesión.
+
+Incorpora los `hooks` de `channel/hooks/hooks.json` a `~/.claude/settings.json`. El complemento de SwB incluye estos hooks.

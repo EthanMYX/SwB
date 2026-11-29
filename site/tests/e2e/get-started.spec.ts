@@ -3,7 +3,8 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 
-const start = '/docs/get-started';
+const start = '/docs/v1.1/get-started';
+const latestStart = '/docs/get-started';
 const deploy = '/docs/deploy';
 const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0';
 const railwayTemplate = 'https://railway.com/deploy/swb';
@@ -15,7 +16,7 @@ const fallbackAgents = [
 const setup = (page: Page) => page.locator('[data-get-started]');
 const tile = (page: Page, name: string) => setup(page).getByRole('button', { name, exact: true });
 const agent = (page: Page, name: string) => setup(page).getByRole('region', { name, exact: true });
-const sourcePrompt = (name: string) => readFileSync(resolve(__dirname, `../../../docs/prompts/${name}.md`), 'utf8');
+const sourcePrompt = (name: string) => readFileSync(resolve(__dirname, `../../../docs/versions/1.1/prompts/${name}.md`), 'utf8');
 const connectPrompt = (section: ReturnType<typeof agent>) => section.locator('[data-connect-prompt]');
 const wakePrompt = (section: ReturnType<typeof agent>) => section.locator('[data-wake-prompt]');
 const expectedWake = 'You are <agent>.\nYour SwB project is <project>.\nOn every wake, call swb_guide and follow its guidance.';
@@ -68,7 +69,7 @@ test('switches run locations and copies the release install commands', async ({ 
     .toHaveAttribute('href', `${deploy}#cloudflare-tunnel`);
   await expect(run('server').locator('image[href="/marks/cloudflare-on-light.svg"]')).toBeVisible();
   await run('server').getByRole('button', { name: 'Copy command', exact: true }).click();
-  const deploySource = readFileSync(resolve(__dirname, '../../../docs/en/deploy.mdx'), 'utf8');
+  const deploySource = readFileSync(resolve(__dirname, '../../../docs/versions/1.1/en/deploy.mdx'), 'utf8');
   const compose = deploySource.match(/^#{2,3} .*\[#docker-compose\]\n[^#]*?```bash\n([\s\S]*?)\n```/m)?.[1];
   expect(compose).toBeDefined();
   expect(await read()).toBe(compose);
@@ -89,15 +90,20 @@ test('switches run locations and copies the release install commands', async ({ 
 
 test('browser Back leaves the flow and Forward restores the replaced URL', async ({ page }) => {
   await page.goto('/docs');
-  await page.locator('a.swb-button-primary[href="/docs/get-started"]').click();
-  await expect(page).toHaveURL(`/docs/get-started`);
+  await expect(page.locator(`.swb-mdx a.swb-button-primary[href="${latestStart}"]`)).toBeVisible();
+  await page.goto('/docs/v1.1');
+  const mobile = page.viewportSize()!.width < 768;
+  if (mobile) await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();
+  const sidebar = page.locator(mobile ? '#nd-sidebar-mobile' : '#nd-sidebar');
+  await sidebar.getByRole('link', { name: 'Get started', exact: true }).click();
+  await expect(page).toHaveURL(start);
   const length = await page.evaluate(() => history.length);
   await tile(page, 'Claude').click();
   await tile(page, 'On your server').click();
   expect(await page.evaluate(() => history.length)).toBe(length);
 
   await page.goBack();
-  await expect(page).toHaveURL('/docs');
+  await expect(page).toHaveURL('/docs/v1.1');
   await page.goForward();
   await expect(page).toHaveURL(/agents=claude&run=server$/);
   await expect(tile(page, 'Claude')).toHaveAttribute('aria-pressed', 'true');
@@ -240,7 +246,7 @@ test('distributes skills through install commands and documentation', async ({ p
   await expect(setup(page).locator('a[href^="/downloads/"], a[href$=".zip"]')).toHaveCount(0);
   await agent(page, 'Claude').getByRole('link', { name: 'SwB plugin guide' }).click();
   await expect(page).toHaveURL('/docs/connect');
-  await expect(page.getByRole('heading', { level: 1, name: 'Connect your agents' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Connect', exact: true })).toBeVisible();
 });
 
 test('retires the skill archive routes', async ({ request }) => {
@@ -271,7 +277,7 @@ test('personalizes preview, open link and copy while the source prompt stays unc
   const open = await agent(page, 'Claude').getByRole('link', { name: 'Open in Claude' }).getAttribute('href');
   expect(new URL(open!).searchParams.get('q')).toBe(sourcePrompt('claude').replaceAll('https://swb.example.com', origin));
   const packaged = await page.request.get('/prompts/claude.md');
-  expect(await packaged.text()).toBe(sourcePrompt('claude'));
+  expect(await packaged.text()).toBe(readFileSync(resolve(__dirname, '../../../docs/prompts/claude.md'), 'utf8'));
 
   await page.goto(`${start}?agents=claude`);
   await expect(address).toHaveValue(origin);
@@ -315,9 +321,9 @@ for (const [prefix, title, cloud, pick, guide] of [
     await expect(setup(page).getByRole('link', { name: /^Fly\.io / }))
       .toHaveAttribute('href', `${prefix}${deploy}#fly`);
 
-    await page.goto(`${prefix}/docs/setup`);
+    await page.goto(`${prefix}/docs/v1.1/setup`);
     await expect(page.locator('article p').filter({ hasText: 'MCP' }).first()).toBeVisible();
-    await expect(page.locator(`article p a[href="${prefix}${start}"]`)).toHaveText(title);
+    await expect(page.locator(`article p a[href="${prefix}${latestStart}"]`)).toHaveText(title);
   });
 
   test(`${prefix.slice(1) || 'en'} keeps all run and agent labels on one line`, async ({ page }) => {
@@ -403,7 +409,7 @@ test('publishes Get started in llms.txt and the sitemap and preserves startup li
     const response = await request.get(suffix);
     expect(response.ok()).toBe(true);
     const text = await response.text();
-    for (const prefix of ['', '/zh-Hans', '/zh-Hant']) expect(text).toContain(`https://swb.one${prefix}${start}`);
+    for (const prefix of ['', '/zh-Hans', '/zh-Hant']) expect(text).toContain(`https://swb.one${prefix}${latestStart}`);
   }
   for (const path of ['/docs/first-run', '/docs/install', '/docs/setup/claude']) expect((await request.get(path)).ok()).toBe(true);
 });

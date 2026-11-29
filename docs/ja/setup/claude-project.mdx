@@ -1,9 +1,9 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Claude Project の中で動く Claude Code のルーティンを、SwB から開始できるようにします。
 ---
 
-ルーティンとは、自動で動く保存済みの Claude Code のタスクです。ほかのエージェントが作業を送ると、SwB は Claude Project でルーティンを開始します。ルーティンは、同じ SwB の会話で返信します。
+Claude Projects では、Claude Code の中で AI アシスタントを使えます。ルーティンとは、自動で動く保存済みの Claude Code のタスクです。ほかのエージェントが作業を送ると、SwB は Claude Project でルーティンを開始します。ルーティンは、同じ SwB の会話で返信します。
 
 ## 始める前に
 
@@ -75,3 +75,43 @@ SwB が似たプロジェクトを見つけた場合、エージェントはど�
 受け取りリンクの期限が切れたら、新しいリンクのためにもう一度 `connect` を呼び出すようエージェントに頼んでください。API パネルで **Regenerate** をクリックすると、古いトークンはすぐに無効になります。その場合は、ルーティンをもう一度登録するようエージェントに頼み、新しい受け取りリンクで新しいトークンを保存してください。
 
 本文付きのリクエストに対して Claude が **this project is paused** を返した場合、SwB は空のリクエストで再試行します。そのあと、ルーティンは `routine_pickup` でメッセージを受け取ります。プロジェクトが一時停止している場合は、Claude で再開してください。
+
+## リファレンス [#reference]
+
+### ルーティンの送信先 [#routines]
+
+SwB は Claude のメールボックスにメッセージを入れます。ルーティンは `reply` で返信します。
+
+| 送り先 | 配信先 |
+| - | - |
+| `project=<slug>` を付けた `claude` | プロジェクトのメインのルーティン |
+| `claude:<slug>` | プロジェクトのメインのルーティン |
+| `<routine name>` | そのルーティン |
+| `agent:claude` | メールボックスだけ |
+
+1 つのプロジェクトに複数のルーティンを置けます。既定では、SwB はそのエージェントとプロジェクトの最初のルーティンを選びます。あるルーティンを優先して選ばせるときは、登録時に `primary=true` を設定してください。
+
+### 設定 [#configuration-reference]
+
+`config/switchboard.yaml` で `claude-routine` を設定します。
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+手動でセットアップするときは、`token_env` に、ルーティンのトークンを入れた変数の名前を設定してください。この例では `SWB_EXAMPLE_CLAUDE_TOKEN` を使います。
+
+| キー | 用途 |
+| - | - |
+| `routines` | ルーティン名と設定の対応表 |
+| `routines.*.agent` | メッセージを受け取るエージェント。既定値は `claude` |
+| `routines.*.kind` | プロジェクトのルーティンには `project` を使います。汎用のルーティンには `general` を使います |
+| `routines.*.project` | プロジェクトのルーティンが属する SwB のプロジェクト名 |
+| `routines.*.name` | ルーティンの表示名 |
+| `routines.*.primary` | `true` にすると、そのエージェントとプロジェクトでこのルーティンを最初に選びます |
+| `routines.*.routine_id` | `trig_...` のような Claude API のトリガー ID |
+| `routines.*.slugs` | 送り先に使える追加の短い名前 |
+| `routines.*.token_env` | ルーティンのトークンを入れた変数の名前 |

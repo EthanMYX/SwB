@@ -1,0 +1,18 @@
+---
+title: iMessage
+description: Verbinden Sie die App Nachrichten auf Ihrem Mac mit SwB.
+---
+
+Melden Sie sich auf Ihrem Mac mit einer separaten Apple-ID bei Nachrichten an. Schreiben Sie diesem Konto von Ihrem iPhone aus. Wenn Sie Ihre eigene Apple-ID auf dem Mac verwenden, senden Sie vom iPhone eine Nachricht an Ihre eigene Nummer.
+
+Geben Sie diesen Prompt einem Agenten mit Inhaberzugriff auf SwB. Der Prompt bittet den Agenten, den Mac zu verbinden und das Ziel für Ihre Nachrichten festzulegen.
+
+<SetupPrompt name="imessage" lang="de" />
+
+In SwB ist der Prompt auch als `setup-imessage` verfügbar. Ergänzen Sie auf dem Mac `swb companion connect` um `--cap imessage --no-run`. Führen Sie `swb companion service install` aus. Die Befehle und den Kopplungscode finden Sie in der [Companion-Anleitung](/de/docs/companion).
+
+Öffnen Sie die **Systemeinstellungen** auf dem Mac. Öffnen Sie unter **Datenschutz & Sicherheit** den **Festplattenvollzugriff**. Fügen Sie `~/Applications/SwB Companion.app` hinzu oder aktivieren Sie den Eintrag. So kann die App eingehende Nachrichten lesen. Führen Sie `swb companion service stop` aus. Führen Sie `swb companion service start` aus.
+
+Senden Sie eine Textnachricht vom iPhone aus. Erlauben Sie SwB Companion bei der ersten Antwort in der Automatisierungsabfrage von macOS, Nachrichten zu steuern. Prüfen Sie die Antwort im selben Chat. Lassen Sie Ihren Mac aktiv und bleiben Sie angemeldet, damit Sie Nachrichten und Antworten austauschen können.
+
+[iMessage-Block](/de/docs/blocks/imessage)

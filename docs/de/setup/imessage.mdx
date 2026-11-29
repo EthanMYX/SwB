@@ -3,6 +3,8 @@ title: iMessage
 description: Verbinden Sie die App Nachrichten auf Ihrem Mac mit SwB.
 ---
 
+SwB Companion nutzt Nachrichten auf Ihrem Mac. Die App empfängt Ihre Nachrichten und sendet die Antworten des Agenten. Nur die hinterlegten Telefonnummern und Apple-ID-E-Mail-Adressen des Inhabers können Nachrichten an SwB senden.
+
 Melden Sie sich auf Ihrem Mac mit einer separaten Apple-ID bei Nachrichten an. Schreiben Sie diesem Konto von Ihrem iPhone aus. Wenn Sie Ihre eigene Apple-ID auf dem Mac verwenden, senden Sie vom iPhone eine Nachricht an Ihre eigene Nummer.
 
 Geben Sie diesen Prompt einem Agenten mit Inhaberzugriff auf SwB. Der Prompt bittet den Agenten, den Mac zu verbinden und das Ziel für Ihre Nachrichten festzulegen.
@@ -15,4 +17,22 @@ In SwB ist der Prompt auch als `setup-imessage` verfügbar. Ergänzen Sie auf de
 
 Senden Sie eine Textnachricht vom iPhone aus. Erlauben Sie SwB Companion bei der ersten Antwort in der Automatisierungsabfrage von macOS, Nachrichten zu steuern. Prüfen Sie die Antwort im selben Chat. Lassen Sie Ihren Mac aktiv und bleiben Sie angemeldet, damit Sie Nachrichten und Antworten austauschen können.
 
-[iMessage-Block](/de/docs/blocks/imessage)
+## Referenz
+
+### Agenten zum Antworten wählen [#agenten-zum-antworten-wählen]
+
+Wählen Sie in der iMessage-Verbindung unter **Answers here** einen Agenten.
+
+[Wer im Chat antwortet](/de/docs/chat-answers)
+
+### Einstellungen [#blockeinstellungen]
+
+| Schlüssel | Verwendung |
+| - | - |
+| `blocks.imessage` | Einstellungen für iMessage |
+| `blocks.imessage.use` | Auf `imessage` setzen |
+| `blocks.imessage.enabled` | Auf `true` setzen, um die Verbindung zu laden |
+| `blocks.imessage.handles` | Eine bis acht Telefonnummern mit Ländervorwahl oder Apple-ID-E-Mail-Adressen des Inhabers eingeben |
+| `blocks.imessage.companion` | Optionaler Companion-Name oder Geräte-ID |
+| `blocks.imessage.project` | Optionales SwB-Projekt für den Chat |
+| `blocks.imessage.default_target` | Optionale Adresse des Standardagenten |

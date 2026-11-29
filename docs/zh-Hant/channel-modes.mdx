@@ -15,7 +15,7 @@ description: 選擇 SwB 在每個空間中處理訊息的方式。
 
 在 Slack、Discord 和 Telegram 上，無論處於哪種模式，你提及機器人的訊息和你傳的私訊都使用 `work`。頻道和目標的存取權仍由可見性設定控管。
 
-要在 GitHub 使用 `work` 模式，把你的帳號編號加入該空間的[擁有者清單](/zh-Hant/docs/blocks/github#擁有者帳號)。
+要在 GitHub 使用 `work` 模式，把你的帳號編號加入該空間的[擁有者清單](/zh-Hant/docs/setup/github#擁有者帳號)。
 
 ## 設定模式
 
@@ -73,7 +73,7 @@ visibility_set(resource="target:beta", visibility="shared")
 
 接收摘要的代理用 `inbox` 或 `wait` 讀取摘要。同一空間和目標的新事件會加入最新一份未讀摘要。摘要保留事件總數和最近的 200 個事件。每個事件列出作者、摘錄和可用的連結。摘要的信任等級為 `external`。
 
-Watch 模式讓代理維持休眠，摘要要到收件匣中讀取。[GitHub 事件目的地](/zh-Hant/docs/blocks/github)仍會收到個別事件的副本。
+Watch 模式讓代理維持休眠，摘要要到收件匣中讀取。[GitHub 事件目的地](/zh-Hant/docs/setup/github)仍會收到個別事件的副本。
 
 ## 分流動作
 

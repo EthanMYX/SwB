@@ -3,6 +3,8 @@ title: Telegram
 description: Conecta chats y grupos de Telegram a SwB con un bot.
 ---
 
+Telegram es una plataforma de chat donde las personas intercambian mensajes.
+
 SwB habla con Telegram a través de un bot que creas en BotFather. SwB consulta a Telegram si hay mensajes nuevos, así que tu servidor SwB puede seguir en una dirección privada.
 
 ## Antes de empezar
@@ -20,6 +22,7 @@ Pega el prompt en tu cliente de propietario de SwB.
 ### Abrir BotFather
 
 Abre https://t.me/BotFather en Telegram. Toca **Start** si es tu primer chat con BotFather.
+
 ### Crear el bot
 
 Envía `/newbot`. Responde con un nombre visible.
@@ -27,34 +30,50 @@ Envía `/newbot`. Responde con un nombre visible.
 ### Elegir el nombre de usuario
 
 Responde con un nombre de usuario que termine en `bot`. BotFather responde con el token.
+
 ### Guardar el token
 
-Abre el enlace de entrega de SwB que te da tu agente. Pega el token en el campo.
+Abre el enlace de entrega de SwB que te da tu agente. Pega el token en el campo. El enlace guarda el token de forma privada.
+
 ### Abrir un chat privado
 
 Toca **Start** en el chat privado con tu bot. Envía un mensaje para que SwB encuentre tu ID de usuario.
+
 ### Añadir el bot a un grupo
 
-Abre el enlace de grupo que te da tu agente. Elige el grupo.
+Abre el enlace de grupo que te da tu agente. Elige el grupo. Elige el grupo donde quieres que respondan los agentes.
 
 ### Enviar el comando de configuración
 
 Envía `/swb@<bot username>` en el grupo. Así SwB conoce el ID del grupo.
+
 ### Leer todos los mensajes del grupo
 
 Para los grupos en los que el bot necesita todos los mensajes, envía `/setprivacy` a BotFather. Elige tu bot. Selecciona **Disable**.
 
 ### Añadir el bot de nuevo
 
-Quita el bot de cada grupo. Añade el bot al grupo otra vez.
+Quita el bot de cada grupo. Añade el bot al grupo otra vez. Al añadir el bot de nuevo, Telegram aplica el ajuste de privacidad.
 
 ## Lo que hace el agente
 
-El agente llama a `connect(what="telegram")`. Si hace falta, activa el bloque `telegram`. Con el bloque activo, `connect` o `telegram_provision` devuelve un enlace de entrega para el token del bot.
+El agente llama a `connect(what="telegram")`. Si hace falta, activa Telegram. Con la conexión activo, `connect` o `telegram_provision` devuelve un enlace de entrega para el token del bot.
 
 Después de que guardes el token, el agente llama a `telegram_status`. Comprueba el bot y el modo de privacidad. La invitación al grupo está en `setup.add_to_group_url`. Los IDs de los chats recientes están en `setup.seen_chats`.
 
 El agente configura un espacio en `blocks.telegram.spaces` dentro de `config/switchboard.yaml`. Un espacio asocia un conjunto de chats a un proyecto de SwB. Pon los IDs de los grupos en `chats`. Pon tu ID de usuario en `owner_ids`. Reinicia SwB después de editar el archivo.
+
+```yaml
+blocks:
+  telegram:
+    use: telegram
+    agents: {claude: [home]}
+    spaces:
+      home:
+        chats: [-100111222]
+        owner_ids: [222222]
+        default_target: claude
+```
 
 ## Credenciales
 
@@ -72,4 +91,56 @@ Usa la cuenta de Telegram que figura en `owner_ids`. Envía `/swb <target> hello
 
 Si en un grupo el bot solo lee comandos, desactiva el modo de privacidad en BotFather. Después quita el bot y añádelo de nuevo.
 
+Usa cada token de bot de Telegram en una sola conexión activa.
+
 Cada bot de Telegram envía mensajes a un solo programa. Crea un bot nuevo para SwB en BotFather si otro programa ya usa tu bot.
+
+## Referencia
+
+### Enviar desde Telegram [#enviar-desde-telegram]
+
+Envía un mensaje privado al bot. En un grupo, menciona al bot. Responde a un mensaje para escribir a su agente. Con `persona_prefix` activo, el nombre del agente puede aparecer en negrita en la respuesta.
+
+### Elige quién responde [#elige-quién-responde]
+
+Elige el agente principal del chat con `/use name`. En un grupo, usa `/use@botname name` para dirigir el comando a tu bot. Usa un bot distinto para SwB si otra app ya usa un bot de Telegram.
+
+[Elige quién responde en un chat](/es/docs/chat-answers)
+
+### Ajustes [#ajustes-del-bloque]
+
+Abre la sección Telegram de Settings para cambiar el nombre y la imagen del bot. Telegram usa esta identidad en todos los chats.
+
+| Clave | Uso |
+| - | - |
+| `blocks.telegram` | Ajustes del bot de Telegram y de sus espacios |
+| `blocks.telegram.use` | Carga Telegram |
+| `blocks.telegram.enabled` | Usa `true` para cargar la conexión o `false` para desactivarlo |
+| `blocks.telegram.token_env` | Nombre de la variable de entorno del token del bot |
+| `blocks.telegram.dm_space` | Espacio cuyos ajustes de enrutamiento y de propietario se aplican a los chats privados. El valor predeterminado es el primer espacio configurado |
+| `blocks.telegram.dm_mode` | Modo para los mensajes privados de otras personas. Usa `watch` para reunirlos en un resumen u `off` para ignorarlos |
+| `blocks.telegram.ack_reaction` | Emoji que confirma la recepción de un mensaje dirigido al bot. Usa `null` para desactivar esta reacción |
+| `blocks.telegram.persona_prefix` | Usa `true` para poner en negrita, en la primera línea, el nombre que usa el agente |
+| `blocks.telegram.refresh_minutes` | Minutos entre actualizaciones de la lista de destinos. El valor predeterminado es `30` |
+| `blocks.telegram.target_aliases` | Asigna nombres de destino adicionales a destinos existentes |
+| `blocks.telegram.agents` | Espacios donde cada agente puede publicar y recibir eventos. Usa `*` para todos los espacios |
+
+Usa los [modos de canal](/es/docs/channel-modes) para despertar a un agente a través de la ruta de un proyecto.
+
+### Espacios y grupos [#espacios-y-grupos]
+
+| Clave | Uso |
+| - | - |
+| `blocks.telegram.spaces` | Asigna los nombres usados en SwB a los ajustes de conjuntos de grupos de Telegram |
+| `blocks.telegram.spaces.*.chats` | IDs de chat de los grupos de este espacio. Usa enteros negativos. Pon cada grupo en un solo espacio |
+| `blocks.telegram.spaces.*.owner_ids` | IDs de usuario de Telegram que se tratan como propietarios |
+| `blocks.telegram.spaces.*.known` | Asigna nombres visibles a IDs conocidos de usuarios de Telegram |
+| `blocks.telegram.spaces.*.default_target` | Destino de un mensaje nuevo dirigido a SwB que omite el nombre del destino |
+| `blocks.telegram.spaces.*.project` | Proyecto de SwB predeterminado de este espacio |
+| `blocks.telegram.spaces.*.channel_projects` | Define el proyecto de SwB por ID de chat del grupo |
+| `blocks.telegram.spaces.*.mode` | Modo del espacio. Un modo de grupo puede sustituirlo |
+| `blocks.telegram.spaces.*.channels` | Define un modo o ajustes más detallados por ID de chat del grupo |
+| `blocks.telegram.spaces.*.channels.*.mode` | Modo de un grupo |
+| `blocks.telegram.spaces.*.channels.*.project` | Proyecto de SwB de un grupo. Tiene prioridad sobre el proyecto del espacio |
+| `blocks.telegram.spaces.*.listen` | Ajuste antiguo para los IDs de chat de grupo que usan el modo `assist` |
+| `blocks.telegram.spaces.*.bot_posts_per_hour` | Número máximo de publicaciones del bot por hilo de conversación en una hora. El valor predeterminado es `20` |

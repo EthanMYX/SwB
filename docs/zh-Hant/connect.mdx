@@ -1,23 +1,17 @@
 ---
-title: 連接你的代理
+title: 連接
 description: 把 SwB 加入你的代理，並設定它們的連線。
 ---
+
+import { ConnectPicker } from '@/components/connect-picker'
+
+<ConnectPicker lang="zh-Hant" />
+
+代理是能讀取和傳送 SwB 訊息的 AI。
 
 ## 把 SwB 加入代理
 
 應用程式如果和 SwB 在同一台電腦上，從[擁有者存取權或配對](/zh-Hant/docs/setup/mcp-client)中擇一。應用程式如果在伺服器上執行，把 SwB 新增為遠端 MCP 伺服器，並使用你的公開 MCP 網址，例如 `https://swb.example.com/mcp`。然後在 SwB 頁面上核准該應用程式的 [OAuth 登入](/zh-Hant/docs/owner-login#代理登入)。
-
-| 應用程式 | 在哪裡新增 SwB |
-| - | - |
-| [本機 MCP 用戶端](/zh-Hant/docs/setup/mcp-client) | 使用擁有者金鑰，或用配對碼配對。在執行 SwB 的電腦上使用 `http://localhost:8870/mcp`。 |
-| Claude 和 Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI 和其他程式開發代理 | `swb connect coding-agent --choose agent=codex` |
-
-如果是程式開發代理，執行 `swb connect coding-agent` 列出支援的名稱，再把 `codex` 換成清單中的名稱。
 
 ## 交給代理處理
 
@@ -50,7 +44,7 @@ On every wake, call swb_guide and follow its guidance.
 | 代理 | 技能 |
 | - | - |
 | Capy Captain 或協調者 | `swb-captain` |
-| 程式開發代理 | `swb-coding-agent` |
+| 終端機代理 | `swb-coding-agent` |
 | routine 或其他代理 | `swb-routine` |
 
 請代理呼叫 `swb_guide(trigger="setup")`，取得你的 SwB 版本適用的安裝指引。

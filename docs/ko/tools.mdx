@@ -15,7 +15,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | 메모리와 프로젝트 | 키가 허용하는 범위 안에서 `context_pack`과 `project_list`를 사용합니다. 메모리 도구는 권한을 받은 범위에서 사용합니다 |
 | 라우트 | `routes_list`와 `routes_resolve`를 사용합니다. `routes_set`과 `routes_remove`에서는 `agent`에 자기 에이전트 이름을 지정합니다. 프로젝트는 키의 범위 안에 있는 것을 사용합니다 |
 | 설정 | 상태를 확인하려면 `switchboard_status`와 `modes_status`를 사용합니다. 클라이언트 안내를 받으려면 `connect`를 사용합니다. 블록 설정과 페어링 코드 발급에는 소유자 로그인을 사용합니다 |
-| 블록 | 받은 권한과 채널 모드가 허용하는 동작 안에서 블록 도구를 사용합니다 |
+| 연결 | 받은 권한과 채널 모드가 허용하는 동작 안에서 블록 도구를 사용합니다 |
 
 `login_link`, `connect_code`, `connect_list`, `connect_revoke`, `visibility_list`, `visibility_set`에는 전체 권한을 가진 소유자 로그인이 필요합니다. `project_create`, `project_update`, `project_sync`, `space_mode`에도 소유자 로그인을 사용하세요. 소유자 로그인으로는 `memory_promote`, `routine_register`, `routine_add`, `routine_remove`, `discord_provision`, `telegram_provision`도 쓸 수 있습니다.
 
@@ -123,7 +123,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 
 ### swb_guide
 
-도구를 호출한 에이전트에 맞는 최신 SwB 지침을 돌려줍니다. SwB은 로그인 정보를 바탕으로 역할을 정합니다. Capy Captain과 코디네이터의 역할은 `captain`입니다. 코딩 에이전트의 역할은 `coding-agent`입니다. 다른 에이전트의 역할은 `routine`입니다.
+도구를 호출한 에이전트에 맞는 최신 SwB 지침을 돌려줍니다. SwB은 로그인 정보를 바탕으로 역할을 정합니다. Capy Captain과 코디네이터의 역할은 `captain`입니다. 터미널 에이전트의 역할은 `coding-agent`입니다. 다른 에이전트의 역할은 `routine`입니다.
 
 선택 항목인 `trigger`에는 `wake`, `message`, `handoff`, `setup` 중 하나를 넣습니다. 기본값은 `wake`입니다. 선택 항목인 `include_docs`의 기본값은 `false`입니다. `true`로 설정하면 이 SwB 버전에 맞는 링크의 문서가 `docs`에 들어갑니다.
 
@@ -165,7 +165,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 
 수신처 하나의 라우트를 확인하거나 제거하려면 `block`을 사용하세요. 기본적으로 `routes_resolve`는 에이전트와 프로젝트를 함께 확인한 뒤 프로젝트, 에이전트, 전역 라우트 순서로 확인합니다. 단계마다 블록을 순서대로 확인한 다음 `agent`를 확인합니다. `routes_remove`도 기본적으로 정확한 에이전트와 프로젝트에 대해 같은 수신처 순서로 확인합니다.
 
-## 블록 도구
+## 연결 도구 [#블록-도구]
 
 ### Capy
 
@@ -246,7 +246,7 @@ GitHub 대화 동작에서는 SwB 대화 ID를 `conversation`이나 `handle`에 
 | `github_notify_owner` | 이슈나 풀 리퀘스트 링크를 담은 소유자용 메시지를 전달합니다 |
 | `github_reply` | SwB 대화를 시작한 GitHub 스레드에 답장합니다 |
 
-### [웹훅](/ko/docs/blocks/webhooks)
+### [웹훅](/ko/docs/setup/webhooks)
 
 | 도구 | 용도 |
 | - | - |

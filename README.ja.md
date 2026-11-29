@@ -24,6 +24,12 @@
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
 </p>
 
+[SwB の要件](https://swb.one/ja/docs/setup/connect-another-app)を満たす他のアプリも、共通の接続方法でつながります。新しい接続や掲載の提案を歓迎します。
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-chat-dark.png"><img src="./docs/assets/readme/ja/apps-chat-light.png" alt="チャットサービスとイベント" width="100%"></picture>
+</p>
+
 ## 利用例
 
 Slack から ChatGPT にメッセージを送るルートを設定してください。ChatGPT が MCP イベントを購読していると、新しいメッセージが届いたときに作業を始めます。SwB は Slack のスレッドに回答を届けます。エージェントが回答をプロジェクトの共有メモリに保存すると、Claude Project で後から読めます。
@@ -67,21 +73,26 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 
 | アプリ | 接続方法 | メッセージの受け渡し |
 | - | - | - |
+| **AI アシスタント** | | |
 | Claude Projects | OAuth 対応のカスタム MCP コネクター | `wait`、`inbox`、または Claude Code のルーティン |
 | ChatGPT と dots | OAuth 対応のカスタム MCP サーバー | `wait`、`inbox`、または MCP イベント |
 | Grok | OAuth 対応のカスタム MCP コネクター | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | Grok Bot | キーまたは署名を使うルーティン用 Webhook | Webhook がルーティンを開始 |
-| Capy Captains | Capy API キー | Capy のスレッド内のメッセージ |
-| Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
-| Codex、Gemini CLI、その他のコーディングエージェント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
-| [OpenClaw](https://swb.one/ja/docs/setup/openclaw) | ペアリングコード | SwB チャンネルプラグインまたは MCP イベント |
-| ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
 | Muse | OAuth 対応のカスタム MCP コネクター | `muse_hook_setup` が用意する Muse フックで即時起動。`inbox` でも受信 |
+| [OpenClaw](https://swb.one/ja/docs/setup/openclaw) | ペアリングコード | SwB チャンネルプラグインまたは MCP イベント |
+| **ターミナルエージェント** | | |
+| Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
+| Codex、Gemini CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
+| **エージェントワークスペース** | | |
+| Capy Captains | Capy API キー | Capy のスレッド内のメッセージ |
+| **チャットサービス** | | |
 | Slack | Socket Mode を使う Slack アプリ | スレッド内で返信 |
 | Discord | ボットトークン | スレッド内で返信 |
 | Telegram | ボットトークン | スレッド内で返信 |
 | WeChat ClawBot | WeChat の QR コード | 所有者との個別チャットでテキスト返信 |
 | iMessage | Mac の SwB Companion | 個別チャットでテキスト返信 |
+| **イベント** | | |
 | GitHub | Webhook シークレット | 署名付き Webhook |
 | Webhooks | 署名用シークレットまたは共有シークレット | イベントを受信し、署名付きメッセージを送信 |
 
@@ -91,7 +102,11 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/how-it-works-dark.png"><img src="./docs/assets/readme/ja/how-it-works-light.png" alt="メッセージはアプリから SwB を通ってエージェントに届く" width="100%"></picture>
 </p>
 
-ブロックがアプリを SwB につなぎます。設定、ルート、メモリ、ツールについては[ドキュメント](https://swb.one/ja/docs)を参照してください。
+設定、ルート、メモリ、ツールについては[ドキュメント](https://swb.one/ja/docs)を参照してください。
+
+## SwB を始めた人
+
+SwB は Zhehan Zhang が始めました。SwB を使い、試し、開発に参加し、フォークしてくれる仲間を探しています。X の [@zhehanz](https://x.com/zhehanz) までお気軽にどうぞ。詳しくは [SwB について](https://swb.one/ja/about) をご覧ください。オープンソースで行こう！
 
 ## ライセンスと貢献
 
