@@ -14,7 +14,7 @@ import pytest
 from switchboard.auth import sha
 from switchboard.blocks.mcp.events import EVENT
 
-from conftest import Clock, SECOND_KEY, STATIC_KEY, arpc, base_config, default_env, eventually, principal
+from conftest import Clock, SECOND_KEY, STATIC_KEY, acall, arpc, base_config, default_env, eventually, payload, principal
 
 URL = "https://receiver.example.test:8443/hooks?token=callback-test-token"
 PUBLIC_IP = "8.8.8.8"
@@ -91,6 +91,26 @@ async def subscribe(client, values=None, token=SECOND_KEY, modern=False):
 
 async def send(core, mailbox="second", sender="capy", **options):
     return await core.agent_send(principal(sender), to=mailbox, text="private inbox body", **options)
+
+
+async def test_active_subscription_is_enough_for_paired_mailbox_liveness(amake):
+    clock = Clock()
+    core, client = await amake(clock=clock)
+    receiver = Receiver()
+    receiver.bind(core)
+    code = core.connections.mint(agent="paired", project=None, client="generic", by="owner")["code"]
+    key = core.connections.redeem(code)["key"]
+
+    async def send_to_pair():
+        return payload(await acall(client, STATIC_KEY, "send", {"task": "Review.", "to": "agent:paired"}))
+
+    assert (await send_to_pair())["mailbox_only"]
+    assert "result" in await subscribe(client, params(mailbox="paired"), token=key)
+    clock.t += 301
+    assert "mailbox_only" not in await send_to_pair()
+    await eventually(lambda: len(receiver.calls) == 2 and not pending(core))
+    clock.t += 86400
+    assert (await send_to_pair())["mailbox_only"]
 
 
 @pytest.mark.parametrize("modern", [False, True])

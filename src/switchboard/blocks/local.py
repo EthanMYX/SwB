@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+import json
+import sqlite3
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from functools import partial
@@ -13,6 +15,7 @@ from ..companion.caps.base import CapabilityError
 from ..companion.harness import LOCAL_SESSION_ID, STATES, WAKE_TTL_S, Session, driver_name, reply_text
 from ..companions import COMPANION_ID, OFFLINE, CompanionError, DeviceActionError
 from ..connect import AGENT_RE
+from ..inbox import PENDING_OWNER_ROUTE
 from ..refusals import TARGET_REQUIRED
 from ..targets import NOT_TARGETS, SLUG_RE
 from ..trust import FramedText, frame_sender, neutralize
@@ -36,6 +39,21 @@ REPLY_SESSION = "Use the original local session."
 REPLY_DUPLICATE = "A local reply already exists."
 REPLY_DELIVERY = "A local reply requires an active wake."
 REPLY_CONVERSATION = "Use a known local conversation."
+WAKE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS companion_local_wakes (
+  conversation TEXT NOT NULL UNIQUE REFERENCES handles(handle) ON DELETE CASCADE,
+  companion TEXT NOT NULL,
+  cap TEXT NOT NULL,
+  session TEXT NOT NULL,
+  agent TEXT NOT NULL,
+  request_key TEXT NOT NULL,
+  at REAL NOT NULL,
+  status TEXT NOT NULL,
+  early TEXT,
+  PRIMARY KEY (conversation, companion)
+);
+CREATE INDEX IF NOT EXISTS companion_local_wakes_status ON companion_local_wakes(status);
+"""
 
 
 @dataclass(frozen=True)
@@ -53,7 +71,6 @@ class Pending:
     agent: str
     at: float
     confirmed: bool = False
-    early: str = ""
     relaying: bool = False
 
 
@@ -89,12 +106,29 @@ class LocalBlock(Block):
         self.wakes: dict[str, Pending] = {}
         self._ade_discovery = asyncio.Lock()
         self._ade_discovered: dict[str, float] = {}
+        with core.store._lock:
+            core.store.db.executescript(WAKE_SCHEMA)
         for cap in CAPS:
             core.companions.register_event(f"{cap}.session", partial(self._session, cap), capability=cap)
             core.companions.register_event(f"{cap}.reply", partial(self._reply, cap), capability=cap)
         core.companions.on_disconnect.append(self._disconnect)
-        if self.name not in core.blocks and core.companions.has_session_claims():
+        if self.name not in core.blocks and (core.companions.has_session_claims() or core.store.one(
+            "SELECT 1 FROM companion_local_wakes WHERE early IS NOT NULL LIMIT 1"
+        )):
             core.blocks[self.name] = self
+
+    async def start(self) -> None:
+        interrupted = self.core.store.q("SELECT conversation, companion, agent FROM companion_local_wakes "
+                                        "WHERE status = 'claimed' AND early IS NULL")
+        self.core.store.x("UPDATE companion_local_wakes SET status = CASE WHEN early IS NULL THEN 'failed' "
+                          "ELSE 'confirmed' END WHERE status = 'claimed'")
+        for row in interrupted:
+            self.core.companions.problem(row["companion"], "local_prompt", True, agent=row["agent"], handle=row["conversation"])
+        for row in self.core.store.q("SELECT conversation, companion, cap, session, agent, at, early "
+                                    "FROM companion_local_wakes WHERE early IS NOT NULL"):
+            pending = Pending(row["companion"], row["cap"], row["session"], row["agent"], row["at"], confirmed=True)
+            self.wakes[row["conversation"]] = pending
+            self.core.spawn(self._retry_early(row["conversation"], pending, row["early"]))
 
     @property
     def online(self) -> bool:
@@ -149,7 +183,7 @@ class LocalBlock(Block):
         elif carrier == "herdr" and previous:
             agent = previous.value.agent
         value = Session(harness, session, agent, _label(payload.get("name"), 64), _label(payload.get("dir"), 64), state,
-                        _label(payload.get("detail"), 120))
+                        _label(payload.get("detail"), 120), reader=payload.get("reader") is True if cap == "hooks" else None)
         if self.name not in self.core.blocks:
             self.core.blocks = {**self.core.blocks, self.name: self}
         self.sessions[key] = Reported(carrier, value, self.core.clock())
@@ -227,10 +261,18 @@ class LocalBlock(Block):
                 await asyncio.gather(*(discover(companion) for companion in devices))
         return self._rows(framed=True)
 
-    def agent_active(self, agent: str, since: float) -> bool:
+    def agent_active(self, agent: str, since: float = float("-inf")) -> bool:
         self._expire()
-        return any(row.at >= since and self._agent(row.value.harness, row.value.agent) == agent
-                   for row in self.sessions.values())
+        return any(row.at >= since and self._agent(row.value.harness, row) == agent
+                   and row.value.state not in ("blocked", "unknown") and self.core.companions.connected(key[0])
+                   and (row.cap != "hooks" or row.value.reader)
+                   and "prompt" in (self.core.companions.actions(key[0], row.cap) or ())
+                   for key, row in self.sessions.items())
+
+    def recognizes_agent(self, agent: str) -> bool:
+        self._expire()
+        return any(self._agent(row.value.harness, row) == agent
+                   for rows in (self.sessions, self.offline) for row in rows.values())
 
     def page_rows(self) -> list[tuple[str, str, str, bool | None]]:
         return [(row["name"], row["harness"], row["state"], row["state"] not in ("blocked", "unknown")) for row in self._rows(framed=False)]
@@ -254,19 +296,30 @@ class LocalBlock(Block):
                     or not self.core.visibility.allows(who, f"target:{to}")):
                 raise BlockRefused(TARGET_REQUIRED, "Access to this local session is restricted.")
         call.note(target=to)
+        request_key = sha256(json.dumps((principal.source, principal.trust, to, project, title, task)).encode()).hexdigest()
+        if not call.dry_run and call.handle and (attempt := self._attempt(call.handle)):
+            return self._replayed(call, call.handle, attempt, request_key, to)
         if initial is None:
             raise BlockError("Local session is offline.")
         mailbox = agent or "owner"
         publish = self.core.visibility.allows(who, f"target:{mailbox}")
+        prompt = agent and initial.value.state != "blocked" and "prompt" in (self.core.companions.actions(companion, initial.cap) or ())
+        meta = {**call.handle_meta, **({"local_wake_companion": companion} if prompt else {})}
         out = await self.core.agent_send(principal, to=mailbox, text=task, project=project, allow_self=True,
-                                         handle=call.handle, handle_meta=call.handle_meta, title=title, dry_run=call.dry_run,
-                                         _allow_unregistered=agent is None, _session_target=None if publish else to)
+                                         handle=call.handle, handle_meta=meta, title=title, dry_run=call.dry_run,
+                                         _allow_unregistered=agent is None, _session_target=None if publish else to, _wake=False)
         mailbox = out["to"].removeprefix("agent:")
         base = {**out, "to": to, "agent": mailbox}
         if call.dry_run:
             return base
         conversation = out["handle"]
         call.note(ref=conversation)
+        if not self.core.store.n(
+            "INSERT INTO companion_local_wakes(conversation, companion, cap, session, agent, request_key, at, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, 'claimed') ON CONFLICT(conversation) DO NOTHING",
+            (conversation, companion, initial.cap, session, mailbox, request_key, self.core.clock()),
+        ):
+            return self._replayed(call, conversation, self._attempt(conversation), request_key, to)
         _, row, current_agent, _ = self._find(key)
         reason = None
         if row is None:
@@ -280,14 +333,11 @@ class LocalBlock(Block):
         elif row.value.state == "blocked":
             reason = "Agent is waiting on a prompt."
         if reason:
+            self._settle(conversation, "mailbox")
             if not publish:
                 self.core.inbox.update_handle(conversation, status="cancelled")
                 raise BlockError(reason)
-            if not out["delivered"]:
-                call.note(outcome="pending")
-                return {**base, "woke": False, "note": f"{reason} Owner delivery is pending."}
-            call.note(outcome="mailbox")
-            return {**base, "woke": False, "note": f"{reason} Message left in the {mailbox} mailbox."}
+            return self._fallback(call, base, mailbox, reason)
         sender = self.core.agents.label(principal.source)
         body = task if isinstance(task, FramedText) else task.strip()[:20_000]
         _, text = frame_sender(body, sender, principal.source, owner=principal.trust == "owner")
@@ -295,41 +345,89 @@ class LocalBlock(Block):
                  f'reply(conversation="{conversation}", text=<answer>, final=true) if the SwB connector is available. '
                  'Otherwise, give your answer here.')
         pending = self.wakes[conversation] = Pending(companion, row.cap, session, agent, self.core.clock())
+        if row.cap != initial.cap:
+            self.core.store.x("UPDATE companion_local_wakes SET cap = ? WHERE conversation = ?", (row.cap, conversation))
+
+        return await asyncio.shield(self.core.spawn(self._prompt(call, base, harness, pending, text)))
+
+    async def _prompt(self, call: Call, base: dict[str, Any], harness: str, pending: Pending, text: str) -> dict[str, Any]:
+        conversation = base["handle"]
+        companion, agent = pending.companion, pending.agent
+        reason = ""
         try:
-            args = {"session": session, "text": text, "conversation": conversation, "agent": agent}
-            if row.cap in ("ade", "hooks"):
+            args = {"session": pending.session, "text": text, "conversation": conversation, "agent": agent}
+            if pending.cap in ("ade", "hooks"):
                 args["harness"] = harness
-            await self.core.companions.invoke(companion, row.cap, "prompt", args,
-                                              timeout_s=WAKE_TIMEOUT_S, principal=principal)
+            await self.core.companions.invoke(companion, pending.cap, "prompt", args,
+                                              timeout_s=WAKE_TIMEOUT_S, principal=call.principal)
         except (CompanionError, CapabilityError) as exc:
             reason = exc.display if isinstance(exc, DeviceActionError) else str(exc)
-            if not publish:
+        if (attempt := self._attempt(conversation)) is None:
+            return {**base, "delivered": False, "woke": False, "note": REPLY_UNAVAILABLE}
+        early = attempt["early"]
+        self.core.companions.problem(companion, "local_prompt", bool(reason), agent=agent, handle=conversation)
+        if reason and not early:
+            self.wakes.pop(conversation, None)
+            self._settle(conversation, "failed")
+            if not base["mailbox"]:
                 self.core.inbox.update_handle(conversation, status="cancelled")
-                raise BlockError(reason) from exc
-            call.note(outcome="mailbox")
-            return {**base, "woke": False, "note": f"{reason}\nMessage left in the {mailbox} mailbox."}
-        else:
-            pending.confirmed = True
-        finally:
-            if not pending.confirmed:
-                self.wakes.pop(conversation, None)
-        if pending.early:
-            pending.relaying = True
+                raise BlockError(reason)
+            return self._fallback(call, base, base["agent"], reason)
+        pending.confirmed = True
+        self._settle(conversation, "confirmed")
+        if early:
             try:
-                await self._relay(conversation, pending, pending.early)
-            except CompanionError as exc:
-                self.core.audit.record_refusal(origin="companion", client=f"companion:{companion}", destination="core",
-                                              action="companion_emit", target=companion, detail=exc.audit_detail)
-            finally:
-                self.wakes.pop(conversation, None)
+                await self._relay_claim(conversation, pending, early)
+            except CompanionError:
+                self.core.spawn(self._retry_early(conversation, pending, early))
+                call.note(outcome="failed")
+                return {**base, "delivered": True, "woke": False, "note": "Local reply delivery failed."}
+        if reason:
+            call.note(outcome="failed")
+            return {**base, "delivered": True, "woke": False, "note": "The local reply arrived before the prompt was confirmed."}
         return {**base, "delivered": True, "woke": True}
+
+    def _attempt(self, conversation: str) -> sqlite3.Row | None:
+        return self.core.store.one("SELECT * FROM companion_local_wakes WHERE conversation = ?", (conversation,))
+
+    def _settle(self, conversation: str, status: str, *, clear: bool = False) -> None:
+        self.core.store.x("UPDATE companion_local_wakes SET status = ?, early = CASE WHEN ? THEN NULL ELSE early END "
+                          "WHERE conversation = ?", (status, clear, conversation))
+
+    def _replayed(self, call: Call, conversation: str, attempt: sqlite3.Row | None, request_key: str, to: str) -> dict[str, Any]:
+        handle = self.core.inbox.handle(conversation)
+        if not handle or not attempt or attempt["request_key"] != request_key:
+            raise BlockError("That handle belongs to another delivery.")
+        call.note(ref=conversation, skip_audit=True)
+        woke = attempt["status"] in ("confirmed", "replied")
+        mailbox = handle["target"] != to
+        if not mailbox and handle["status"] == "cancelled":
+            raise BlockError("Local session prompt delivery failed.")
+        agent = handle["owner"] or attempt["agent"]
+        out = {"to": to, "agent": agent, "handle": conversation, "conversation": conversation,
+               "mailbox": mailbox, "delivered": woke or (mailbox and handle["status"] != PENDING_OWNER_ROUTE),
+               "project": handle["project"], "woke": woke, "wake_status": attempt["status"]}
+        return self.core.companions.mailbox_result(out, agent, fallback=True)
+
+    def _fallback(self, call: Call, base: dict[str, Any], mailbox: str, reason: str) -> dict[str, Any]:
+        if not base["delivered"]:
+            call.note(outcome="pending")
+            return {**base, "woke": False, "note": f"{reason} Owner delivery is pending."}
+        call.note(outcome="mailbox")
+        return {**self.core.companions.mailbox_result(base, mailbox, fallback=True), "woke": False,
+                "note": f"{reason} Message left in the {mailbox} mailbox."}
 
     async def _reply(self, cap: str, principal: Principal, payload: dict[str, Any]) -> None:
         conversation, text = payload.get("conversation"), payload.get("text")
         self._expire()
         if not isinstance(conversation, str) or not isinstance(text, str) or not text.strip():
             raise CompanionError("Invalid local wake reply.")
-        pending = self.wakes.get(conversation)
+        attempt = self._attempt(conversation)
+        pending = self.wakes.get(conversation) if attempt else None
+        if pending is None and attempt and attempt["status"] in ("confirmed", "reply_failed"):
+            if self.core.clock() - attempt["at"] < WAKE_TTL_S:
+                pending = self.wakes[conversation] = Pending(attempt["companion"], attempt["cap"], attempt["session"],
+                                                             attempt["agent"], attempt["at"], confirmed=True)
         if pending is None:
             handle = self.core.inbox.handle(conversation)
             if handle is None:
@@ -346,33 +444,66 @@ class LocalBlock(Block):
         text = reply_text(text)
         if not text.strip():
             raise CompanionError("Invalid local wake reply.")
-        if pending.early or pending.relaying:
+        early = attempt["early"]
+        if pending.relaying or (early and early != text):
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DUPLICATE)
         self._check_reply(conversation, pending)
         if not pending.confirmed:
-            pending.early = text
+            self.core.store.x("UPDATE companion_local_wakes SET early = ? WHERE conversation = ?", (text, conversation))
             return
+        await self._relay_claim(conversation, pending, text)
+
+    async def _relay_claim(self, conversation: str, pending: Pending, text: str) -> None:
         pending.relaying = True
         try:
             await self._relay(conversation, pending, text)
+        except Exception:
+            self._settle(conversation, "reply_failed")
+            self.core.companions.problem(pending.companion, "local_reply", True, agent=pending.agent, handle=conversation)
+            raise CompanionError(REPLY_UNAVAILABLE, 503, audit_detail=REPLY_DELIVERY) from None
+        else:
+            self._settle(conversation, "replied", clear=True)
             self.wakes.pop(conversation, None)
+            self.core.companions.problem(pending.companion, "local_reply", False)
         finally:
             pending.relaying = False
+
+    async def _retry_early(self, conversation: str, pending: Pending, text: str) -> None:
+        delay = 0
+        while (remaining := WAKE_TTL_S - (self.core.clock() - pending.at)) > 0:
+            await asyncio.sleep(min(delay, remaining))
+            if not (attempt := self._attempt(conversation)) or attempt["early"] is None:
+                return
+            if not self.core.companions.paired(pending.companion):
+                break
+            if not pending.relaying and self.core.clock() - pending.at < WAKE_TTL_S:
+                try:
+                    await self._relay_claim(conversation, pending, text)
+                except CompanionError:
+                    pass
+                else:
+                    return
+            delay = min(max(delay * 2, 1), 60)
+        self._settle(conversation, "reply_failed", clear=True)
+        self.wakes.pop(conversation, None)
+        self.core.companions.problem(pending.companion, "local_reply", True, agent=pending.agent, handle=conversation)
 
     def _check_reply(self, conversation: str, pending: Pending) -> None:
         handle = self.core.inbox.handle(conversation)
         if (handle is None or handle["owner"] != pending.agent or handle["status"] == "cancelled"
-                or self.core.clock() - pending.at >= WAKE_TTL_S):
+                or not self.core.companions.paired(pending.companion) or self.core.clock() - pending.at >= WAKE_TTL_S):
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DELIVERY)
         if (pending.cap != "herdr" and pending.agent not in AGENTS.values()
                 and not self.core.connections.has_local_key(pending.agent)):
             raise CompanionError(REPLY_UNAVAILABLE, 404, audit_detail=REPLY_SESSION)
-        if handle["status"] == "answered":
+        if self.core.inbox.has_final_reply(handle):
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DUPLICATE)
 
     async def _relay(self, conversation: str, pending: Pending, text: str) -> None:
         self._check_reply(conversation, pending)
         principal = Principal(pending.agent, f"companion:{pending.companion}", "companion", origin="companion", trust="device")
-        if not (await self.core.verb(principal, "reply", conversation, text=text, final=True))["delivered"]:
+        out = await self.core.verb(principal, "reply", conversation, text=text, final=True)
+        if not out["delivered"] and out.get("status") != PENDING_OWNER_ROUTE:
             raise CompanionError(REPLY_UNAVAILABLE, 409, audit_detail=REPLY_DELIVERY)
-        self.core.inbox.update_handle(conversation, state={"local_reply_relayed": True})
+        self.core.store.x("UPDATE handles SET state = json_set(state, '$.local_reply_relayed', 1) WHERE handle = ?",
+                          (conversation,))

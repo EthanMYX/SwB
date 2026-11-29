@@ -7,7 +7,7 @@ from hashlib import sha256
 import pytest
 from starlette.testclient import TestClient
 
-from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, acall, base_config, call, error_text, new_core, payload, principal, rpc
+from conftest import OWNER, PUBLIC, STATIC_KEY, Clock, acall, base_config, call, error_text, eventually, new_core, payload, principal, rpc
 from switchboard.app import create_app
 from switchboard.auth import Principal
 from switchboard.blocks import BLOCKS, BlockError
@@ -224,8 +224,10 @@ async def test_send_mailbox_first_and_fallbacks(amake, monkeypatch):
         core.routes.set(destination="agent", agent="owner", project=None, target={"agent": "claude"}, defaults=None,
                         allow_override=True, note="", by="owner")
         core.modes.flush()
-        [routed] = core.inbox.read(owner="claude")["items"]
+        routed, notice = sorted(core.inbox.read(owner="claude")["items"], key=lambda item: item["handle"] != out["handle"])
         assert routed["handle"] == out["handle"] and routed["for_owner"] is True and routed["resolved_by"] == "global"
+        assert notice["for_owner"] and notice["handle"] == core.owner_notices()[0]["handle"]
+        assert "Please review." not in notice["text"] and companion in notice["text"]
         await emit(core, linked, "herdr.session", REPORT)
     with pytest.raises(BlockError, match=r"Local session is offline\."):
         await core.send(sender, task="Please review.", to=TARGET)
@@ -587,8 +589,12 @@ async def test_reply_relay_uses_mcp_path_and_enforces_wake_binding(amake, monkey
         [final] = core.mailbox_replies(conversation, sender.source)
         assert early in final["text"]
         denied = True
-        conversation = (await core.send(sender, task="Review.", to=TARGET))["conversation"]
-        assert not core.mailbox_replies(conversation, sender.source)
+        out = await core.send(sender, task="Review.", to=TARGET)
+        assert not out["woke"]
+        [final] = core.mailbox_replies(out["conversation"], sender.source)
+        assert early in final["text"]
+        [notice] = core.owner_notices()
+        assert notice["key"].endswith(":local_prompt")
 
 
 def test_no_companion_deployment_parity(tmp_path, capy, monkeypatch):
@@ -633,6 +639,8 @@ async def test_reply_relay_failure_keeps_the_wake_for_a_retry(amake, monkeypatch
             await emit(core, linked, "herdr.reply", answer)
         assert out["conversation"] in local.wakes
         monkeypatch.setattr(local, "_relay", relay)
+        await emit(core, linked, "herdr.reply", answer)
+        assert out["conversation"] not in local.wakes
 
 
 async def test_herdr_pane_ids_register_and_wake(amake, monkeypatch):
@@ -656,3 +664,138 @@ async def test_herdr_pane_ids_register_and_wake(amake, monkeypatch):
             out = await core.send(principal("codex"), task="Summarize the diff.", to=to)
             assert out["woke"] and out["to"] == entry["address"]
         assert attempts == [("herdr", "prompt", "w1:p1", "gemini")] * 3
+
+
+async def test_local_wake_claim_is_once_even_when_the_same_handle_is_replayed(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    started, finish = asyncio.Event(), asyncio.Event()
+    send = {"task": "Review this.", "handle": "h_replayed", "to": TARGET}
+
+    async def invoke(companion, capability, action, args, **kwargs):
+        if started.is_set():
+            pytest.fail("Prompted twice for one handle")
+        started.set()
+        await finish.wait()
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "herdr") as linked, device(core, "herdr") as other:
+        await emit(core, linked, "herdr.session", REPORT)
+        await emit(core, other, "herdr.session", {**REPORT, "session": "other"})
+        task = asyncio.create_task(core.send(principal(), **send))
+        try:
+            await asyncio.wait_for(started.wait(), 1)
+            replay = await core.send(principal(), **send)
+            assert not replay["woke"] and replay["wake_status"] == "claimed"
+            for change in ({"task": "Another task."}, {"to": "local:session:herdr:other"}):
+                with pytest.raises(BlockError, match="belongs to another delivery"):
+                    await core.send(principal(), **{**send, **change})
+        finally:
+            finish.set()
+            out = await task
+        assert out["woke"] and (await core.send(principal(), **send))["woke"]
+        [row] = core.store.q("SELECT companion, status FROM companion_local_wakes")
+        assert dict(row) == {"companion": linked.client_id.removeprefix("companion:"), "status": "confirmed"}
+        assert len(core.inbox.read(owner="claude-code", advance=False)["items"]) == 1
+
+
+async def test_early_reply_keeps_its_claim_through_a_relay_failure_and_restart(amake, monkeypatch):
+    clock = Clock()
+    first, _ = await amake(config=CFG, clock=clock)
+    sender = principal("gemini")
+    text = "This reply must not appear in owner notices."
+    send = {"task": "Private request.", "handle": "h_early", "to": TARGET}
+    invoked = 0
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        nonlocal invoked
+        invoked += 1
+        await emit(first, linked, "herdr.reply", {**args, "text": text})
+        row = first.store.one("SELECT early, status FROM companion_local_wakes WHERE conversation = 'h_early'")
+        assert dict(row) == {"early": text, "status": "claimed"}
+        return {}
+
+    async def failed(*args, **kwargs):
+        raise RuntimeError(text)
+
+    monkeypatch.setattr(first.companions, "invoke", invoke)
+    monkeypatch.setattr(first, "verb", failed)
+    async with device(first, "herdr") as linked:
+        await emit(first, linked, "herdr.session", REPORT)
+        out = await first.send(sender, **send)
+        assert out["mailbox"] and out["delivered"] and not out["woke"]
+        assert text not in out["note"]
+        [notice] = first.owner_notices()
+        assert notice["key"] == linked.client_id + ":local_reply"
+        assert first.companions.problems(linked.client_id.removeprefix("companion:")) == ["local_reply"]
+        assert not first.mailbox_replies(out["handle"], sender.source)
+    await first._test_close()
+
+    second, _ = await amake(config=CFG, clock=clock)
+    await eventually(lambda: bool(second.mailbox_replies(out["handle"], sender.source)))
+    [answer] = second.mailbox_replies(out["handle"], sender.source)
+    assert text in answer["text"] and answer["final"]
+    assert not second.owner_notices()
+    assert (await second.send(sender, **send))["woke"] and invoked == 1
+    row = second.store.one("SELECT early, status FROM companion_local_wakes WHERE conversation = 'h_early'")
+    assert dict(row) == {"early": None, "status": "replied"}
+
+
+async def test_cancelled_sender_request_does_not_strand_an_accepted_early_reply(amake, monkeypatch):
+    core, _ = await amake(config=CFG)
+    accepted, confirm = asyncio.Event(), asyncio.Event()
+    sender = principal("gemini")
+    handle = "h_cancelled_request"
+
+    async def invoke(companion, cap, action, args, **kwargs):
+        await emit(core, linked, "herdr.reply", {**args, "text": "Done."})
+        accepted.set()
+        await confirm.wait()
+        return {}
+
+    monkeypatch.setattr(core.companions, "invoke", invoke)
+    async with device(core, "herdr") as linked:
+        await emit(core, linked, "herdr.session", REPORT)
+        request = asyncio.create_task(core.send(sender, task="Review this.", handle=handle, to=TARGET))
+        await asyncio.wait_for(accepted.wait(), 1)
+        request.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await request
+        confirm.set()
+        await eventually(lambda: bool(core.mailbox_replies(handle, sender.source)))
+        [answer] = core.mailbox_replies(handle, sender.source)
+        assert answer["final"] and "Done." in answer["text"]
+
+
+async def test_mailbox_liveness_uses_the_recipient_and_does_not_select_a_device(amake, monkeypatch):
+    clock = Clock()
+    core, client = await amake(config=CFG, clock=clock)
+    code = core.connections.mint(agent="claude-code", project=None, client="openclaw", by="owner")["code"]
+    reader = core.connections.redeem(code)["key"]
+
+    async def send(to="agent:claude-code"):
+        return payload(await acall(client, STATIC_KEY, "send", {"task": "Review this.", "to": to}))
+
+    async def no_prompt(*args, **kwargs):
+        pytest.fail("An agent mailbox must not implicitly select a device")
+
+    monkeypatch.setattr(core.companions, "invoke", no_prompt)
+    assert (await send())["mailbox_only"]
+    await core.inbox.wait(owner="codex", timeout=0)
+    assert (await send("claude-code"))["mailbox_only"]
+    polled = await client.get("/inbox/poll?timeout=0", headers={"Authorization": f"Bearer {reader}"})
+    assert polled.status_code == 200
+    assert "mailbox_only" not in await send()
+    clock.t += 301
+    assert (await send())["mailbox_only"]
+    async with device(core, "hooks", hooks_prompt=True) as hook, device(core, "herdr") as first, device(core, "herdr") as second:
+        await emit(core, hook, "hooks.session", {**REPORT, "harness": "claude-code"})
+        assert (await send())["mailbox_only"]
+        await emit(core, hook, "hooks.session", {**REPORT, "harness": "claude-code", "reader": True})
+        assert "mailbox_only" not in await send()
+        await emit(core, hook, "hooks.session", {**REPORT, "harness": "claude-code", "reader": False})
+        assert (await send())["mailbox_only"]
+        await emit(core, first, "herdr.session", REPORT)
+        await emit(core, second, "herdr.session", {**REPORT, "session": "another-pane"})
+        assert "mailbox_only" not in await send()
+    assert (await send())["mailbox_only"]
