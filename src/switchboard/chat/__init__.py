@@ -30,8 +30,8 @@ from typing import TYPE_CHECKING, Any
 from ..auth import Principal
 from ..blocks import Action, Address, Block, BlockError, Call
 from ..chat_routing import (COMMAND_REFUSED_ANSWER, Agents, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, TransportHealth, Use, Who as WhoCommand,
-                            ambiguous_answer, answer_command, away_answer, continue_conversation, migrate as migrate_routing,
-                            no_route_answer, parse_command, problem_key, relay_batch, resolve_name, resolve_target, target_for, wake_outcome)
+                            ambiguous_answer, answer_command, away_answer, channel_notice, continue_conversation, migrate as migrate_routing,
+                            no_route_answer, parse_command, problem_key, relay_batch, relay_followup, relay_handle, resolve_name, resolve_target, target_for, wake_outcome)
 from ..claims import CLAIM_TTL_S
 from ..deployment import OWNER_KEY
 from ..env import env_value
@@ -667,8 +667,8 @@ class ChatBlock(Block):
                 if await self._tell_owner(msg, self.captain_error, respond=respond):
                     self.core.owner_notice_clear(problem_key(self.name, msg.space, "captain"))
                 else:
-                    self.core.owner_notice(problem_key(self.name, msg.space, "captain"), f"{self.name} needs a Captain",
-                                           f"{self.name} space {msg.space}. Choose a Captain by alias or full address.", project=project)
+                    channel_notice(self.core, problem_key(self.name, msg.space, "captain"), f"{self.name} needs a Captain",
+                                   f"{self.name} space {msg.space}. Choose a Captain by alias or full address.", project=project)
             return None
         if selection and selection.level in ("project", "instance") and slug:
             if selection.level == "instance":
@@ -721,7 +721,7 @@ class ChatBlock(Block):
                 self._drop(msg, ChatDrop.TARGET_RESTRICTED)
                 await self.note_context(space, msg, event, target)
             elif self._admit_sender(msg, event, audit=False):
-                self.core.modes.chat_target_ready(self.name, msg.space)
+                self.core.modes.chat_target_ready(self.name, msg.space, msg.channel)
                 await self.delegate(space, msg, event, target, root, channel_mode, route_project=project if routed else None)
             else:
                 self._drop(msg, ChatDrop.SENDER_LIMIT)
@@ -737,7 +737,7 @@ class ChatBlock(Block):
             if owner_work and not msg.is_bot:
                 hint = no_route_answer(native)
                 kind = reason.name.lower()
-                if self.routing.notice(self.name, msg.space, "", kind, 3600):
+                if self.routing.notice(self.name, msg.space, msg.channel, kind, 3600):
                     if await self._tell_owner(msg, hint, respond=respond):
                         self.core.owner_notice_clear(problem_key(self.name, msg.space, kind))
                     else:
@@ -746,7 +746,7 @@ class ChatBlock(Block):
             if owner_routing:
                 return event
         if addressed and target is not None and not msg.is_bot:
-            self.core.modes.chat_target_ready(self.name, msg.space)
+            self.core.modes.chat_target_ready(self.name, msg.space, msg.channel)
             if (slug or "").casefold() == CAPTAIN_SLUG or target["kind"] == "captain":
                 self.core.owner_notice_clear(problem_key(self.name, msg.space, "captain"))
         if owner_routing and (scope := self._scope(msg)) and target:
@@ -883,21 +883,19 @@ class ChatBlock(Block):
         space = key.split(":", 2)[1]
         try:
             self.core.turn(key, self.principal)
-            if before and not self.core.store.one("SELECT 1 FROM conversation_turns WHERE root GLOB ? AND paused_at IS NOT NULL", (f"{self.name}:{space}:*",)):
-                self.core.owner_notice_clear(problem_key(self.name, space, "turn_cap"))
             return True
         except CoreError as exc:
             if before is None or before["paused_at"] is None:
-                task = asyncio.ensure_future(self._tell_turn_cap(space, str(exc)))
+                task = asyncio.ensure_future(self._tell_turn_cap(space, key, str(exc)))
                 task.add_done_callback(lambda t: t.exception())
             return False
 
-    async def _tell_turn_cap(self, space: str, text: str) -> None:
+    async def _tell_turn_cap(self, space: str, root: str, text: str) -> None:
         with contextlib.suppress(Exception):
             if await self.dm_owner(text):
                 return
-        self.core.owner_notice(problem_key(self.name, space, "turn_cap"), f"{self.name} conversation paused",
-                               f"A conversation in {self.name} space {space} reached the turn limit. Start a new conversation.")
+        channel_notice(self.core, problem_key(self.name, space, "turn_cap"), f"{self.name} conversation paused",
+                       f"A conversation in {self.name} space {space} reached the turn limit. Start a new conversation.", paused_root=root)
 
     async def dm_owner(self, text: str) -> bool:
         for destination in self.spaces.values():
@@ -1007,8 +1005,8 @@ class ChatBlock(Block):
             log.warning("%s %s: routing %s to %s failed", self.name, msg.space, msg.message, event["target"])
             self._drop(msg, ChatDrop.DELIVERY_FAILED)
             if trust == "owner":
-                self.core.owner_notice(problem_key(self.name, msg.space, "dispatch"), f"{self.name} delivery pending",
-                                       f"Delivery to {event['target']} for {self.name} space {msg.space} failed. Handle {handle}.", project=project)
+                channel_notice(self.core, problem_key(self.name, msg.space, "dispatch"), f"{self.name} delivery pending",
+                               f"Delivery to {event['target']} for {self.name} space {msg.space} failed. Handle {handle}.", project=project)
             if rolling and not retry:
                 self.routing.queue(self.name, msg.space, msg.channel, msg.message,
                                    {"msg": asdict(msg), "event": event, "target": target, "root": root, "route_project": route_project,
@@ -1092,7 +1090,7 @@ class ChatBlock(Block):
     async def _relay_loop(self) -> None:
         while True:
             try:
-                await relay_batch(self.core, self.platform, f"{self.name}-relay", self.relay)
+                await relay_batch(self.core, self.platform, f"{self.name}-relay", self.relay, on_error=self._relay_failed)
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -1161,8 +1159,7 @@ class ChatBlock(Block):
         """Post a final reply to a routed message back in its thread, as the target's persona."""
         kind = item.get("kind")
         data = item.get("data") if isinstance(item.get("data"), dict) else item
-        handle = (data.get("in_reply_to") if kind == "message" else None) or item.get("handle")
-        if not isinstance(handle, str):
+        if not (handle := relay_handle(item)):
             return
         final = (kind in TERMINAL_RELAY_STATES or data.get("status") in TERMINAL_RELAY_STATES
                  or (kind == "message" and data.get("final", True)))
@@ -1181,14 +1178,19 @@ class ChatBlock(Block):
         row = self.core.inbox.handle(handle)
         self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
                                action=f"reply_{disposition}", outcome="refused", ref=handle, detail=reason)
-        self.core.owner_notice(problem_key(self.name, space, f"reply_{disposition}"), f"{self.name} reply {disposition}",
-                               f"Reply for {self.name} space {space} and handle {handle}. Reason {reason}.",
-                               project=row["project"] if row else None)
+        channel_notice(self.core, problem_key(self.name, space, f"reply_{disposition}"), f"{self.name} reply {disposition}",
+                       f"Reply for {self.name} space {space} and handle {handle}. Reason {reason}.",
+                       project=row["project"] if row else None)
         return disposition
 
     def _clear_relay_problems(self, space: str) -> None:
         for disposition in ("withheld", "failed"):
             self.core.owner_notice_clear(problem_key(self.name, space, f"reply_{disposition}"))
+
+    def _relay_failed(self, item: dict[str, Any]) -> None:
+        if handle := relay_handle(item):
+            if row := self.core.store.one("SELECT space FROM chat_relays WHERE handle=? AND block=?", (handle, self.name)):
+                self._relay_problem(row["space"], handle, "relay processing failed", disposition="failed")
 
     async def _relay_answer(self, handle: str, item: dict[str, Any], data: dict[str, Any], *, final: bool) -> str | None:
         r = self.core.store.one("SELECT * FROM chat_relays WHERE handle = ? AND block = ?", (handle, self.name))
@@ -1235,12 +1237,14 @@ class ChatBlock(Block):
                                     selector=r["target"], strict=bool(mode))
         except BlockError:
             return self._relay_problem(space, handle, "provider post failed", disposition="failed")
-        self._clear_relay_problems(space)
         if pending and final:
-            self._finish_mailbox_reply(handle, pending["message"])
-            await self.core.finish_wake(self.principal, handle)
-        if mode and item.get("kind") == "final":
-            self.core.modes.audit_action(self.principal, mode, "reply")
+            with relay_followup(self.name, handle):
+                self._finish_mailbox_reply(handle, pending["message"])
+                await self.core.finish_wake(self.principal, handle)
+        with relay_followup(self.name, handle):
+            self._clear_relay_problems(space)
+            if mode and item.get("kind") == "final":
+                self.core.modes.audit_action(self.principal, mode, "reply")
         return "sent"
 
     # Out: actions and tools ----------------------------------------------------------------

@@ -10,7 +10,7 @@ from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from . import targets as tgt
-from .chat_routing import RoutingStore, problem_key
+from .chat_routing import CHANNEL_NOTICE_SCHEMA, RoutingStore, channel_notice, problem_key, prune_channel_notices
 from .config import SLUG_RE, ConfigError
 from .refusals import MODE_REQUIRED, PolicyRefusal
 from .store import dumps
@@ -172,6 +172,7 @@ def parse_config(raw: Any, blocks: dict[str, dict[str, Any]]) -> ModeConfig:
 class ChannelModes:
     def __init__(self, core: Switchboard):
         self.core = core
+        core.store.x(CHANNEL_NOTICE_SCHEMA)
         self.cfg = core.cfg.modes or parse_config(None, core.cfg.blocks)
         self.assist_max_chars = self.cfg.assist_max_chars
         self.digest_s = self.cfg.digest_minutes * 60
@@ -182,8 +183,8 @@ class ChannelModes:
                   setup: str | None = None, project: str | None = None) -> None:
         self._chat_drops[block][reason.value] += 1
         if setup and reason in TARGET_DROPS:
-            self.core.owner_notice(problem_key(block, space, reason.name.lower()), f"{block} needs an agent",
-                                   f"{block} space {space} dropped work. {setup}", project=project)
+            channel_notice(self.core, problem_key(block, space, reason.name.lower()), f"{block} needs an agent",
+                           f"{block} space {space} dropped work. {setup}", project=project)
         now = self.core.clock()
         while self._chat_drop_at and next(iter(self._chat_drop_at.values())) <= now - CHAT_DROP_WINDOW:
             self._chat_drop_at.popitem(last=False)
@@ -194,10 +195,11 @@ class ChannelModes:
         self.core.audit.record(origin=block, source=self.core.blocks[block].manifest.id, client="", destination=block,
                                action=CHAT_DROP_ACTION, outcome="dropped", target=f"{space}/{'direct' if dm else channel}", detail=reason.value)
 
-    def chat_target_ready(self, block: str, space: str) -> None:
+    def chat_target_ready(self, block: str, space: str, channel: str) -> None:
+        routing = RoutingStore(self.core.store)
         for reason in TARGET_DROPS:
             self.core.owner_notice_clear(problem_key(block, space, reason.name.lower()))
-            RoutingStore(self.core.store).clear_notice(block, space, "", reason.name.lower())
+            routing.clear_notice(block, space, channel, reason.name.lower())
 
     def chat_drop_status(self, block: str) -> dict[str, Any]:
         reasons = dict(self._chat_drops.get(block, {}))
@@ -613,6 +615,7 @@ class ChannelModes:
 
     async def run(self) -> None:
         while True:
+            prune_channel_notices(self.core)
             self.flush()
             self.core.store.x("DELETE FROM watch_events WHERE delivered_at IS NOT NULL AND at < ?", (self.core.clock() - WATCH_RETENTION,))
             await asyncio.sleep(min(self.digest_s, 60))

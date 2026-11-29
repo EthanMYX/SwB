@@ -17,7 +17,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
 from ...chat import ChatBlock, Incoming, Persona, Space
-from ...chat_routing import ChannelCaps, TransportHealth, problem_key
+from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
 from .. import Action, BlockError, Call, Manifest
 from .api import DEFAULT_BASE_URL, Session, WeChatAPI, WeChatError, WeChatTimeout, valid_base_url
 
@@ -445,7 +445,7 @@ class WeChatBlock(ChatBlock):
             try:
                 await self.post(SPACE, bound.owner_id, TEXT_ONLY_HINT, root=root)
             except BlockError:
-                self.core.owner_notice(key, "WeChat message format", TEXT_ONLY_HINT, project=self.spaces[SPACE].project)
+                channel_notice(self.core, key, "WeChat message format", TEXT_ONLY_HINT, project=self.spaces[SPACE].project)
             else:
                 self.core.owner_notice_clear(key)
 

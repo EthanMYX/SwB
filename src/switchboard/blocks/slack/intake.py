@@ -30,7 +30,7 @@ from .. import Address, Block, BlockError
 from ...auth import Principal
 from ...chat_routing import (
     LEGACY_SLUG, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, TransportHealth, Use, ambiguous_answer,
-    answer_command, away_answer, continue_conversation, migrate, no_route_answer, parse_command, problem_key, relay_batch, resolve_name,
+    answer_command, away_answer, channel_notice, continue_conversation, migrate, no_route_answer, parse_command, problem_key, relay_batch, relay_followup, relay_handle, resolve_name,
     resolve_target, wake_outcome,
 )
 from ...modes import ChatDrop, chat_target_drop
@@ -325,7 +325,7 @@ class SlackIntake(Block):
             kind = reason.name.lower()
             if not owner:
                 setup = hint
-            elif self.routing.notice(self.name, rt.label, "", kind, 3600):
+            elif self.routing.notice(self.name, rt.label, push["channel"], kind, 3600):
                 if await self.engine.tell_sender(push, hint):
                     self.core.owner_notice_clear(problem_key(self.name, rt.label, kind))
                 else:
@@ -341,7 +341,7 @@ class SlackIntake(Block):
         if await self.engine.tell_sender(push, self.engine.captain_error or text):
             self.core.owner_notice_clear(key)
         else:
-            self.core.owner_notice(key, f"{self.name} needs a Captain", f"{self.name} workspace {rt.label}. {text}", project=project)
+            channel_notice(self.core, key, f"{self.name} needs a Captain", f"{self.name} workspace {rt.label}. {text}", project=project)
 
     def _command_refused(self, push: dict[str, Any]) -> None:
         self.core.audit.record(origin="slack", source=f"slack:{push['user']}", client=self.principal.client_id,
@@ -490,7 +490,7 @@ class SlackIntake(Block):
         if not direct:
             await engine.fan_out(space, push, skip_delegate=True, skip_agent=target.id if target and target.kind == "agent" else None)
         if target is not None:
-            self.core.modes.chat_target_ready(self.name, space)
+            self.core.modes.chat_target_ready(self.name, space, chat)
             if target.kind == "captain" or target.slug == CAPTAIN_SLUG:
                 self.core.owner_notice_clear(problem_key(self.name, space, "captain"))
             if target.kind == "agent":
@@ -632,7 +632,7 @@ class SlackIntake(Block):
                 push["user_name"] = await rt.user_name(push["user"]) or push["user_name"]
                 engine.stamp(rt, push)
                 push["channel_mode"] = modes.meta(self.name, workspace, channel, mode, actions, project, link, str(route) if route else target.slug)
-                self.core.modes.chat_target_ready(self.name, workspace)
+                self.core.modes.chat_target_ready(self.name, workspace, channel)
                 await self.delegate(push, target, route=route)
                 return True, push
             except BaseException:
@@ -803,8 +803,8 @@ class SlackIntake(Block):
             if reserved:
                 engine.store.remove_relay(reserved)
             if trust == "owner":
-                self.core.owner_notice(problem_key(self.name, space, "dispatch"), f"{self.name} delivery pending",
-                                       f"Delivery to {target.slug} for {self.name} workspace {space} failed.", project=project)
+                channel_notice(self.core, problem_key(self.name, space, "dispatch"), f"{self.name} delivery pending",
+                               f"Delivery to {target.slug} for {self.name} workspace {space} failed.", project=project)
             if main:
                 if not retry:
                     self.routing.queue(self.name, space, chat, push["id"],
@@ -883,7 +883,7 @@ class SlackIntake(Block):
         await self.core.updates.wait_until_live()
         while True:
             try:
-                await relay_batch(self.core, AGENT, RELAY_READER, self.relay)
+                await relay_batch(self.core, AGENT, RELAY_READER, self.relay, on_error=self._relay_failed)
             except asyncio.CancelledError:
                 raise
             except Exception:
@@ -893,10 +893,19 @@ class SlackIntake(Block):
     def _relay_problem(self, workspace: str, handle: str, reason: str, *, disposition: str = "withheld") -> str:
         self.engine.store.audit(f"agent:{AGENT}", f"reply_{disposition}", workspace, handle=handle, reason=reason)
         row = self.core.inbox.handle(handle)
-        self.core.owner_notice(problem_key(self.name, workspace, f"reply_{disposition}"), f"{self.name} reply {disposition}",
-                               f"Reply for {self.name} workspace {workspace} and handle {handle}. Reason {reason}.",
-                               project=row["project"] if row else None)
+        channel_notice(self.core, problem_key(self.name, workspace, f"reply_{disposition}"), f"{self.name} reply {disposition}",
+                       f"Reply for {self.name} workspace {workspace} and handle {handle}. Reason {reason}.",
+                       project=row["project"] if row else None)
         return disposition
+
+    def _relay_failed(self, item: dict[str, Any]) -> None:
+        if not (handle := relay_handle(item)):
+            return
+        original = self.core.inbox.handle(handle)
+        thread = original["meta"].get("slack_thread") if original else None
+        if row := (thread or self.engine.store.relay(handle)):
+            if workspace := row.get("workspace"):
+                self._relay_problem(workspace, handle, "relay processing failed", disposition="failed")
 
     async def relay(self, item: dict[str, Any]) -> str | None:
         """Post the final reply to a routed Slack message back in its thread, as the target's persona."""
@@ -905,7 +914,8 @@ class SlackIntake(Block):
         if item.get("kind") not in ("final", "message") or not (item.get("text") or "").strip():
             return
         data = item.get("data") if isinstance(item.get("data"), dict) else item
-        handle = (data.get("in_reply_to") or item["handle"]) if item.get("kind") == "message" else item["handle"]
+        if not (handle := relay_handle(item)):
+            return
         original = self.core.inbox.handle(handle)
         meta = original["meta"] if original else {}
         listen = bool(meta.get("listen"))
@@ -969,8 +979,9 @@ class SlackIntake(Block):
             return self._relay_problem(workspace, handle, "owner approval required", disposition="pending")
         if result.get("status") != "sent":
             return self._relay_problem(workspace, handle, "provider did not confirm the post", disposition="failed")
-        for disposition in ("withheld", "pending", "failed"):
-            self.core.owner_notice_clear(problem_key(self.name, workspace, f"reply_{disposition}"))
-        if mode == "triage" and item["kind"] == "final":
-            self.core.modes.audit_action(self.principal, channel_mode, "reply")
+        with relay_followup(self.name, handle):
+            for disposition in ("withheld", "pending", "failed"):
+                self.core.owner_notice_clear(problem_key(self.name, workspace, f"reply_{disposition}"))
+            if mode == "triage" and item["kind"] == "final":
+                self.core.modes.audit_action(self.principal, channel_mode, "reply")
         return "sent"

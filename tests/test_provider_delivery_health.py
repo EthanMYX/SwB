@@ -10,7 +10,7 @@ from conftest import Clock
 from switchboard.blocks.discord.rest import DiscordHTTPError
 from switchboard.blocks.wechat import TEXT_ONLY_HINT, Session, WeChatAPI, WeChatError
 from switchboard.blocks import wechat as wechat_module
-from switchboard.chat_routing import TRANSPORT_FAILURE_S, problem_key
+from switchboard.chat_routing import CHANNEL_NOTICE_TTL_S, TRANSPORT_FAILURE_S, problem_key, prune_channel_notices
 from test_discord import APP, BOT as DISCORD_BOT, CHANNEL, DM, GUILD, GUILD_2, USER, Socket, Sockets, message as discord_message, ready
 from test_discord import discord as _discord
 from test_telegram import BOT, BOT_NAME, OWNER_ID, STRANGER, UNKNOWN, until, update
@@ -151,8 +151,12 @@ def test_discord_unplaced_and_missing_parent_hints_are_dm_only(discord, monkeypa
         assert len(api.posts) == 2
         client.portal.call(block.dispatch, "THREAD_UPDATE", {**api.channels["88"], "parent_id": CHANNEL})
         receive(109, channel_id="88")
-        assert [row["key"] for row in core.owner_notices()] == [problem_key(block.name, GUILD_2, "placement")]
+        [placement] = core.owner_notices()
+        assert placement["key"] == problem_key(block.name, GUILD_2, "placement")
         block.ingest.assert_awaited_once()
+        core.clock.t += CHANNEL_NOTICE_TTL_S
+        prune_channel_notices(core)
+        assert placement["subject"] not in core.status()["problems"]
 
 
 def test_discord_owner_lookup_retries_and_rejects_results_from_replaced_tokens(discord, monkeypatch):

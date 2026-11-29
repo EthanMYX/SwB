@@ -475,6 +475,20 @@ def test_slack_captain_falls_back_after_unconfirmed_ephemeral(slack_app, monkeyp
     assert "Captain" in post["text"] and "private request" not in post["text"]
 
 
+def test_slack_no_target_hints_are_limited_to_their_channel(slack_app):
+    core, _, world, _, _, command, message = slack_app
+    other = "COTHER1234"
+    message("Find a target")
+    message("Find another target", channel=other)
+    message("Still need a target", channel=other)
+    command("use full")
+    message("Use configured full")
+    message("Still waiting here", channel=other)
+    channels = [kw["channel"] for _, method, kw in world.calls if method == "chat_postEphemeral" and "/swb use" in kw["text"]]
+    assert channels == [CHANNEL, other]
+    assert not core.owner_notices()
+
+
 def test_slack_relay_acknowledges_pending_approval_as_terminal(slack_app, monkeypatch):
     core, client, _, _, _, _, _ = slack_app
     block = core.blocks["slack"]
@@ -501,6 +515,51 @@ def test_slack_relay_acknowledges_pending_approval_as_terminal(slack_app, monkey
         assert "requires approval" not in row["data"] and "owner approval required" in row["data"]
 
     client.portal.call(exercise)
+
+
+@pytest.mark.parametrize("legacy_item", [False, True])
+def test_slack_relay_progresses_after_an_item_or_post_follow_up_fails(slack_app, monkeypatch, caplog, legacy_item):
+    core, client, _, _, _, _, _ = slack_app
+    block = core.blocks["slack"]
+    reader = "test-slack-relay"
+    thread = "1700000500.000001"
+
+    async def exercise():
+        meta = {"slack_trust": "owner"}
+        if legacy_item:
+            meta.update(channel_mode={"mode": "triage"}, slack_thread={"workspace": "a2a", "target": "full", "channel": CHANNEL})
+        first = core.inbox.open_handle(owner=reader, destination="slack", ref=thread, project=None, title=None, meta=meta)
+        last = core.inbox.open_handle(owner=reader, destination="slack", ref=thread, project=None, title=None, meta={"slack_trust": "owner"})
+        for handle in (first, last):
+            core.slack.store.add_relay(handle, "a2a", CHANNEL, thread, "full")
+        await core.inbox.add(first, "final", {"text": "first reply"})
+        cursor = await core.inbox.add(last, "final", {"text": "last reply"})
+        posts, receipts = [], []
+        ack = core.inbox.ack
+
+        async def submit(key, workspace, identity, action, params, **kw):
+            posts.append(params["text"])
+            return {"status": "sent"}
+
+        def verify_receipt(reader, cursor):
+            receipts.append(core.store.one("SELECT disposition FROM chat_relay_receipts WHERE reader=? AND cursor=?", (reader, cursor))["disposition"])
+            return ack(reader, cursor)
+
+        def fail_cleanup(key):
+            raise RuntimeError("private transport detail")
+
+        monkeypatch.setattr(core.slack.gate, "submit", submit)
+        monkeypatch.setattr(core.inbox, "ack", verify_receipt)
+        if not legacy_item:
+            monkeypatch.setattr(core, "owner_notice_clear", fail_cleanup)
+        await relay_batch(core, reader, reader, block.relay, on_error=block._relay_failed)
+        assert posts == (["last reply"] if legacy_item else ["first reply", "last reply"])
+        assert receipts == (["error", "sent"] if legacy_item else ["sent", "sent"])
+        assert core.inbox.read(owner=reader, reader=reader, advance=False) == {"items": [], "cursor": cursor}
+
+    client.portal.call(exercise)
+    assert "private transport detail" not in caplog.text
+    assert ("stopped relaying" if legacy_item else "relay follow-up failed") in caplog.text
 
 
 def test_slack_poll_health_marks_only_the_failed_workspace(slack_app, monkeypatch):

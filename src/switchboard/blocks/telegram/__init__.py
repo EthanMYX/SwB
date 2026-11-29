@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Any, AsyncIterator, Iterator
 from PIL import Image
 
 from ...chat import RETENTION_S, ChatBlock, Incoming, Persona
-from ...chat_routing import ChannelCaps, TransportHealth, problem_key
+from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
 from ...env import env_value
 from .. import BlockError, Manifest
 from .api import BotAPI, TelegramError
@@ -444,7 +444,7 @@ class TelegramBlock(ChatBlock):
             elif any(str(user) in self.owners(s) for s in self.spaces.values()):
                 hint = ("Choose a space for Telegram direct messages in SwB." if dm
                         else f"Add Telegram group {channel} to a space in SwB.")
-                if self.core.owner_notice(key, "Telegram space setup", hint):
+                if channel_notice(self.core, key, "Telegram space setup", hint):
                     with contextlib.suppress(BlockError):
                         if private := await self.open_dm("", str(user)):
                             await self.post("", private, hint)

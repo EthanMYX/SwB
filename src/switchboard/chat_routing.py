@@ -4,7 +4,9 @@ from __future__ import annotations
 import contextlib
 import difflib
 import json
+import logging
 import re
+from collections.abc import Callable, Iterator
 from sqlite3 import Connection
 from dataclasses import dataclass
 from typing import Any
@@ -16,10 +18,38 @@ COMMAND_REFUSED_ANSWER = "Ask the owner to run this command here."
 CHAT_WAKE_TTL_S = 15 * 60
 TRANSPORT_FAILURE_S = 120
 WAKE_RETRY_S = 60
+WAKE_RETRY_TTL_S = 6 * 3600
+CHANNEL_NOTICE_COOLDOWN_S = 3600
+CHANNEL_NOTICE_TTL_S = 86400
+CHANNEL_NOTICE_SCHEMA = """CREATE TABLE IF NOT EXISTS chat_notice_expiries (
+ key TEXT PRIMARY KEY, expires_at REAL NOT NULL, paused_root TEXT);"""
+log = logging.getLogger(__name__)
 
 
 def problem_key(block: str, space: str, kind: str) -> str:
     return f"chat:{block}:{space}:{kind}"
+
+
+def channel_notice(core: Any, key: str, subject: str, text: str, *,
+                   project: str | None = None, ttl_s: int = CHANNEL_NOTICE_TTL_S, paused_root: str | None = None) -> bool:
+    now = core.clock()
+    prior = core.store.one("SELECT at FROM owner_notices WHERE key=?", (key,))
+    if prior and now - prior["at"] < CHANNEL_NOTICE_COOLDOWN_S:
+        return False
+    prune_channel_notices(core, key=key)
+    if not core.owner_notice(key, subject, text, project=project):
+        return False
+    core.store.x("INSERT OR REPLACE INTO chat_notice_expiries VALUES (?,?,?)", (key, now + ttl_s, paused_root))
+    return True
+
+
+def prune_channel_notices(core: Any, *, key: str | None = None) -> None:
+    rows = core.store.q("""SELECT key FROM chat_notice_expiries WHERE (? IS NULL OR key=?)
+        AND (expires_at<=? OR (paused_root IS NOT NULL AND NOT EXISTS
+             (SELECT 1 FROM conversation_turns WHERE root=paused_root AND paused_at IS NOT NULL)))""", (key, key, core.clock()))
+    for row in rows:
+        core.owner_notice_clear(row["key"])
+        core.store.x("DELETE FROM chat_notice_expiries WHERE key=?", (row["key"],))
 
 
 def wake_outcome(result: dict[str, Any]) -> str:
@@ -60,12 +90,35 @@ class TransportHealth:
         return {"last_success": self.last_success, "error_since": self.error_since, "degraded": self.degraded}
 
 
-async def relay_batch(core: Any, owner: str, reader: str, relay: Any) -> None:
+def relay_handle(item: dict[str, Any]) -> str | None:
+    data = item.get("data")
+    if not isinstance(data, dict):
+        data = item
+    handle = (data.get("in_reply_to") if item.get("kind") == "message" else None) or item.get("handle")
+    return handle if isinstance(handle, str) else None
+
+
+@contextlib.contextmanager
+def relay_followup(block: str, handle: str) -> Iterator[None]:
+    try:
+        yield
+    except Exception as exc:
+        log.warning("%s relay follow-up failed for %s (%s)", block, handle, type(exc).__name__)
+
+
+async def relay_batch(core: Any, owner: str, reader: str, relay: Any, *, on_error: Callable[[dict[str, Any]], None] | None = None) -> None:
     batch = await core.inbox.wait(owner=owner, timeout=60, reader=reader, advance=False)
     for item in batch.get("items", []):
         cursor = item["cursor"]
         if not core.store.one("SELECT 1 FROM chat_relay_receipts WHERE reader=? AND cursor=?", (reader, cursor)):
-            result = await relay(item)
+            try:
+                result = await relay(item)
+            except Exception as exc:
+                log.warning("%s stopped relaying inbox item %s (%s)", reader, cursor, type(exc).__name__)
+                if on_error is not None:
+                    with relay_followup(reader, str(cursor)):
+                        on_error(item)
+                result = "error"
             core.store.x("INSERT INTO chat_relay_receipts VALUES (?,?,?)", (reader, cursor, result or "ignored"))
         core.inbox.ack(reader, cursor)
         core.store.x("DELETE FROM chat_relay_receipts WHERE reader=? AND cursor<=?", (reader, cursor))
@@ -305,7 +358,8 @@ class RoutingStore:
         key = problem_key(block, space, "wake")
         if result.get("fired") is False and not result.get("already_fired"):
             self._queue_wake(block, handle, cursor)
-            core.owner_notice(key, f"{block} agent wake pending", f"Agent work in {block} space {space} waits for a wake. Handle {handle}.")
+            channel_notice(core, key, f"{block} agent wake pending",
+                           f"Agent work in {block} space {space} waits for a wake. Handle {handle}.", ttl_s=WAKE_RETRY_TTL_S)
         elif result.get("fired") is True or result.get("woke") is True:
             self.store.x("DELETE FROM chat_wake_retries WHERE handle=? AND cursor<=?", (handle, cursor))
             core.owner_notice_clear(key)
@@ -319,7 +373,7 @@ class RoutingStore:
 
     def wake_retries(self, block: str) -> list[Any]:
         now = self.store.clock()
-        self.store.x("DELETE FROM chat_wake_retries WHERE block=? AND at<=?", (block, now - 6 * 3600))
+        self.store.x("DELETE FROM chat_wake_retries WHERE block=? AND at<=?", (block, now - WAKE_RETRY_TTL_S))
         return self.store.q("SELECT handle,cursor FROM chat_wake_retries WHERE block=? AND retry_at<=? ORDER BY at", (block, now))
 
     async def retry_wake(self, core: Any, principal: Any, block: str, space: str, handle: str, cursor: int) -> None:
@@ -330,6 +384,7 @@ class RoutingStore:
         if current and (current["cursor"] > cursor or current["open"]):
             self.drop_wake_retry(handle, cursor)
             return
+        # Let claim_wake admit this failed cursor while keeping older items ineligible.
         self.store.n("UPDATE chat_wakes SET cursor=cursor-1 WHERE handle=? AND cursor=? AND open=0", (handle, cursor))
         result = await self.wake(core, principal, block, space, handle, cursor)
         if not result:

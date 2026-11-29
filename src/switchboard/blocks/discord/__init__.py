@@ -16,7 +16,7 @@ from PIL import Image
 
 from .. import BlockError, Manifest
 from ...chat import ChatBlock, Incoming, Persona
-from ...chat_routing import ChannelCaps, TransportHealth, problem_key
+from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
 from ...env import env_value
 from . import rest
 from .gateway import Gateway
@@ -580,7 +580,7 @@ class DiscordBlock(ChatBlock):
                                           thread=thread, reply_to=reply_to, link=f"https://discord.com/channels/{guild or '@me'}/{channel}/{message}"))
 
     async def _placement_hint(self, key: str, user: str, hint: str, *, project: str | None = None) -> None:
-        if self.core.owner_notice(key, "Discord space setup", hint, project=project):
+        if channel_notice(self.core, key, "Discord space setup", hint, project=project):
             with contextlib.suppress(BlockError):
                 if private := await self.open_dm("", user):
                     await self.post("", private, hint)
