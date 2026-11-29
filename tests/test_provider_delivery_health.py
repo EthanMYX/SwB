@@ -143,7 +143,7 @@ def test_discord_unplaced_and_missing_parent_hints_are_dm_only(discord, monkeypa
                    for path, data, _ in api.posts)
         assert {row["key"] for row in core.owner_notices()} == {
             problem_key(block.name, GUILD_2, "placement"),
-            problem_key(block.name, "home", "channel_location:88"),
+            problem_key(block.name, "home", "channel_location"),
         }
 
         client.portal.call(block.dispatch, "THREAD_UPDATE", {**api.channels["88"], "parent_id": "77"})

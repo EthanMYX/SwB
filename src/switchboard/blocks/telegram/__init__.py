@@ -395,10 +395,11 @@ class TelegramBlock(ChatBlock):
 
     async def _receive(self, raw: dict[str, Any], bot_id: int, username: str) -> None:
         sender, chat = raw.get("from"), raw.get("chat")
-        if not isinstance(sender, dict) or not isinstance(chat, dict):
+        if not isinstance(chat, dict):
             return
+        sender = sender if isinstance(sender, dict) else {}
         user, channel, mid = sender.get("id"), chat.get("id"), raw.get("message_id")
-        if type(user) is not int or user <= 0 or user == bot_id or type(channel) is not int or type(mid) is not int or mid <= 0:
+        if user == bot_id or type(channel) is not int or type(mid) is not int or mid <= 0:
             return
         kind = chat.get("type")
         dm = kind == "private"
@@ -419,7 +420,7 @@ class TelegramBlock(ChatBlock):
                                   "ON CONFLICT(block, chat, topic) DO UPDATE SET name = excluded.name",
                                   (self.name, str(channel), topic, name.strip()[:128]))
         text = raw.get("text") or raw.get("caption")
-        if not isinstance(text, str) or not text.strip():
+        if type(user) is not int or user <= 0 or not isinstance(text, str) or not text.strip():
             return
         original = text
         forwarded = "forward_origin" in raw or "forward_date" in raw

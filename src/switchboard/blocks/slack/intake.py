@@ -961,7 +961,9 @@ class SlackIntake(Block):
                                               {"channel": channel, "text": text[:limit], "thread_ts": thread_ts,
                                                "_target": target.address if target and target.address else r["target"]}, thread_only=thread_only,
                                               requester={"agent": replier} if replier else None)
-        except WriteError:
+        except WriteError as exc:
+            if thread_only and exc.__cause__ is None:
+                return self._relay_problem(workspace, handle, "thread-only reply unavailable")
             return self._relay_problem(workspace, handle, "provider post failed", disposition="failed")
         if result.get("status") == "pending_approval":
             return self._relay_problem(workspace, handle, "owner approval required", disposition="pending")
