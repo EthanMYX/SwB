@@ -43,8 +43,9 @@ def slack(tmp_path, monkeypatch):
             return {"status_code": status, "headers": {}, "data": data}
 
         class FakeSocket:
-            def __init__(self, *, app_token, web_client, logger):
+            def __init__(self, *, app_token, web_client, logger, auto_reconnect_enabled=True):
                 self.app_token = app_token
+                self.auto_reconnect_enabled = auto_reconnect_enabled
                 self.socket_mode_request_listeners = []
 
             async def connect(self):
@@ -183,6 +184,7 @@ async def test_socket_refusal_is_terminal_but_transient_open_is_retried(slack):
         async with asyncio.timeout(3):
             while not transient.connected:
                 await asyncio.sleep(0.01)
+        assert transient.socket.auto_reconnect_enabled is False
         assert not terminal.connected
         assert terminal.tasks[0].done()
 

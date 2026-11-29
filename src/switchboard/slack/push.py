@@ -8,8 +8,9 @@ import logging
 import re
 import sqlite3
 import time
-from contextvars import ContextVar
+from collections import defaultdict
 from collections.abc import Callable
+from contextvars import ContextVar
 from typing import TYPE_CHECKING, Any
 
 import httpx
@@ -24,7 +25,22 @@ if TYPE_CHECKING:
 log = logging.getLogger("switchboard.slack.push")
 _private_webhook_request = ContextVar("slack_private_webhook_request", default=False)
 OwnerNotice = Callable[[str, str, str], bool]
+OwnerNoticeClear = Callable[[str], None]
 MAX_PENDING = 10000
+SETUP_PROBLEMS = {
+    "invalid destination URL": "setup:invalid-destination-URL",
+    "missing or invalid destination URL": "setup:missing-or-invalid-destination-URL",
+    "missing signing credential": "setup:missing-signing-credential",
+    "queue capacity reached": "setup:queue-capacity-reached",
+    "could not persist the event": "setup:could-not-persist-the-event",
+}
+DELIVERY_PROBLEMS = {
+    "destination changed before delivery": "delivery:destination-changed",
+    "invalid HTTP request": "delivery:invalid-request",
+    "rejected": "delivery:rejected",
+    "retry limit reached": "delivery:retry-exhausted",
+    "delivery outcome could not be confirmed": "delivery:unconfirmed",
+}
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sink_deliveries (
     workspace TEXT NOT NULL,
@@ -56,20 +72,27 @@ def sign(secret: str, stamp: str, body: bytes) -> str:
     return hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
 
 
+def notice_label(label: str) -> str:
+    return label if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", label) else hashlib.sha256(label.encode(errors="replace")).hexdigest()[:12]
+
+
 class WebhookSink:
     def __init__(self, workspace: str, cfg: SinkConfig, http: httpx.AsyncClient, retries: int = 4, *,
-                 store: Store | None = None, owner_notice: OwnerNotice | None = None, retention_days: int = 14, ordinal: int = 0):
+                 store: Store | None = None, owner_notice: OwnerNotice | None = None,
+                 owner_notice_clear: OwnerNoticeClear | None = None, notice_namespace: str = "slack",
+                 retention_days: int = 14, ordinal: int = 0):
         self.workspace = workspace
         self.cfg = cfg
         self.http = http
         self.retries = retries
         self.store = store
         self.owner_notice = owner_notice
+        self.owner_notice_clear = owner_notice_clear
         self.retention_days = retention_days
-        self._ordinal = ordinal
         self._key = (workspace, json.dumps((cfg.name, ordinal)))
-        self._notice_name = cfg.name if re.fullmatch(r"[A-Za-z0-9_.-]{1,64}", cfg.name) else hashlib.sha256(
-            cfg.name.encode(errors="replace")).hexdigest()[:12]
+        self._notice_name = notice_label(cfg.name)
+        self._notice_prefix = f"{notice_namespace}:sink:{workspace}:{self._notice_name}" + (f":{ordinal}" if ordinal else "")
+        self._notice_problems = set((*SETUP_PROBLEMS.values(), *DELIVERY_PROBLEMS.values())) if owner_notice_clear is not None else set()
         self._ready = asyncio.Event()
         self._config_error = self._configuration_error()
         self._endpoint = hashlib.sha256(cfg.url.encode()).hexdigest() if cfg.url and not self._config_error else None
@@ -137,7 +160,8 @@ class WebhookSink:
             self._ready.set()
         except (sqlite3.Error, TypeError, ValueError):
             self._storage_error = True
-            self._notify(event_id, "could not persist the event", grouped=True)
+            reason = "could not persist the event"
+            self._notify(SETUP_PROBLEMS[reason], event_id, reason, 1)
         return False
 
     def start(self) -> None:
@@ -203,15 +227,25 @@ class WebhookSink:
                 self._ready.clear()
                 pending_notices = False
                 if self.owner_notice is not None:
+                    failures = defaultdict(list)
                     for row in store._exec(
-                        "SELECT event_id,reason,endpoint FROM sink_deliveries WHERE workspace=? AND sink=? AND state='failed' AND notified=0",
+                        "SELECT event_id,reason FROM sink_deliveries WHERE workspace=? AND sink=? AND state='failed' AND notified=0"
+                        " ORDER BY updated_at, rowid",
                         self._key,
                     ).fetchall():
-                        if self._notify(row["event_id"], row["reason"], grouped=row["endpoint"] is None):
-                            store._exec("UPDATE sink_deliveries SET notified=1 WHERE workspace=? AND sink=? AND event_id=?",
-                                        (*self._key, row["event_id"]))
-                        else:
+                        reason = row["reason"] or "delivery outcome could not be confirmed"
+                        group = "rejected" if reason.startswith("HTTP ") else (
+                            "retry limit reached" if reason.startswith("retry limit reached") else reason)
+                        problem = SETUP_PROBLEMS.get(group) or DELIVERY_PROBLEMS.get(group, "delivery:unconfirmed")
+                        failures[problem].append((row["event_id"], reason))
+                    for problem, events in failures.items():
+                        event_id, reason = events[-1]
+                        if not self._notify(problem, event_id, reason, len(events)):
                             pending_notices = True
+                            continue
+                        for reported_id, _ in events:
+                            store._exec("UPDATE sink_deliveries SET notified=1 WHERE workspace=? AND sink=? AND event_id=?",
+                                        (*self._key, reported_id))
                 now = store.clock()
                 if now >= prune_at:
                     store._exec(
@@ -244,29 +278,44 @@ class WebhookSink:
                     f" AND event_id IN ({','.join('?' for _ in ids)})",
                     ("failed" if reason else "delivered", reason, store.clock(), *self._key, *ids),
                 )
+                if reason is None:
+                    self._clear_notices()
             except sqlite3.Error:
                 self._storage_error = True
                 log.warning("sink %s storage is temporarily unavailable", self._notice_name)
                 await asyncio.sleep(5)
 
-    def _notify(self, event_id: str, reason: str, *, grouped: bool) -> bool:
+    def _notify(self, problem: str, event_id: str, reason: str, count: int) -> bool:
         if self.owner_notice is None:
             return False
+        if self.owner_notice_clear is not None:
+            self._notice_problems.add(problem)
         try:
-            name = self._notice_name if not self._ordinal else f"{self._notice_name}:{self._ordinal}"
-            suffix = f"setup:{reason.replace(' ', '-')}" if grouped else event_id
-            self.owner_notice(f"slack:sink:{self.workspace}:{name}:{suffix}", "Slack webhook delivery issue",
-                              f"Workspace {self.workspace}, sink {self._notice_name}, event {event_id}. Reason {reason}. Check the sink configuration.")
+            self.owner_notice(f"{self._notice_prefix}:{problem}", "Slack webhook delivery issue",
+                              f"Workspace {self.workspace}, sink {self._notice_name}. Failed events {count}. "
+                              f"Latest event {event_id}. Reason {reason}. Check the sink configuration.")
         except Exception:
             log.warning("sink %s owner notice is temporarily unavailable", self._notice_name)
             return False
         return True
+
+    def _clear_notices(self) -> None:
+        if self.owner_notice_clear is None:
+            return
+        for problem in sorted(self._notice_problems):
+            try:
+                self.owner_notice_clear(f"{self._notice_prefix}:{problem}")
+            except Exception:
+                log.warning("sink %s owner notice is temporarily unavailable", self._notice_name)
+            else:
+                self._notice_problems.discard(problem)
 
     async def deliver(self, payload: dict[str, Any], count: int = 1, idempotency_key: str | None = None) -> bool:
         if await self._send(payload, idempotency_key):
             self.failed += count
             return False
         self.delivered += count
+        self._clear_notices()
         return True
 
     async def _send(self, payload: dict[str, Any], idempotency_key: str | None) -> str | None:

@@ -170,7 +170,7 @@ async def test_sink_overflow_does_not_admit_and_notifies_owner_once(tmp_path, mo
     store.db.close()
     [(key, (_, text))] = notices.items()
     assert key == "slack:sink:a2a:s:setup:queue-capacity-reached"
-    assert "queue capacity reached" in text and ev2["id"] in text
+    assert "queue capacity reached" in text and "Failed events 2" in text and ev3["id"] in text
 
 
 async def test_sink_recovers_same_batch_after_restart_and_persists_terminal_events(tmp_path):
@@ -200,13 +200,48 @@ async def test_sink_recovers_same_batch_after_restart_and_persists_terminal_even
         sink = WebhookSink("a2a", cfg, http, store=store, owner_notice=callback)
         sink.start()
         async with asyncio.timeout(2):
-            while len(notices) != 2:
+            while not notices:
                 await asyncio.sleep(0.01)
         await sink.stop()
     assert seen[0] == seen[1]
     assert set(row["reason"] for row in store.db.execute("SELECT reason FROM sink_deliveries")) == {"HTTP 403"}
+    assert all(row["notified"] == 1 for row in store.db.execute("SELECT notified FROM sink_deliveries"))
     assert sink.enqueued(first["id"]) and sink.enqueued(second["id"])
-    assert all("HTTP 403" in text and "private provider details" not in text for _, _, text in notices)
+    [(key, _, text)] = notices
+    assert key == "slack:sink:a2a:s:delivery:rejected"
+    assert "HTTP 403" in text and "private provider details" not in text
+    assert "Failed events 2" in text and second["id"] in text
+    store.db.close()
+
+
+async def test_sink_success_clears_setup_notice_after_restart(tmp_path):
+    notices = {}
+    store = Store(tmp_path / "slack.db")
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(204))) as http:
+        def notify(key, subject, text):
+            return notices.setdefault(key, text) is text
+
+        def clear(key):
+            notices.pop(key, None)
+
+        sink = WebhookSink("a2a", sink_cfg(url=None), http, store=store, owner_notice=notify, owner_notice_clear=clear)
+        assert not sink.put(event())
+        sink.start()
+        async with asyncio.timeout(2):
+            while not notices:
+                await asyncio.sleep(0.01)
+        await sink.stop()
+        assert list(notices) == ["slack:sink:a2a:s:setup:missing-or-invalid-destination-URL"]
+        store.db.close()
+        store = Store(tmp_path / "slack.db")
+        sink = WebhookSink("a2a", sink_cfg(), http, store=store, owner_notice=notify, owner_notice_clear=clear)
+        assert sink.put(event(ts="1700000000.000101"))
+        sink.start()
+        async with asyncio.timeout(2):
+            while sink.status()["delivered"] != 1:
+                await asyncio.sleep(0.01)
+        await sink.stop()
+        assert not notices
     store.db.close()
 
 

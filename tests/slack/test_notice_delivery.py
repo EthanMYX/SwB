@@ -11,7 +11,8 @@ async def submit(core):
     return result["request_id"]
 
 
-async def test_approval_without_dm_persists_private_fallback(make_core):
+@pytest.mark.parametrize("status", ["rejected", "expired"])
+async def test_approval_without_dm_persists_one_private_fallback(make_core, clock, status):
     config = base_config()
     config.pop("approvals")
     core = await make_core(config)
@@ -21,12 +22,16 @@ async def test_approval_without_dm_persists_private_fallback(make_core):
     req = core.store.get_request(rid)
     assert req["status"] == "pending"
     assert req["notice"] == {"open": "fallback", "open_error": "Slack approver DM is unavailable"}
-    await core.gate.decide(rid, False, Actor("admin", "owner"))
+    if status == "rejected":
+        await core.gate.decide(rid, False, Actor("admin", "owner"))
+    else:
+        clock.t = req["expires_at"]
     await core.gate.sweep()
     req = core.store.get_request(rid)
-    assert req["status"] == "rejected" and req["notice"]["close"] == "fallback"
-    assert len(notices) == 2
-    assert all(rid in text and "private message" not in text for _, _, text in notices)
+    assert req["status"] == status and req["notice"]["close"] == "fallback"
+    [(key, _, text)] = notices
+    assert key == f"slack:approval:{rid}:open"
+    assert rid in text and "private message" not in text
 
 
 async def test_approval_retries_safe_failures_and_persists_card_update(make_core, world):
@@ -60,6 +65,46 @@ async def test_approval_retries_safe_failures_and_persists_card_update(make_core
     assert world.names("xoxb-a").count("conversations_open") == 2
     assert world.names("xoxb-a").count("chat_postMessage") == 2
     assert world.names("xoxb-a").count("chat_update") == 2
+
+
+async def test_approval_close_failure_still_notifies_if_card_was_posted(make_core, world):
+    core = await make_core()
+    notices = []
+    core.owner_notice = lambda *args: notices.append(args) or True
+    world.canned["chat_update"] = lambda token, kwargs: {"ok": False, "error": "private provider detail"}
+    rid = await submit(core)
+    assert core.store.get_request(rid)["notice"]["open"] == "sent"
+    await core.gate.decide(rid, False, Actor("admin", "owner"))
+    assert core.store.get_request(rid)["notice"]["close"] == "fallback"
+    assert world.names("xoxb-a").count("chat_update") == 1
+    [(key, _, text)] = notices
+    assert key == f"slack:approval:{rid}:close" and "is rejected" in text
+    assert "private provider detail" not in text and "private message" not in text
+
+
+async def test_approval_expiry_uses_open_fallback_if_owner_route_was_unavailable(make_core, world, clock):
+    core = await make_core()
+    notices = []
+
+    def fail_once(*args):
+        if not notices:
+            notices.append(args)
+            raise RuntimeError
+        notices.append(args)
+        return True
+
+    core.owner_notice = fail_once
+    world.canned["chat_postMessage"] = lambda token, kwargs: {"ok": False}
+    rid = await submit(core)
+    req = core.store.get_request(rid)
+    assert req["notice"]["open"] == "failed"
+    clock.t = req["expires_at"]
+    await core.gate.sweep()
+    await core.gate.sweep()
+    assert core.store.get_request(rid)["notice"]["close"] == "fallback"
+    assert [key for key, _, _ in notices] == [f"slack:approval:{rid}:open"] * 2
+    assert "is expired" in notices[-1][2]
+    assert "chat_update" not in world.names()
 
 
 async def test_approval_ambiguous_post_falls_back_without_resend(make_core, world):
@@ -123,6 +168,7 @@ async def test_tell_sender_checks_slack_result_without_notifying_for_untrusted_s
     world.canned["chat_postEphemeral"] = lambda token, kwargs: {"ok": False}
     assert not await core.tell_sender(push, "private sender detail")
     assert not await core.tell_sender({**push, "user": "UFOREIGN"}, "private sender detail")
+    assert not await core.tell_sender({**push, "team": "TFOREIGN"}, "private sender detail")
     assert not await core.tell_sender(push, "Noted.")
     [notice] = notices
     assert push["id"] in notice[2] and "private sender detail" not in notice[2]

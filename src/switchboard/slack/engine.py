@@ -20,7 +20,7 @@ from ..visibility import Visibility, Who
 from .avatar_files import BUNDLED_AVATARS, AvatarFiles, find_avatar
 from .config import Config, Persona
 from .events import build_event, classify, event_id
-from .push import OwnerNotice, WebhookSink, _private_webhook_request
+from .push import OwnerNotice, OwnerNoticeClear, WebhookSink, _private_webhook_request
 from .routing import Target, near, split_slug
 from .slack import CHANNEL_ID_RE, BotPostIdentity, CredentialObserver, GuardedClient, WorkspaceRuntime, make_client, slack_error
 from .store import Store
@@ -54,6 +54,8 @@ class SlackEngine:
         bot_identity: Callable[[str], BotPostIdentity] | None = None,
         credential_observer: CredentialObserver | None = None,
         owner_notice: OwnerNotice | None = None,
+        owner_notice_clear: OwnerNoticeClear | None = None,
+        notice_namespace: str = "slack",
     ):
         self.env = dict(os.environ) if env is None else dict(env)
         self.data_dir = Path(data_dir)
@@ -68,6 +70,8 @@ class SlackEngine:
         self.bot_identity = bot_identity
         self.credential_observer = credential_observer
         self.owner_notice = owner_notice
+        self.owner_notice_clear = owner_notice_clear
+        self.notice_namespace = notice_namespace
         self.runtimes: dict[str, WorkspaceRuntime] = {}
         self.sinks: dict[str, list[WebhookSink]] = {}
         self.gate = WriteGate(self)
@@ -173,6 +177,7 @@ class SlackEngine:
             self.sinks[label] = []
             for sink in ws.sinks:
                 self.sinks[label].append(WebhookSink(label, sink, self.http, store=self.store, owner_notice=self.owner_notice,
+                                                     owner_notice_clear=self.owner_notice_clear, notice_namespace=self.notice_namespace,
                                                      retention_days=self.config.event_retention_days, ordinal=ordinals[sink.name]))
                 ordinals[sink.name] += 1
             await rt.validate()
@@ -442,18 +447,26 @@ class SlackEngine:
         rt = self.runtimes.get(workspace)
         if rt is None or not user or push.get("is_bot"):
             return False
+        key = f"{self.notice_namespace}:sender-notice:{workspace}:delivery"
+        same_team = push.get("team") == rt.team_id
         if bot := rt.clients.get("bot"):
             try:
                 async with asyncio.timeout(10):
                     response = await bot.chat_postEphemeral(channel=push["channel"], user=user, thread_ts=push["thread_ts"] or push["ts"], text=text)
-                if response.get("ok") is True:
-                    return True
+                sent = response.get("ok") is True
             except Exception:
-                pass
+                sent = False
+            if sent:
+                if same_team and self.owner_notice_clear is not None:
+                    try:
+                        self.owner_notice_clear(key)
+                    except Exception:
+                        log.warning("Slack sender notice is temporarily unavailable")
+                return True
         log.info("Slack note to sender on %s failed", push["id"])
-        if text != "Noted." and push.get("team") == rt.team_id and rt.cfg.trust_of(user) == "owner":
-            self.gate.owner_notice(f"slack:sender-notice:{workspace}:{push['id']}", "Slack reply delivery issue",
-                                   f"A reply for event {push['id']} in workspace {workspace} did not reach Slack. Check the workspace connection.")
+        if text != "Noted." and same_team and rt.cfg.trust_of(user) == "owner":
+            self.gate.owner_notice(key, "Slack reply delivery issue",
+                                   f"Reply delivery failed in workspace {workspace}. Latest event {push['id']}. Check the workspace connection.")
         return False
 
     async def tell_captain_choice(self, rt: WorkspaceRuntime, push: dict[str, Any]) -> None:

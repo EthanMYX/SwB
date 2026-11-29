@@ -3,7 +3,7 @@ from functools import partial
 
 import pytest
 from conftest import CAPTAIN, Clock, call, error_text, payload
-from slackfix import BOT_USER, KEY_FULL, OWNER_A, Hooks
+from slackfix import BOT_USER, KEY_FULL, OWNER_A, TEAM_A, Hooks
 from test_listen import CHANNEL, EXTERNAL, THREAD, TS, handle_of, ingest, posted
 from test_listen import opened as listen_fixture
 
@@ -182,9 +182,71 @@ def test_work_mode_diverts_only_after_durable_admission(opened, capy, status):
             assert core.owner_notices() == []
         else:
             [notice] = core.owner_notices()
-            suffix = "setup:missing-or-invalid-destination-URL" if status is None else push["id"]
+            suffix = "setup:missing-or-invalid-destination-URL" if status is None else "delivery:rejected"
             assert notice["key"] == f"slack:sink:team:feed:{suffix}"
             assert "private report" not in repr(notice)
+
+
+def test_sink_notice_groups_failures_and_reopens_after_delivery(opened):
+    hooks = Hooks()
+    with opened(channels=[], hooks=hooks, sink_default_target=None) as (core, client, _, _):
+        [sink] = core.slack.sinks["team"]
+        key = "slack:sink:team:feed:delivery:rejected"
+
+        async def deliver(ts, status):
+            hooks.status = status
+            event_id = f"{TEAM_A}:{CHANNEL}:{ts}"
+            assert sink.put({"id": event_id, "text": "private payload"})
+            async with asyncio.timeout(2):
+                while True:
+                    row = sink.store.db.execute("SELECT state,notified FROM sink_deliveries WHERE event_id=?", (event_id,)).fetchone()
+                    if row["state"] == "delivered" or row["notified"]:
+                        return event_id
+                    await asyncio.sleep(0.01)
+
+        client.portal.call(deliver, TS, 403)
+        [first] = core.owner_notices()
+        assert first["key"] == key
+        client.portal.call(deliver, "1700000500.000003", 404)
+        assert core.owner_notices() == [first]
+        client.portal.call(deliver, "1700000500.000004", 204)
+        assert core.owner_notices() == []
+        last_id = client.portal.call(deliver, "1700000500.000005", 403)
+        [last] = core.owner_notices()
+        assert last["key"] == key and last["handle"] != first["handle"]
+        stored = core.store.one("SELECT data FROM owner_delivery_pending WHERE handle = ?", (last["handle"],))
+        assert last_id in stored["data"] and "private payload" not in stored["data"]
+
+
+def test_tell_sender_notice_groups_owner_failures_and_reopens_after_send(opened):
+    with opened(channels=[]) as (core, client, world, _):
+        engine = core.slack
+        key = "slack:sender-notice:team:delivery"
+
+        def send(ts, *, team=TEAM_A):
+            event_id = f"{team}:{CHANNEL}:{ts}"
+            push = {"id": event_id, "workspace": "team", "team": team, "user": OWNER_A, "channel": CHANNEL,
+                    "thread_ts": None, "ts": ts}
+            return client.portal.call(engine.tell_sender, push, "private reply")
+
+        world.canned["chat_postEphemeral"] = lambda token, kwargs: {"ok": False}
+        assert not send(TS)
+        [first] = core.owner_notices()
+        assert first["key"] == key
+        assert not send("1700000500.000003")
+        assert core.owner_notices() == [first]
+        del world.canned["chat_postEphemeral"]
+        assert send("1700000500.000004", team="TFOREIGN")
+        assert core.owner_notices() == [first]
+        assert send("1700000500.000005")
+        assert core.owner_notices() == []
+        world.canned["chat_postEphemeral"] = lambda token, kwargs: {"ok": False}
+        ts = "1700000500.000006"
+        assert not send(ts)
+        [last] = core.owner_notices()
+        assert last["key"] == key and last["handle"] != first["handle"]
+        stored = core.store.one("SELECT data FROM owner_delivery_pending WHERE handle = ?", (last["handle"],))
+        assert f"{TEAM_A}:{CHANNEL}:{ts}" in stored["data"] and "private reply" not in stored["data"]
 
 
 def test_slack_assist_uses_actual_target_visibility_and_thread(opened):

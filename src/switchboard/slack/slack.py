@@ -402,7 +402,8 @@ class WorkspaceRuntime:
                     connection = await web_client.apps_connections_open(app_token=self.app_token)
                     if connection.get("ok") is False:
                         raise SlackApiError("Slack refused apps.connections.open", connection)
-                    socket = self.socket = SocketModeClient(app_token=self.app_token, web_client=web_client, logger=_private_sdk_log)
+                    socket = self.socket = SocketModeClient(app_token=self.app_token, web_client=web_client, logger=_private_sdk_log,
+                                                          auto_reconnect_enabled=False)
                     socket.wss_uri = connection["url"]
                     socket.socket_mode_request_listeners.append(on_request)
                     await socket.connect()

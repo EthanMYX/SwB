@@ -241,6 +241,13 @@ class WriteGate:
         self._notice_jobs.add(job)
         try:
             reason = notice.get(f"{phase}_error")
+            fallback_phase = phase
+            if phase == "close" and notice.get("open") != "sent" and not all(notice.get(k) for k in ("workspace", "channel", "ts")):
+                if notice.get("open") == "fallback":
+                    store.set_request_notice(rid, {**notice, "close": "fallback"})
+                    return
+                fallback_phase = "open"
+                reason = reason or notice.get("open_error") or "Slack approval card is unavailable"
             if state == "posting":
                 reason = "Slack notice delivery could not be confirmed"
             if not reason:
@@ -263,7 +270,7 @@ class WriteGate:
                 outcome = "needs approval" if phase == "open" else f"is {current['status']}"
                 latest = store.get_request(rid)
                 if (phase == "close" or latest is not None and latest["status"] == "pending") and self.owner_notice(
-                    f"slack:approval:{rid}:{phase}", "Slack approval notification issue",
+                    f"slack:approval:{rid}:{fallback_phase}", "Slack approval notification issue",
                     f"Request {rid} in workspace {current['workspace']} {outcome}. Open Slack write requests in SwB.",
                 ):
                     notice[phase] = "fallback"
