@@ -676,7 +676,11 @@ class WebhookBlock(Block):
         rendered = frame_parts(parts, f"in webhook {name}")
         details = FramedText(join_parts(rendered))
         title = subject(f"Webhook {name}", "", None, event or "Event", verb="", trust="external")
-        display_title = display_subject(event, parts.get("summary", {}).get("text"), "Webhook event")
+        authored_title = display_subject(event, parts.get("summary", {}).get("text"), "")
+        display_title = authored_title or "Webhook event"
+        title_meta = {} if authored_title else {
+            "display_title_key": "server.inbox.title.webhookEvent", "display_title_args": {},
+        }
         tail = f"Webhook {name} delivery {generated['delivery']}."
         text = wake_text(title, details, None, tail)
         who = Who(owner=False, workspace=f"{self.name}-{name}")
@@ -693,7 +697,7 @@ class WebhookBlock(Block):
                 found = self.core.store.one("SELECT handle FROM handles WHERE owner = ? AND destination = ? AND ref = ? AND project IS ?",
                                             (agent, self.name, name, project))
                 handle = found["handle"] if found else self.core.inbox.open_handle(
-                    owner=agent, destination=self.name, ref=name, project=project, title=display_title, meta={}, status="following")
+                    owner=agent, destination=self.name, ref=name, project=project, title=display_title, meta=title_meta, status="following")
                 await self.core.inbox.add(handle, "context", item)
             audit("context_noted", "ok", reason)
             return {"outcome": "context", "reason": reason, "delivery": delivery}
@@ -717,7 +721,7 @@ class WebhookBlock(Block):
                 return await note_context(addr, "target access restricted")
             principal = Principal(self.name, ip, self.name, origin=self.name, trust="external", visibility_who=who)
             out = await self.core.send(principal, to=target, task=text, project=project, title=title,
-                                       handle_meta={"display_subject": display_title, **({"boundary": project} if project else {})})
+                                       handle_meta={"display_subject": display_title, **title_meta, **({"boundary": project} if project else {})})
         except (BlockError, CoreError, ValueError) as exc:
             log.warning("webhook %s wake failed: %s", name, type(exc).__name__)
             audit("webhook", "error", type(exc).__name__)

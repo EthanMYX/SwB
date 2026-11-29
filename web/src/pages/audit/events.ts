@@ -1,4 +1,4 @@
-import { format, getLocale, translate, translator, type MessageKey } from "../../i18n/runtime.js"
+import { format, formatServerMessage, getLocale, translate, translator, type MessageKey, type ServerMessageFields, type Translate } from "../../i18n/runtime.js"
 import { connectorKind } from "../../lib/connector-kind.js"
 import { displayReference } from "../../lib/display-reference.js"
 
@@ -15,7 +15,8 @@ type AuditMetadata = {
   repo_count?: number
   turn_cap?: number
   visibility?: string
-}
+  project_change_keys?: string[]
+} & ServerMessageFields<"target_label" | "ref_label" | "target_name">
 
 export type AuditEvent = {
   id: number
@@ -30,7 +31,7 @@ export type AuditEvent = {
   detail?: string | null
   project?: string | null
   metadata?: AuditMetadata
-}
+} & ServerMessageFields<"detail">
 
 export type AuditPageData = { items: AuditEvent[]; next_cursor: number | null }
 
@@ -214,8 +215,17 @@ function visibilityLabel(value: string) {
     : value
 }
 
-export function auditDetail({ action, detail }: AuditEvent) {
-  return action === "visibility_set" && detail ? visibilityLabel(detail) : detail
+export function auditDetail({ action, detail, detail_key, detail_args, metadata }: AuditEvent, t: Translate = translate) {
+  if (action === "visibility_set" && detail) return visibilityLabel(detail)
+  const changes = metadata?.project_change_keys
+  if (action === "project_update" && Array.isArray(changes) && changes.length) {
+    const parts = [formatServerMessage(t, "", detail_key, detail_args), ...changes.map((key) => formatServerMessage(t, "", key))]
+    return parts.every(Boolean) ? parts.join(" ") : detail
+  }
+  const args = action === "turn_cap" && typeof detail_args?.count === "number"
+    ? { ...detail_args, count: format.number(detail_args.count, { useGrouping: false }) }
+    : detail_args
+  return formatServerMessage(t, detail, detail_key, args)
 }
 
 export function auditText(item: AuditEvent): string {
@@ -226,12 +236,15 @@ function auditSentence({ action, target, ref, destination, outcome, metadata, pr
   const memoryPath = action.startsWith("memory_")
     ? target?.match(/^(?:general|project:[a-z0-9-]+)\/(?:[a-z0-9_.-]+\/)+([a-z0-9_.-]+)$/)
     : null
-  target = metadata?.target_label || memoryPath?.[1] || (target && displayReference(target))
-  ref = metadata?.ref_label || (ref && displayReference(ref))
+  const targetLabel = formatServerMessage(translate, metadata?.target_label, metadata?.target_label_key, metadata?.target_label_args)
+  const refLabel = formatServerMessage(translate, metadata?.ref_label, metadata?.ref_label_key, metadata?.ref_label_args)
+  target = targetLabel || memoryPath?.[1] || (target && displayReference(target))
+  ref = refLabel || (ref && displayReference(ref))
   if (action === "route_set" && outcome === "ok" && metadata?.target_name) {
     const platform = metadata.agent === "github" ? "GitHub" : metadata.agent === "slack" ? "Slack"
       : metadata.agent || project || translate("audit.event.defaultPlatform")
-    const vars = { platform, target: displayReference(metadata.target_name, "Capy Captain") }
+    const targetName = formatServerMessage(translate, metadata.target_name, metadata.target_name_key, metadata.target_name_args)
+    const vars = { platform, target: displayReference(targetName, "Capy Captain") }
     const count = metadata.repo_count
     return count
       ? translator(getLocale()).plural("audit.event.routedRepositories", Math.max(0, count), {

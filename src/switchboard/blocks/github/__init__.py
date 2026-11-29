@@ -779,7 +779,13 @@ class GitHubBlock(Block):
         number = provider_id(generated.get("number"))
         event_title = f"{summary} #{number}" if number else summary
         title = subject(title_sender, "GitHub", repo, event_title, verb="", trust="owner" if mixed_authors else trust)
-        display_title = display_subject(parts.get("title", {}).get("text"), parts.get("body", {}).get("text"), event_title)
+        authored_title = display_subject(parts.get("title", {}).get("text"), parts.get("body", {}).get("text"), "")
+        display_title = authored_title or display_subject(None, None, event_title)
+        detail = " ".join(filter(None, (generated.get("action"), generated.get("conclusion"), f"#{number}" if number else "")))
+        event_key = re.sub(r"_([a-z])", lambda match: match[1].upper(), event)
+        title_meta = {} if authored_title else {
+            "display_title_key": f"server.inbox.title.github.{event_key}", "display_title_args": {"detail": f" {detail}" if detail else ""},
+        }
         delivery_note = f'GitHub delivery {generated["delivery"]}.'
         if mode == "watch":
             if sinks := self.sink_names(repo):
@@ -824,7 +830,7 @@ class GitHubBlock(Block):
                 row = self.core.store.one("SELECT handle FROM handles WHERE owner = ? AND destination = ? AND ref = ? AND project IS ?",
                                           (agent, self.name, repo, project))
                 handle = row["handle"] if row else self.core.inbox.open_handle(
-                    owner=agent, destination=self.name, ref=repo, project=project, title=display_title, meta={}, status="following")
+                    owner=agent, destination=self.name, ref=repo, project=project, title=display_title, meta=title_meta, status="following")
                 await self.core.inbox.add(handle, "context", item)
             self.core.audit.record(origin=self.name, source=sender_id, client=ip, destination=self.name,
                                    action="context_noted", outcome="ok", ref=delivery, target=target)
@@ -868,7 +874,8 @@ class GitHubBlock(Block):
                 tail += f"\n\n{self.core.modes.wake_note(meta, owner=trust == 'owner')} Use github_reply for the originating GitHub thread."
             await self.core.send(principal, to=to, task=wake_text(title, text, None, tail),
                                  project=project, title=title,
-                                 handle_meta={"display_subject": display_title, **({"channel_mode": meta} if mode in {"assist", "triage"} else {}),
+                                 handle_meta={"display_subject": display_title, **title_meta,
+                                              **({"channel_mode": meta} if mode in {"assist", "triage"} else {}),
                                               **({"boundary": project} if project and mode != "work" else {})})
         except (BlockError, CoreError, ValueError) as exc:
             await note_context(addr)

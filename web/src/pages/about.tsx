@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { isObject, requestJson, sessionQuery, SignedOutError } from "@/lib/api"
 import { requestUpdate, updateQuery } from "@/lib/console-update"
 import { useFormat, useLocale, useT } from "../i18n"
-import type { MessageKey } from "../i18n/runtime"
+import { formatServerMessage, type MessageKey } from "../i18n/runtime"
 
 const repository = "https://github.com/ZhehanZhang/SwB"
 const mainFiles = `${repository}/blob/main`
@@ -78,6 +78,7 @@ function UpdateRow({ csrf, version }: { csrf: string | null; version: string }) 
   const guide = status && updateHelp.test(status.help_url) ? status.help_url : "https://swb.one/docs/operate#backups-and-upgrades"
   const guideUrl = locale === "en" ? guide : guide.replace("/docs/", `/${locale}/docs/`)
   const upToDate = apply.isSuccess && status && !status.available && !status.started && status.reason === null
+  const action = formatServerMessage(t, status?.action, status?.action_key, status?.action_args)
   return (
     <div className={row}>
       <dt className={label}>{t("about.update.label")}</dt>
@@ -92,8 +93,8 @@ function UpdateRow({ csrf, version }: { csrf: string | null; version: string }) 
             <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
               {status.available && <span className={value}>{status.available}</span>}
               {error ? <span role="alert">{error}</span> : upToDate && <span role="status">{t("about.update.upToDate")}</span>}
-              {status.available && !status.can_apply && !status.started && status.action && (
-                <span className={value}>{status.action}</span>
+              {status.available && !status.can_apply && !status.started && action && (
+                <span className={value}>{action}</span>
               )}
             </span>
             {status.started ? <span role="status">{status.reason === "idle" ? t("about.update.queued") : t("about.update.running")}</span>

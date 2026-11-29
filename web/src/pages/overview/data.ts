@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
+import { formatServerMessage, type ServerMessageFields, type Translate, type Translator } from "@/i18n/runtime"
 import { requestJson, requestMarkdown } from "@/lib/api"
 
 export type LampState = "on" | "off" | "fault"
@@ -10,14 +11,14 @@ export type Endpoint = {
   short_label: string | null
   detail: string | null
   avatar_url?: string | null
-}
+} & ServerMessageFields<"label" | "short_label" | "detail">
 
 type Placement = Endpoint & {
   role: string
   state: LampState | null
   by: Endpoint | null
   at: string | null
-}
+} & ServerMessageFields<"role" | "state">
 
 type Project = {
   slug: string
@@ -45,7 +46,7 @@ export type ProjectRoute = {
   at: string | null
   state: LampState | null
   delivery: string | null
-}
+} & ServerMessageFields<"delivery" | "state">
 
 type History = {
   id: number
@@ -54,9 +55,9 @@ type History = {
   by: Endpoint | null
   destination: string
   outcome: string
-}
+} & ServerMessageFields<"destination">
 
-type Conversation = { handle: string; endpoint: Endpoint; title: string | null; at: string | null }
+type Conversation = { handle: string; endpoint: Endpoint; title: string | null; at: string | null } & ServerMessageFields<"title">
 type Note = { id: string; key: string; title: string; updated_at: string | null; by: Endpoint | null }
 
 export type ProjectBoard = {
@@ -66,6 +67,21 @@ export type ProjectBoard = {
   conversations: Conversation[]
   history: History[]
   memory: Note[]
+}
+
+export function endpointLabel(t: Translator, endpoint: Endpoint, short = false) {
+  const compact = short ? formatServerMessage(t, endpoint.short_label, endpoint.short_label_key, endpoint.short_label_args) : null
+  if (compact !== null) return compact
+  if (endpoint.label_key === "server.board.repoCount.one" || endpoint.label_key === "server.board.repoCount.other") {
+    const count = endpoint.label_args?.count
+    if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0) return t.plural("server.board.repoCount", count)
+  }
+  return formatServerMessage(t, endpoint.label, endpoint.label_key, endpoint.label_args)
+}
+
+export function boardStateLabel(t: Translate, state: LampState, fields: ServerMessageFields<"state">) {
+  return formatServerMessage(t, null, fields.state_key, fields.state_args) ?? t(state === "on"
+    ? "project.routeStatus.available" : state === "fault" ? "project.routeStatus.failed" : "project.routeStatus.unavailable")
 }
 
 function object(value: unknown): value is Record<string, unknown> {

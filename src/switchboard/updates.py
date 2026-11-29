@@ -20,7 +20,7 @@ from .doc_links import doc_link
 from .env import env_value
 from .i18n import owner_locale, t
 from .owner_delivery import OWNER_ACTIVE_WINDOW_S
-from .update_images import image_action, image_target, resolve_image
+from .update_images import UpdateAction, image_action_details, image_target, resolve_image
 from .update_releases import STABLE, Release, UpdateError, compatible, releases, response_json, stage_wheel, version_key
 
 if TYPE_CHECKING:
@@ -182,9 +182,9 @@ class Updates:
             self.core.store.tx(lambda _: self._record(version, "stalled", "supervisor_timeout"))
             self._prompt(version, "apply_stalled")
 
-    def _action(self, version: str, *, locale: str = "en") -> str:
+    def _action(self, version: str, *, locale: str = "en") -> UpdateAction:
         if self.platform:
-            return image_action(self.platform, version, image=self.image_refs.get(version), locale=locale)
+            return image_action_details(self.platform, version, image=self.image_refs.get(version), locale=locale)
         prefix = Path(sys.prefix)
         if (prefix / "uv-receipt.toml").is_file():
             command = f"uv tool install --force swb.one=={version}"
@@ -194,7 +194,7 @@ class Updates:
             command = f"pipx install --force swb.one=={version}"
         else:
             command = f"python -m pip install swb.one=={version}"
-        return t("owner.update.run", locale=locale, command=command)
+        return UpdateAction(t("owner.update.run", locale=locale, command=command), "server.update.action.run", {"command": command})
 
     def _prompt(self, version: str, reason: str, *, companion: bool = False) -> None:
         now = self.core.clock()
@@ -203,7 +203,7 @@ class Updates:
         key = f"companion:{version}" if companion else version
         action = (t("owner.update.companionRun", locale=locale, device="Mac",
                     command="uv tool upgrade swb.one && swb companion service install")
-                  if companion else self._action(version, locale=locale))
+                  if companion else self._action(version, locale=locale).text)
         reason_text = t(REASONS[reason], locale=locale, product="SwB", runtime="Python")
         text = t("owner.update.body", locale=locale, product=product, version=version, reason=reason_text, action=action)
         subject = t("owner.update.subject", locale=locale, product=product, version=version)
@@ -220,7 +220,9 @@ class Updates:
                 if len(projects) == 1:
                     project = projects[0].slug
             handle, recipient = self.core.inbox.store_owner_item(
-                source="updates", project=project, title=subject, meta={"from": sender, "update_version": version},
+                source="updates", project=project, title=subject,
+                meta={"from": sender, "update_version": version, "display_title_key": "server.inbox.title.update",
+                      "display_title_args": {"product": product, "version": version}},
                 kind="message", data={"subject": subject, "text": text, "project": project, "from": sender}, connection=db,
             )
             db.execute("INSERT OR REPLACE INTO update_prompts (version, reason, at, handle) VALUES (?, ?, ?, ?)",
@@ -338,10 +340,13 @@ class Updates:
         version = release.version if release else pending_version if stalled else None
         reason = self._reason(release) if release else "apply_stalled" if stalled else None
         started = self.request.exists() and not stalled or self.manual is not None
+        action = self._action(version) if version and reason else None
         return {
             "current": self.current,
             "available": version,
-            "action": self._action(version).replace("`", "").replace("**", "") if version and reason else None,
+            "action": action.text.replace("`", "").replace("**", "") if action else None,
+            "action_key": action.key if action else None,
+            "action_args": action.args if action else None,
             "reason": "check_failed" if self.check_failed else "idle" if self.manual else reason,
             "can_apply": bool(release and self._can_apply(release, reason) and not self.check_failed),
             "started": started,

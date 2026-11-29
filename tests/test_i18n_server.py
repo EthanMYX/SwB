@@ -149,8 +149,12 @@ def test_owner_locale_persists_across_restart(tmp_path, monkeypatch):
         assert owner_locale(core) == "ko"
         monkeypatch.setitem(catalog("ko"), "owner.update.subject", "Install {product} {version}")
         core.updates._prompt("1.0.1", "manual")
-        pending = core.store.one("SELECT data FROM owner_delivery_pending")
-        assert json.loads(pending["data"])["subject"] == "Install SwB 1.0.1"
+        pending = core.store.one("SELECT p.data, h.title, h.meta FROM owner_delivery_pending p JOIN handles h USING (handle)")
+        delivery, meta = json.loads(pending["data"]), json.loads(pending["meta"])
+        assert pending["title"] == delivery["subject"] == "Install SwB 1.0.1"
+        assert meta["display_title_key"] == "server.inbox.title.update"
+        assert meta["display_title_args"] == {"product": "SwB", "version": "1.0.1"}
+        assert not {"display_title_key", "display_title_args"} & delivery.keys()
     core = Switchboard(config, data, env={})
     with TestClient(create_app(core)):
         assert owner_locale(core) == "ko"

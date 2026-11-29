@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { test } from "node:test"
 import { matchLocale } from "../src/i18n/locales.js"
-import { formatter, translator, type MessageKey } from "../src/i18n/runtime.js"
+import { formatter, formatServerMessage, translator, type MessageKey } from "../src/i18n/runtime.js"
 
 test("matches supported language tags and Chinese variants", () => {
   for (const tag of ["zh", "zh-CN", "ZH-sg", "zh-Hans-MY"]) assert.equal(matchLocale(tag), "zh-Hans")
@@ -15,6 +15,20 @@ test("interpolates message values verbatim and rejects unknown keys", () => {
   const t = translator("en")
   assert.equal(t("common.copyTitle", { title: "Example {title} & $&" }), "Copy Example {title} & $&")
   assert.throws(() => t("invalid.key" as MessageKey), /Missing message key invalid\.key/)
+})
+
+test("server messages use known catalog keys and safely fall back", () => {
+  const t = translator("fr")
+  const key = "server.inbox.title.wake"
+  const fallback = "Wake: claude-routine"
+  const args = { agent: "claude-routine" }
+  assert.equal(formatServerMessage(t, fallback, key, args), "Wake for claude-routine")
+  assert.equal(formatServerMessage(t, fallback, "future.message", args), fallback)
+  assert.equal(formatServerMessage(t, fallback, "__proto__", args), fallback)
+  assert.equal(formatServerMessage(t, fallback), fallback)
+  assert.equal(formatServerMessage(t, fallback, key, {}), fallback)
+  assert.equal(formatServerMessage(t, fallback, key, { agent: ["claude-routine"] }), fallback)
+  assert.equal(formatServerMessage(t, null, "future.message"), null)
 })
 
 test("selects a plural form and formats the count for the active locale", () => {

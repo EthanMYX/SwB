@@ -1,9 +1,10 @@
 import assert from "node:assert/strict"
 import test from "node:test"
+import { getLocale, setLocale, translator } from "../src/i18n/runtime.js"
 import { connectorKind } from "../src/lib/connector-kind.js"
 import { getAgentDetail, listAgents } from "../src/pages/agents/data.js"
-import { auditActorKind, auditText, isAuditPage, type AuditEvent } from "../src/pages/audit/events.js"
-import { participants, senderLogoKind, type Conversation } from "../src/pages/inbox/data.js"
+import { auditActorKind, auditDetail, auditText, isAuditPage, type AuditEvent } from "../src/pages/audit/events.js"
+import { conversationTitle, participants, senderLabel, senderLogoKind, type Conversation } from "../src/pages/inbox/data.js"
 
 const jam = "jam_CAPTAIN123"
 const captain = `capy:captain:${jam}`
@@ -53,6 +54,47 @@ test("audit accepts refusal detail and describes the refusal", () => {
   assert.equal(auditText(event("tool_refused", { target: "routes_set", outcome: "refused" })), "Refused routes_set")
 })
 
+test("audit prefers structured detail and falls back to the complete legacy text", () => {
+  const t = translator("fr")
+  const detail = "invalid signature"
+  const webhook = event("webhook", { detail })
+  assert.equal(auditDetail({ ...webhook, detail_key: "server.audit.detail.signatureInvalid", detail_args: {} }, t),
+    t("server.audit.detail.signatureInvalid"))
+  assert.equal(auditDetail(webhook, t), detail)
+  assert.equal(auditDetail({ ...webhook, detail_key: "server.audit.detail.future" }, t), detail)
+  assert.equal(auditDetail(event("memory_write", { detail: "Deleted memory." }), t), "Deleted memory.")
+  const pause = event("turn_cap", {
+    detail: "paused at 12 turns", detail_key: "server.audit.detail.turnCap", detail_args: { count: 12 },
+  })
+  assert.equal(auditDetail(pause, t), t("server.audit.detail.turnCap", { count: 12 }))
+  const change = event("project_update", {
+    detail: "Archived project. Set project to private.",
+    detail_key: "server.audit.detail.projectArchived", detail_args: {},
+    metadata: { project_change_keys: ["server.audit.detail.projectPrivate"] },
+  })
+  assert.equal(auditDetail(change, t), [t("server.audit.detail.projectArchived"), t("server.audit.detail.projectPrivate")].join(" "))
+  assert.equal(auditDetail({ ...change, metadata: { project_change_keys: ["server.audit.detail.future"] } }, t), change.detail)
+})
+
+test("audit renders structured Capy fallbacks while preserving matching names", (test) => {
+  const original = getLocale()
+  test.after(() => setLocale(original))
+  setLocale("fr")
+  const t = translator("fr")
+  const localizedCaptain = t("server.display.captain")
+  assert.equal(auditText(event("delegate", {
+    target: captain, metadata: { target_label: "Captain", target_label_key: "server.display.captain", target_label_args: {} },
+  })), t("audit.event.sentence.subject", { action: t("audit.event.action.delegate.past"), subject: localizedCaptain }))
+  assert.equal(auditText(event("conversation_resume", {
+    ref: jam, metadata: { ref_label: "Capy thread", ref_label_key: "server.display.capyThread", ref_label_args: {} },
+  })), t("audit.event.sentence.subject", { action: t("audit.event.action.conversationResume.past"), subject: t("server.display.capyThread") }))
+  for (const fallback of [true, false]) {
+    assert.equal(auditText(event("route_set", {
+      metadata: { agent: "slack", target_name: "Captain", ...(fallback && { target_name_key: "server.display.captain", target_name_args: {} }) },
+    })), t("audit.event.routed", { platform: "Slack", target: fallback ? localizedCaptain : "Captain" }))
+  }
+})
+
 test("Audit Who uses explicit connector origins without overwriting MCP personas", () => {
   for (const origin of ["slack", "discord", "telegram", "github", "chatgpt", "muse"]) {
     assert.equal(auditActorKind(event("post", { source: "Alex", origin })), origin)
@@ -72,6 +114,22 @@ test("inbox participants prefer the Captain label and keep a human fallback", ()
   assert.equal(participants({ ...row, first_target: "Conductor" }).to, "Conductor")
   assert.equal(participants(row).to, "Capy Captain")
   assert.equal(participants({ ...row, target: null }).to, "Capy thread")
+})
+
+test("inbox presents structured titles and labels without translating matching authored text", () => {
+  const row: Conversation = {
+    owner: "codex", handle: "h_test", destination: "mailbox", ref: "codex", target: captain, project: null,
+    title: "Wake: codex", status: null, open: true, created_at: null, updated_at: null,
+    title_key: "server.inbox.title.wake", title_args: { agent: "codex" },
+    first_target: "#Direct message", first_target_key: "server.inbox.location.directMessage", first_target_args: {},
+    first_sender: { name: "Unknown sender", name_key: "server.inbox.sender.unknown", name_args: {} },
+  }
+  assert.equal(conversationTitle(row), "Wake for codex")
+  assert.equal(conversationTitle({ ...row, title_key: "future.title" }), "Wake: codex")
+  assert.equal(conversationTitle({ ...row, title_key: undefined }), "Wake: codex")
+  assert.equal(participants(row).to, "Direct message")
+  assert.equal(senderLabel(row.first_sender!), "Sender unavailable")
+  assert.equal(senderLabel({ name: "Unknown sender" }), "Unknown sender")
 })
 
 test("inbox preserves participant labels and uses provider and agent identities for logos", () => {

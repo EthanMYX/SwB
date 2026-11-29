@@ -103,6 +103,45 @@ test("selects Japanese on the mobile console without reloading and remembers it"
   await expect(root).toHaveAttribute("lang", "ja")
 })
 
+test("renders structured token names and actors with legacy fallbacks", async ({ page }) => {
+  await page.setViewportSize(sizes[1])
+  await page.setExtraHTTPHeaders({ "cf-access-jwt-assertion": "channel-mode-fixture" })
+  const pending = { kind: "claude", used_by: [], requested_at: null, expires_at: null }
+  const saved = { kind: "generic", used_by: [], added_at: null, revoke_id: null }
+  await page.route("**/api/tokens", route => route.fulfill({
+    json: {
+      waiting: [
+        {
+          ...pending, id: "routine:release", label: "release", used_by: ["release-team"],
+          name: "Legacy routine fallback", name_key: "tokens.credential.routineToken", name_args: { platform: "Claude" },
+          asked_by: "Legacy actor fallback", asked_by_key: "inbox.you", asked_by_args: {},
+        },
+        { ...pending, id: "routine:legacy", name: "Old routine", label: "legacy", asked_by: "you" },
+      ],
+      stored: [
+        {
+          ...saved, id: "credential:SLACK_TOKEN", label: "SLACK_TOKEN",
+          name: "Legacy token fallback", name_key: "tokens.credential.platformToken", name_args: { platform: "Slack" },
+          added_by: "Legacy actor fallback", added_by_key: "inbox.you", added_by_args: {},
+        },
+        {
+          ...saved, id: "credential:OLD_TOKEN", name: "Old token", label: "OLD_TOKEN",
+          added_by: "external-bot", added_by_key: "unknown.actor",
+        },
+      ],
+    },
+  }))
+  await page.goto("/tokens?lang=en")
+
+  const waiting = page.getByRole("region", { name: en["tokens.requests.heading"] })
+  await expect(waiting.getByRole("listitem").filter({ hasText: "Claude routine token, release" })).toContainText("Asked by you for release-team")
+  await expect(waiting.getByRole("listitem").filter({ hasText: "Old routine, legacy" })).toContainText("Asked by you")
+  const stored = page.getByRole("row", { name: /Slack token, SLACK_TOKEN/ })
+  await expect(stored.getByText("you", { exact: true })).toBeVisible()
+  await expect(stored.getByText("Added by you", { exact: true })).toHaveCount(1)
+  await expect(page.getByRole("row", { name: /Old token, OLD_TOKEN/ }).getByText("external-bot", { exact: true })).toBeVisible()
+})
+
 test.describe("browser locale", () => {
   test.use({ locale: "de" })
 

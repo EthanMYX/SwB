@@ -78,7 +78,7 @@ export function AuditPage() {
                     </span>
                   </td>
                   <td role="cell" className="wrap-anywhere text-muted-foreground empty:max-md:hidden max-md:col-span-2 max-md:row-start-4 md:py-2 md:pr-3">
-                    {auditDetail(item)}
+                    {auditDetail(item, t)}
                   </td>
                   <td role="cell" className="text-body-sm text-muted-foreground max-md:text-right md:py-2">
                     {item.origin === "http" && isYou ? t("audit.webOrigin") : item.origin}

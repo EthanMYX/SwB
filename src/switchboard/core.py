@@ -298,7 +298,9 @@ class Switchboard:
                 subject = self._credential_step(block.name, name, locale=locale)
                 sender = {"kind": "system", "label": "SwB", "origin": "system"}
                 text = i18n.t("owner.credential.body", locale=locale, subject=subject, link=link)
-                self.inbox.store_owner_item(source="switchboard", project=None, title=subject, meta={"from": sender}, kind="message",
+                self.inbox.store_owner_item(source="switchboard", project=None, title=subject,
+                                            meta={"from": sender, "display_title_key": "server.inbox.title.credential",
+                                                  "display_title_args": {"name": name, "block": block.name}}, kind="message",
                                             data={"subject": subject, "text": text, "from": sender}, connection=db, resolution=resolution)
                 return True
 
@@ -1078,7 +1080,9 @@ class Switchboard:
                     data = {"text": display, "from": sender, "trust": trust, "in_reply_to": h["handle"], "final": final is not False}
                     handle, recipient = self.inbox.store_owner_item(
                         source=principal.source, project=h["project"], title=i18n.t("owner.slack.listenTitle", locale=locale),
-                        meta={"from": sender, "in_reply_to": h["handle"]}, kind="message", data=data,
+                        meta={"from": sender, "in_reply_to": h["handle"],
+                              "display_title_key": "server.inbox.title.listenNote", "display_title_args": {}},
+                        kind="message", data=data,
                     )
                     if recipient:
                         self.inbox.record_reply(handle, "message", data)
@@ -1141,7 +1145,8 @@ class Switchboard:
         subject = i18n.t("owner.triage.subject", locale=owner_locale(self))
         try:
             note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title=subject,
-                                                         meta={"from": sender}, kind="triage_note", data={
+                                                         meta={"from": sender, "display_title_key": "server.inbox.title.triageNote",
+                                                               "display_title_args": {}}, kind="triage_note", data={
                 "text": display, "trust": trust, "conversation": conversation, "subject": subject, "from": sender,
                 **{key: meta[key] for key in ("permalink", "block", "space", "channel")},
             })
