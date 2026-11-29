@@ -47,6 +47,8 @@ class BotAPIServer(httpx.AsyncBaseTransport):
         self.calls[method].append(args)
         if method == "getMe":
             result = {"id": 123, "username": BOT_NAME, "can_read_all_group_messages": True}
+        elif method == "getWebhookInfo":
+            result = {"url": ""}
         elif method == "getChat":
             result = {"id": GROUP, "type": "supergroup"}
         elif method == "getUpdates":

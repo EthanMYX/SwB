@@ -242,6 +242,10 @@ class ChatBlock(Block):
     async def secret_saved(self, name: str) -> None:
         """Called after the owner saves a token through a claim link: reconnect with it."""
 
+    async def token_claim_error(self, token: str) -> str | None:
+        """Return setup guidance when the owner needs a different token."""
+        return None
+
     async def apply_avatar(self, bot_id: str | int, upload: Callable[[bytes], Awaitable[None]]) -> None:
         file = self._avatar_status["file"]
         if file is None:
@@ -1314,7 +1318,8 @@ class ChatBlock(Block):
             raise BlockError(str(e)) from e
 
     def routes(self) -> list[Any]:
-        return self.claims.routes(f"{self.manifest.title} bot token", lambda name: self.token_hint, lambda v: bool(self.token_re.fullmatch(v)), self.secret_saved)
+        return self.claims.routes(f"{self.manifest.title} bot token", lambda name: self.token_hint, lambda v: bool(self.token_re.fullmatch(v)),
+                                  self.token_claim_error, self.secret_saved)
 
     def actions(self) -> list[Action]:
         return [

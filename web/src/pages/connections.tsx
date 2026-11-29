@@ -207,7 +207,7 @@ function ConnectionDetail({ platform }: { platform: StatusPlatform }) {
               <LogoTile kind={platform} className="size-10" />
               <div className="min-w-0">
                 {botName && <p className="wrap-anywhere text-heading-md">{botName}</p>}
-                <ConnectionStatus state={data.state} />
+                <ConnectionStatus state={data.state} label={data.platform === "telegram" ? data.details?.receiver_issue : undefined} />
               </div>
             </header>
             {data.platform !== "webhook" && data.block && (

@@ -66,10 +66,10 @@ Der Agent konfiguriert einen Raum unter `blocks.telegram.spaces` in `config/swit
 
 Bitten Sie den Agenten, `connect` erneut aufzurufen. Nach abgeschlossener Einrichtung meldet er `connected`.
 
-Verwenden Sie das Telegram-Konto aus `owner_ids`. Senden Sie dem Bot in einem privaten Chat `hello`. Prüfen Sie, ob der Bot antwortet.
+Verwenden Sie das Telegram-Konto aus `owner_ids`. Senden Sie dem Bot in einem privaten Chat `/swb <target> hello`. Ersetzen Sie `<target>` durch einen Zielnamen aus `targets`. Prüfen Sie, ob eine Antwort kommt.
 
 ## Probleme beheben
 
 Wenn der Bot in einer Gruppe nur Befehle liest, schalten Sie in BotFather den Privatsphäremodus ab. Entfernen Sie danach den Bot und fügen Sie ihn erneut hinzu.
 
-Wenn eine andere App den Bot verwendet, behalten Sie diese Verbindung. Verbinden Sie einen eigenen Telegram-Bot mit SwB.
+Jeder Telegram-Bot sendet Nachrichten an ein Programm. Erstellen Sie in BotFather einen neuen Bot für SwB, wenn ein anderes Programm Ihren Bot nutzt.
