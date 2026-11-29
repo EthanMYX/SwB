@@ -4,7 +4,7 @@ import { Plus, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
 import { localize, type Locale } from '@/lib/i18n';
-import { MarkTile, type MarkKind } from './mark-tile';
+import { MarkTile, markTone, type MarkKind } from './mark-tile';
 import styles from './app-picker.module.css';
 
 const avatars = {
@@ -102,7 +102,7 @@ function ConnectMark({ mark }: { mark: Mark }) {
   const className = `${styles.mark} rounded-full!`;
   if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'conductor' || mark === 'herdr') {
     return (
-      <span className={`swb-mark-tile swb-mark-avatar ${className}`} aria-hidden="true">
+      <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(mark === 'capy' ? 'slack-avatars/capy.png' : avatars[mark].slice(1))} aria-hidden="true">
         <img src={avatars[mark]} alt="" />
       </span>
     );

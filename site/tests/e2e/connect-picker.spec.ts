@@ -202,3 +202,23 @@ test('Connect marks use the bundled avatars and app glyphs with round clipping',
     expect(await response.body(), name).toEqual(readFileSync(resolve(__dirname, '../../..', path)));
   }
 });
+
+test('edge halos mark only the avatars that match the page theme', async ({ page }) => {
+  const filterOf = (name: string) => page.locator('[data-connect-picker]').getByRole('link', { name, exact: true })
+    .locator('.swb-mark-tile').evaluate((node) => ({ tone: node.getAttribute('data-tone'), filter: getComputedStyle(node).filter }));
+  const halo = (color: string) => `drop-shadow(${color} 0px 0px 0.5px) drop-shadow(${color} 0px 0px 0.5px)`;
+
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.goto('/docs/connect');
+  await expect(page.locator('html')).toHaveClass(/dark/);
+  expect(await filterOf('Conductor')).toEqual({ tone: 'dark', filter: halo('rgba(255, 255, 255, 0.35)') });
+  expect(await filterOf('Muse')).toEqual({ tone: 'light', filter: 'none' });
+  expect(await filterOf('Claude')).toEqual({ tone: null, filter: 'none' });
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.goto('/docs/connect');
+  await expect(page.locator('html')).not.toHaveClass(/dark/);
+  expect(await filterOf('Conductor')).toEqual({ tone: 'dark', filter: 'none' });
+  expect(await filterOf('Muse')).toEqual({ tone: 'light', filter: 'drop-shadow(rgba(0, 0, 0, 0.16) 0px 0px 0.5px)' });
+  expect(await filterOf('Claude')).toEqual({ tone: null, filter: 'none' });
+});
