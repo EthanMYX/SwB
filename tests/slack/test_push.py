@@ -1,10 +1,14 @@
 import asyncio
+import json
 
 import httpx
+import pytest
 
+from switchboard.slack import push
 from switchboard.slack.config import SinkConfig
 from switchboard.slack.events import build_event
 from switchboard.slack.push import WebhookSink
+from switchboard.slack.store import Store
 from slackfix import clock, hooks, make_core, world  # noqa: F401  (fixtures)
 
 
@@ -79,17 +83,15 @@ async def test_webhook_gives_up_on_4xx():
     assert len(calls) == 1 and sink.failed == 1
 
 
-async def test_coalescing_batches_events():
+async def test_coalescing_batches_events(tmp_path):
     bodies = []
     http = httpx.AsyncClient(transport=httpx.MockTransport(lambda r: bodies.append(r.content) or httpx.Response(200)))
-    sink = WebhookSink("a2a", sink_cfg(coalesce_seconds=0.2, max_batch=3), http)
+    sink = WebhookSink("a2a", sink_cfg(coalesce_seconds=0.2, max_batch=3), http, store=Store(tmp_path / "slack.db"))
     sink.start()
     for i in range(4):
         sink.put(event(ts=f"1700000000.00000{i}"))
     await asyncio.sleep(0.5)
     await sink.stop()
-    import json
-
     parsed = [json.loads(b) for b in bodies]
     assert [p["count"] for p in parsed] == [3, 1]
     assert all(p["type"] == "slackgate.batch" for p in parsed)
@@ -100,3 +102,114 @@ def test_sink_filters():
     assert sink.accepts(event(kind="mention"))
     assert not sink.accepts(event(kind="watched"))
     assert not sink.accepts(event(kind="mention", name="random"))
+
+
+@pytest.mark.parametrize(("updates", "reason"), [
+    ({"url": None}, "missing or invalid destination URL"),
+    ({"url": "https:"}, "missing or invalid destination URL"),
+    ({"signature": "stripe"}, "missing signing credential"),
+])
+async def test_sink_unusable_config_never_admits(tmp_path, updates, reason):
+    store = Store(tmp_path / "slack.db")
+    async with httpx.AsyncClient() as http:
+        sink = WebhookSink("a2a", sink_cfg(**updates), http, store=store)
+        assert not sink.put(event())
+        assert not sink.enqueued(event()["id"])
+        assert sink.status()["error"] == reason
+        row = store.db.execute("SELECT state,reason,payload FROM sink_deliveries").fetchone()
+        assert tuple(row) == ("failed", reason, None)
+    store.db.close()
+
+
+async def test_sink_overflow_does_not_admit_and_notifies_owner_once(tmp_path, monkeypatch):
+    monkeypatch.setattr(push, "MAX_PENDING", 1)
+    notices = {}
+    ev1, ev2 = event(), event(ts="1700000000.000101")
+    ev3 = event(ts="1700000000.000102")
+    cfg = sink_cfg()
+    path = tmp_path / "slack.db"
+    store = Store(path)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(lambda req: httpx.Response(204))) as http:
+        callback = lambda key, *args: notices.setdefault(key, args) is args
+        sink = WebhookSink("a2a", cfg, http, store=store, owner_notice=callback)
+        assert sink.put(ev1) and sink.enqueued(ev1["id"])
+        assert not sink.put(ev2) and not sink.enqueued(ev2["id"])
+        assert not sink.put(ev3) and not sink.enqueued(ev3["id"])
+        sink.start()
+        async with asyncio.timeout(2):
+            while sink.status()["delivered"] != 1:
+                await asyncio.sleep(0.01)
+        await sink.stop()
+        store.db.close()
+        store = Store(path)
+        sink = WebhookSink("a2a", cfg, http, store=store, owner_notice=callback)
+        sink.start()
+        await asyncio.sleep(0.01)
+        await sink.stop()
+        rows = store.db.execute("SELECT event_id,notified FROM sink_deliveries WHERE state='failed'").fetchall()
+        assert {tuple(row) for row in rows} == {(ev2["id"], 1), (ev3["id"], 1)}
+    store.db.close()
+    [(key, (_, text))] = notices.items()
+    assert key == "slack:sink:a2a:s:setup:queue-capacity-reached"
+    assert "queue capacity reached" in text and ev2["id"] in text
+
+
+async def test_sink_recovers_same_batch_after_restart_and_persists_terminal_events(tmp_path):
+    seen, notices = [], []
+    posting = asyncio.Event()
+
+    async def provider(request):
+        seen.append((request.headers["Idempotency-Key"], request.content))
+        if len(seen) == 1:
+            posting.set()
+            await asyncio.Future()
+        return httpx.Response(403, text="private provider details")
+
+    cfg = sink_cfg(coalesce_seconds=0.05, max_batch=2)
+    path = tmp_path / "slack.db"
+    store = Store(path)
+    async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as http:
+        callback = lambda *args: notices.append(args) or True
+        sink = WebhookSink("a2a", cfg, http, store=store, owner_notice=callback)
+        first, second = event(), event(ts="1700000000.000101")
+        assert sink.put(first) and sink.put(second)
+        sink.start()
+        await asyncio.wait_for(posting.wait(), timeout=2)
+        await sink.stop()
+        store.db.close()
+        store = Store(path)
+        sink = WebhookSink("a2a", cfg, http, store=store, owner_notice=callback)
+        sink.start()
+        async with asyncio.timeout(2):
+            while len(notices) != 2:
+                await asyncio.sleep(0.01)
+        await sink.stop()
+    assert seen[0] == seen[1]
+    assert set(row["reason"] for row in store.db.execute("SELECT reason FROM sink_deliveries")) == {"HTTP 403"}
+    assert sink.enqueued(first["id"]) and sink.enqueued(second["id"])
+    assert all("HTTP 403" in text and "private provider details" not in text for _, _, text in notices)
+    store.db.close()
+
+
+async def test_sink_retention_keeps_pending_and_unreported_failures(tmp_path, clock):
+    store = Store(tmp_path / "slack.db", clock=clock)
+    posting = asyncio.Event()
+
+    async def provider(request):
+        posting.set()
+        await asyncio.Future()
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(provider)) as http:
+        sink = WebhookSink("a2a", sink_cfg(), http, store=store, retention_days=1)
+        pending = event()["id"]
+        assert sink.put(event())
+        for event_id, state, notified in (("done", "delivered", 0), ("reported", "failed", 1), ("unreported", "failed", 0)):
+            store.db.execute("INSERT INTO sink_deliveries(workspace,sink,event_id,state,notified,updated_at) VALUES (?,?,?,?,?,?)",
+                             (*sink._key, event_id, state, notified, clock()))
+        clock.t += 2 * 86400
+        sink.start()
+        await asyncio.wait_for(posting.wait(), timeout=2)
+        await sink.stop()
+    rows = store.db.execute("SELECT event_id,state FROM sink_deliveries").fetchall()
+    assert {tuple(row) for row in rows} == {(pending, "pending"), ("unreported", "failed")}
+    store.db.close()

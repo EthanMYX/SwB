@@ -1,0 +1,128 @@
+import httpx
+import pytest
+
+from slackfix import OWNER_A, TEAM_A, base_config, clock, hooks, make_core, payload, world
+from switchboard.slack.writes import Actor
+
+
+async def submit(core):
+    grant = core.config.grant("full")
+    result = await core.gate.submit(grant, "private", "user", "post_message", {"channel": "CPRIV0001", "text": "private message"})
+    return result["request_id"]
+
+
+async def test_approval_without_dm_persists_private_fallback(make_core):
+    config = base_config()
+    config.pop("approvals")
+    core = await make_core(config)
+    notices = []
+    core.owner_notice = lambda *args: notices.append(args) or True
+    rid = await submit(core)
+    req = core.store.get_request(rid)
+    assert req["status"] == "pending"
+    assert req["notice"] == {"open": "fallback", "open_error": "Slack approver DM is unavailable"}
+    await core.gate.decide(rid, False, Actor("admin", "owner"))
+    await core.gate.sweep()
+    req = core.store.get_request(rid)
+    assert req["status"] == "rejected" and req["notice"]["close"] == "fallback"
+    assert len(notices) == 2
+    assert all(rid in text and "private message" not in text for _, _, text in notices)
+
+
+async def test_approval_retries_safe_failures_and_persists_card_update(make_core, world):
+    core = await make_core()
+    failures = ["open", "post", "close"]
+
+    def open_dm(token, kwargs):
+        if failures and failures[0] == "open":
+            failures.pop(0)
+            raise httpx.ReadTimeout("fixture DM lookup timeout")
+        return {"ok": True, "channel": {"id": "DAPPROVER"}}
+
+    def post(token, kwargs):
+        if failures and failures[0] == "post":
+            failures.pop(0)
+            raise httpx.ConnectError("fixture could not connect")
+        return {"ok": True, "channel": kwargs["channel"], "ts": "1700000001.010101"}
+
+    def update(token, kwargs):
+        if failures and failures[0] == "close":
+            failures.pop(0)
+            raise httpx.ReadTimeout("fixture card update timeout")
+        return {"ok": True}
+
+    world.canned.update(conversations_open=open_dm, chat_postMessage=post, chat_update=update)
+    rid = await submit(core)
+    assert core.store.get_request(rid)["notice"]["open"] == "sent"
+    await core.gate.decide(rid, False, Actor("admin", "owner"))
+    stored = core.store.get_request(rid)
+    assert stored["notice"]["close"] == "sent" and not failures
+    assert world.names("xoxb-a").count("conversations_open") == 2
+    assert world.names("xoxb-a").count("chat_postMessage") == 2
+    assert world.names("xoxb-a").count("chat_update") == 2
+
+
+async def test_approval_ambiguous_post_falls_back_without_resend(make_core, world):
+    core = await make_core()
+    notices = {}
+    core.owner_notice = lambda key, *args: notices.setdefault(key, args) is args
+
+    def raise_timeout(token, kwargs):
+        raise httpx.ReadTimeout("fixture write state unknown")
+
+    world.canned["chat_postMessage"] = raise_timeout
+    rid = await submit(core)
+    assert core.store.get_request(rid)["notice"]["open"] == "fallback"
+    assert world.names("xoxb-a").count("chat_postMessage") == 1
+    core.store.set_request_notice(rid, {"open": "posting"})
+    await core.gate.sweep()
+    assert core.store.get_request(rid)["notice"]["open"] == "fallback"
+    assert world.names("xoxb-a").count("chat_postMessage") == 1
+    assert len(notices) == 1
+
+
+async def test_approval_false_sdk_response_persists_fallback(make_core, world):
+    core = await make_core()
+    core.owner_notice = lambda *args: True
+    world.canned["chat_postMessage"] = lambda token, kwargs: {"ok": False, "error": "private provider detail"}
+    rid = await submit(core)
+    req = core.store.get_request(rid)
+    assert req["notice"] == {"open": "fallback", "open_error": "Slack rejected the notice"}
+    assert world.names("xoxb-a").count("chat_postMessage") == 1
+
+
+@pytest.mark.parametrize("status", [200, 302, 403, 503])
+async def test_response_url_checks_status_and_falls_back_for_verified_request(make_core, hooks, caplog, status):
+    core = await make_core()
+    notices = []
+    core.owner_notice = lambda *args: notices.append(args) or True
+    rid = await submit(core)
+    p = payload("a_block_actions_approve.json")["payload"]
+    p["response_url"] = "https://hooks.slack.com/actions/fixture-private-token"
+    p["actions"][0]["value"] = rid
+    hooks.status = status
+    caplog.set_level("DEBUG")
+    assert await core._respond(p, "private decision detail") == (status == 200)
+    if status == 200:
+        assert not notices
+    else:
+        [notice] = notices
+        assert rid in notice[2] and "private decision detail" not in notice[2]
+    assert "fixture-private-token" not in caplog.text
+    assert await core._respond({**p, "team": {"id": "TFOREIGN"}}, "private decision detail") == (status == 200)
+    assert len(notices) == (0 if status == 200 else 1)
+
+
+async def test_tell_sender_checks_slack_result_without_notifying_for_untrusted_sender(make_core, world):
+    core = await make_core()
+    notices = []
+    core.owner_notice = lambda *args: notices.append(args) or True
+    push = {"id": f"{TEAM_A}:C1:1700000000.000100", "workspace": "a2a", "team": TEAM_A,
+            "user": OWNER_A, "is_bot": False, "channel": "C1", "thread_ts": None, "ts": "1700000000.000100"}
+    assert await core.tell_sender(push, "private sender detail")
+    world.canned["chat_postEphemeral"] = lambda token, kwargs: {"ok": False}
+    assert not await core.tell_sender(push, "private sender detail")
+    assert not await core.tell_sender({**push, "user": "UFOREIGN"}, "private sender detail")
+    assert not await core.tell_sender(push, "Noted.")
+    [notice] = notices
+    assert push["id"] in notice[2] and "private sender detail" not in notice[2]

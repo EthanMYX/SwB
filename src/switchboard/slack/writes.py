@@ -1,8 +1,13 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from dataclasses import asdict, dataclass
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Awaitable, Callable
+
+import httpx
+from aiohttp import ClientConnectionError, ClientConnectorError
+from slack_sdk.errors import SlackApiError
 
 from .config import Grant
 from .personas import resolve_persona
@@ -23,6 +28,42 @@ class WriteError(RuntimeError):
     pass
 
 
+class NoticeFailure(RuntimeError):
+    pass
+
+
+async def send_notice(call: Callable[..., Awaitable[Any]], *, safe_to_repeat: bool = True, **kwargs: Any) -> Any:
+    for attempt in range(3):
+        delay = 0.25 * 2 ** attempt
+        try:
+            async with asyncio.timeout(10):
+                response = await call(**kwargs)
+            if response.get("ok") is not True:
+                raise NoticeFailure("Slack rejected the notice")
+            return response
+        except SlackApiError as exc:
+            status = getattr(exc.response, "status_code", None)
+            if status == 429:
+                headers = getattr(exc.response, "headers", None) or {}
+                try:
+                    delay = max(delay, float(next((v for k, v in headers.items() if k.lower() == "retry-after"), delay)))
+                except (TypeError, ValueError):
+                    pass
+            elif status in (408, 425) or isinstance(status, int) and status >= 500:
+                if not safe_to_repeat:
+                    raise NoticeFailure("Slack notice delivery could not be confirmed") from None
+            else:
+                raise NoticeFailure("Slack rejected the notice") from None
+        except (ConnectionRefusedError, ClientConnectorError, httpx.ConnectError, httpx.ConnectTimeout):
+            pass
+        except (TimeoutError, ClientConnectionError, httpx.TransportError):
+            if not safe_to_repeat:
+                raise NoticeFailure("Slack notice delivery could not be confirmed") from None
+        if attempt == 2 or delay > 5:
+            raise NoticeFailure("Slack notice retry limit reached")
+        await asyncio.sleep(delay)
+
+
 @dataclass(frozen=True)
 class Actor:
     """Who decides a write request. Agents (MCP callers) never get an Actor that can decide."""
@@ -38,6 +79,7 @@ class Actor:
 class WriteGate:
     def __init__(self, core: "Core"):
         self.core = core
+        self._notice_jobs: set[tuple[str, str]] = set()
 
     async def submit(
         self,
@@ -95,10 +137,7 @@ class WriteGate:
                 requester=requester,
             )
             store.audit(f"agent:{key.id}", "write_requested", workspace, identity, request_id=req["id"], action=action, params=params, persona=persona_d)
-            try:
-                await self.core.notify_request(req)
-            except Exception as exc:
-                log.warning("approval notice for %s failed: %s", req["id"], slack_error(exc))
+            await self._deliver_notice(req, "open")
             result = {
                 "status": "pending_approval",
                 "request_id": req["id"],
@@ -157,14 +196,79 @@ class WriteGate:
         return final  # type: ignore[return-value]
 
     async def sweep(self) -> list[dict[str, Any]]:
-        expired = self.core.store.expire_requests()
+        store = self.core.store
+        expired = store.expire_requests()
         for req in expired:
-            self.core.store.audit("system", "write_expired", req["workspace"], req["identity"], request_id=req["id"])
+            store.audit("system", "write_expired", req["workspace"], req["identity"], request_id=req["id"])
             await self._close_notice(req)
+        for row in store._exec(
+            "SELECT id FROM write_requests"
+            " WHERE status='pending' AND json_extract(notice,'$.open') IN ('pending','posting','failed')"
+            " OR status IN ('sent','rejected','expired','failed') AND json_extract(notice,'$.open') IS NOT NULL"
+            " AND COALESCE(json_extract(notice,'$.close'),'pending') IN ('pending','failed')",
+        ).fetchall():
+            req = store.get_request(row["id"])
+            if req is not None:
+                await self._deliver_notice(req, "open" if req["status"] == "pending" else "close")
         return expired
 
     async def _close_notice(self, req: dict[str, Any]) -> None:
+        await self._deliver_notice(req, "close")
+
+    def owner_notice(self, key: str, subject: str, text: str) -> bool:
+        callback = self.core.owner_notice
+        if callback is None:
+            return False
         try:
-            await self.core.close_notice(req)
-        except Exception as exc:
-            log.warning("could not update approval notice for %s: %s", req["id"], slack_error(exc))
+            callback(key, subject, text)
+        except Exception:
+            log.warning("Slack owner notice is temporarily unavailable")
+            return False
+        return True
+
+    async def _deliver_notice(self, req: dict[str, Any], phase: str) -> None:
+        rid, store = req["id"], self.core.store
+        job = (rid, phase)
+        if job in self._notice_jobs or phase == "close" and (rid, "open") in self._notice_jobs:
+            return
+        current = store.get_request(rid)
+        if current is None:
+            return
+        notice = dict(current.get("notice") or {})
+        state = notice.get(phase)
+        if state in ("sent", "fallback") or phase == "open" and current["status"] != "pending":
+            return
+        self._notice_jobs.add(job)
+        try:
+            reason = notice.get(f"{phase}_error")
+            if state == "posting":
+                reason = "Slack notice delivery could not be confirmed"
+            if not reason:
+                store.set_request_notice(rid, {**notice, phase: "pending"})
+                try:
+                    if phase == "open":
+                        notice.update(await self.core.notify_request(current))
+                    else:
+                        await self.core.close_notice(current)
+                except NoticeFailure as exc:
+                    reason = str(exc)
+                except Exception:
+                    reason = "Slack notice delivery could not be confirmed"
+            if not reason:
+                notice[phase] = "sent"
+            else:
+                notice[phase] = "failed"
+                notice[f"{phase}_error"] = reason
+                store.set_request_notice(rid, notice)
+                outcome = "needs approval" if phase == "open" else f"is {current['status']}"
+                latest = store.get_request(rid)
+                if (phase == "close" or latest is not None and latest["status"] == "pending") and self.owner_notice(
+                    f"slack:approval:{rid}:{phase}", "Slack approval notification issue",
+                    f"Request {rid} in workspace {current['workspace']} {outcome}. Open Slack write requests in SwB.",
+                ):
+                    notice[phase] = "fallback"
+            store.set_request_notice(rid, notice)
+        finally:
+            self._notice_jobs.discard(job)
+        if phase == "open" and (final := store.get_request(rid)) is not None and final["status"] not in ("pending", "approved"):
+            await self._close_notice(final)

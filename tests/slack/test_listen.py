@@ -26,7 +26,7 @@ EXTERNAL = "USTRANGER"
 def opened(tmp_path):
     @contextmanager
     def build(*, channels=None, mapped="docs", workspace_project="workspace", shared="shared", turn_cap=200, rate=5, write="free", intake="socket",
-              hooks=None, capy=None):
+              hooks=None, capy=None, sink_url=True, sink_targets=("claude",), sink_default_target="claude"):
         world, fires = FakeWorld(), []
         ws = {"team_id": TEAM_A, "app_token_env": "A_APP", "identities": {"bot": {"token_env": "A_BOT", "write": write}},
               "sender_rate": {"count": rate}, "known": {"BKNOWN001": "Build bot"}, "ack_reaction": "eyes", "intake": intake}
@@ -37,9 +37,9 @@ def opened(tmp_path):
                  "personas": {"claude": {"name": "Routine"}, "doorman": {"name": "Doc doorman"}}}
         slack_options = {"client_factory": world.factory, "own_post_grace": 0, "connect": False}
         if hooks is not None:
-            ws.update(watched=[CHANNEL], default_target="claude",
+            ws.update(watched=[CHANNEL], default_target=sink_default_target,
                       sinks=[{"name": "feed", "url_env": "SINK_A", "channels": [f"#{NAME}"],
-                              "kinds": ["watched", "mention"], "targets": ["claude"]}])
+                              "kinds": ["watched", "mention"], "targets": list(sink_targets)}])
             slack["agents"] = {"claude": {"workspaces": {"team": ["bot"]}}}
             slack_options["http"] = httpx.AsyncClient(transport=httpx.MockTransport(hooks.handler))
         routines = {name: {"routine_id": f"trig_{name.replace('-', '')}", "project": project, "token_env": "ROUTINE_TOKEN", "primary": primary}
@@ -54,6 +54,8 @@ def opened(tmp_path):
             return httpx.Response(200, json={"claude_code_session_id": "session_example"})
 
         env = {**ENV, "SWITCHBOARD_KEY_CLAUDE": KEY_FULL, "ROUTINE_TOKEN": "example-token"}
+        if not sink_url:
+            env.pop("SINK_A")
         options = {"claude-routine": {"transport": httpx.MockTransport(fire)}}
         use_capy(capy, cfg, env, options)
         path.write_text(yaml.safe_dump(cfg))

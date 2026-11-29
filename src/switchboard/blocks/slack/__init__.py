@@ -66,7 +66,7 @@ class SlackBlock(SlackIntake, SlackActions):
                     if value := core.secret(name):
                         env[name] = value
             self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
-                                      credential_observer=self._observe_credential, **core.slack_options)
+                                      credential_observer=self._observe_credential, owner_notice=core.owner_notice, **core.slack_options)
         super().__init__(core, config)
 
     def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:

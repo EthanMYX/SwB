@@ -1,3 +1,4 @@
+import asyncio
 from functools import partial
 
 import pytest
@@ -150,6 +151,40 @@ def test_slack_modes_dispatch_to_locked_capy_route(opened, capy, mode):
         [handle] = core.inbox.handles(owner="slack", destination="capy")
         assert handle["meta"]["route"] == "project" and handle["meta"]["channel_mode"]["mode"] == mode
         assert not fires
+
+
+@pytest.mark.parametrize("status", [None, 204, 403])
+def test_work_mode_diverts_only_after_durable_admission(opened, capy, status):
+    hooks = Hooks()
+    hooks.status = status or 200
+    with opened(channels=[], mapped="no-routine", capy=capy, hooks=hooks, sink_url=status is not None,
+                sink_targets=(), sink_default_target=None) as (core, client, _, fires):
+        core.routes.set(destination="capy", agent=None, project="no-routine", target={"captain": CAPTAIN},
+                        defaults={"delivery": "steer"}, allow_override=False, note="", by="owner")
+        assert set_mode(core, client, "work")["target"] == f"capy:captain:{CAPTAIN}"
+        push = ingest(core, client, type="app_mention", text=f"<@{BOT_USER}> private report", user=OWNER_A)
+        assert "_sink_admission" not in push
+        assert not fires
+        sent = [body for method, path, body in capy.requests if method == "POST" and path == f"/api/v1/threads/{CAPTAIN}/message"]
+        assert bool(sent) == (status is None)
+        [sink] = core.slack.sinks["team"]
+        assert sink.enqueued(push["id"]) == (status is not None)
+        for _ in range(100):
+            if sink.status()["queued"] == 0 and (status == 204 or core.owner_notices()):
+                break
+            client.portal.call(asyncio.sleep, 0.01)
+        if status is None:
+            assert not hooks.requests
+        else:
+            [body] = hooks.bodies("/a")
+            assert body["id"] == push["id"] and "_sink_admission" not in body
+        if status == 204:
+            assert core.owner_notices() == []
+        else:
+            [notice] = core.owner_notices()
+            suffix = "setup:missing-or-invalid-destination-URL" if status is None else push["id"]
+            assert notice["key"] == f"slack:sink:team:feed:{suffix}"
+            assert "private report" not in repr(notice)
 
 
 def test_slack_assist_uses_actual_target_visibility_and_thread(opened):
