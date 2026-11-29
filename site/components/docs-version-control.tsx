@@ -3,7 +3,6 @@
 import { usePathname } from 'fumadocs-core/framework';
 import { Popover, PopoverClose } from 'fumadocs-ui/components/ui/popover';
 import Link from 'next/link';
-import type { CSSProperties } from 'react';
 import { docsRoot, docsVersionAtPath, latestDocsVersion } from '@/lib/docs-version';
 import { isDocsPath, localize, type Locale } from '@/lib/i18n';
 import { headerLinks } from '@/lib/layout.shared';
@@ -45,7 +44,7 @@ export function DocsSiteHeader({ lang, repository, versions }: {
     version,
     href: Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
   }));
-  return <SiteHeader lang={lang} repository={repository} links={links}
+  return <SiteHeader lang={lang} repository={repository} links={links} version={version}
     versionControl={<DocsVersionControl lang={lang} version={version} options={options} />} />;
 }
 
@@ -55,13 +54,11 @@ export function DocsVersionControl({ lang, version, options }: {
   options: { version: string; href: string }[];
 }) {
   const label = labels[lang];
-  const width = 55 + Math.max(0, version.length - 3) * 9;
   const row = 'flex w-full items-center justify-between gap-6 rounded-md px-2 py-1.5 text-start tabular-nums hover:bg-fd-muted focus-visible:bg-fd-muted';
 
   return (
     <Popover>
       <HeaderControl data-header-item="version" className={headerVersionButton}
-        style={{ '--swb-version-width': `${width}px` } as CSSProperties}
         aria-label={`${label.version} ${version}`}>
         <HeaderVersionLabel version={version} />
       </HeaderControl>

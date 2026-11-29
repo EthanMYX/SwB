@@ -7,19 +7,21 @@ import { FullSearchTrigger, SearchTrigger } from 'fumadocs-ui/layouts/shared/slo
 import { Languages, Menu } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { latestDocsVersion } from '@/lib/docs-version';
 import { localize, type Locale } from '@/lib/i18n';
 import { headerLinks, navLabels } from '@/lib/layout.shared';
 import { Brand } from './brand';
 import { GitHubMark } from './github-mark';
-import { HeaderControl, headerIconButton } from './header-controls';
+import { HeaderControl, HeaderVersionLabel, headerDesktopControlPadding, headerIconButton, headerVersionButton } from './header-controls';
 import { SiteContainer } from './site-container';
 import { SwbAddressControl } from './swb-address-control';
 
 const tab = 'rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap text-fd-muted-foreground hover:bg-fd-muted hover:text-fd-foreground aria-[current]:text-fd-foreground';
 
-export function SiteHeader({ lang, repository, versionControl, links = headerLinks(lang) }: {
+export function SiteHeader({ lang, repository, version = latestDocsVersion, versionControl, links = headerLinks(lang) }: {
   lang: Locale;
   repository: string;
+  version?: string;
   versionControl: ReactNode;
   links?: ReadonlyArray<ReturnType<typeof headerLinks>[number]>;
 }) {
@@ -35,11 +37,12 @@ export function SiteHeader({ lang, repository, versionControl, links = headerLin
           ))}
         </div>
         <div data-header-controls className="ml-auto grid grid-cols-[2.5rem_3.625rem_repeat(4,2.5rem)] items-center sm:grid-cols-[2.25rem_max-content_repeat(3,2.25rem)] sm:gap-2 lg:grid-cols-[12rem_max-content_repeat(3,2.25rem)]">
+          <span aria-hidden="true" className={`${headerIconButton} ${headerVersionButton} invisible max-sm:hidden`}><HeaderVersionLabel version={version} /></span>
           <div data-header-item="search-icon" className="col-start-1 row-start-1 flex lg:hidden"><SearchTrigger className={`${headerIconButton} sm:[&>svg]:size-4`} /></div>
           <FullSearchTrigger data-header-item="search" className="col-start-1 row-start-1 hidden h-9 w-48 pe-1 lg:inline-flex [&_kbd]:text-center" />
           {versionControl}
           <SwbAddressControl lang={lang} />
-          <LanguageSelect data-header-item="language" className={`${headerIconButton} lg:ps-2.25 lg:pe-1`}><Languages aria-hidden="true" className="size-4.5" /></LanguageSelect>
+          <LanguageSelect data-header-item="language" className={`${headerIconButton} ${headerDesktopControlPadding}`}><Languages aria-hidden="true" className="size-4.5" /></LanguageSelect>
           <a data-header-item="github" className={`swb-button swb-button-icon ${headerIconButton}`} aria-label="GitHub" href={repository} target="_blank" rel="noreferrer">
             <GitHubMark />
           </a>
