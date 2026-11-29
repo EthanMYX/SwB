@@ -83,11 +83,13 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   await page.goto("/agents")
   await expect(page.getByRole("heading", { name: "Slack avatars" })).toHaveCount(0)
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
-  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"]]) {
+  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"]]) {
     const docs = `https://swb.one/docs/v${setup.docs_version}/setup/${id}`
     const guide = page.getByRole("link", { name: `${app} setup guide` })
     await expect(guide).toHaveAttribute("href", `${docs}#swb=${encodeURIComponent(setup.public_origin)}`)
-    await page.getByRole("button", { name: `Copy ${app} setup prompt` }).click()
+    const copy = page.getByRole("button", { name: `Copy ${app} setup prompt` })
+    await expect(copy).toHaveCount(1)
+    await copy.click()
     const prompt = setup.prompts[id].trim().replaceAll("https://swb.example.com", setup.public_origin)
     expect(prompt).toContain(docs)
     await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", prompt)
@@ -121,6 +123,27 @@ test("Memory edits tags and renames the note path", async ({ page }) => {
   await path.fill("/memories/general/notes/release-plan.md")
   await note.getByRole("button", { name: "Save", exact: true }).click()
   await expect(note.getByText("/memories/general/notes/release-plan.md", { exact: true })).toBeVisible()
+})
+
+test("Memory selects a move destination inside the note dialog", async ({ page }) => {
+  await page.goto("/memory")
+  await page.getByRole("button", { name: "release-plan", exact: true }).click()
+  const note = page.getByRole("dialog", { name: "Release plan" })
+  await note.getByRole("button", { name: "Move", exact: true }).click()
+  const destination = note.getByRole("button", { name: /^Move to project / })
+  const move = note.getByRole("button", { name: "Move note" })
+  const menu = page.getByRole("menu", { name: /^Move to project / })
+  await expect(move).toBeDisabled()
+  await destination.press("Enter")
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(note).toBeVisible()
+  await expect(destination).toBeFocused()
+  await destination.click()
+  await menu.getByRole("menuitemradio", { name: "operations" }).click()
+  await expect(destination).toHaveText("operations")
+  await expect(move).toBeEnabled()
 })
 
 test("Project copies the server-pinned coordinator prompt", async ({ page, request }, testInfo) => {

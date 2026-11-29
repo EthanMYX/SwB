@@ -1,7 +1,7 @@
 import { docs, versions } from 'fumadocs-mdx:collections/server';
 import { loader, type InferPageType } from 'fumadocs-core/source';
 import { docsLoader } from './docs-loader';
-import { isDocsVersion, latestDocsVersion, splitDocsSlug } from './docs-version';
+import { isDocsVersion, latestDocsVersion, previewDocsVersion, splitDocsSlug } from './docs-version';
 import { siteUrl } from './urls';
 
 export { repository, siteUrl } from './urls';
@@ -38,7 +38,7 @@ for (const [version, files] of [...archived].sort(([left], [right]) => right.loc
 export type DocsPage = InferPageType<typeof source>;
 
 export function docsVersionPages(lang: string) {
-  return [...docsLoaders].filter(([, versionLoader]) => versionLoader.getPage([], lang)).map(([version, versionLoader]) => ({
+  return [...docsLoaders].filter(([version, versionLoader]) => version !== previewDocsVersion && versionLoader.getPage([], lang)).map(([version, versionLoader]) => ({
     version,
     pages: Object.fromEntries(versionLoader.getPages(lang).map((page) => [page.slugs.join('/'), page.url])),
   }));
