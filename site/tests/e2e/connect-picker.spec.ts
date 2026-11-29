@@ -219,6 +219,6 @@ test('edge halos mark only the avatars that match the page theme', async ({ page
   await page.goto('/docs/connect');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   expect(await filterOf('Conductor')).toEqual({ tone: 'dark', filter: 'none' });
-  expect(await filterOf('Muse')).toEqual({ tone: 'light', filter: halo('rgba(0, 0, 0, 0.35)') });
+  expect(await filterOf('Muse')).toEqual({ tone: 'light', filter: 'drop-shadow(rgba(0, 0, 0, 0.16) 0px 0px 0.5px)' });
   expect(await filterOf('Claude')).toEqual({ tone: null, filter: 'none' });
 });
