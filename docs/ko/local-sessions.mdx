@@ -63,6 +63,22 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 창에서 답장을 받으려면 해당 [상태 훅](#상태-훅)을 설정하세요. `local:session:<companion>:herdr:<session>` 대상이 있는지 확인하세요. 그 대상에 짧은 테스트 메시지를 보내세요. 메시지가 창에 나타나는지 확인하세요. 상태 훅을 설정했다면 `result`로 답장을 확인하세요.
 
+## Rex [#rex]
+
+Rex는 Superlogical의 터미널 앱입니다. Rex 서버는 세션을 계속 실행합니다. 창은 Rex 터미널 안의 한 영역입니다. 각 창에는 항상 같은 블록 ID가 있습니다.
+
+Rex 0.1.0-preview.25 이상을 사용하세요. 컴패니언은 기기에 있는 Rex 서버의 터미널 창을 나열합니다.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+각 창은 `local:session:<companion>:rex:<block uuid>` 대상이 됩니다. 블록 UUID는 블록 ID에서 `block:` 뒤에 오는 부분입니다. SwB은 메시지를 창에 붙여 넣고 Enter 키를 누릅니다. SwB은 알려진 에이전트가 실행 중인 창에 메시지를 전달합니다. 예를 들면 Claude Code, Codex, Gemini CLI입니다. 셸이나 다른 프로그램이 실행 중인 창에는 SwB이 메시지를 우편함에 보관합니다.
+
+창에서 답장을 받으려면 해당 [상태 훅](#상태-훅)을 설정하세요. 훅은 Rex가 각 창에 설정하는 `REX_BLOCK`을 읽습니다. 상태 훅이 보고할 때까지 세션 상태는 `unknown`으로 표시됩니다. 대상에 짧은 테스트 메시지를 보내세요. 메시지가 창에 나타나는지 확인하세요. 상태 훅을 설정했다면 `result`로 답장을 확인하세요.
+
+다른 Rex 호스트의 창도 나열하려면 `SWB_REX_HOSTS`에 `rex hosts`의 호스트 이름을 쉼표로 구분해 설정하세요. 호스트는 Rex 서버를 실행하는 컴퓨터입니다. 상태 훅은 에이전트가 실행되는 곳에서 실행됩니다. 답장은 컴패니언과 같은 기기의 창에서 옵니다. 다른 호스트에서 답장을 받으려면 그 호스트에서도 컴패니언을 실행하세요. 자세한 내용은 [Rex 설정](/ko/docs/setup/rex)을 참고하세요.
+
 ## Codex
 
 Codex 앱 서버는 열린 Codex 세션에 다른 프로그램이 접근하게 해 주는 프로세스입니다. 터미널 하나에서 앱 서버를 시작하세요.

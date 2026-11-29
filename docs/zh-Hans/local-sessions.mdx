@@ -63,6 +63,22 @@ swb companion connect https://swb.example.com --cap herdr --cap hooks
 
 要从窗格获得回复，设置对应的[状态钩子](#状态钩子)。确认有 `local:session:<companion>:herdr:<session>` 目标。向这个目标发送一条简短的测试消息，确认它出现在窗格中。如果设置了状态钩子，用 `result` 查看回复。
 
+## Rex [#rex]
+
+Rex 是 Superlogical 的终端应用。Rex 服务器让会话持续运行。窗格是 Rex 终端中的一块区域，每个窗格都有稳定的块 ID。
+
+使用 Rex 0.1.0-preview.25 或更高版本。Companion 会列出设备上 Rex 服务器的终端窗格。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+每个窗格对应目标 `local:session:<companion>:rex:<block uuid>`。块 UUID 是块 ID 中 `block:` 后面的部分。SwB 把消息粘贴到窗格中，再按下 Enter 键。SwB 会把消息送给运行已知智能体的窗格，例如 Claude Code、Codex 或 Gemini CLI。对于运行 shell 或其他程序的窗格，SwB 会把消息保存在邮箱中。
+
+要从窗格获得回复，设置对应的[状态钩子](#状态钩子)。钩子会读取 Rex 在每个窗格中设置的 `REX_BLOCK`。状态钩子报告之前，会话状态显示为 `unknown`。向这个目标发送一条简短的测试消息，确认它出现在窗格中。如果设置了状态钩子，用 `result` 查看回复。
+
+要同时列出其他 Rex 主机上的窗格，把 `SWB_REX_HOSTS` 设为 `rex hosts` 中的主机标签，用逗号分隔。主机是运行 Rex 服务器的计算机。状态钩子在智能体运行的位置执行。回复来自 Companion 所在设备上的窗格。要在另一台主机上获得回复，在那台主机上运行 Companion。详见 [Rex 设置](/zh-Hans/docs/setup/rex)。
+
 ## Codex
 
 Codex 应用服务器（app server）是一个进程，让其他程序可以访问打开的 Codex 会话。在一个终端中启动它。

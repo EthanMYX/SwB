@@ -94,6 +94,11 @@
     "luminance": 0,
     "chroma": 0
   },
+  "avatars/rex.png": {
+    "tone": "none",
+    "luminance": 0.38,
+    "chroma": 0.549
+  },
   "avatars/swb.png": {
     "tone": "dark",
     "luminance": 0.034,
