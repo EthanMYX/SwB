@@ -12,7 +12,7 @@ from dataclasses import replace
 from time import monotonic
 from typing import Any
 
-from ..harness import REPLY_MAX, LOCAL_SESSION_ID, Session, Wake, harness
+from ..harness import REPLY_MAX, LOCAL_SESSION_ID, WAKE_TTL_S, Session, Wake, harness
 from ._ade_manifest import MISSING, Command, Driver, at, drivers, expand, invalid_constant, matches
 from ._harness import HARNESS_ACTIONS, check_list_args, folder_name, prompt_args
 from .base import ActionSpec, Capability, CapabilityError, CompanionContext, JobContext
@@ -24,6 +24,7 @@ _FAILED = "The ADE driver could not complete the request."
 _BLOCKED = "The ADE session is not ready for a prompt."
 _ACTIVE_LIMIT = 8
 _POLL_MAX_S = 30
+_IDLE_HOLD_S = 30
 _READ_OUTPUT_MAX = 2 * 1024 * 1024
 
 
@@ -147,7 +148,8 @@ class AdeCapability(Capability):
         self._loaded = False
         self._context: CompanionContext | None = None
         self._group: asyncio.TaskGroup | None = None
-        self._active: set[tuple[str, str]] = set()
+        self._active: dict[tuple[str, str], Wake] = {}
+        self._starting: set[tuple[str, str]] = set()
         self._previous: dict[str, dict[str, Session]] = {}
         self._locks: dict[str, asyncio.Lock] = {}
 
@@ -239,10 +241,11 @@ class AdeCapability(Capability):
         monitor = harness()
         key, bindings = (name, ident), {"session": ident, "text": text, "caller": caller}
         keys = (f"{self.id}:{name}:{ident}",)
-        if len(self._active) >= _ACTIVE_LIMIT or key in self._active or monitor.pending(keys):
+        held = self._active.get(key)
+        if (key in self._starting or (held is None and len(self._active) + len(self._starting) >= _ACTIVE_LIMIT)
+                or (held is not None and monotonic() - (held.expires - WAKE_TTL_S) < _IDLE_HOLD_S)):
             raise CapabilityError("An ADE wake is already pending.")
-        self._active.add(key)
-        handing_off = False
+        self._starting.add(key)
         try:
             sessions = await self._snapshot(driver)
             current = sessions.get(ident)
@@ -257,8 +260,8 @@ class AdeCapability(Capability):
             wake = monitor.pending(keys)
             assert wake is not None
             if driver.send.reply:
+                self._active[key] = wake
                 group.create_task(self._complete(context, driver, key, keys, bindings, wake))
-                handing_off = True
                 return {"queued": True}
             try:
                 sent = await _run(driver, driver.send, bindings)
@@ -266,12 +269,11 @@ class AdeCapability(Capability):
                 if monitor.pending(keys) is wake:
                     monitor.take(keys)
                 raise
+            self._active[key] = wake
             group.create_task(self._complete(context, driver, key, keys, bindings, wake, sent))
-            handing_off = True
             return {"delivered": True}
         finally:
-            if not handing_off:
-                self._active.discard(key)
+            self._starting.discard(key)
 
     async def _complete(
         self, ctx: CompanionContext, driver: Driver, key: tuple[str, str], keys: tuple[str, ...],
@@ -306,7 +308,8 @@ class AdeCapability(Capability):
         except CapabilityError:
             pass
         finally:
-            self._active.discard(key)
+            if self._active.get(key) is wake:
+                del self._active[key]
         with suppress(CapabilityError):
             await self._list(driver, ctx)
 

@@ -284,3 +284,14 @@ def test_agent_tool_pairing_round_trip(make, kind, agent):
     assert reply["delivered"]
     result = payload(call(client, STATIC_KEY, "result", {"conversation": sent["conversation"]}))
     assert "Pong" in json.dumps(result)
+
+
+
+def test_agent_tool_keys_get_the_coding_agent_guide_role(make):
+    core, client = make()
+    local = core.connections.mint(agent="my-tool", project=None, client=None, by="owner", local_tool=True)
+    legacy = core.connections.mint(agent="other-tool", project=None, client=LOCAL_TOOL_CLIENT, by="owner")
+    local_key = client.post("/connect", json={"code": local["code"]}).json()["key"]
+    legacy_key = client.post("/connect", json={"code": legacy["code"]}).json()["key"]
+    assert payload(call(client, local_key, "swb_guide", {}))["role"] == "coding-agent"
+    assert payload(call(client, legacy_key, "swb_guide", {}))["role"] == "routine"
