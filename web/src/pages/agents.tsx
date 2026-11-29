@@ -263,6 +263,7 @@ function AgentInspector({ detail }: { detail: AgentDetail }) {
   const { agent } = detail
   const navigate = useNavigate()
   const panel = <AgentPanel key={agent.id} agent={agent} detail={detail} />
+  const title = <><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} /><span className="min-w-0 wrap-anywhere">{agent.name}</span></>
 
   const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 48rem)").matches)
   useEffect(() => {
@@ -271,10 +272,10 @@ function AgentInspector({ detail }: { detail: AgentDetail }) {
     media.addEventListener("change", update)
     return () => media.removeEventListener("change", update)
   }, [])
-  return desktop ? <Sheet open title={agent.name} onOpenChange={(open) => { if (!open) void navigate("/agents", { replace: true }) }}>{panel}</Sheet> : (
+  return desktop ? <Sheet open title={title} onOpenChange={(open) => { if (!open) void navigate("/agents", { replace: true }) }}>{panel}</Sheet> : (
     <section aria-label="Agent details">
       <AgentBackLink />
-      <h2 className="my-4 flex items-center gap-2 text-heading-md font-semibold"><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} />{agent.name}</h2>
+      <h2 className="my-4 flex items-center gap-2 text-heading-md font-semibold">{title}</h2>
       {panel}
     </section>
   )

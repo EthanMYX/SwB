@@ -123,6 +123,27 @@ test("Memory edits tags and renames the note path", async ({ page }) => {
   await expect(note.getByText("/memories/general/notes/release-plan.md", { exact: true })).toBeVisible()
 })
 
+test("Memory selects a move destination inside the note dialog", async ({ page }) => {
+  await page.goto("/memory")
+  await page.getByRole("button", { name: "release-plan", exact: true }).click()
+  const note = page.getByRole("dialog", { name: "Release plan" })
+  await note.getByRole("button", { name: "Move", exact: true }).click()
+  const destination = note.getByRole("button", { name: /^Move to project / })
+  const move = note.getByRole("button", { name: "Move note" })
+  const menu = page.getByRole("menu", { name: /^Move to project / })
+  await expect(move).toBeDisabled()
+  await destination.press("Enter")
+  await expect(menu).toBeVisible()
+  await page.keyboard.press("Escape")
+  await expect(menu).toBeHidden()
+  await expect(note).toBeVisible()
+  await expect(destination).toBeFocused()
+  await destination.click()
+  await menu.getByRole("menuitemradio", { name: "operations" }).click()
+  await expect(destination).toHaveText("operations")
+  await expect(move).toBeEnabled()
+})
+
 test("Project copies the server-pinned coordinator prompt", async ({ page, request }, testInfo) => {
   const response = await request.get("/api/prompts/coordinator")
   expect(response.ok()).toBe(true)

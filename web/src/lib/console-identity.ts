@@ -1,3 +1,4 @@
+import { agentToolKind, agentToolNames } from "./agent-identity.js"
 import { identityMessages } from "./console-messages.js"
 import { connectorKind } from "./connector-kind.js"
 import { displayReference } from "./display-reference.js"
@@ -27,6 +28,8 @@ const marks: Record<string, readonly [label: string, mark: string]> = {
 function knownIdentity(source: string | null | undefined) {
   if (!source) return undefined
   const key = source.toLowerCase().replaceAll(" ", "-")
+  const tool = agentToolKind(key)
+  if (tool === key) return [agentToolNames[tool], tool === "conductor" ? undefined : tool] as const
   const canonical = connectorKind(key) ?? key
   return Object.hasOwn(marks, canonical) ? marks[canonical] : undefined
 }

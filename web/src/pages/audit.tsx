@@ -55,7 +55,7 @@ export function AuditPage() {
                   <td role="cell" className="text-body-sm text-muted-foreground md:py-2 md:pr-3"><Time value={item.at} /></td>
                   <td role="cell" className="text-body-sm wrap-anywhere max-md:text-right md:py-2 md:pr-3">{auditProject(item)}</td>
                   <td role="cell" className="wrap-anywhere md:py-2 md:pr-3">
-                    <Actor identity={who} />
+                    <Actor identity={who} wrap />
                   </td>
                   <td role="cell" className="wrap-anywhere max-md:col-span-2 max-md:row-start-3 md:py-2 md:pr-3">
                     <span className="flex items-center gap-2">

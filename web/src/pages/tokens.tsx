@@ -10,6 +10,7 @@ import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { LogoTile } from "@/components/logo-tile"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
+import { agentToolKind, agentToolLabel } from "@/lib/agent-identity"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
 import { consoleIdentity, hasIndependentRegistrant, isIdentityInput, type ConsoleIdentity, type IdentityInput } from "@/lib/console-identity"
 import { connectorKind } from "@/lib/connector-kind"
@@ -76,9 +77,9 @@ function memoryScopeLabel(scope: string) {
 function TokenName({ row, registrant }: { row: Stored; registrant: ConsoleIdentity | null }) {
   return (
     <span className="flex items-center gap-2">
-      <LogoTile kind={row.revoke_id ? connectorKind(row.label) ?? row.kind : row.kind} />
+      <LogoTile kind={row.revoke_id ? agentToolKind(row.label) ?? connectorKind(row.label) ?? row.kind : row.kind} />
       <span className="min-w-0 wrap-anywhere">
-        <span className="block">{row.name}, {row.label}</span>
+        <span className="block">{row.name}, {agentToolLabel(row.label)}</span>
         {registrant?.kind === "delegate" && <Actor identity={registrant} compact className="text-label-sm text-muted-foreground" />}
       </span>
     </span>

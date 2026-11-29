@@ -1,3 +1,4 @@
+import { agentToolKind, agentToolLabel, localSessionTool, sessionIdentity } from "../../lib/agent-identity.js"
 import { consoleIdentity, type ConsoleIdentity } from "../../lib/console-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
 
@@ -175,15 +176,17 @@ export function participants(row: Conversation): { from: ConsoleIdentity; to: Co
   const target = row.first_target || row.target
   const targetAgent = (row.target || target)?.match(/^agent:(.+)$/)?.[1]
   const agentTarget = row.target_kind === "agent" || (!row.target_kind && (targetAgent || (!target && ownerFallback)))
+  const sessionTool = localSessionTool(row.target) ?? (row.target_kind === "session" ? agentToolKind(destination) : undefined)
+  const session = sessionTool && sessionIdentity({ name: target && target !== row.target ? target : "", kind: sessionTool })
   const from = senderIdentity(row.first_sender, row.source_kind)
     ?? (!row.first_sender ? consoleIdentity({ source: ownerFallback ? row.ref : row.owner,
       mark: destination === "slack" ? "slack" : undefined }) : null)
     ?? { label: "Sender", kind: "person" }
-  const to = consoleIdentity({
+  const to = consoleIdentity(session ? { name: session.label, mark: session.kind, kind: "agent" } : {
     source: agentTarget ? targetAgent || row.target || target || row.owner : undefined,
-    name: row.first_target ? displayReference(row.first_target)
+    name: row.first_target ? agentToolLabel(displayReference(row.first_target))
       : agentTarget ? undefined : displayReference(target || row.ref || row.destination),
-    mark: agentTarget ? undefined : row.target_kind === "routine" && targetAgent === "grok" ? "grok-bot"
+    mark: agentTarget ? agentToolKind(targetAgent) : row.target_kind === "routine" && targetAgent === "grok" ? "grok-bot"
       : row.target_kind || destination,
     kind: row.target_kind === "owner" ? "owner" : undefined,
   }) ?? { label: "Recipient", kind: "person" }
@@ -197,12 +200,13 @@ export function senderIdentity(sender?: Sender | null, sourceKind?: string | nul
     || (sender.kind === "slack" && channel ? channelLabel(channel) : undefined)
   const mark = sender.kind === "watch"
     ? sourceKind || (["slack", "discord", "telegram", "wechat"].includes(sender.block ?? "") ? sender.block : "github")
-    : sender.kind
+    : sender.kind === "agent" ? agentToolKind(sender.agent) : sender.kind
   const kind = sender.auth === "owner_session" || sender.kind === "owner" ? "owner"
     : sender.kind === "delegate" ? "delegate"
     : sender.kind === "watch" ? "service"
     : sender.kind === "agent" || (!sender.kind && sender.agent) ? undefined : "person"
-  return consoleIdentity({ source: sender.agent, name: name && displayReference(name), mark, kind })
+  const label = name && displayReference(name)
+  return consoleIdentity({ source: sender.agent, name: label && sender.kind === "agent" ? agentToolLabel(label) : label, mark, kind })
 }
 
 export function channelLabel(channel: string) {
