@@ -37,19 +37,14 @@ test('the former SwB term page lives under How it works as Overview', async ({ p
   await expect(page.locator('#how-swb-works')).toHaveRole('heading');
 });
 
-test('the Get started picker lists the same apps as the Connect picker', async ({ page }) => {
+test('the Get started picker is the one app selector and Connect points to it', async ({ page }) => {
   await page.goto('/docs/connect');
-  const connect = await page.locator('[data-connect-picker] a:not([data-connect-more])').evaluateAll((links) =>
-    links.map((link) => [link.textContent!.trim(), link.getAttribute('href')]));
-  await page.goto('/docs/get-started');
+  await expect(page.locator('.swb-mdx [data-connect-picker], .swb-mdx [data-app-setup-picker]')).toHaveCount(0);
+  await page.locator('.swb-mdx').getByRole('link', { name: 'Get started', exact: true }).click();
+  await expect(page).toHaveURL('/docs/get-started');
   const picker = page.locator('[data-app-setup-picker]');
-  const start = await picker.getByRole('checkbox').evaluateAll((boxes) =>
-    boxes.map((box) => box.closest('label')!.textContent!.trim()));
-  expect(start).toEqual(connect.map(([name]) => name));
-  expect(connect.length).toBeGreaterThan(40);
-  const groups = await picker.locator('h3').allTextContents();
-  const connectGroups = await page.goto('/docs/connect').then(() => page.locator('[data-connect-picker] h2').allTextContents());
-  expect(groups).toEqual(connectGroups);
+  await expect(picker.getByRole('checkbox')).toHaveCount(46);
+  await expect(picker.locator('h3')).toHaveText(['Assistants', 'Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events']);
 });
 
 test('ticking apps builds one combined prompt with a guide link per app', async ({ page, context }) => {
@@ -113,7 +108,7 @@ test('the action row shows eight app marks and a +N control without wrapping', a
   const geometry = await picker.locator('[data-app-actions]').evaluate((row) => {
     const prompt = row.parentElement!.querySelector('textarea')!.getBoundingClientRect();
     const box = row.getBoundingClientRect();
-    const items = [...row.querySelectorAll('button, a')].filter((item) => item.getBoundingClientRect().width > 0)
+    const items = [...row.querySelectorAll('button, a')].filter((item) => !item.hasAttribute('data-app-view') && item.getBoundingClientRect().width > 0)
       .map((item) => item.getBoundingClientRect());
     const marks = [...row.querySelectorAll('nav a, nav button')].map((item) => item.getBoundingClientRect());
     const gaps = marks.slice(1).map((mark, index) => Math.round(mark.left - marks[index].right));

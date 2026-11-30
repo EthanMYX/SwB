@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 const groups = [
   [
@@ -120,84 +120,60 @@ const locales = {
   },
 };
 
+const pickerLabel = (page: Page, name: string) => page.locator('[data-app-setup-picker]').getByRole('checkbox', { name, exact: true }).locator('xpath=..');
+
 for (const [lang, copy] of Object.entries(locales)) {
-  test(`${lang} Connect shows direct links to every app and keeps its guide anchors`, async ({ page, request }) => {
+  test(`${lang} Connect links to the Get started selector and Get started lists every app`, async ({ page, request }) => {
     const docs = lang === 'en' ? '/docs' : `/${lang}/docs`;
     expect((await page.goto(`${docs}/connect`))?.status()).toBe(200);
     const article = page.locator('.swb-mdx');
-    const picker = article.locator('[data-connect-picker]');
-    await expect(picker.getByRole('heading', { level: 2 })).toHaveText(copy.groups);
+    await expect(article.locator('[data-connect-picker], [data-app-setup-picker], [data-app-picker]')).toHaveCount(0);
+    await expect(article.locator(`a[href="${docs}/get-started"]`)).toHaveCount(1);
     await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
-    await expect(picker.getByRole('link')).toHaveCount(51);
-
-    const urls = [];
-    for (const [index, entries] of groups.entries()) {
-      const group = picker.getByRole('region', { name: copy.groups[index], exact: true });
-      await expect(group.getByRole('link')).toHaveText([
-        ...entries.map(([name]) => name),
-        copy.more,
-      ]);
-      for (const [name, slug] of entries) {
-        const href = `${docs}/setup/${slug}`;
-        await expect(group.getByRole('link', { name, exact: true })).toHaveAttribute('href', href);
-        urls.push(href);
-      }
-    }
-
-    const anotherHref = `${docs}/setup/connect-another-app`;
-    const moreTiles = picker.getByRole('link', { name: copy.another, exact: true });
-    await expect(moreTiles).toHaveCount(5);
-    await expect(picker.locator('a[data-connect-more]')).toHaveCount(5);
-    const tile = await picker.getByRole('link', { name: 'Amp', exact: true }).boundingBox();
-    for (const more of await moreTiles.all()) {
-      await expect(more).toHaveAttribute('href', anotherHref);
-      await expect(more).toHaveText(copy.more);
-      await expect(more.locator('.swb-mark-tile .lucide-plus')).toBeVisible();
-      const moreBox = await more.boundingBox();
-      expect(moreBox!.height).toBe(tile!.height);
-      expect(moreBox!.width).toBe(tile!.width);
-      await more.focus();
-      await expect(more).toBeFocused();
-    }
-    urls.push(anotherHref);
     for (const anchor of copy.anchors) {
       await expect(article.locator(`h2[id="${anchor}"]`)).toBeVisible();
     }
 
+    await page.goto(`${docs}/get-started`);
+    const picker = page.locator('[data-app-setup-picker]');
+    await expect(picker.getByRole('heading', { level: 3 })).toHaveText(copy.groups);
+    await expect(picker.getByRole('checkbox')).toHaveCount(46);
+    const urls: string[] = [];
+    for (const [index, entries] of groups.entries()) {
+      const group = picker.getByRole('group', { name: copy.groups[index], exact: true });
+      await expect(group.locator('label')).toHaveText(entries.map(([name]) => name));
+      for (const [, slug] of entries) urls.push(`${docs}/setup/${slug}`);
+    }
+    urls.push(`${docs}/setup/connect-another-app`);
     await Promise.all(urls.map(async (href) => {
       const response = await request.get(href, { maxRedirects: 0 });
       expect(response.status(), href).toBe(200);
     }));
-
-    expect((await page.goto(`${docs}/get-started`))?.status()).toBe(200);
     await expect(article.getByRole('link').filter({ has: page.locator('h3') })).toHaveCount(3);
     for (const slug of ['install', 'first-run', 'connect']) {
       await expect(article.locator(`a[href="${docs}/${slug}"]`)).toBeVisible();
     }
-    await expect(article.locator('[data-get-started], [data-connect-picker]')).toHaveCount(0);
   });
 }
 
-test('a shared Connect URL highlights its app aliases and slugs', async ({ page }) => {
-  await page.goto('/docs/connect?agents=chatgpt-dots,capy,gemini-cli,claude,unknown');
-  const picker = page.locator('[data-connect-picker]');
-  await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Antigravity CLI', 'Capy Captains']);
-  await expect(picker.getByRole('link', { name: 'Antigravity CLI', exact: true })).toHaveAttribute('href', '/docs/setup/antigravity-cli');
-  await expect(picker.getByRole('link')).toHaveCount(51);
-
-  await page.goto('/docs/connect');
-  await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);
+test('Install and Connect carry no app selector and a query on Connect changes nothing', async ({ page }) => {
+  for (const path of ['/docs/install', '/docs/connect', '/docs/connect?agents=claude,slack', '/docs/setup/slack']) {
+    await page.goto(path);
+    await expect(page.locator('.swb-mdx [data-connect-picker], .swb-mdx [data-app-setup-picker], .swb-mdx [data-app-picker]'), path).toHaveCount(0);
+  }
+  await page.goto('/docs/connect?agents=claude,slack');
+  await expect(page.locator('.swb-mdx a[href="/docs/get-started"]')).toHaveCount(1);
 });
 
 test('Connect marks use the bundled avatars and app glyphs with round clipping', async ({ page, request }) => {
-  await page.goto('/docs/connect');
-  const picker = page.locator('[data-connect-picker]');
+  await page.goto('/docs/get-started');
   for (const [name, , asset] of groups.flat()) {
-    const link = picker.getByRole('link', { name, exact: true });
+    const link = pickerLabel(page, name);
     const mark = link.locator('.swb-mark-tile');
     const fits = await link.evaluate((node) => {
-      const label = node.lastElementChild!;
-      return label.scrollWidth <= label.clientWidth + 1;
+      const tile = node.getBoundingClientRect();
+      const label = node.querySelector('[data-app-picker-name]')!.getBoundingClientRect();
+      return label.left >= tile.left && label.right <= tile.right && node.getAttribute('title') === node.querySelector('[data-app-picker-name]')!.textContent;
     });
     expect(fits, name).toBe(true);
     await expect(mark).toBeVisible();
@@ -226,11 +202,11 @@ test('Connect marks use the bundled avatars and app glyphs with round clipping',
 });
 
 test('edge rings mark only the avatars that match the page theme', async ({ page }) => {
-  const edgeOf = (name: string) => page.locator('[data-connect-picker]').getByRole('link', { name, exact: true })
+  const edgeOf = (name: string) => pickerLabel(page, name)
     .locator('.swb-mark-tile').evaluate((node) => ({ tone: node.getAttribute('data-tone'), edge: getComputedStyle(node).borderTopColor }));
 
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/docs/connect');
+  await page.goto('/docs/get-started');
   await expect(page.locator('html')).toHaveClass(/dark/);
   const darkPlain = (await edgeOf('Claude')).edge;
   expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: 'rgba(255, 255, 255, 0.28)' });
@@ -238,7 +214,7 @@ test('edge rings mark only the avatars that match the page theme', async ({ page
   expect(darkPlain).not.toBe('rgba(255, 255, 255, 0.28)');
 
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/docs/connect');
+  await page.goto('/docs/get-started');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   const lightPlain = (await edgeOf('Claude')).edge;
   expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: 'rgba(0, 0, 0, 0.22)' });
