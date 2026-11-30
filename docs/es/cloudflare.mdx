@@ -73,7 +73,7 @@ SwB comprueba los códigos de emparejamiento en `/companion/pair`. Comprueba la 
 
 Browser Integrity Check puede bloquear las peticiones de los agentes. Añade una [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/) en tu zona de Cloudflare para estas rutas de SwB.
 
-Cambia `swb.example.com` por el nombre de host de tu SwB. Usa esta expresión para la regla.
+Usa esta expresión para la regla.
 
 ```text
 (http.host eq "swb.example.com" and (

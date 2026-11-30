@@ -75,7 +75,7 @@ SwB 在 `/companion/pair` 检查配对码，在其他 Companion 请求中检查�
 
 浏览器完整性检查（Browser Integrity Check）可能会拦截智能体发出的请求。在你的 Cloudflare 区域中，为下面这些 SwB 路径添加一条[配置规则](https://developers.cloudflare.com/rules/configuration-rules/)。
 
-把 `swb.example.com` 换成你的 SwB 主机名，然后使用下面的规则表达式。
+使用下面的规则表达式。
 
 ```text
 (http.host eq "swb.example.com" and (

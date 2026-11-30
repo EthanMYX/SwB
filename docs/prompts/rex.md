@@ -45,7 +45,6 @@ Install the `swb` command with `pipx install swb.one`.
 Run the companion on the device that runs Rex.
 Use Rex 0.1.0-preview.25 or later.
 Check it with `rex version --json`, which must report API revision 24 or later.
-Replace the example address with my SwB address.
 
 ```sh
 swb companion connect https://swb.example.com --cap rex --cap hooks

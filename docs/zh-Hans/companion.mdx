@@ -17,7 +17,7 @@ description: 连接一台设备，让智能体使用它的本地功能。
 
 要在控制台中获取配对码，先[用通行密钥登录](/zh-Hans/docs/owner-login#通行密钥)，然后打开 **Settings**，在 **Connections** 中选择 **Pair a device**。如果使用 Cloudflare Access，改用 `companion_code` 工具。
 
-在设备上运行下面的命令，把示例地址换成你的 SwB HTTPS 地址。如果 SwB 就运行在这台设备上，可以使用 `http://127.0.0.1:8870`。
+在设备上运行下面的命令。如果 SwB 就运行在这台设备上，可以使用 `http://127.0.0.1:8870`。
 
 ```sh
 uvx swb.one companion connect https://swb.example.com --cap notify

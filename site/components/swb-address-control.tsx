@@ -12,7 +12,7 @@ import { CopyTextButton } from './prompt-actions';
 import { SwbAddressField } from './swb-address-field';
 import { useSwbAddress } from './swb-address-provider';
 
-const labels = {
+export const addressLabels = {
   en: { save: 'Save', saved: 'Address saved', clear: 'Clear address', copy: 'Copy link' },
   'zh-Hans': { save: '保存', saved: '地址已保存', clear: '清除地址', copy: '复制链接' },
   'zh-Hant': { save: '儲存', saved: '網址已儲存', clear: '清除網址', copy: '複製連結' },
@@ -34,7 +34,7 @@ export function SwbAddressControl({ lang, sheet = false }: { lang: Locale; sheet
   const { address, saveAddress } = useSwbAddress();
   const panel = useRef<HTMLDivElement>(null);
   const copy = getStartedCopy[lang];
-  const text = labels[lang];
+  const text = addressLabels[lang];
   const host = address ? new URL(address).host : '';
 
   return (

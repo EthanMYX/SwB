@@ -29,7 +29,6 @@ Keep credentials private.
 Merge the MCP settings from `connect` into `~/.config/amp/settings.json`.
 Use the `amp.mcpServers` key.
 If I use an Amp orb, add a remote MCP server for that cloud workspace.
-Replace the example address with my SwB MCP address.
 Enter the bearer key at Amp's private prompt.
 
 ```sh
@@ -48,7 +47,6 @@ swb hook amp --install-plugin
 ```
 
 A companion is a SwB program that connects this device to my SwB server.
-Replace the example address with my SwB address.
 
 ```sh
 swb companion connect https://swb.example.com --cap hooks

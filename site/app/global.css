@@ -163,6 +163,12 @@
   min-inline-size: 10rem;
 }
 
+.swb-fill {
+  border-radius: .25rem;
+  background: color-mix(in srgb, var(--color-fd-primary) 10%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--color-fd-primary) 35%, transparent);
+  box-decoration-break: clone;
+}
 .swb-inline-address {
   display: inline-flex;
   max-inline-size: 100%;

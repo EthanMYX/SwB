@@ -42,7 +42,6 @@ openclaw plugins install --link --force --accept-capabilities "$PWD"
 ```
 
 Merge these settings into the OpenClaw config.
-Replace the example address with my SwB address.
 Use HTTPS for SwB on another device.
 For SwB on the same device, use a local HTTP address such as `http://127.0.0.1:8870`.
 
@@ -68,7 +67,7 @@ Restart the OpenClaw gateway.
 
 MCP lets OpenClaw call SwB tools.
 Use the command below in the OpenClaw gateway environment.
-Replace the example address with the returned `mcp_url`.
+Use the returned `mcp_url` as the address.
 
 ```sh
 openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'

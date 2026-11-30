@@ -36,7 +36,6 @@ Open a new Orca session after you save the hooks.
 
 A companion is a SwB program that connects this device to my SwB server.
 Install the `swb` command with `pipx install swb.one`.
-Replace the example address with my SwB address.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

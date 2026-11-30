@@ -95,7 +95,6 @@ A companion is a SwB program that connects this device to my SwB server.
 Install the `swb` command with `pipx install swb.one`.
 Use `companion_code` from the owner client.
 Enter the code at the companion's hidden prompt.
-Replace the example address with my SwB address.
 Add one option for each feature I use.
 
 ```sh

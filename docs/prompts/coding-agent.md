@@ -8,7 +8,7 @@ Use a SwB client with owner access to get the settings for my terminal agent. If
 
 Call connect(what="coding-agent"). Ask me to name the agent I use. Call `connect` again with `choose={"agent":"<name>"}`. In my terminal, use `swb connect coding-agent --choose agent=<name>` instead. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
 
-If `connect` gives OAuth settings, apply them on my computer. Use the matching command below as an alternative. Replace the example address with my SwB MCP address. Ask me to sign in to SwB in the browser.
+If `connect` gives OAuth settings, apply them on my computer. Use the matching command below as an alternative. Ask me to sign in to SwB in the browser.
 
 For Claude Code, run `claude mcp add --transport http --scope user swb https://swb.example.com/mcp`. Ask me to use `/mcp` to sign in to SwB.
 
@@ -28,7 +28,7 @@ Ask if I want SwB to reach a session on my device. A local session is an open wo
 
 Read https://swb.one/docs/companion for pairing. Read https://swb.one/docs/blocks/local-sessions for the setup for my agent. Ask me to install the `swb` command with `pipx install swb.one`. Ask me to open a session in my terminal agent.
 
-Use `swb companion connect https://swb.example.com` with the option for my session. Replace the example address with my SwB address. Keep the options for the features I use. If I need to add a feature to a paired device, ask me to run `swb companion disconnect` first.
+Use `swb companion connect https://swb.example.com` with the option for my session. Keep the options for the features I use. If I need to add a feature to a paired device, ask me to run `swb companion disconnect` first.
 
 | Local session | Companion option |
 | --- | --- |
