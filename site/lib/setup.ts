@@ -1,5 +1,5 @@
 import type { AppMark, MarkKind } from '@/components/mark-tile';
-import { localize, type Locale } from './i18n';
+export { getStartedHref } from './setup-links';
 
 export type SetupMark = Exclude<MarkKind, 'swb' | AppMark>;
 export type Target = 'claude' | 'chatgpt' | 'grok';
@@ -30,11 +30,5 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   wechat: { open: ['claude', 'chatgpt'], docs: '/docs/setup/wechat' },
   imessage: { open: ['claude', 'chatgpt'], docs: '/docs/setup/imessage' },
   github: { open: ['claude', 'chatgpt'], docs: '/docs/setup/github' },
-  webhook: { open: ['claude', 'chatgpt'], docs: '/docs/blocks/webhooks' },
+  webhook: { open: ['claude', 'chatgpt'], docs: '/docs/setup/webhooks' },
 };
-
-export function getStartedHref(lang: Locale, marks: readonly SetupMark[] = []) {
-  if (!marks.length) return localize(lang, '/docs/get-started');
-  const agents = new Set(marks.map((mark) => mark === 'chatgpt' || mark === 'dots' ? 'chatgpt-dots' : mark));
-  return `${localize(lang, '/docs/connect')}?agents=${[...agents].join(',')}`;
-}

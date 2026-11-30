@@ -13,6 +13,7 @@
     "readme:graphics": "node scripts/readme-graphics.mjs",
     "check:style": "node scripts/check-style.mjs",
     "check:cjk": "node scripts/check-cjk.mjs",
+    "check:links": "node scripts/check-links.mjs",
     "check:marks": "node scripts/mark-tones.mjs --check",
     "check:margins": "node scripts/mark-margins.mjs --check",
     "test:e2e": "playwright test",

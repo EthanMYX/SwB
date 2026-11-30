@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
-import { siteUrl } from "../../../../site/lib/urls"
 import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { CopyButton } from "@/components/copy-button"
@@ -9,9 +8,10 @@ import { Field, Input } from "@/components/field"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
 import { sessionQuery } from "@/lib/api"
+import { setupGuide } from "@/lib/console-docs"
 import { connectorBrands } from "@/lib/connector-kind"
 import { larkConnectionQuery, writeLarkCredentials } from "@/lib/connections"
-import { useT } from "../../i18n"
+import { useLocale, useT } from "../../i18n"
 
 const fields = [
   ["app_id", "App ID", "text"],
@@ -22,6 +22,7 @@ const fields = [
 
 export function LarkConnection() {
   const t = useT()
+  const { locale } = useLocale()
   const [params] = useSearchParams()
   const block = params.get("block") || undefined
   const query = larkConnectionQuery(block)
@@ -66,7 +67,7 @@ export function LarkConnection() {
         {result.isError && <Button variant="outline" onClick={() => void result.refetch()}>{t("common.retry")}</Button>}
       </header>
       {!result.isError && data?.state === "not_configured" && (
-        <Button asChild><a href={`${siteUrl}/docs/setup/lark`}>{t("connections.lark.setUp", { lark: connectorBrands.lark })}</a></Button>
+        <Button asChild><a href={setupGuide("lark", { locale })}>{t("connections.lark.setUp", { lark: connectorBrands.lark })}</a></Button>
       )}
       {!result.isError && details && (
         <>
