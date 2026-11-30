@@ -2,18 +2,24 @@
 
 import { usePathname } from 'fumadocs-core/framework';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { glyph, slowFactor, Spring, W_CENTER, W_JOIN, wRow } from '@/lib/www-spring';
+import { HEADER_SPRING, HEADER_STAGGER } from '@/lib/hero-timing';
+import { BRAND_B_X as B_X, BRAND_W_X as W_X, glyph, slowFactor, Spring, W_CENTER, W_JOIN, W_OUTLINE, X_HEIGHT } from '@/lib/www-spring';
 
-const TRACK = -51, BASE = 1640;
-const S_X = 0, W_X = glyph.S.adv + TRACK, B_X = W_X + 1709 + TRACK, WIDTH = B_X + glyph.B.adv;
-const CX = W_X + W_CENTER, EXTRA = 2 * W_JOIN, HOLD = .5;
-const spring = new Spring(0, .55, .7);
-const state = { booted: false, loading: false, hover: false, focus: false, rise: 0, timer: 0 };
+const BASE = 1640;
+const HALF = W_CENTER - Math.min(...W_OUTLINE.map(([x]) => x)), SPAN = Math.max(...W_OUTLINE.map(([x]) => x)) - Math.min(...W_OUTLINE.map(([x]) => x));
+const WIDTH = B_X + glyph.B.adv, CX = W_X + W_CENTER, HOLD = .5;
+const springs = [new Spring(0, ...HEADER_SPRING), new Spring(0, ...HEADER_SPRING)];
+const state = { booted: false, loading: false, hover: false, focus: false, rise: 0, timer: 0, steps: [] as number[], want: 0 };
 
-function shape(extra: number) {
-  const reach = Math.max(0, extra), centers: number[] = [];
-  for (let k = 0; k <= Math.ceil(reach / W_JOIN); k++) centers.push(CX + k * W_JOIN);
-  return { d: wRow(centers, 1, 1, BASE), right: W_X + 1709 + reach };
+function shape(scales: number[]) {
+  const mid = BASE - X_HEIGHT / 2, f = (n: number) => n.toFixed(1);
+  let cx = CX, d = 'M' + W_OUTLINE.map(([x, y]) => f(CX + x - W_CENTER) + ' ' + f(BASE - y)).join('L') + 'Z';
+  for (const s of scales.map((x) => Math.max(0, x))) {
+    const at = cx + W_JOIN - HALF * (1 - s);
+    if (s > .005) d += 'M' + W_OUTLINE.map(([x, y]) => f(at + (x - W_CENTER) * s) + ' ' + f(mid - (y - X_HEIGHT / 2) * s)).join('L') + 'Z';
+    cx += Math.max(0, SPAN * s - SPAN + W_JOIN);
+  }
+  return { d, shift: cx - CX };
 }
 
 export function BrandWord() {
@@ -23,45 +29,57 @@ export function BrandWord() {
 
   useLayoutEffect(() => {
     const root = svg.current!;
-    const [base, tint] = [...root.querySelectorAll<SVGPathElement>('[data-w]')];
-    const clip = root.querySelector<SVGRectElement>('[data-clip]')!;
+    const row = root.querySelector<SVGPathElement>('[data-w]')!;
     const b = root.querySelector<SVGPathElement>('[data-b]')!;
     const link = root.closest('a');
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0, last = 0;
 
+    const settled = () => springs.every((s) => s.settled) && !state.steps.length;
     const draw = () => {
-      const extra = spring.x * EXTRA, { d, right } = shape(extra);
-      base.setAttribute('d', d);
-      tint.setAttribute('d', d);
-      tint.style.opacity = String(Math.max(0, Math.min(1, spring.x)));
-      clip.setAttribute('width', String(right));
-      b.setAttribute('transform', 'translate(' + (B_X + Math.max(0, extra)) + ' ' + BASE + ') scale(1 -1)');
-      root.dataset.www = spring.t > 0 || !spring.settled ? 'out' : 'rest';
+      const { d, shift } = shape(springs.map((s) => s.x));
+      row.setAttribute('d', d);
+      const tint = Math.max(0, Math.min(1, Math.max(...springs.map((s) => s.x))));
+      row.style.fill = tint > 0 ? 'color-mix(in oklab, var(--swb-www) ' + (tint * 100).toFixed(1) + '%, currentColor)' : '';
+      b.setAttribute('transform', 'translate(' + (B_X + shift) + ' ' + BASE + ') scale(1 -1)');
+      root.dataset.www = springs.some((s) => s.t > 0) || !settled() ? 'out' : 'rest';
     };
     const tick = (time: number) => {
       const dt = last ? Math.min(.05, (time - last) / 1000) / slowFactor() : 0;
       last = time;
-      spring.step(dt);
+      springs.forEach((s) => s.step(dt));
       draw();
-      if (spring.settled) { spring.snap(); draw(); frame = 0; return; }
+      if (settled()) { springs.forEach((s) => s.snap()); draw(); frame = 0; return; }
       frame = requestAnimationFrame(tick);
+    };
+    const aim = (want: number) => {
+      state.steps.forEach(clearTimeout);
+      const order = want ? springs : [...springs].reverse();
+      state.want = want;
+      order[0].t = want;
+      state.steps = order.slice(1).map((s, i) => {
+        const id = window.setTimeout(() => {
+          s.t = want;
+          state.steps = state.steps.filter((x) => x !== id);
+          kick();
+        }, (i + 1) * HEADER_STAGGER * slowFactor() * 1000);
+        return id;
+      });
+      kick();
     };
     const kick = () => { if (!frame) { last = 0; frame = requestAnimationFrame(tick); } };
     const settle = () => {
       clearTimeout(state.timer);
-      if (reduced.matches) { spring.snap(0); draw(); return; }
+      if (reduced.matches) { state.steps.forEach(clearTimeout); state.steps = []; state.want = 0; springs.forEach((s) => s.snap(0)); draw(); return; }
       const want = state.loading || state.hover || state.focus ? 1 : 0;
-      if (want === spring.t) return;
+      if (want === state.want) return;
       if (want) {
         state.rise = performance.now();
-        spring.t = 1;
-        return kick();
+        return aim(1);
       }
       const wait = HOLD * slowFactor() * 1000 - (performance.now() - state.rise);
       if (wait > 0) { state.timer = window.setTimeout(settle, wait); return; }
-      spring.t = 0;
-      kick();
+      aim(0);
     };
     api.current = { settle };
 
@@ -80,7 +98,15 @@ export function BrandWord() {
     const leave = (event: PointerEvent) => { if (event.pointerType === 'mouse') { state.hover = false; settle(); } };
     const focus = () => { state.focus = !!link?.matches(':focus-visible'); settle(); };
     const blur = () => { state.focus = false; settle(); };
-    const hide = () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; spring.snap(); draw(); } };
+    const hide = () => {
+      if (!document.hidden) return;
+      cancelAnimationFrame(frame);
+      frame = 0;
+      state.steps.forEach(clearTimeout);
+      state.steps = [];
+      springs.forEach((s) => s.snap(state.want));
+      draw();
+    };
 
     document.addEventListener('click', click, true);
     addEventListener('popstate', start);
@@ -120,15 +146,11 @@ export function BrandWord() {
     return () => cancelAnimationFrame(frame);
   }, [path]);
 
-  const { d } = shape(0);
+  const { d } = shape([0, 0]);
   return (
     <svg ref={svg} className="swb-brand-word" data-brand-word data-www="rest" viewBox={'0 0 ' + WIDTH + ' 2048'} aria-hidden="true">
-      <defs><clipPath id="swb-brand-clip"><rect data-clip x="0" y="0" width={shape(0).right} height="2048" /></clipPath></defs>
-      <path d={glyph.S.d} transform={'translate(' + S_X + ' ' + BASE + ') scale(1 -1)'} />
-      <g clipPath="url(#swb-brand-clip)">
-        <path data-w d={d} />
-        <path data-w d={d} className="swb-www" style={{ opacity: 0 }} />
-      </g>
+      <path d={glyph.S.d} transform={'translate(0 ' + BASE + ') scale(1 -1)'} />
+      <path data-w d={d} />
       <path data-b d={glyph.B.d} transform={'translate(' + B_X + ' ' + BASE + ') scale(1 -1)'} />
     </svg>
   );
