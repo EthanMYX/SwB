@@ -34,6 +34,9 @@ const avatar: Partial<Record<MarkKind, string>> = {
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
   amp: '/avatars/amp.png',
+  telegram: '/avatars/telegram.png',
+  imessage: '/avatars/imessage.png',
+  github: '/avatars/github.png',
   factory: '/avatars/factory.png',
   paradev: '/avatars/paradev.png',
   happy: '/avatars/happy.png',
@@ -55,14 +58,11 @@ const avatar: Partial<Record<MarkKind, string>> = {
 };
 const platform: Partial<Record<MarkKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
-  github: ['/marks/github.svg', 'var(--foreground)'],
   matrix: ['/marks/matrix.svg', 'var(--foreground)'],
   lark: [lark.src, 'var(--foreground)'],
 };
 const platformColor: Partial<Record<MarkKind, string>> = {
   discord: '/marks/discord.svg',
-  telegram: '/marks/telegram.svg',
-  imessage: '/marks/imessage.svg',
   wechat: wechat.src,
 };
 

@@ -45,13 +45,16 @@ const avatars = {
   multica: 'site/public/avatars/multica.png',
   openchamber: 'site/public/avatars/openchamber.png',
   traycer: 'site/public/avatars/traycer.png',
+  telegram: 'site/public/avatars/telegram.png',
+  imessage: 'site/public/avatars/imessage.png',
+  github: 'site/public/avatars/github.png',
 };
 const masked = {
-  slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'],
+  slack: ['site/public/marks/slack.svg', 'slack'],
   matrix: ['site/public/marks/matrix.svg', 'foreground'], lark: ['web/src/assets/lark.svg', 'foreground'],
 };
 const glyphs = {
-  discord: () => 'site/public/marks/discord.svg', telegram: () => 'site/public/marks/telegram.svg', imessage: () => 'site/public/marks/imessage.svg',
+  discord: () => 'site/public/marks/discord.svg',
   wechat: () => 'web/src/assets/wechat.svg', goose: () => 'web/src/assets/goose.svg',
   opencode: (theme) => theme === 'dark' ? 'web/src/assets/opencode-dark.svg' : 'web/src/assets/opencode.svg',
   cloudflare: (theme) => 'site/public/marks/cloudflare-on-' + theme + '.svg',
@@ -183,7 +186,7 @@ export function banner(locale, theme) {
     '<div style="margin-top:' + k.gap + 'em;display:flex;gap:0.5em">' +
     '<span style="display:inline-flex;align-items:center;gap:0.5em;height:' + k.button + 'em;padding:0 1em;box-sizing:border-box;border-radius:0.375em;background:' + p.foreground + ';color:' + bg + ';font-size:' + k.buttonText + 'em;font-weight:500;white-space:nowrap">' + svgIcon(plug, 16, bg) + c.setup + '</span>' +
     '<span style="display:inline-flex;align-items:center;gap:0.5em;height:' + k.button + 'em;padding:0 1em;box-sizing:border-box;border-radius:0.375em;border:1px solid var(--border-strong);font-size:' + k.buttonText + 'em;font-weight:500">' +
-    '<span style="width:16px;height:16px;background:' + p.foreground + ';mask:url(' + inline(masked.github[0]) + ') center/contain no-repeat"></span>GitHub</span></div>' +
+    '<span style="width:16px;height:16px;background:' + p.foreground + ';mask:url(' + inline('site/public/marks/github.svg') + ') center/contain no-repeat"></span>GitHub</span></div>' +
     '<div class="mono" style="margin-top:' + k.rowGap + 'em;display:flex;align-items:center;gap:0.4em;font-size:' + k.command + 'em;line-height:1.4"><span style="color:var(--muted)">$</span>uvx swb.one up' + svgIcon(copyGlyph, 14, p.muted) + '</div>' +
     '<div style="margin-top:' + k.rowGap + 'em;font-size:' + k.license + 'em;line-height:1.4;color:var(--muted)">' + c.openSource + '</div></div>' +
     '<script>(() => { const el = document.querySelector("[data-fit]"); const fit = () => { let s = ' + t.base + '; const over = () => [...el.querySelectorAll("div")].some((d) => d.getBoundingClientRect().right > el.getBoundingClientRect().left + ' + t.width + ') || el.scrollHeight > el.clientHeight; el.style.fontSize = s + "px"; while (s > 8 && over()) { s -= 0.125; el.style.fontSize = s + "px"; } }; fit(); document.fonts.ready.then(fit); })();</script>';

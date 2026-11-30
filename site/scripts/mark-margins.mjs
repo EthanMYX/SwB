@@ -13,6 +13,17 @@ const dir = join(site, 'public/avatars');
 const N = 256;
 const SIZE = 512;
 
+function disc(data, n, cx, cy, r, isInk) {
+  if (!r) return false;
+  let hits = 0;
+  for (let k = 0; k < 72; k++) {
+    const x = Math.round(cx + r * Math.cos(k * Math.PI / 36));
+    const y = Math.round(cy + r * Math.sin(k * Math.PI / 36));
+    if (x >= 0 && y >= 0 && x < n && y < n && isInk((y * n + x) * 4)) hits++;
+  }
+  return hits / 72 >= spec.discRim;
+}
+
 export async function measure(file, threshold = 48) {
   const { data } = await sharp(file).resize(N, N, { fit: 'fill' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const c = N / 2;
@@ -42,6 +53,7 @@ export async function measure(file, threshold = 48) {
   const h = y1 - y0 + 1;
   return {
     bg,
+    disc: disc(data, N, (x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, Math.min(w, h) / Math.max(w, h) >= 0.9 && Math.min(w, h) * 0.46, (i) => data[i + 3] > 128 && !(bg && Math.hypot(data[i] - bg[0], data[i + 1] - bg[1], data[i + 2] - bg[2]) <= threshold)),
     size: Math.max(w, h) / N,
     aspect: Math.min(w, h) / Math.max(w, h),
     density: ink / (w * h),
@@ -78,8 +90,10 @@ for (const name of names) {
   const file = join(dir, name);
   const m = await measure(file, spec.classes[name] === 'full-bleed' ? spec.fullBleed.threshold : spec.glyph.threshold);
   const t = target(name, m);
+  const inTile = t.cls === 'glyph' && m.disc;
   const off = Math.abs(m.size - t.value) > t.tolerance;
-  const row = name.padEnd(24) + t.cls.padEnd(11) + 'size ' + m.size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '');
+  const row = name.padEnd(24) + t.cls.padEnd(11) + 'size ' + m.size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '') + (inTile ? '  DISC' : '');
+  if (inTile) failed++;
   if (mode === '--fix' && off && (!only.length || only.includes(name))) {
     await fix(file, m, t);
     console.log(row + '  fixed');
@@ -106,7 +120,8 @@ async function platformMeasure(kind, source) {
   }
   const w = x1 - x0 + 1;
   const h = y1 - y0 + 1;
-  return { size: Math.max(w, h) / N, density: ink / (w * h) };
+  const white = (i) => Math.hypot(data[i] - 255, data[i + 1] - 255, data[i + 2] - 255) > spec.glyph.threshold;
+  return { size: Math.max(w, h) / N, density: ink / (w * h), disc: disc(data, N, (x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, Math.min(w, h) / Math.max(w, h) >= 0.9 && Math.min(w, h) * 0.46, white) };
 }
 
 for (const [kind, source] of Object.entries(spec.platform.sources)) {
@@ -115,7 +130,8 @@ for (const [kind, source] of Object.entries(spec.platform.sources)) {
   const scale = spec.platform.scale[kind] ?? spec.platform.default;
   const size = m.size * scale;
   const off = Math.abs(size - t.value) > t.tolerance;
-  const row = kind.padEnd(24) + 'platform   size ' + size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '');
+  const row = kind.padEnd(24) + 'platform   size ' + size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '') + (m.disc ? '  DISC' : '');
+  if (m.disc) failed++;
   if (mode === '--fix' && off && (!only.length || only.includes(kind))) {
     spec.platform.scale[kind] = Math.round((t.value / m.size) * 1000) / 1000;
     writeFileSync(join(site, 'lib/mark-margins.json'), JSON.stringify(spec, null, 2) + '\n');
