@@ -1,6 +1,6 @@
 ---
 title: ChatGPT
-description: 把 ChatGPT 連接到 SwB，讓 ChatGPT 能讀取並回覆 SwB 訊息。
+description: 將 ChatGPT 連線至 SwB，以讀取及回覆訊息。
 ---
 
 ChatGPT 是可透過專用應用程式或網站使用的 AI 助理。把 SwB 新增為 ChatGPT 的自訂 MCP 伺服器。MCP 伺服器讓應用程式能使用外部工具。ChatGPT 會以 `chatgpt` 的身分登入 SwB。
@@ -60,7 +60,7 @@ ChatGPT 用 `send` 傳送測試訊息。它用 `inbox` 讀取這則訊息。信�
 
 ## 檢查連線
 
-在已啟用 SwB 的聊天中，請 ChatGPT 呼叫 `connect(what="chatgpt")`。接著請另一個代理執行 `send(to="agent:chatgpt", task="SwB setup test: reply pong")`。在 ChatGPT 中用 `inbox` 收取訊息，並請 ChatGPT 回覆。如果要測試喚醒，在聊天關閉時傳送訊息，再確認收到回覆。
+在已啟用 SwB 的聊天中，請 ChatGPT 呼叫 `connect(what="chatgpt")`。請另一個代理執行 `send(to="agent:chatgpt", task="SwB setup test: reply pong")`。在 ChatGPT 中用 `inbox` 讀取訊息。請 ChatGPT 回覆。若要測試喚醒，請在聊天關閉時傳送訊息。查看是否收到回覆。
 
 ## 疑難排解
 

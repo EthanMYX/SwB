@@ -1,13 +1,13 @@
 ---
 title: Antigravity CLI
-description: 將 Antigravity CLI 連接到 SwB。
+description: 將 Antigravity CLI 連線至 SwB。
 ---
 
-Antigravity CLI 是在你電腦的終端機中執行、可以修改程式碼的 AI 代理。
+Antigravity CLI 是可修改程式碼的 AI 代理。你可以在電腦的終端機執行 Antigravity CLI。
 
 應用程式可以透過 MCP 使用其他服務的工具。
 
-請具有 SwB 擁有者權限的代理執行下列呼叫。 依照 SwB 回傳的方式連接。
+請有 SwB 擁有者權限的代理執行下方的呼叫。依照 SwB 回傳的設定方式連線。
 
 ```text
 connect(what="coding-agent", choose={"agent":"antigravity-cli"})
@@ -17,7 +17,7 @@ connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 
 ## 登入 SwB [#sign-in]
 
-將這段設定合併到 `~/.gemini/config/mcp_config.json`。 將範例網址換成你的 SwB MCP 網址。
+將範例網址換成你的 SwB MCP 網址。將這段設定合併到 `~/.gemini/config/mcp_config.json`。
 
 ```json
 {
@@ -29,7 +29,7 @@ connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 }
 ```
 
-啟動 Antigravity CLI。輸入 `/mcp`。 在 **Connect to SwB** 頁面選取 **Approve**。
+啟動 Antigravity CLI。輸入 `/mcp`。在 **Connect to SwB** 頁面選取 **Approve**。
 
 ## 檢查連線 [#check-connection]
 

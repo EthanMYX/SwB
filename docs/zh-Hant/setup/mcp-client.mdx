@@ -1,6 +1,6 @@
 ---
 title: MCP 用戶端
-description: 用本機擁有者金鑰或配對碼連接 MCP 用戶端。
+description: 用本機擁有者金鑰或配對碼設定 MCP 用戶端連線。
 ---
 
 MCP 用戶端將應用程式連接到 SwB 等工具。
@@ -53,7 +53,7 @@ bash -c '
 用本機的編輯器私下開啟 `.swb-pairing.json`。上面的指令會以檔案模式 `0600` 儲存回應。把其中的 `key` 用在應用程式設定中。SwB 只回傳這把金鑰一次。
 ### 把 SwB 加入應用程式
 
-在應用程式的 MCP 設定中新增一個名為 `swb` 的伺服器，並選取 Streamable HTTP。如果是公開的 SwB 伺服器，使用檔案中的 `mcp_url`。如果是本機 SwB，使用啟動時顯示的 MCP 網址。
+在應用程式的 MCP 設定新增名為 `swb` 的伺服器。選取 Streamable HTTP。若使用公開的 SwB 伺服器，請用檔案中的 `mcp_url`。若使用本機 SwB，請用啟動時顯示的 MCP 網址。
 ### 加入金鑰
 
 在應用程式的私有設定中加入標頭 `Authorization: Bearer <key>`。儲存金鑰後，刪除 `.swb-pairing.json`。

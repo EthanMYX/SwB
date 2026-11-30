@@ -1,6 +1,6 @@
 ---
 title: Claude Code
-description: 將 Claude Code 連接到 SwB。
+description: 將 Claude Code 連線至 SwB。
 ---
 
 Claude Code 是在你電腦的終端機中執行、可以修改程式碼的 AI 代理。
@@ -17,7 +17,7 @@ connect(what="coding-agent", choose={"agent":"claude-code"})
 
 ## 登入 SwB [#sign-in]
 
-在終端機中執行下列指令。 將範例網址換成你的 SwB MCP 網址。
+將範例網址換成你的 SwB MCP 網址。在終端機執行指令。
 
 ```bash
 claude mcp add --transport http --scope user swb https://swb.example.com/mcp
@@ -46,7 +46,7 @@ claude mcp list
 /plugin install swb@swb
 ```
 
-在 **SwB URL** 中輸入你的 SwB 基底網址，在 **Channel key** 中輸入 `SWB_KEY_CHANNEL` 的值。啟動 Claude Code 並載入頻道。
+在 **SwB URL** 輸入你的 SwB 基底網址。在 **Channel key** 輸入 `SWB_KEY_CHANNEL` 的值。啟動 Claude Code 以載入頻道。
 
 ```bash
 claude --dangerously-load-development-channels plugin:swb@swb

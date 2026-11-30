@@ -15,7 +15,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 
 ## 部署 SwB
 
-把下面的提示詞貼給 Claude Code 或 Codex 這類終端機代理。代理會協助你設定 SwB。
+將提示詞貼給你的終端機代理，例如 Claude Code 或 Codex。代理會協助你設定 SwB。
 
 <SetupPrompt name="deploy" lang="zh-Hant" />
 
@@ -45,7 +45,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 瀏覽器透過 `http://localhost:8870` 登入，容器內的指令則使用 `8000` 連接埠。Compose 把資料存放在 `./data`。變更 `.env` 後，執行 `docker compose up -d`。
 
-對 `/healthz` 的匿名請求只會回傳 `status` 和 `version`。要取得完整的健康狀態資訊，使用擁有者工作階段或擁有者金鑰。
+`/healthz` 對公開請求回傳 `status` 和 `version`。若要查看完整狀態，請使用擁有者工作階段或擁有者金鑰。
 
 ### <ProviderMark name="cloudflare" /> Cloudflare Tunnel [#cloudflare-tunnel]
 
@@ -91,6 +91,6 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## 連接你的代理
 
-先[把 SwB 連接到一個代理](/zh-Hant/docs/connect)，再把下面的提示詞貼給這個代理，請它連接你的其他應用程式。
+先[將一個代理連線至 SwB](/zh-Hant/docs/connect)。將提示詞貼給該代理。請它設定與其他應用程式的連線。
 
 <SetupPrompt name="coordinator" lang="zh-Hant" />
