@@ -43,6 +43,8 @@ GUIDES = {
                        "Sign in when Qwen Code prompts, or use /mcp to authenticate.", JSON_BEARER),
     "amp": Guide("~/.config/amp/settings.json", '{"amp.mcpServers": {"swb": {"url": @url@auth}}}',
                  "Sign in to SwB when Amp opens the browser.", JSON_BEARER, "amp mcp add swb @url"),
+    "droid": Guide("~/.factory/mcp.json", MCP_JSON % '"type": "http", "url": @url',
+                   "Run droid mcp auth to sign in to SwB.", JSON_BEARER, "droid mcp add swb @url --type http"),
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
 GUIDE_ALIASES = {"gemini-cli": "antigravity-cli"}

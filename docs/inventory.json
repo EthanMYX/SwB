@@ -12,7 +12,7 @@
       "id": "avatar:antigravity.png",
       "kind": "avatar",
       "label": "antigravity",
-      "sha256": "c168fbc00510d57881d82cea090615732264e1ce9496f853366fb1017e15fecd"
+      "sha256": "0ff9d330e99477192041ca8c467cdffd25f56b64ca0de0b8cead2d131c47d38d"
     },
     {
       "icon": "src/switchboard/slack/avatars/capy.png",
@@ -26,28 +26,28 @@
       "id": "avatar:chatgpt.png",
       "kind": "avatar",
       "label": "ChatGPT",
-      "sha256": "4faa2b26b6d769a8c93c187ffa08a9b31987dab6b6119be24ba88d9565fa4c09"
+      "sha256": "8f4e0667e7a5398756e886575a9f6267a8d5823d0ccb45fc781b111e016638b5"
     },
     {
       "icon": "src/switchboard/slack/avatars/claude-code.png",
       "id": "avatar:claude-code.png",
       "kind": "avatar",
       "label": "Claude Code",
-      "sha256": "758018546726e363f21d9c4c5483816146c2ddf50729c1ca619fe9ea208b4bf3"
+      "sha256": "58250b2b8ca6685a85b3a28c64e113a63e0c262f9a3ff06793230da5ec0b9788"
     },
     {
       "icon": "src/switchboard/slack/avatars/claude.png",
       "id": "avatar:claude.png",
       "kind": "avatar",
       "label": "Claude",
-      "sha256": "8ba5e5d24b1cdec04c650fdcdc3f00015bf8d88bbd56d1b1f751d515cf9b34bb"
+      "sha256": "508c87f75c45262c9da18eb3b940a33b2a5f0d7fe1c4ede05886f78b6b5454c2"
     },
     {
       "icon": "src/switchboard/slack/avatars/codex.png",
       "id": "avatar:codex.png",
       "kind": "avatar",
       "label": "Codex",
-      "sha256": "bd089e590e64222fdc310054a91fc29bcec1aaac9f95b19d13bf5c2acc077d56"
+      "sha256": "644adc5ace2374d75342271bb24b26d1886dd5dbee3662a51bec24ed08474b6a"
     },
     {
       "icon": "src/switchboard/slack/avatars/default.png",
@@ -61,7 +61,7 @@
       "id": "avatar:dots.png",
       "kind": "avatar",
       "label": "ChatGPT dots",
-      "sha256": "c04454fd6e5fc2211fb83991373fdd35adff8de6f334fee599048ccd7783b64b"
+      "sha256": "a43b634d7f6848b1921dfa59c221c67e03c4e048dedf7e16f265c0207ac1adbe"
     },
     {
       "icon": "src/switchboard/slack/avatars/dsh.png",
@@ -82,49 +82,49 @@
       "id": "avatar:grok-bot.png",
       "kind": "avatar",
       "label": "Grok Bot",
-      "sha256": "44fc00b12fc8c67e4ae9d8ca7d6259356a0ad94365d6420bf9c290c59044c540"
+      "sha256": "251b0a68ab8e77d1d708c15c3963e61d29e7eab9b0f742fbdba017a36f59318a"
     },
     {
       "icon": "src/switchboard/slack/avatars/grok.png",
       "id": "avatar:grok.png",
       "kind": "avatar",
       "label": "Grok",
-      "sha256": "f385beaf6ef12cbaba636c8bdf3d5efa8ad6ea389b94965381cc08e7c5e1c5f8"
+      "sha256": "f6c193ca048429215466893418aa8b708f94a8f0b307eff57fb63d94d50b0fc1"
     },
     {
       "icon": "src/switchboard/slack/avatars/muse.png",
       "id": "avatar:muse.png",
       "kind": "avatar",
       "label": "Muse",
-      "sha256": "5a2b7475b52095e790bd796b33fee31a81d2283f60f277ecdee89e1b4c8c27fe"
+      "sha256": "982c25b5647618d5e0ad3bd2b153e7b8da118941e0082c4366169a40b9f865b6"
     },
     {
       "icon": "src/switchboard/slack/avatars/openclaw.png",
       "id": "avatar:openclaw.png",
       "kind": "avatar",
       "label": "OpenClaw",
-      "sha256": "b7d16fb32b9055e3c0114c414b6d1c441fd7bdb48a2198407768bfa00edff7d7"
+      "sha256": "0adf822729fa7275bddaec8b3ffcb0577e6529dcd1852f7da88d3a5b927a45e4"
     },
     {
       "icon": "src/switchboard/slack/avatars/orca.png",
       "id": "avatar:orca.png",
       "kind": "avatar",
       "label": "orca",
-      "sha256": "cfa4888ccaac7107fcff537d36cb864d04f8507867d1510a373b4df269ee6b5c"
+      "sha256": "9795bcdbd1c5816a5e6ba20504d3b96b5d3117a110f264b637c5a07955ebbcd5"
     },
     {
       "icon": "src/switchboard/slack/avatars/paseo.png",
       "id": "avatar:paseo.png",
       "kind": "avatar",
       "label": "paseo",
-      "sha256": "41a4019267e9146e164da9fb6fe762456b421bcc07b9f3c0fec69c7b608256b5"
+      "sha256": "589cf638dfcc7739d6aee372091a3074efddd9af7eaca0be29ba236b64103e6e"
     },
     {
       "icon": "src/switchboard/slack/avatars/swb.png",
       "id": "avatar:swb.png",
       "kind": "avatar",
       "label": "SwB",
-      "sha256": "f402c367e557ed703c61751af149c6146fd210bf274b5a17b3144b0d4e459882"
+      "sha256": "71acadd309cd259c932802e147a8788c19076bbb0af9be7eb82f3c2ffcce68bc"
     },
     {
       "block_kind": "sink",

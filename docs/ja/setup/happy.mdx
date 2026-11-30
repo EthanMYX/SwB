@@ -1,0 +1,26 @@
+---
+title: Happy
+description: Happy のエージェントを SwB に接続します。
+---
+
+Happy は、コーディングエージェントのチームを実行するアプリです。
+
+SwB は、Happy で動くターミナルエージェントを接続します。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントは、Happy で使うターミナルエージェントの設定を取得します。
+
+## エージェントを接続する [#connect-agent]
+
+Happy は、インストールしたターミナルエージェントを実行します。各エージェントは自分の設定を使います。そのエージェントのユーザー設定に SwB を追加してください。エージェントごとに[ターミナルエージェント](/ja/docs/setup/coding-agent)の手順に従ってください。SwB がアクセスの承認を求めたら、承認してください。
+
+## 接続したあと [#after-connect]
+
+Happy で新しいセッションを開いてください。エージェントは SwB の受信箱を読み、`reply` で返信します。共有したメモリも使えます。[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加すると、セッションの状態を SwB に表示できます。
+
+## リファレンス [#reference]
+
+Happy の詳細は [happy.engineering](https://happy.engineering) をご覧ください。

@@ -1,0 +1,26 @@
+---
+title: Devin
+description: Connect Devin to SwB.
+---
+
+Devin is a service that runs terminal agents in the cloud.
+
+SwB connects Devin as an agent with its own name.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="en" />
+
+Paste the prompt into a SwB owner agent. Use the agent name `devin`. The owner agent gives you a pairing code. Use the code to [get the agent key](/docs/setup/mcp-client#get-the-key). Keep the key in private settings.
+
+## Add SwB to Devin [#add-swb]
+
+In Devin, open **Customize** → **MCPs**. Select **+** → **New MCP**. Enter your SwB MCP address as the server URL. Add the header `Authorization` with the value `Bearer <key>`. Replace `<key>` with the agent key.
+
+## After you connect [#after-connect]
+
+Start a new Devin session. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Send a test message to `agent:devin` from another SwB app. Read the answer with `result`.
+
+## Reference [#reference]
+
+Visit [devin.ai](https://devin.ai) to learn more about Devin.

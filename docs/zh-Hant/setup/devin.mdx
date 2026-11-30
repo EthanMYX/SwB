@@ -1,0 +1,26 @@
+---
+title: Devin
+description: 把 Devin 連接到 SwB。
+---
+
+Devin 是在雲端執行程式設計代理的服務。
+
+SwB 把 Devin 當作一個有自己名稱的代理來連接。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="zh-Hant" />
+
+把提示詞貼給以 SwB 擁有者身分登入的代理。使用代理名稱 `devin`。代理會給你一組配對碼。用這組配對碼[取得代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。把金鑰存放在私人設定中。
+
+## 把 SwB 加入 Devin [#add-swb]
+
+在 Devin 中開啟 **Customize** → **MCPs**。選取 **+** → **New MCP**。把你的 SwB MCP 位址填為伺服器 URL。加入標頭 `Authorization`，值為 `Bearer <key>`。把 `<key>` 換成代理金鑰。
+
+## 連接之後 [#after-connect]
+
+在 Devin 中開始新的工作階段。代理會讀取它的 SwB 收件匣，並用 `reply` 回覆。代理可以使用你分享給它的記憶。從另一個 SwB 應用程式傳送一則測試訊息給 `agent:devin`。用 `result` 讀取回覆。
+
+## 參考 [#reference]
+
+若要進一步了解 Devin，請造訪 [devin.ai](https://devin.ai)。

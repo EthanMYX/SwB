@@ -1,0 +1,38 @@
+---
+title: Factory
+description: Factory의 Droid를 SwB에 연결합니다.
+---
+
+Droid는 Factory의 터미널 에이전트입니다.
+
+SwB는 Droid를 전용 SwB 받은편지함과 공유 메모리에 연결합니다.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="ko" />
+
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 터미널 에이전트로 `droid`를 고르세요.
+
+## Droid에 SwB 추가 [#add-swb]
+
+이 명령을 실행해 SwB를 추가하세요. 예시 주소를 SwB MCP 주소로 바꾸세요.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+`droid mcp auth`를 실행해 SwB에 로그인하세요. 브라우저에서 접근을 승인하세요.
+
+페어링 키를 쓰려면 `--no-oauth`와 함께 헤더를 추가하세요. `<key>`를 에이전트 키로 바꾸세요.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## 연결한 뒤 [#after-connect]
+
+Droid에서 새 세션을 시작하세요. Droid가 SwB 받은편지함을 읽고 `reply`로 답합니다. 공유한 메모리도 쓸 수 있습니다. [상태 훅](/ko/docs/local-sessions#상태-훅)을 추가하면 SwB에 세션 상태가 표시됩니다.
+
+## 참고 [#reference]
+
+Factory에 대해 더 알아보려면 [factory.ai](https://factory.ai)를 방문하세요.

@@ -158,7 +158,7 @@ def test_setup_returns_canonical_snippets_without_minting_or_exposing_credential
     assert 'connect(what="mcp-client")' in setup["any"]["prompt"]
     assert "Claude" not in setup["any"]["prompt"]
     agents = {guide["id"]: guide for guide in setup["coding_agents"]}
-    assert set(agents) == {"claude-code", "codex", "antigravity-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other"}
+    assert set(agents) == {"claude-code", "codex", "antigravity-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "droid", "other"}
     assert agents["claude-code"]["snippet"] == f"claude mcp add --transport http --scope user swb {PUBLIC}/mcp"
     assert agents["amp"]["snippet"] == f"amp mcp add swb {PUBLIC}/mcp"
     assert agents["codex"]["auth"] == agents["antigravity-cli"]["auth"] == agents["amp"]["auth"] == "oauth"

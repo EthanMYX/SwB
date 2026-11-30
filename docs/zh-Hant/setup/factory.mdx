@@ -1,0 +1,38 @@
+---
+title: Factory
+description: 把 Factory 的 Droid 連接到 SwB。
+---
+
+Droid 是 Factory 的終端機代理。
+
+SwB 把 Droid 連接到它自己的 SwB 收件匣和共享記憶。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="zh-Hant" />
+
+把提示詞貼給以 SwB 擁有者身分登入的代理。選擇 `droid` 作為終端機代理。
+
+## 把 SwB 加入 Droid [#add-swb]
+
+執行這個指令加入 SwB。把範例位址換成你的 SwB MCP 位址。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+執行 `droid mcp auth` 登入 SwB。在瀏覽器中核准存取。
+
+若要使用配對金鑰，用 `--no-oauth` 加入標頭。把 `<key>` 換成代理金鑰。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## 連接之後 [#after-connect]
+
+開始新的 Droid 工作階段。Droid 會讀取它的 SwB 收件匣，並用 `reply` 回覆。Droid 可以使用你分享給它的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，在 SwB 中顯示工作階段狀態。
+
+## 參考 [#reference]
+
+若要進一步了解 Factory，請造訪 [factory.ai](https://factory.ai)。

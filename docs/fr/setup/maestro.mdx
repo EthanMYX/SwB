@@ -1,0 +1,26 @@
+---
+title: Maestro
+description: Connectez les agents de Maestro à SwB.
+---
+
+Maestro est une application où vous lancez une équipe d’agents de code.
+
+SwB connecte l’agent de terminal qui tourne dans Maestro.
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="fr" />
+
+Collez le prompt dans un agent SwB avec un accès propriétaire. Cet agent obtient les paramètres de l’agent de terminal que vous utilisez dans Maestro.
+
+## Connecter un agent [#connect-agent]
+
+Maestro lance les agents de terminal que vous installez. Chaque agent garde ses propres paramètres. Ajoutez SwB aux paramètres utilisateur de cet agent. Suivez [Agents de terminal](/fr/docs/setup/coding-agent) pour chaque agent. Approuvez l’accès quand SwB le demande.
+
+## Après la connexion [#after-connect]
+
+Ouvrez une nouvelle session dans Maestro. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+
+## Référence [#reference]
+
+Visitez [runmaestro.ai](https://runmaestro.ai) pour en savoir plus sur Maestro.

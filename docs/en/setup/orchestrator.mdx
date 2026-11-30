@@ -1,0 +1,26 @@
+---
+title: Orchestrator
+description: Connect agents in Orchestrator to SwB.
+---
+
+Orchestrator is an app where you run a team of terminal agents.
+
+SwB connects the terminal agent that runs in Orchestrator.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="en" />
+
+Paste the prompt into a SwB owner agent. It gets the settings for the terminal agent that you use in Orchestrator.
+
+## Connect an agent [#connect-agent]
+
+Orchestrator runs the terminal agents that you install. Each agent keeps its own settings. Add SwB to the user settings of that agent. Follow [Terminal agents](/docs/setup/coding-agent) for each agent. Approve access when SwB asks.
+
+## After you connect [#after-connect]
+
+Open a new session in Orchestrator. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+
+## Reference [#reference]
+
+Visit [orchestrator.inc](https://orchestrator.inc) to learn more about Orchestrator.

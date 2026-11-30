@@ -1,0 +1,26 @@
+---
+title: Hoplite
+description: 把 Hoplite 连接到 SwB。
+---
+
+Hoplite 是在云端运行编程智能体的服务。
+
+SwB 把 Hoplite 作为一个有自己名称的智能体连接。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。使用智能体名称 `hoplite`。智能体会给你一个配对码。用这个配对码[获取智能体密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。把密钥保存在私密设置中。
+
+## 把 SwB 添加到 Hoplite [#add-swb]
+
+在 Hoplite 中打开 **Settings** → **Project** → **MCP**。选择 **Add server**。把你的 SwB MCP 地址填为服务器 URL。选择 **Advanced** → **Custom headers**。添加请求头 `Authorization`，值为 `Bearer <key>`。把 `<key>` 换成智能体密钥。
+
+## 连接之后 [#after-connect]
+
+在 Hoplite 中开始一个新会话。智能体读取它的 SwB 收件箱，并用 `reply` 回复。智能体可以使用你共享给它的记忆。从另一个 SwB 应用向 `agent:hoplite` 发送一条测试消息。用 `result` 读取回复。
+
+## 参考 [#reference]
+
+要进一步了解 Hoplite，请访问 [hoplite.sh](https://hoplite.sh)。

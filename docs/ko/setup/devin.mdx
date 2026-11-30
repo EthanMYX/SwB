@@ -1,0 +1,26 @@
+---
+title: Devin
+description: Devin 서비스를 SwB에 연결합니다.
+---
+
+Devin 서비스는 클라우드에서 코딩 에이전트를 실행합니다.
+
+SwB는 Devin 서비스를 고유한 이름을 가진 에이전트로 연결합니다.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="ko" />
+
+이 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트 이름으로 `devin`를 쓰세요. 에이전트가 페어링 코드를 줍니다. 그 코드로 [에이전트 키를 받으세요](/ko/docs/setup/mcp-client#키-받기). 키는 비공개 설정에 보관하세요.
+
+## Devin에 SwB 추가 [#add-swb]
+
+Devin에서 **Customize** → **MCPs** 화면을 여세요. **+** → **New MCP** 항목을 선택하세요. 서버 URL에 SwB MCP 주소를 입력하세요. 값이 `Bearer <key>`인 `Authorization` 헤더를 추가하세요. `<key>`를 에이전트 키로 바꾸세요.
+
+## 연결한 뒤 [#after-connect]
+
+Devin에서 새 세션을 시작하세요. 에이전트가 SwB 받은편지함을 읽고 `reply`로 답합니다. 공유한 메모리도 쓸 수 있습니다. 다른 SwB 앱에서 `agent:devin`로 테스트 메시지를 보내세요. `result`로 답장을 읽으세요.
+
+## 참고 [#reference]
+
+Devin에 대해 더 알아보려면 [devin.ai](https://devin.ai)를 방문하세요.

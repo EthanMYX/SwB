@@ -1,0 +1,134 @@
+#!/usr/bin/env node
+import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import sharp from 'sharp';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Terminal, Webhook } from 'lucide-react';
+
+const site = fileURLToPath(new URL('../', import.meta.url));
+const spec = JSON.parse(readFileSync(join(site, 'lib/mark-margins.json'), 'utf8'));
+const dir = join(site, 'public/avatars');
+const N = 256;
+const SIZE = 512;
+
+export async function measure(file, threshold = 48) {
+  const { data } = await sharp(file).resize(N, N, { fit: 'fill' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  const c = N / 2;
+  const at = (x, y) => (y * N + x) * 4;
+  const ring = [[], [], []];
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.hypot(x + 0.5 - c, y + 0.5 - c) / c;
+    const i = at(x, y);
+    if (d >= 0.93 && d <= 0.985 && data[i + 3] > 128) for (let k = 0; k < 3; k++) ring[k].push(data[i + k]);
+  }
+  let ringCount = 0;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const d = Math.hypot(x + 0.5 - c, y + 0.5 - c) / c;
+    if (d >= 0.93 && d <= 0.985) ringCount++;
+  }
+  const bg = ring[0].length * 2 > ringCount ? ring.map((v) => v.sort((a, b) => a - b)[v.length >> 1]) : null;
+  let ink = 0;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    if (Math.hypot(x + 0.5 - c, y + 0.5 - c) / c >= 0.985) continue;
+    const i = at(x, y);
+    if (data[i + 3] <= 128 || (bg && Math.hypot(data[i] - bg[0], data[i + 1] - bg[1], data[i + 2] - bg[2]) <= threshold)) continue;
+    ink++;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  return {
+    bg,
+    size: Math.max(w, h) / N,
+    aspect: Math.min(w, h) / Math.max(w, h),
+    density: ink / (w * h),
+    center: [(x0 + x1 + 1) / 2 / N, (y0 + y1 + 1) / 2 / N],
+  };
+}
+
+export function target(name, m) {
+  if (spec.classes[name] === 'full-bleed') return { cls: 'full-bleed', value: spec.fullBleed.target, tolerance: spec.fullBleed.tolerance };
+  const g = spec.glyph;
+  const value = Math.min(g.max, Math.max(g.min, g.base - g.density * (m.density - 0.5)));
+  return { cls: 'glyph', value, tolerance: g.tolerance };
+}
+
+async function fix(file, m, t) {
+  const k = t.value / m.size;
+  const scaled = Math.round(SIZE * k);
+  const background = m.bg ? { r: m.bg[0], g: m.bg[1], b: m.bg[2], alpha: 1 } : { r: 0, g: 0, b: 0, alpha: 0 };
+  const base = sharp(file).resize(SIZE, SIZE, { fit: 'fill' });
+  const art = await (m.bg ? base.flatten({ background }) : base.ensureAlpha()).resize(scaled, scaled, { kernel: 'lanczos3' })
+    .extend({ top: SIZE, bottom: SIZE, left: SIZE, right: SIZE, background }).toBuffer();
+  const left = Math.round(m.center[0] * scaled - SIZE / 2) + SIZE;
+  const top = Math.round(m.center[1] * scaled - SIZE / 2) + SIZE;
+  const square = await sharp(art).extract({ left, top, width: SIZE, height: SIZE }).toBuffer();
+  const circle = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512"><circle cx="256" cy="256" r="256"/></svg>');
+  writeFileSync(file, await sharp(square).composite([{ input: circle, blend: 'dest-in' }]).png({ compressionLevel: 9 }).toBuffer());
+}
+
+const names = readdirSync(dir).filter((name) => /\.(png|webp)$/.test(name) && !spec.skip.includes(name)).sort();
+const mode = process.argv[2];
+const only = process.argv.slice(3);
+let failed = 0;
+for (const name of names) {
+  const file = join(dir, name);
+  const m = await measure(file, spec.classes[name] === 'full-bleed' ? spec.fullBleed.threshold : spec.glyph.threshold);
+  const t = target(name, m);
+  const off = Math.abs(m.size - t.value) > t.tolerance;
+  const row = name.padEnd(24) + t.cls.padEnd(11) + 'size ' + m.size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '');
+  if (mode === '--fix' && off && (!only.length || only.includes(name))) {
+    await fix(file, m, t);
+    console.log(row + '  fixed');
+  } else {
+    if (off) failed++;
+    if (off || mode === '--list') console.log(row);
+  }
+}
+
+const lucide = { webhook: Webhook, mcp: Terminal };
+
+async function platformMeasure(kind, source) {
+  const svg = lucide[kind] ? renderToStaticMarkup(createElement(lucide[kind], { color: '#000', size: 24 })) : readFileSync(join(site, source), 'utf8');
+  const file = await sharp(Buffer.from(svg.replaceAll('currentColor', '#000')), { density: 768 }).resize(SIZE, SIZE, { fit: 'fill' })
+    .flatten({ background: '#ffffff' }).png().toBuffer();
+  const { data } = await sharp(file).resize(N, N).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let ink = 0;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4;
+    if (Math.hypot(data[i] - 255, data[i + 1] - 255, data[i + 2] - 255) <= spec.glyph.threshold) continue;
+    ink++;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  return { size: Math.max(w, h) / N, density: ink / (w * h) };
+}
+
+for (const [kind, source] of Object.entries(spec.platform.sources)) {
+  const m = await platformMeasure(kind, source);
+  const t = target(kind, m);
+  const scale = spec.platform.scale[kind] ?? spec.platform.default;
+  const size = m.size * scale;
+  const off = Math.abs(size - t.value) > t.tolerance;
+  const row = kind.padEnd(24) + 'platform   size ' + size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '');
+  if (mode === '--fix' && off && (!only.length || only.includes(kind))) {
+    spec.platform.scale[kind] = Math.round((t.value / m.size) * 1000) / 1000;
+    writeFileSync(join(site, 'lib/mark-margins.json'), JSON.stringify(spec, null, 2) + '\n');
+    console.log(row + '  fixed');
+  } else {
+    if (off) failed++;
+    if (off || mode === '--list') console.log(row);
+  }
+}
+if (mode === '--check') {
+  if (failed) {
+    console.error(failed + ' marks are outside the margin spec. See site/lib/MARKS.md.');
+    process.exit(1);
+  }
+  console.log('mark margins ok (' + names.length + ' marks)');
+}

@@ -1,0 +1,26 @@
+---
+title: Emdash
+description: Connect agents in Emdash to SwB.
+---
+
+Emdash is an app where you run a team of terminal agents.
+
+SwB connects the terminal agent that runs in Emdash.
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="en" />
+
+Paste the prompt into a SwB owner agent. It gets the settings for the terminal agent that you use in Emdash.
+
+## Connect an agent [#connect-agent]
+
+Emdash runs the terminal agents that you install. Each agent keeps its own settings. Add SwB to the user settings of that agent. Follow [Terminal agents](/docs/setup/coding-agent) for each agent. Approve access when SwB asks.
+
+## After you connect [#after-connect]
+
+Open a new session in Emdash. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+
+## Reference [#reference]
+
+Visit [emdash.com](https://emdash.com) to learn more about Emdash.
