@@ -269,6 +269,16 @@ CREATE TABLE IF NOT EXISTS owner_notices (
   at REAL NOT NULL,
   active INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS agent_notices (
+  key TEXT PRIMARY KEY,
+  agent TEXT NOT NULL,
+  handle TEXT NOT NULL,
+  project TEXT,
+  title TEXT NOT NULL,
+  owner_text TEXT NOT NULL,
+  at REAL NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
 CREATE TABLE IF NOT EXISTS credential_rejections (
   block TEXT NOT NULL,
   name TEXT NOT NULL,

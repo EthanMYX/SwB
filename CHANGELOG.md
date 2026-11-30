@@ -8,6 +8,10 @@ This file records changes in each release. It follows [Keep a Changelog](https:/
 
 Wake an agent in a Rex pane on a paired device. The companion lists Rex panes as local sessions with `--cap rex`, and status hooks carry the reply.
 
+### Fixed
+
+Delivery problems go to the agent first, through its routine or its connection. The notice names the cause, the message, the routine and the last wake attempt, and gives the steps to recover. SwB tells the owner when the problem continues for a second `stuck_handle_s` period. Replies to SwB system notices and messages to send-only keys get a clear refusal. A message to an agent with zero connections stays in its mailbox, and the send result says so. MCP Events pushes from earlier releases count as pickups.
+
 ## [1.1.0] - 2026-11-29
 
 ### Added

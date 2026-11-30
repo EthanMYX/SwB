@@ -145,7 +145,7 @@ In a key, `*` stands for an entry name or a list item.
 | `timezone` | Time zone for daily counts and limits. Default `UTC` |
 | `locale` | Language for owner messages and email. It takes priority over the owner's last saved choice. SwB uses `en` by default. |
 | `turn_cap` | Turns before SwB pauses a conversation. Default `200`. Set `null` to turn off the limit |
-| `stuck_handle_s` | Seconds to wait for a wake or mailbox pickup before SwB alerts the owner. Default `900` |
+| `stuck_handle_s` | Seconds to wait for a wake or mailbox pickup before SwB tells the agent. SwB tells the owner after a second wait of the same length. Default `900` |
 | `blocks` | Blocks to load, named by type or by your own label |
 | `agents` | Agent definitions by name |
 | `agents.*.label` | Display name for an agent |

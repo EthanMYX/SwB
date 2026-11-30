@@ -271,6 +271,10 @@ async def observe_sse(core, client, app, agent, form, canonical):
             core.clock.t += core.cfg.stuck_handle_s
             core.maintain_delivery_notices()
             assert [row["handle"] for row in core.stuck_handles()] == [handle]
+            assert [notice["key"] for notice in core.agent_notices()] == [f"stuck:{agent}"]
+            assert not core.owner_notices()
+            core.clock.t += core.cfg.stuck_handle_s
+            core.maintain_delivery_notices()
             assert [notice["key"] for notice in core.owner_notices()] == [f"stuck:{agent}"]
             return handle
         item = await frame(messages, "item")
@@ -372,15 +376,17 @@ async def test_matrix_reports_mailbox_delivery_without_a_reader(matrix, form):
     async with matrix(agent, blocks=blocks, canonical=canonical) as (core, client, _):
         handle = await deliver(core, client, agent, form, canonical=canonical)
         core.clock.t += core.cfg.stuck_handle_s
-        for _ in range(2):
-            core.maintain_delivery_notices()
-            rows = [row for row in core.stuck_handles() if row["agent"] == agent]
-            assert [(row["handle"], row["reason"]) for row in rows] == [(handle, "no_pickup")]
-            assert sum(notice["key"] == f"stuck:{agent}" for notice in core.owner_notices()) == 1
+        for notices in (core.agent_notices, core.owner_notices):
+            for _ in range(2):
+                core.maintain_delivery_notices()
+                rows = [row for row in core.stuck_handles() if row["agent"] == agent]
+                assert [(row["handle"], row["reason"]) for row in rows] == [(handle, "no_pickup")]
+                assert sum(notice["key"] == f"stuck:{agent}" for notice in notices()) == 1
+            core.clock.t += core.cfg.stuck_handle_s
         core.inbox.read(owner=agent, handle=handle, reader=agent)
         core.maintain_delivery_notices()
         assert all(row["handle"] != handle for row in core.stuck_handles())
-        assert all(notice["key"] != f"stuck:{agent}" for notice in core.owner_notices())
+        assert all(notice["key"] != f"stuck:{agent}" for notice in (*core.agent_notices(), *core.owner_notices()))
 
 
 @pytest.mark.parametrize("form", ["slug", "alias", "captain", "canonical", "route", "reply", "forward", "channel"])

@@ -348,7 +348,8 @@ def test_wechat_audits_published_delegate_as_queued_when_routine_did_not_fire(ru
         _bind_wechat(client, block, claw)
         _wechat_messages(client, claw, message(1))
         [queued] = core.audit.recent(action="routed", outcome="queued")
-        [item] = [item for item in payload(call(client, STATIC_KEY, "inbox"))["items"] if item["kind"] == "message"]
+        [item] = [item for item in payload(call(client, STATIC_KEY, "inbox"))["items"]
+                  if item["kind"] == "message" and item["from"].get("kind") != "system"]
         assert item["handle"] == queued["ref"] and item["kind"] == "message"
         assert core.store.one("SELECT handle FROM chat_relays")["handle"] == item["handle"]
         assert not core.store.one("SELECT 1 FROM chat_pending")

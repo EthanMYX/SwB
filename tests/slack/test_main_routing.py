@@ -373,7 +373,7 @@ def test_slack_audits_a_published_delegate_as_queued_when_routine_did_not_fire(t
         client.portal.call(intake.refresh)
         client.portal.call(core.slack.ingest, "a2a", mention("claude Route this"))
         [queued] = core.audit.recent(action="routed", outcome="queued")
-        [item] = [item for item in core.inbox.read(owner="full")["items"] if item["kind"] == "message"]
+        [item] = [item for item in core.inbox.read(owner="full")["items"] if item["kind"] == "message" and item["from"].get("kind") != "system"]
         [audit] = [row for row in core.slack.store.recent_audit() if row["action"] == "routed"]
         assert audit["detail"]["outcome"] == "queued" and queued["ref"] == audit["detail"]["handle"] == item["handle"]
         assert not core.store.one("SELECT 1 FROM chat_pending")
