@@ -1,5 +1,4 @@
 import { DocsBody, DocsPage, DocsTitle, PageFooter, ViewOptionsPopover } from 'fumadocs-ui/layouts/notebook/page';
-import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { latestDocsKey } from '@/lib/docs-version';
 import { docsLoaders, markdownUrl, repository, siteUrl, type DocsPage as DocumentPage } from '@/lib/source';
@@ -8,7 +7,6 @@ import { MdxLink } from '@/lib/mdx-address';
 import type { Locale } from '@/lib/i18n';
 import { useMDXComponents } from '@/mdx-components';
 import footerStyles from './docs-footer.module.css';
-import { FooterWordmark } from './footer-wordmark';
 import { DocsNavigation } from './docs-navigation';
 import styles from './page-actions.module.css';
 import { PersonalizedMarkdownCopy } from './personalized-docs';
@@ -32,13 +30,11 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
       breadcrumb={{ className: 'swb-docs-breadcrumb' }} tableOfContent={{ enabled: hasToc }}
       tableOfContentPopover={{ enabled: hasToc }}
       footer={{ component: (
-        <footer className={footerStyles.footer} data-docs-footer>
+        <div className={footerStyles.navigation} data-docs-page-navigation>
           <PageFooter className={footerStyles.pagination} data-docs-pagination items={startNext ? {
             next: { name: startNext.data.title, description: startNext.data.description, url: startNext.url },
           } : undefined} />
-          <div className={footerStyles.controls}><ThemeSwitch className="swb-theme-toggle" /></div>
-          <FooterWordmark />
-        </footer>
+        </div>
       ) }}>
       <DocsTitle className="font-display font-extrabold tracking-tight">{title}</DocsTitle>
       <div className={styles.row} data-docs-actions>

@@ -1,6 +1,5 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
-import { Plug } from 'lucide-react';
+import { ArrowRight, BookOpen, Plug } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -128,18 +127,6 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
           </section>
         </SiteContainer>
       </HomeLayout>
-      <footer data-site-footer className="border-t">
-        <SiteContainer className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-5">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-fd-muted-foreground">
-            <Link className="swb-text-link" href={localize(lang, '/docs')}>{copy.docs}</Link>
-            <a className="swb-text-link" href={repository}>GitHub</a>
-            <Link className="swb-text-link" href={localize(lang, '/about')}>{copy.about}</Link>
-            <a className="swb-text-link" href={license}>{copy.license}</a>
-            <a className="swb-text-link" href="mailto:hello@swb.one">hello@swb.one</a>
-          </div>
-          <ThemeSwitch className="swb-theme-toggle" />
-        </SiteContainer>
-      </footer>
     </>
   );
 }

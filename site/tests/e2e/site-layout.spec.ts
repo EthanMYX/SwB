@@ -404,10 +404,10 @@ test('the theme toggle sits in each footer and preserves geometry and theme on r
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  for (const [path, selector] of [['/', '[data-site-footer]'], ['/docs/install', '[data-docs-footer]']]) {
+  for (const path of ['/', '/docs/install']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
-    const toggle = page.locator(selector).getByRole('button', { name: 'Toggle Theme' });
+    const toggle = page.locator('[data-site-footer]').getByRole('button', { name: 'Toggle Theme' });
     await toggle.scrollIntoViewIfNeeded();
     await expect(toggle).toBeInViewport();
     const before = await toggle.boundingBox();
@@ -426,11 +426,11 @@ test('the footer and page use the saved theme before hydration', async ({ page }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
-  for (const [path, footer] of [['/', '[data-site-footer]'], ['/docs/install', '[data-docs-footer]']]) {
+  for (const path of ['/', '/docs/install']) {
     await page.goto(path);
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(9, 9, 11)');
-    await expect(page.locator(`${footer} [data-theme-toggle] svg:last-child`)).toHaveCSS('background-color', 'rgb(24, 24, 27)');
+    await expect(page.locator('[data-site-footer] [data-theme-toggle] svg:last-child')).toHaveCSS('background-color', 'rgb(24, 24, 27)');
   }
 });
 
