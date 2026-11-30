@@ -15,6 +15,7 @@ from uvicorn.main import STARTUP_FAILURE
 from .config import Instance
 from .entrypoint import cli_main
 from .env import env_value
+from .issue_report import install_log_tail
 
 SERVER_COMMANDS = ("serve", "export", "log", "config", "blocks", "targets", "routine")
 
@@ -111,6 +112,7 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
 
     logging.basicConfig(level=env.get("LOG_LEVEL", "INFO"), format="%(asctime)s %(levelname)s %(name)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    install_log_tail()
     if args.cmd == "config":
         path = config_path(args.file, env, instance=instance if args.file is None else None)
         if path is None or not path.is_file():

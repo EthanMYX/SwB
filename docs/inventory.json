@@ -4508,6 +4508,23 @@
       "name": "reply"
     },
     {
+      "description": "Draft a GitHub bug report for an SwB bug that blocks your work. SwB adds the version, install, deployment, block state, notices and a short log tail, removes secrets and personal data, and returns a prefilled GitHub issue link. Give the link to the user. The user reviews the issue on GitHub and submits it.",
+      "icon": null,
+      "id": "tool:report_issue",
+      "input_properties": [
+        "expected",
+        "notes",
+        "notice",
+        "steps",
+        "summary",
+        "title",
+        "what_happened"
+      ],
+      "kind": "tool",
+      "label": "Report an SwB issue",
+      "name": "report_issue"
+    },
+    {
       "description": "The latest final reply of a conversation (handle or the block's id) in full, its PR links, and download links for delivered files (links expire).",
       "icon": null,
       "id": "tool:result",

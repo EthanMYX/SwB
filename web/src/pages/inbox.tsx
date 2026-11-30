@@ -6,6 +6,7 @@ import { Link, useLocation, useNavigate, useParams, useSearchParams } from "reac
 import { toast } from "sonner"
 import captainMark from "../../../site/public/marks/captain.webp?no-inline"
 import { DataState } from "@/components/data-state"
+import { ReportIssueButton } from "@/components/issue-report-button"
 import { ListRow } from "@/components/list-row"
 import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { Logo } from "@/components/logo"
@@ -451,7 +452,10 @@ function InboxConversation({ handle, search, onBack }: { handle: string; search:
         <section aria-labelledby="conversation-title" className="mt-4">
           <div className="flex items-start justify-between gap-2">
             <h2 id="conversation-title" className="text-page-title wrap-anywhere">{displayReference(conversationTitle(conversation, t) || t("inbox.message"))}</h2>
-            <RowActions row={conversation} actions={actions} />
+            <div className="flex shrink-0 items-center gap-1">
+              {(conversation.notice || conversation.first_sender?.kind === "system") && <ReportIssueButton notice={conversation.notice} />}
+              <RowActions row={conversation} actions={actions} />
+            </div>
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-body-sm">
             <Person identity={people.from} avatarUrl={conversation.first_sender?.avatar_url} />

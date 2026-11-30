@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { queryOptions, useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Apple, ChevronRight, ExternalLink, KeyRound, LogOut, Monitor, PanelsTopLeft, Smartphone, Terminal, X } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { toast } from "sonner"
 import { PRODUCT_NAME } from "@/app/brand"
 import { connectionGroup, connectionName, connectionPlatforms } from "@/app/navigation"
@@ -20,6 +20,7 @@ import { ApiError, markSignedOut, requestJson, sessionQuery, SignedOutError } fr
 import { companionsQuery, connectionQuery, disconnectCompanion, pairCompanion } from "@/lib/connections"
 import { consoleDocs } from "@/lib/console-docs"
 import { settingsQuery } from "@/lib/console-settings"
+import { useIssueReport } from "@/lib/issue-report"
 import { addPasskey, listPasskeys, removePasskey, supportsPasskeys } from "@/lib/owner-auth"
 import { useFormat, useLocale, useT } from "../i18n"
 
@@ -67,6 +68,14 @@ export function SettingsPage() {
   }
 
   const client = useQueryClient()
+  const reportIssue = useIssueReport()
+  const [params, setParams] = useSearchParams()
+  const reportDraft = params.get("report")
+  useEffect(() => {
+    if (!reportDraft || !reportIssue) return
+    reportIssue({ draft: reportDraft })
+    setParams(next => { next.delete("report"); return next }, { replace: true })
+  }, [reportDraft, reportIssue, setParams])
   const { data: session } = useQuery(sessionQuery)
   const settings = useQuery(settingsQuery)
   const passkeys = useQuery(passkeysQuery)
@@ -356,6 +365,13 @@ export function SettingsPage() {
           {t("settings.about.product", { product: PRODUCT_NAME })}
           <ChevronRight aria-hidden className="size-3.5 shrink-0" />
         </Link>
+        {reportIssue && (
+          <button type="button" onClick={() => reportIssue()}
+            className="flex min-h-row w-full items-center justify-between gap-3 border-b py-2 text-left text-body-sm hover:underline">
+            {t("issueReport.action")}
+            <ChevronRight aria-hidden className="size-3.5 shrink-0" />
+          </button>
+        )}
       </section>
     </div>
   )

@@ -98,6 +98,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "wait": "self",
     "inbox": "self",
     "inbox_ack": "self",
+    "report_issue": "self",
     "muse_hook_setup": "self",
     "muse_hook_revoke": "self",
     "muse_hook_test": "self",

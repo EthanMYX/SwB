@@ -1,7 +1,14 @@
 .navigation {
   margin-block-start: 1.5rem;
   padding-block-start: 1.5rem;
+  padding-block-end: 2.5rem;
   border-block-start: 1px solid var(--border);
+}
+
+@media (width >= 640px) {
+  .navigation {
+    padding-block-end: 3.5rem;
+  }
 }
 
 .navigation:not(:has(a)) {

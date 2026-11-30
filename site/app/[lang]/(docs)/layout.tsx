@@ -17,7 +17,7 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
       <DocsSiteHeader lang={lang} repository={repository} versions={versions} />
       <div className="swb-docs-frame">
         <DocsShell trees={trees}>{children}</DocsShell>
-        <SiteFooter lang={lang} versions={versions} />
+        <SiteFooter lang={lang} />
       </div>
     </>
   );

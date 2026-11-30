@@ -18,6 +18,7 @@ from .api_connections import CONNECTION_ROUTES
 from .api_memory_backup import MEMORY_BACKUP_ROUTES
 from .api_pages import PAGE_ROUTES
 from .api_read import READ_ROUTES
+from .api_issue_report import ISSUE_REPORT_ROUTES
 from .api_settings import SETTINGS_ROUTES
 from .api_tokens import TOKEN_ROUTES
 from .api_write import WRITE_ROUTES
@@ -93,7 +94,7 @@ def web_routes() -> list[Route | Mount]:
         return JSONResponse(await updates.manual_check() if request.method == "POST" else updates.status())
 
     api = Router(routes=[*READ_ROUTES, *WRITE_ROUTES, *BOARD_ROUTES, *SETTINGS_ROUTES, *TOKEN_ROUTES, *MEMORY_BACKUP_ROUTES,
-                         *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES,
+                         *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES, *ISSUE_REPORT_ROUTES,
                          Route("/update", update, methods=["GET", "POST"])],
                  redirect_slashes=False)
 

@@ -1,8 +1,9 @@
 'use client';
 
-import { PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/ui/popover';
+import { Popover, PopoverClose, PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/ui/popover';
+import { useI18n } from 'fumadocs-ui/contexts/i18n';
 import { ChevronDown } from 'lucide-react';
-import type { ComponentProps, CSSProperties } from 'react';
+import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n';
 
 export const headerIconButton = 'grid size-9 shrink-0 place-items-center rounded-md p-1.5 text-fd-muted-foreground transition-colors duration-100 hover:bg-fd-muted hover:text-fd-foreground data-[state=open]:bg-fd-accent max-md:size-11 max-md:p-2.5 max-md:[&>svg]:size-5!';
@@ -43,3 +44,20 @@ export const sheetLabels = {
   ko: { version: '버전', language: '언어', address: '주소' },
   ja: { version: 'バージョン', language: '言語', address: 'アドレス' },
 } satisfies Record<Locale, { version: string; language: string; address: string }>;
+
+export function LanguageMenu({ className = '', sheet = false, children, ...props }: ComponentProps<'button'> & { sheet?: boolean; children: ReactNode }) {
+  const { locales = [], locale, onChange } = useI18n();
+  return (
+    <Popover>
+      <PopoverTrigger type="button" className={sheet ? className : `${headerIconButton} ${className}`} aria-label={sheet ? undefined : sheetLabels[locale as Locale]?.language} {...props}>{children}</PopoverTrigger>
+      <HeaderPopover data-swb-language className="flex flex-col gap-0.5 p-1">
+        {locales.map((item) => (
+          <PopoverClose key={item.locale} lang={item.locale} onClick={() => onChange?.(item.locale)}
+            className={`rounded-md px-3 py-1.5 text-start text-sm transition-colors ${item.locale === locale ? 'bg-fd-primary/10 text-fd-primary' : 'text-fd-muted-foreground hover:bg-fd-accent hover:text-fd-accent-foreground'}`}>
+            {item.name}
+          </PopoverClose>
+        ))}
+      </HeaderPopover>
+    </Popover>
+  );
+}

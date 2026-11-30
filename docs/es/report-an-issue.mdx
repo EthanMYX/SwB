@@ -1,0 +1,32 @@
+---
+title: Informar de un problema
+description: Envía un informe de error claro al equipo de SwB en pocos clics.
+---
+
+Gracias por ayudarnos a mejorar SwB. Cuando encuentras un error, SwB escribe la mayor parte del informe por ti. Tú lo lees y lo envías en GitHub.
+
+## Informar desde la consola [#report-from-the-console]
+
+Abre **Ajustes** y selecciona **Informar de un problema**. Cada aviso también tiene un botón **Informar de un problema**. Escribe qué pasó y qué esperabas.
+
+SwB añade los datos que nos ayudan a encontrar la causa. Estos datos incluyen la versión de SwB, el método de instalación y el sistema operativo. También incluyen el tipo de despliegue, el estado de cada bloque, los avisos abiertos y las advertencias recientes del registro.
+
+Selecciona **Abrir en GitHub**. GitHub abre un informe de error con cada campo completo. Lee el informe y envíalo.
+
+## Informar con tu agente [#report-with-your-agent]
+
+Pide a tu agente que informe del error. El agente llama a la herramienta `report_issue` con un título, qué pasó, qué esperaba y los pasos. SwB añade los mismos datos y devuelve un enlace a un issue de GitHub ya completo. El agente te da el enlace.
+
+El borrador también te espera en la consola. Abre **Informar de un problema** para leerlo, editarlo y abrirlo en GitHub.
+
+Cuando un error de SwB detiene el trabajo de un agente, el agente llama a `report_issue` y te envía el enlace.
+
+## Tus datos siguen privados [#your-data-stays-private]
+
+SwB quita del informe los tokens, las claves, los códigos de inicio de sesión, las direcciones de correo y los números de teléfono. También quita el texto de los mensajes y las rutas de tu carpeta personal. La consola muestra el texto exacto que va a GitHub. Tú envías cada issue.
+
+Para un problema de seguridad, sigue la [política de seguridad](https://github.com/ZhehanZhang/SwB/security/policy) e infórmalo en privado.
+
+## Informes largos [#long-reports]
+
+Un enlace de GitHub admite una cantidad limitada de texto. En un informe largo, SwB acorta primero el registro. Selecciona **Copiar diagnóstico** y pega el texto completo en el issue.
