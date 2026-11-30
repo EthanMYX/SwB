@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { localize, type Locale } from '../../lib/i18n';
+import { locales, localize, type Locale } from '../../lib/i18n';
 
 async function openSidebar(page: Page) {
   const mobile = page.viewportSize()!.width < 768;
@@ -37,6 +39,20 @@ test('lists every app inside Apps with Connect another app last', async ({ page 
   await sidebar.getByRole('button', { name: 'Events', exact: true }).click();
   await expect(visibleItems(sidebar).filter({ hasText: /^(GitHub|Webhooks)$/ })).toHaveText(['GitHub', 'Webhooks']);
   await expect(sidebar.getByRole('link', { name: 'Connect another app', exact: true })).toHaveAttribute('href', '/docs/setup/connect-another-app');
+});
+
+test('lists the inbox and notice pages after Local sessions inside How it works in every locale', async ({ page }) => {
+  const slugs = ['local-sessions', 'inbox-and-wakes', 'notices-and-recovery'];
+  for (const locale of locales) {
+    const names = slugs.map((slug) => readFileSync(join(process.cwd(), '..', 'docs', locale, `${slug}.mdx`), 'utf8').match(/^title: (.+)$/m)![1]);
+    await page.goto(localize(locale, '/docs/memory'));
+    const sidebar = await openSidebar(page);
+    const texts = await visibleItems(sidebar).allTextContents();
+    expect(texts.slice(texts.indexOf(names[0]), texts.indexOf(names[0]) + 3), locale).toEqual(names);
+    for (const [index, slug] of slugs.entries()) {
+      await expect(sidebar.getByRole('link', { name: names[index], exact: true }), locale).toHaveAttribute('href', localize(locale, `/docs/${slug}`));
+    }
+  }
 });
 
 test('collapses every folder except the active branch', async ({ page }) => {

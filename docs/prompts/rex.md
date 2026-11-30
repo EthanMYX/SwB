@@ -68,7 +68,7 @@ Run `swb companion status` on the device.
 If it prints that Rex is unavailable or needs an update, fix Rex and run it again.
 Call `targets(block="local")` from the owner client.
 Find the target `local:session:<companion>:rex:<block uuid>` for the pane that runs the agent.
-The block uuid is the block ID without the `block:` part.
+The block uuid is the part of the block ID after `block:`.
 Send a test message to that target.
 SwB pastes the message into the pane and presses Enter.
 SwB delivers it to a pane that runs a known agent, such as Claude Code, Codex, or Antigravity CLI.
