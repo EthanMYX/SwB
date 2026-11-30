@@ -83,6 +83,18 @@ for (const lang of locales) {
   });
 }
 
+test('every docs page has a title and a description in its frontmatter', () => {
+  const problems = [];
+  for (const lang of locales) {
+    for (const page of files(join(docs, lang))) {
+      const front = readFileSync(page, 'utf8').match(/^---\n([\s\S]*?)\n---\n/)?.[1];
+      if (front === undefined) problems.push(`${relative(docs, page)} has no frontmatter`);
+      else problems.push(...front.split('\n').filter((line) => !/^(title|description): \S/.test(line)).map((line) => `${relative(docs, page)} ${line}`));
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
 test(`English docs sentences have ${sentenceLimit} words or fewer`, () => {
   const problems = [];
   for (const page of files(join(docs, 'en'))) {
