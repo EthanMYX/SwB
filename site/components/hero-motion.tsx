@@ -35,7 +35,8 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
     const timers = new Set<number>();
     const settles = new Set<number>();
     const started: number[] = [];
-    let onScreen = true;
+    const rect = hero.getBoundingClientRect();
+    let onScreen = rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
     let running = false;
     let slot = 0;
 
@@ -88,8 +89,8 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
       if (running) flip((event as CustomEvent<number>).detail);
     };
     window.addEventListener('swb-hero-flip', flipEvent);
-    const watch = new IntersectionObserver(([entry]) => {
-      onScreen = entry.isIntersecting;
+    const watch = new IntersectionObserver((entries) => {
+      onScreen = entries[entries.length - 1].isIntersecting;
       sync();
     });
     watch.observe(hero);

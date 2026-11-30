@@ -172,7 +172,7 @@ test('the hero pauses while it is scrolled off screen', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.querySelector('.swb-hero-grid')!.getBoundingClientRect().bottom < 0)).toBe(true);
   await expect.poll(async () => {
     const first = JSON.stringify(await read(page));
-    await page.clock.runFor(1500);
+    await page.clock.runFor(2500);
     return JSON.stringify(await read(page)) === first;
   }).toBe(true);
   const before = await read(page);
