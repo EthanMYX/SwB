@@ -37,8 +37,8 @@ export type Mark = MarkKind | keyof typeof avatars | keyof typeof glyphs;
 
 const isAvatar = (mark: Mark): mark is keyof typeof avatars => mark in avatars;
 
-export function ConnectMark({ mark }: { mark: Mark }) {
-  const className = `${styles.mark} rounded-full!`;
+export function ConnectMark({ mark, size }: { mark: Mark; size?: string }) {
+  const className = `${styles.mark} rounded-full! ${size ?? ''}`;
   if (isAvatar(mark)) {
     return (
       <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(mark === 'capy' ? 'slack-avatars/capy.png' : avatars[mark].slice(1))} aria-hidden="true">
