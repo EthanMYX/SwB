@@ -82,3 +82,36 @@ test('gives each selected terminal agent its own named section and guide', () =>
   assert.equal(count(antigravity, '~/.gemini/config/mcp_config.json'), 1);
   assert.equal(count(antigravity, 'codex mcp add swb'), 0);
 });
+
+test('names every selected app in one opening sentence for each locale', () => {
+  const sentences = {
+    en: ['Help me run SwB and connect Claude.', 'Help me run SwB and connect Claude and Codex.', 'Help me run SwB and connect Claude, Codex, Devin, cmux, Slack and GitHub.'],
+    'zh-Hans': ['请帮我运行 SwB，并连接 Claude。', '请帮我运行 SwB，并连接 Claude 和 Codex。', '请帮我运行 SwB，并连接 Claude、Codex、Devin、cmux、Slack 和 GitHub。'],
+    'zh-Hant': ['請幫我執行 SwB，並連接 Claude。', '請幫我執行 SwB，並連接 Claude 和 Codex。', '請幫我執行 SwB，並連接 Claude、Codex、Devin、cmux、Slack 和 GitHub。'],
+    es: ['Ayúdame a ejecutar SwB y a conectar Claude.', 'Ayúdame a ejecutar SwB y a conectar Claude y Codex.', 'Ayúdame a ejecutar SwB y a conectar Claude, Codex, Devin, cmux, Slack y GitHub.'],
+    fr: ['Aidez-moi à exécuter SwB et à connecter Claude.', 'Aidez-moi à exécuter SwB et à connecter Claude et Codex.', 'Aidez-moi à exécuter SwB et à connecter Claude, Codex, Devin, cmux, Slack et GitHub.'],
+    de: ['Helfen Sie mir, SwB zu starten und Claude zu verbinden.', 'Helfen Sie mir, SwB zu starten und Claude und Codex zu verbinden.', 'Helfen Sie mir, SwB zu starten und Claude, Codex, Devin, cmux, Slack und GitHub zu verbinden.'],
+    ko: ['SwB를 실행하고 Claude 앱을 연결하도록 도와주세요.', 'SwB를 실행하고 Claude 및 Codex 앱을 연결하도록 도와주세요.', 'SwB를 실행하고 Claude, Codex, Devin, cmux, Slack 및 GitHub 앱을 연결하도록 도와주세요.'],
+    ja: ['SwB を動かして Claude を接続するのを手伝ってください。', 'SwB を動かして Claude、Codex を接続するのを手伝ってください。', 'SwB を動かして Claude、Codex、Devin、cmux、Slack、GitHub を接続するのを手伝ってください。'],
+  };
+  const selections = [['claude'], ['claude', 'codex'], ['github', 'slack', 'cmux', 'devin', 'codex', 'claude']];
+  for (const lang of locales) {
+    selections.forEach((ids, index) => {
+      const prompt = combineSetupPrompts(sources, ids, apps, lang);
+      assert.equal(count(prompt, sentences[lang][index]), 1, `${lang} ${ids.length}`);
+      for (const id of ids) assert.ok(prompt.includes(`### ${apps.find((app) => app.id === id).name}`), id);
+    });
+  }
+  assert.ok(!combineSetupPrompts(sources, ['claude']).includes('Help me run SwB and connect'));
+});
+
+test('keeps other chat channels out of every app prompt', () => {
+  const channels = /telegram|wechat|slack|discord|lark|feishu|matrix|imessage/i;
+  const chat = new Set(['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage']);
+  const reasons = { openclaw: /telegram|wechat/gi };
+  for (const { id, prompt } of apps) {
+    if (chat.has(id)) continue;
+    const text = sources[prompt].replace(reasons[id] ?? /(?!)/g, '');
+    assert.doesNotMatch(text, channels, `${id} prompt mentions a chat channel`);
+  }
+});
