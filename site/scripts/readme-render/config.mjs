@@ -100,8 +100,8 @@ export const apps = {
   groups: {
     apps: [
       { id: 'assistants', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'openclaw'] },
-      { id: 'terminalAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp'] },
-      { id: 'agentWorkspaces', items: ['capy', 'conductor', 'orca', 'paseo', 'herdr', 'rex'] },
+      { id: 'terminalAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp', 'factory'] },
+      { id: 'agentWorkspaces', items: ['capy', 'conductor', 'orca', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'devin', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'monocode', 'multica', 'openchamber', 'traycer'] },
     ],
     'apps-chat': [
       { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
