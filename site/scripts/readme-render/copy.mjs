@@ -144,10 +144,10 @@ export const howItWorks = {
   de: { agents: 'Agenten in ihren eigenen Apps', channels: 'Kanäle', features: ['Unterhaltungen', 'Routing', 'Gemeinsamer Speicher', 'Weckrufe', 'Audit-Log', 'Konsole'], in: 'MCP mit OAuth oder Schlüssel', out: 'Bots und Webhooks' },
   es: { agents: 'Agentes en sus propias apps', channels: 'Canales', features: ['Conversaciones', 'Enrutamiento', 'Memoria compartida', 'Activaciones', 'Registro de auditoría', 'Consola'], in: 'MCP con OAuth o una clave', out: 'Bots y webhooks' },
   fr: { agents: 'Agents dans leurs propres apps', channels: 'Canaux', features: ['Conversations', 'Routage', 'Mémoire partagée', 'Réveils', 'Journal d’audit', 'Console'], in: 'MCP avec OAuth ou une clé', out: 'Bots et webhooks' },
-  ja: { agents: 'それぞれのアプリで動くエージェント', channels: 'チャネル', features: ['会話', 'ルーティング', '共有メモリー', 'ウェイク', '監査ログ', 'コンソール'], in: 'OAuth またはキーで MCP', out: 'ボットと Webhook' },
+  ja: { agents: '各アプリで動くエージェント', channels: 'チャネル', features: ['会話', 'ルーティング', '共有メモリー', 'ウェイク', '監査ログ', 'コンソール'], in: 'OAuth またはキーで MCP', out: 'ボットと Webhook' },
   ko: { agents: '각자의 앱에서 일하는 에이전트', channels: '채널', features: ['대화', '라우팅', '공유 메모리', '깨우기', '감사 로그', '콘솔'], in: 'OAuth 또는 키로 MCP', out: '봇과 웹훅' },
-  'zh-Hans': { agents: '在各自应用里工作的智能体', channels: '聊天平台', features: ['对话', '路由', '共享记忆', '唤醒', '审计日志', '控制台'], in: '通过 OAuth 或密钥接入 MCP', out: '机器人和 Webhook' },
-  'zh-Hant': { agents: '在各自應用程式裡工作的代理', channels: '聊天平台', features: ['對話', '路由', '共用記憶', '喚醒', '稽核紀錄', '主控台'], in: '透過 OAuth 或金鑰連接 MCP', out: '機器人和 Webhook' },
+  'zh-Hans': { agents: '在各自应用里工作的智能体', channels: '消息渠道', features: ['对话', '路由', '共享记忆', '唤醒', '审计日志', '控制台'], in: '通过 OAuth 或密钥接入 MCP', out: '机器人和 Webhook' },
+  'zh-Hant': { agents: '在各自應用程式裡工作的代理', channels: '訊息管道', features: ['對話', '路由', '共用記憶', '喚醒', '稽核紀錄', '主控台'], in: '透過 OAuth 或金鑰連接 MCP', out: '機器人和 Webhook' },
 };
 
 export const hostLinks = {
