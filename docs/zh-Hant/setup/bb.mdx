@@ -1,25 +1,23 @@
 ---
 title: bb
-description: 把 bb 中的代理連接到 SwB。
+description: 將 bb 的終端機代理連線至 SwB。
 ---
 
-bb 是執行一組程式設計代理的應用程式。
-
-SwB 連接在 bb 中執行的終端機代理。
+你可以在 bb 同時執行多個終端機代理。用 SwB 連線至你要使用的代理。
 
 ## 複製設定提示詞 [#setup-prompt]
 
 <SetupPrompt name="coding-agent" lang="zh-Hant" />
 
-把提示詞貼給以 SwB 擁有者身分登入的代理。代理會取得你在 bb 中使用的終端機代理的設定。
+將提示詞貼給以 SwB 擁有者身分登入的代理。它會取得你在 bb 使用的終端機代理設定。
 
 ## 連接代理 [#connect-agent]
 
-bb 執行你安裝的終端機代理。每個代理使用自己的設定。把 SwB 加入該代理的使用者設定。依照[終端機代理](/zh-Hant/docs/setup/coding-agent)為每個代理完成設定。SwB 要求存取時，核准存取。
+bb 會執行你安裝的終端機代理。每個代理都有自己的設定。參考[終端機代理](/zh-Hant/docs/setup/coding-agent)，將 SwB 加入各代理的使用者設定。看到 SwB 的存取要求時，選擇核准。
 
 ## 連接之後 [#after-connect]
 
-在 bb 中開啟新的工作階段。代理會讀取它的 SwB 收件匣，並用 `reply` 回覆。代理可以使用你分享給它的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，在 SwB 中顯示工作階段狀態。
+在 bb 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
 
 ## 參考 [#reference]
 
