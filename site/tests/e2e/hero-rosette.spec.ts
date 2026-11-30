@@ -68,14 +68,25 @@ for (const lang of locales) {
           text: node.textContent, rows: node.getClientRects().length, height: node.getBoundingClientRect().height,
           line: parseFloat(getComputedStyle(node).lineHeight),
         })),
-        copy: [...document.querySelectorAll('.swb-hero-copy *')].filter((node) => {
-          const { left, right, width } = node.getBoundingClientRect();
-          return width && (left < 0 || right > innerWidth);
-        }).length,
+        headline: [...document.querySelectorAll('.swb-headline-line')].map((line) => {
+          const tops = (line.children.length ? [...line.children] : [line]).map((child) => Math.round(child.getBoundingClientRect().top + child.getBoundingClientRect().height / 2));
+          return { text: line.textContent, rows: new Set(tops).size, height: line.getBoundingClientRect().height, size: parseFloat(getComputedStyle(line).fontSize) };
+        }),
+        copy: (() => {
+          const column = document.querySelector('.swb-hero-copy')!.getBoundingClientRect();
+          return [...document.querySelectorAll('.swb-hero-copy *')].filter((node) => {
+            const { left, right, width } = node.getBoundingClientRect();
+            return width && (left < Math.max(0, column.left) - 1 || right > Math.min(innerWidth, column.right) + 1);
+          }).map((node) => node.textContent?.slice(0, 30));
+        })(),
       }));
       expect(result.overflow, at).toBe(false);
-      expect(result.copy, at).toBe(0);
+      expect(result.copy, at).toEqual([]);
       expect(result.lines.map(({ text }) => text), at).toEqual(heroCopy[lang].without);
+      for (const { text, rows, height, size } of result.headline) {
+        expect(rows, at + ' ' + text).toBe(1);
+        expect(height, at + ' ' + text).toBeLessThan(size * 1.5);
+      }
       for (const { text, height, line } of result.lines) expect(height, at + ' ' + text).toBeLessThan(line * 1.5);
     }
   });

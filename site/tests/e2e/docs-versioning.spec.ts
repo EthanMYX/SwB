@@ -134,7 +134,9 @@ test.describe('archived docs fixture', () => {
 
     await page.goto(`${archive}/install`);
     const searchDialog = page.getByRole('dialog', { name: 'Search' });
-    await page.locator('[data-search-full]:visible, [data-search]:visible').click();
+    const opening = page.locator('[data-search-full]:visible, [data-search]:visible');
+    if (!await opening.count()) await page.locator('#nd-nav [data-header-item="menu"]').click();
+    await opening.click();
     await searchDialog.getByRole('combobox').fill(query);
     await expect(page.getByRole('option', { name: /Archived install/ })).toBeVisible();
     await page.keyboard.press('Escape');

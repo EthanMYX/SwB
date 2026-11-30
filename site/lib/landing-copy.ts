@@ -33,25 +33,25 @@ type Copy = {
   usage: { title: string; examples: [string, string, string, string, string, string] };
 };
 
-type HeroCopy = { lead: string; talks: string; realtime: string; sub: string; without: string[] };
+type HeroCopy = { lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
 
 export const heroCopy: Record<Locale, HeroCopy> = {
   en: { lead: 'The one switchboard where…', talks: 'talks to', realtime: 'in real time', sub: 'First-party agents work together, each in its own app',
-    without: ['without copy and paste', 'without sharing session tokens', 'without scripting websites'] },
+    without: ['without copy and paste', 'without sharing session tokens', 'without scripting websites'], fit: 5.98 },
   de: { lead: 'Die eine Schaltzentrale, in der…', talks: 'spricht mit', realtime: 'in Echtzeit', sub: 'Offizielle Agenten arbeiten zusammen, jeder in seiner eigenen App',
-    without: ['ohne Kopieren und Einfügen', 'ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern'] },
+    without: ['ohne Kopieren und Einfügen', 'ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern'], fit: 7.64 },
   es: { lead: 'La única centralita donde…', talks: 'habla con', realtime: 'en tiempo real', sub: 'Agentes oficiales que trabajan juntos, cada uno en su propia app',
-    without: ['sin copiar y pegar', 'sin ceder tokens de sesión', 'sin automatizar webs'] },
+    without: ['sin copiar y pegar', 'sin ceder tokens de sesión', 'sin automatizar webs'], fit: 7.17 },
   fr: { lead: 'Le seul standard où…', talks: 'parle à', realtime: 'en temps réel', sub: 'Des agents officiels qui collaborent, chacun dans son application',
-    without: ['sans copier-coller', 'sans partager de jetons', 'sans automatiser le navigateur'] },
+    without: ['sans copier-coller', 'sans partager de jetons', 'sans automatiser le navigateur'], fit: 6.4 },
   ja: { lead: 'ひとつのスイッチボードで…', talks: 'と', realtime: 'リアルタイムで会話', sub: '公式のエージェント同士が連携する。それぞれ自分のアプリで',
-    without: ['コピー＆ペーストは不要', 'セッションの共有は不要', 'Web の自動操作は不要'] },
+    without: ['コピー＆ペーストは不要', 'セッションの共有は不要', 'Web の自動操作は不要'], fit: 8.87 },
   ko: { lead: '하나의 스위치보드에서…', talks: '와', realtime: '실시간으로 대화', sub: '각 플랫폼의 자체 에이전트가 협업하며, 각자의 앱에서 그대로',
-    without: ['복사 붙여넣기 없이', '세션 토큰 공유 없이', '웹사이트 자동화 없이'] },
+    without: ['복사 붙여넣기 없이', '세션 토큰 공유 없이', '웹사이트 자동화 없이'], fit: 6.55 },
   'zh-Hans': { lead: '用一台交换机实现……', talks: '与', realtime: '实时对话', sub: '第一方智能体协同工作，各自留在自己的应用里',
-    without: ['不必复制粘贴', '不必交出会话令牌', '不必模拟网页操作'] },
+    without: ['不必复制粘贴', '不必交出会话令牌', '不必模拟网页操作'], fit: 4.08 },
   'zh-Hant': { lead: '用一台交換機實現……', talks: '與', realtime: '即時對話', sub: '第一方代理協同工作，各自留在自己的應用程式裡',
-    without: ['不必複製貼上', '不必交出工作階段權杖', '不必模擬網頁操作'] },
+    without: ['不必複製貼上', '不必交出工作階段權杖', '不必模擬網頁操作'], fit: 4.08 },
 };
 
 export const landingCopy: Record<Locale, Copy> = {
