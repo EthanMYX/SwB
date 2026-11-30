@@ -3,6 +3,7 @@ import { Webhook } from 'lucide-react';
 import wechat from '../../web/src/assets/wechat.svg';
 import lark from '../../web/src/assets/lark.svg';
 import tones from '@/lib/mark-tones.json';
+import margins from '@/lib/mark-margins.json';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
@@ -43,6 +44,11 @@ const platformColor: Partial<Record<MarkKind, string>> = {
   wechat: wechat.src,
 };
 
+export function glyphSize(kind: string): CSSProperties {
+  const scale = (margins.platform.scale as Record<string, number>)[kind] ?? margins.platform.default;
+  return { width: `${scale * 100}%`, height: `${scale * 100}%` };
+}
+
 export function markTone(key: string) {
   const { tone } = (tones as Record<string, { tone: string }>)[key] ?? {};
   return tone === 'dark' || tone === 'light' ? tone : undefined;
@@ -61,8 +67,8 @@ export function MarkTile({ kind, className = '', style }: { kind: MarkKind; clas
   return (
     <span className={`swb-mark-tile ${className}`} style={style} aria-hidden="true">
       {masked
-        ? <span className="swb-mark-glyph" style={{ backgroundColor: masked[1], maskImage: `url("${masked[0]}")`, WebkitMaskImage: `url("${masked[0]}")` }} />
-        : kind === 'webhook' ? <Webhook className="swb-mark-glyph" /> : <img className="swb-mark-glyph" src={platformColor[kind]} alt="" />}
+        ? <span className="swb-mark-glyph" style={{ ...glyphSize(kind), backgroundColor: masked[1], maskImage: `url("${masked[0]}")`, WebkitMaskImage: `url("${masked[0]}")` }} />
+        : kind === 'webhook' ? <Webhook className="swb-mark-glyph" style={glyphSize(kind)} /> : <img className="swb-mark-glyph" style={glyphSize(kind)} src={platformColor[kind]} alt="" />}
     </span>
   );
 }

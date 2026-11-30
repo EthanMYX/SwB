@@ -23,6 +23,33 @@
     "capy-96.webp",
     "chatgpt-96.webp",
     "claude-code-96.webp",
-    "codex-96.webp"
-  ]
+    "codex-96.webp",
+    "gemini.png"
+  ],
+  "platform": {
+    "default": 0.62,
+    "scale": {
+      "slack": 0.6,
+      "discord": 0.594,
+      "telegram": 0.595,
+      "wechat": 0.597,
+      "lark": 0.722,
+      "imessage": 0.69,
+      "github": 0.602,
+      "webhook": 0.657,
+      "mcp": 0.812
+    },
+    "sources": {
+      "slack": "public/marks/slack.svg",
+      "discord": "public/marks/discord.svg",
+      "telegram": "public/marks/telegram.svg",
+      "wechat": "../web/src/assets/wechat.svg",
+      "matrix": "public/marks/matrix.svg",
+      "lark": "../web/src/assets/lark.svg",
+      "imessage": "public/marks/imessage.svg",
+      "github": "public/marks/github.svg",
+      "webhook": "lucide:Webhook",
+      "mcp": "lucide:Terminal"
+    }
+  }
 }

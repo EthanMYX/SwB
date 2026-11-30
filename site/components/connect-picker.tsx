@@ -4,7 +4,7 @@ import { Plus, Terminal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
 import { localize, type Locale } from '@/lib/i18n';
-import { MarkTile, markTone, type MarkKind } from './mark-tile';
+import { MarkTile, glyphSize, markTone, type MarkKind } from './mark-tile';
 import styles from './app-picker.module.css';
 
 const avatars = {
@@ -152,7 +152,7 @@ function ConnectMark({ mark }: { mark: Mark }) {
     const Glyph = glyphs[mark];
     return (
       <span className={`swb-mark-tile ${className}`} aria-hidden="true">
-        <Glyph className="swb-mark-glyph [stroke-width:2.5]" />
+        <Glyph className="swb-mark-glyph [stroke-width:2.5]" style={glyphSize(mark)} />
       </span>
     );
   }

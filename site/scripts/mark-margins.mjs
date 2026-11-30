@@ -3,6 +3,9 @@ import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { Terminal, Webhook } from 'lucide-react';
 
 const site = fileURLToPath(new URL('../', import.meta.url));
 const spec = JSON.parse(readFileSync(join(site, 'lib/mark-margins.json'), 'utf8'));
@@ -79,6 +82,43 @@ for (const name of names) {
   const row = name.padEnd(24) + t.cls.padEnd(11) + 'size ' + m.size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '');
   if (mode === '--fix' && off && (!only.length || only.includes(name))) {
     await fix(file, m, t);
+    console.log(row + '  fixed');
+  } else {
+    if (off) failed++;
+    if (off || mode === '--list') console.log(row);
+  }
+}
+
+const lucide = { webhook: Webhook, mcp: Terminal };
+
+async function platformMeasure(kind, source) {
+  const svg = lucide[kind] ? renderToStaticMarkup(createElement(lucide[kind], { color: '#000', size: 24 })) : readFileSync(join(site, source), 'utf8');
+  const file = await sharp(Buffer.from(svg.replaceAll('currentColor', '#000')), { density: 768 }).resize(SIZE, SIZE, { fit: 'fill' })
+    .flatten({ background: '#ffffff' }).png().toBuffer();
+  const { data } = await sharp(file).resize(N, N).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  let ink = 0;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const i = (y * N + x) * 4;
+    if (Math.hypot(data[i] - 255, data[i + 1] - 255, data[i + 2] - 255) <= spec.glyph.threshold) continue;
+    ink++;
+    x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y);
+  }
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  return { size: Math.max(w, h) / N, density: ink / (w * h) };
+}
+
+for (const [kind, source] of Object.entries(spec.platform.sources)) {
+  const m = await platformMeasure(kind, source);
+  const t = target(kind, m);
+  const scale = spec.platform.scale[kind] ?? spec.platform.default;
+  const size = m.size * scale;
+  const off = Math.abs(size - t.value) > t.tolerance;
+  const row = kind.padEnd(24) + 'platform   size ' + size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '');
+  if (mode === '--fix' && off && (!only.length || only.includes(kind))) {
+    spec.platform.scale[kind] = Math.round((t.value / m.size) * 1000) / 1000;
+    writeFileSync(join(site, 'lib/mark-margins.json'), JSON.stringify(spec, null, 2) + '\n');
     console.log(row + '  fixed');
   } else {
     if (off) failed++;

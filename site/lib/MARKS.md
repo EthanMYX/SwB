@@ -21,3 +21,12 @@ The art is inset to 74% of the diameter on its own background. The tolerance is 
 ## Re-cutting
 
 A re-cut scales the whole mark around the centre of its ink box. To shrink a mark, the script pads it with the tile colour. To enlarge one, it crops. It then clips the result to a circle. Colours are unchanged. After a re-cut, update `mark-tones.json` with `node scripts/mark-tones.mjs`. For a mark that is also bundled in `src/switchboard/slack/avatars`, copy the file there and update `SHA256SUMS` and `docs/inventory.json`. Regenerate the `-96.webp` copies for ChatGPT, Codex and Claude Code too.
+
+## Platform marks
+
+Slack, Discord, Telegram, WeChat ClawBot, Matrix, Feishu and Lark, iMessage, GitHub, Webhooks and the MCP client mark are SVG glyphs on a rounded tile. The script rasterizes each source and measures its ink box. It checks the ink box at the glyph scale in `platform.scale` against the glyph target. `MarkTile` and the Connect picker read the same scale, so a fix in the JSON changes the rendered size.
+
+## Kept out of the set
+
+`gemini.png` stays only for the `gemini` agent label in the console. Antigravity CLI replaces Gemini CLI, so the spec skips it, and the picker and sheet leave it out. The `-96.webp` files are derived copies.
+
