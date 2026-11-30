@@ -451,8 +451,8 @@ test('landing shows supported deployment links and six usage examples in each lo
     await page.goto(prefix || '/');
     const deploy = page.locator('#landing-deploy').locator('..');
     const commands = deploy.locator('code');
-    await expect(commands.first()).toHaveText('uvx swb-one==1.1.0 up');
-    await expect(commands.nth(1)).toHaveText('pipx install swb-one==1.1.0 swb up');
+    await expect(commands.first()).toHaveText('uvx swb.one up');
+    await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
     await expect(commands.last()).toContainText('git clone -b release/1.0');
     expect(await commands.last().textContent()).toContain('\\\n');
     await expect(commands.last()).toContainText('docker compose up');

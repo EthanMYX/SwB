@@ -25,10 +25,9 @@ import { releaseBranch, repository } from '@/lib/urls';
 export const dynamicParams = false;
 
 const sectionTitle = 'font-display text-3xl font-extrabold tracking-tight sm:text-4xl';
-const swbRelease = '1.1.0';
 const localCommands = [
-  { id: 'uvx', command: `uvx swb-one==${swbRelease} up` },
-  { id: 'pipx', command: `pipx install swb-one==${swbRelease}\nswb up` },
+  { id: 'uvx', command: 'uvx swb.one up' },
+  { id: 'pipx', command: 'pipx install swb.one && swb up' },
 ] as const;
 const compose = `git clone -b ${releaseBranch} \\
 ${repository}.git

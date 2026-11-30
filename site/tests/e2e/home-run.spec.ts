@@ -57,12 +57,12 @@ test('the computer column switches between uvx and pipx at one block height', as
   await expect(block.getByRole('tab', { name: 'uvx' })).toHaveAttribute('aria-selected', 'true');
   const height = (await block.boundingBox())!.height;
   await block.getByRole('button', { name: 'Copy', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('uvx swb-one==1.1.0 up');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('uvx swb.one up');
   await block.getByRole('tab', { name: 'pipx' }).click();
   await expect(block.getByRole('tab', { name: 'pipx' })).toHaveAttribute('aria-selected', 'true');
   expect((await block.boundingBox())!.height).toBe(height);
   await block.getByRole('button', { name: 'Copy', exact: true }).click();
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('pipx install swb-one==1.1.0\nswb up');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('pipx install swb.one && swb up');
 });
 
 for (const width of [390, 320]) {
