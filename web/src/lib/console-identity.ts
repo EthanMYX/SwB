@@ -1,5 +1,5 @@
 import { agentToolKind, agentToolNames } from "./agent-identity.js"
-import { identityMessages } from "./console-messages.js"
+import { formatServerMessage, translate, type ServerMessageFields, type Translate } from "../i18n/runtime.js"
 import { connectorKind } from "./connector-kind.js"
 import { displayReference } from "./display-reference.js"
 
@@ -11,26 +11,29 @@ export type IdentityInput = {
   name?: string | null
   mark?: string | null
   kind?: IdentityKind
-}
+} & ServerMessageFields<"name">
 
 export type ConsoleIdentity = { label: string; kind: IdentityKind; mark?: string }
 
 const marks: Record<string, readonly [label: string, mark: string]> = {
-  capy: ["Capy", "capy"], captain: ["Capy Captain", "capy"], capy_thread: ["Capy thread", "capy"],
+  capy: ["Capy", "capy"],
   chatgpt: ["ChatGPT", "chatgpt"], claude: ["Claude", "claude"], "claude-code": ["Claude Code", "claude-code"],
   codex: ["Codex", "codex"], discord: ["Discord", "discord"], dots: ["Dots", "dots"], dsh: ["DeepSeek", "dsh"], gemini: ["Gemini", "gemini"],
   "gemini-cli": ["Gemini CLI", "gemini"], github: ["GitHub", "github"], goose: ["Goose", "goose"], grok: ["Grok", "grok"],
   "grok-bot": ["Grok Bot", "grok-bot"], "grok-routine": ["Grok Bot", "grok-bot"], muse: ["Muse", "muse"],
   opencode: ["OpenCode", "opencode"], slack: ["Slack", "slack"], swb: ["SwB", "swb"], telegram: ["Telegram", "telegram"],
-  wechat: ["WeChat", "wechat"], webhook: ["Webhook", "webhook"], xai: ["xAI", "grok"],
+  wechat: ["WeChat", "wechat"], xai: ["xAI", "grok"],
 }
 
-function knownIdentity(source: string | null | undefined) {
+function knownIdentity(source: string | null | undefined, t: Translate) {
   if (!source) return undefined
   const key = source.toLowerCase().replaceAll(" ", "-")
   const tool = agentToolKind(key)
   if (tool === key) return [agentToolNames[tool], tool === "conductor" ? undefined : tool] as const
   const canonical = connectorKind(key) ?? key
+  if (canonical === "captain") return [t("identity.capyCaptain", { product: "Capy" }), "capy"] as const
+  if (canonical === "capy_thread") return [t("common.capyThread", { product: "Capy" }), "capy"] as const
+  if (canonical === "webhook") return [t("identity.webhook"), "webhook"] as const
   return Object.hasOwn(marks, canonical) ? marks[canonical] : undefined
 }
 
@@ -42,21 +45,22 @@ export function isIdentityInput(value: unknown): value is IdentityInput | null |
     && (!("source" in value) || typeof value.source === "string")
 }
 
-export function consoleIdentity({ source, name, mark, kind }: IdentityInput): ConsoleIdentity | null {
+export function consoleIdentity({ source, name, name_key, name_args, mark, kind }: IdentityInput, t: Translate = translate): ConsoleIdentity | null {
   const raw = source?.trim()
   if (kind === "owner" || (!kind && raw && (/^(?:you|owner|admin|owner_session|key:owner)$/i.test(raw) || /^(?:admin|owner|owner_session):/.test(raw)))) {
-    return { kind: "owner", label: identityMessages["identity.you"] }
+    return { kind: "owner", label: t("identity.you") }
   }
   const principal = raw?.match(/^(oauth|connect|key|agent|capability|delegate|companion|inbox_key):(.+)$/)
   const reference = principal?.[2] ?? (raw && raw !== "-" ? raw : undefined)
-  const known = kind !== "person" ? knownIdentity(reference) : undefined
-  const emblem = known?.[1] ?? knownIdentity(mark)?.[1]
+  const known = kind !== "person" ? knownIdentity(reference, t) : undefined
+  const emblem = known?.[1] ?? knownIdentity(mark, t)?.[1]
   const auto = raw === "auto" && !kind
-  const display = name?.trim() || known?.[0] || (auto ? "SwB" : reference && displayReference(reference))
+  const display = formatServerMessage(t, name, name_key, name_args)?.trim()
+    || known?.[0] || (auto ? "SwB" : reference && displayReference(reference))
   if (!display) return null
   const delegated = principal && /^(?:oauth|key|capability|delegate)$/.test(principal[1])
   const role = kind ?? (known && delegated ? "delegate" : known ? "agent" : auto ? "service" : "person")
-  const label = role === "delegate" ? identityMessages["identity.agentForYou"].replace("{agent}", () => display) : display
+  const label = role === "delegate" ? t("identity.agentForYou", { agent: display }) : display
   const canonicalMark = auto ? "swb" : emblem
   return { label, kind: role, ...(canonicalMark ? { mark: canonicalMark } : {}) }
 }

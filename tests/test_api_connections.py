@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 import pytest
 
 from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, payload
@@ -97,6 +99,27 @@ def test_telegram_connection_uses_seen_chats_and_actual_spaces(providers):
     }
     bot._online = True
     assert client.get("/api/connections/telegram", headers=OWNER).json()["state"] == "connected"
+
+
+@pytest.mark.parametrize("from_env", [False, True])
+def test_telegram_receiver_issue_keeps_english_and_exposes_message_key(make, from_env):
+    env = {**default_env(), **({"TELEGRAM_BOT_TOKEN": TELEGRAM_TOKEN} if from_env else {})}
+    core, client = make(base_config(version=2, blocks={"telegram": {"connect": False}}), env=env)
+    bot = core.blocks["telegram"]
+    if not from_env:
+        bot.claims.put("bot_token", TELEGRAM_TOKEN, "owner")
+    bot._receiver_conflict = sha256(TELEGRAM_TOKEN.encode()).hexdigest()
+
+    response = client.get("/api/connections/telegram", headers=OWNER)
+    assert response.status_code == 200 and TELEGRAM_TOKEN not in response.text
+    data = response.json()
+    assert data["state"] == "in_use_elsewhere"
+    issue = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
+    if from_env:
+        issue += " Replace TELEGRAM_BOT_TOKEN with the new token. Restart SwB."
+    assert data["details"]["receiver_issue"] == issue
+    assert data["details"]["receiver_issue_key"] == "connections.telegram.receiverConflict" + ("Env" if from_env else "")
+    assert data["details"]["receiver_issue_args"] == ({"variable": "TELEGRAM_BOT_TOKEN"} if from_env else {})
 
 
 @pytest.mark.parametrize("platform", ["discord", "telegram", "slack", "github"])

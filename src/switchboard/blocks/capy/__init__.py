@@ -23,6 +23,7 @@ from ...audit import iso
 from ...block_env import CAPY_AGENT_KEY_PREFIX as AS_PREFIX
 from ...block_env import CAPY_KEY, CAPY_SEND_KEY
 from ...claims import ClaimInputError
+from ...notice_title import NoticeTitle
 from ...refusals import CONVERSATION_REQUIRED, SCOPE_REQUIRED, TARGET_REQUIRED
 from ...subject import display_subject, lead_with_subject, subject
 from ...targets import CAPTAIN_SLUG, CaptainTargetError, captain_selection_error
@@ -690,7 +691,7 @@ class CapyBlock(Block):
                 if self._write(h, item=("error", {
                     "thread_id": thread_id, "status": "failed", "text": f"Following the thread stopped: {reason}. Read the thread with result.",
                 })):
-                    self.core.owner_notice(f"capy:follow:{h['handle']}", "Capy follow stopped",
+                    self.core.owner_notice(f"capy:follow:{h['handle']}", NoticeTitle("capyFollowStopped", "Capy follow stopped"),
                                            f"Capy handle {h['handle']} for {h['owner']} stopped. Reason: {reason}.", project=h["project"])
         finally:
             self.followers.pop(thread_id, None)

@@ -163,7 +163,7 @@ for (const [locale, labels] of [
       const chat = page.getByRole("region", { name: labels[3], exact: true })
       const events = page.getByRole("region", { name: labels[4], exact: true })
       await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^WeChat ClawBot/, /^iMessage/])
-      await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhooks/])
+      await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhook/])
     })
   })
 }

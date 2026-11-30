@@ -10,6 +10,7 @@ from __future__ import annotations
 import re
 from typing import Any, Iterable, Mapping
 
+from . import i18n
 from .blocks import Address, BlockError
 from .routes import route_audit_name
 from .trust import neutralize
@@ -43,11 +44,11 @@ def captain_choices(targets: Iterable[Mapping[str, Any]]) -> dict[str, Mapping[s
 
 
 def captain_selection_error(targets: Iterable[Mapping[str, Any]], slugs: Mapping[str, Mapping[str, Any]],
-                            *, reveal: bool = True) -> str:
+                            *, reveal: bool = True, locale: str = "en") -> str:
     choices = captain_choices(targets)
     if not choices:
-        return "Connect a Captain or choose another target."
-    message = "Choose a Captain by alias or full address."
+        return i18n.t("owner.chat.captainConnect", locale=locale)
+    message = i18n.t("owner.chat.captainChoose", locale=locale)
     if not reveal:
         return message
     labels = []
@@ -57,7 +58,7 @@ def captain_selection_error(targets: Iterable[Mapping[str, Any]], slugs: Mapping
         name = route_audit_name(row.get("name")) or "Captain"
         name = neutralize(re.sub(r"[<>&@*_~]", "", name)).strip() or "Captain"
         labels.append(f"{name} ({' / '.join(aliases) or address})")
-    return f"{message} Available Captains are {', '.join(labels)}."
+    return i18n.t("owner.chat.captainChoices", locale=locale, message=message, choices=", ".join(labels))
 
 
 def by_slug(targets: Iterable[Mapping[str, Any]], priority: Iterable[str] = (), aliases: Mapping[str, str] | None = None) -> dict[str, Mapping[str, Any]]:

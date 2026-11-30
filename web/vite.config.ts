@@ -47,6 +47,14 @@ export default defineConfig(({ command }) => ({
       })
     },
   }, {
+    name: "swb-dev-json-catalogs",
+    apply: "serve",
+    enforce: "post",
+    transform(code, id) {
+      if (!id.endsWith("/src/i18n/runtime.ts")) return
+      return code.replace(/,\s*\{\s*with:\s*\{\s*type:\s*"json"\s*\}\s*\}\s*\)/g, ")")
+    },
+  }, {
     name: "swb-theme",
     configureServer(server) {
       server.middlewares.use("/assets/theme.js", (_request, response) => {

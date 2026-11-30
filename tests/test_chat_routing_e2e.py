@@ -13,6 +13,7 @@ from switchboard.app import create_app
 from switchboard.chat import Incoming, Persona
 from switchboard.chat_routing import CHAT_WAKE_TTL_S
 from switchboard.core import Switchboard
+from switchboard.i18n import catalog, owner_locale
 from test_discord import APP as DISCORD_APP, DM as DISCORD_DM, USER as DISCORD_OWNER, message as discord_message, ready
 from test_project_routines import Anthropic
 from test_telegram import BOT_NAME, GROUP, OWNER_ID, STRANGER, TOKEN, until, update
@@ -72,7 +73,7 @@ def native(text, message_id, **kw):
     return update(message_id, text=text, entities=[{"type": "bot_command", "offset": 0, "length": len(text.split()[0])}], **kw)
 
 
-def test_telegram_real_poll_and_mcp_replies(tmp_path):
+def test_telegram_real_poll_and_mcp_replies(tmp_path, monkeypatch):
     bot = BotAPIServer()
     path = tmp_path / "switchboard.yaml"
     path.write_text(yaml.safe_dump(base_config(version=2, visibility={"resources": {f"channel:home/{GROUP}": "shared"}}, blocks={"mcp": {}, "telegram": {
@@ -134,6 +135,13 @@ def test_telegram_real_poll_and_mcp_replies(tmp_path):
         assert topic["route_level"] == "thread" and topic["handle"] != first["handle"]
         assert replies[-1]["text"].endswith("answers in this thread.") and replies[-1]["message_thread_id"] == 42
         assert len(bot.calls["setMyCommands"]) == 1
+
+        monkeypatch.setitem(catalog("ja"), "owner.chat.answersHere", "応答する担当は{name}です。")
+        headers = {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": client.get("/auth/session", headers=OWNER).json()["csrf"]}
+        assert client.post("/api/settings/locale", json={"locale": "ja"}, headers=headers).status_code == 204
+        assert owner_locale(core) == "ja"
+        client.portal.call(bot.deliver, native("/who", 15, **dm))
+        assert replies[-1]["text"] == "応答する担当はsecondです。"
 
 
 def test_discord_registers_and_dispatches_native_commands(discord, monkeypatch):

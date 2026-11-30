@@ -32,6 +32,7 @@ from .config import REQUEST_BASE
 from .connect import AGENT_RE, CODE_TTL_S, KEY_PREFIX, new_code, normalize_code
 from .guard import COMPANION_EMIT_LIMIT
 from .memory import MemoryRefused
+from .notice_title import NoticeTitle
 from .store import Store, dumps
 from .trust import wrap
 
@@ -389,7 +390,8 @@ class Companions:
             return
         if not self.paired(companion_id):
             return
-        subject = f"{DEVICE_PROBLEMS[problem]} Device {companion_id}."
+        subject = NoticeTitle("device" + problem.title().replace("_", ""), f"{DEVICE_PROBLEMS[problem]} Device {companion_id}.",
+                              device=companion_id)
         h = self.core.inbox.handle(handle) if handle else None
         detail = subject
         if agent and AGENT_RE.fullmatch(agent):

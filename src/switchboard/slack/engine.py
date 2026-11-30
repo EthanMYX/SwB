@@ -9,6 +9,7 @@ import time
 from collections import Counter
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import replace
+from html import escape
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlsplit
@@ -16,6 +17,8 @@ from urllib.parse import urlsplit
 import httpx
 
 from ..guard import RateLimiter
+from ..i18n import t
+from ..notice_title import NoticeTitle
 from ..subject import subject
 from ..targets import CAPTAIN_SLUG
 from ..trust import frame_sender
@@ -27,7 +30,7 @@ from .push import OwnerNotice, OwnerNoticeClear, WebhookSink, _private_webhook_r
 from .routing import Target, near, split_slug
 from .slack import CHANNEL_ID_RE, BotPostIdentity, CredentialObserver, GuardedClient, WorkspaceRuntime, make_client, slack_error
 from .store import Store
-from .writes import Actor, NoticeFailure, WriteError, WriteGate, send_notice
+from .writes import Actor, NoticeFailure, WriteDecisionError, WriteError, WriteGate, send_notice
 
 log = logging.getLogger("switchboard.slack")
 
@@ -56,6 +59,7 @@ class SlackEngine:
         config_error: str | None = None,
         bot_identity: Callable[[str], BotPostIdentity] | None = None,
         credential_observer: CredentialObserver | None = None,
+        locale_for_owner: Callable[[], str] | None = None,
         owner_notice: OwnerNotice | None = None,
         owner_notice_clear: OwnerNoticeClear | None = None,
         notice_namespace: str = "slack",
@@ -72,6 +76,7 @@ class SlackEngine:
         self.config_error = config_error
         self.bot_identity = bot_identity
         self.credential_observer = credential_observer
+        self.locale_for_owner = locale_for_owner or (lambda: "en")
         self.owner_notice = owner_notice
         self.owner_notice_clear = owner_notice_clear
         self.notice_namespace = notice_namespace
@@ -93,7 +98,7 @@ class SlackEngine:
         self.directory_listeners: list[Callable[[str, dict[str, Any]], Awaitable[None]]] = []
         self.visibility = Visibility(dict(config.visibility))
         self.targets: dict[str, Target] = {}
-        self.captain_error: str | None = None
+        self.captain_error: Callable[..., str] | None = None
         self.dynamic_personas: dict[str, Persona] = {}
         self.target_agents: Callable[[Target], set[str]] = lambda t: set()
         self.connect = True
@@ -110,7 +115,7 @@ class SlackEngine:
         return {**self.dynamic_personas, **self.config.personas}
 
     def set_targets(self, targets: dict[str, Target], personas: dict[str, Persona] | None = None,
-                    *, captain_error: str | None = None) -> None:
+                    *, captain_error: Callable[..., str] | None = None) -> None:
         self.targets = targets
         self.captain_error = captain_error
         if personas is not None:
@@ -376,9 +381,12 @@ class SlackEngine:
             await self.ack(rt, push)
         if hint and "bot" in rt.clients and push.get("user") and push["trust"] == "owner":
             try:
+                locale = self.locale_for_owner()
+                text = t("owner.slack.targetHint", locale=locale, suggestions=", ".join(hint),
+                         target=push["target"] or t("owner.slack.defaultTarget", locale=locale),
+                         targets=", ".join(sorted(self.targets)) or t("owner.slack.noTargets", locale=locale))
                 await rt.clients["bot"].chat_postEphemeral(channel=channel, user=push["user"], thread_ts=push["thread_ts"] or ts,
-                                                         text=f"No target by that name. Did you mean {', '.join(hint)}? Sent to {push['target'] or 'the default'} instead. "
-                                                              f"Targets: {', '.join(sorted(self.targets)) or 'none yet'}.")
+                                                         text=text)
             except Exception as exc:
                 log.info("slug hint on %s failed: %s", event_id(rt.team_id, channel, ts), slack_error(exc))
         if self.reaches(rt, push):
@@ -502,13 +510,15 @@ class SlackEngine:
                 return True
         log.info("Slack note to sender on %s failed", push["id"])
         if text != "Noted." and report_to_owner and rt.cfg.trust_of(user) == "owner":
-            self.gate.owner_notice(key, "Slack reply delivery issue",
+            self.gate.owner_notice(key, NoticeTitle("slackReplyDelivery", "Slack reply delivery issue"),
                                    f"Reply delivery failed in workspace {workspace}. Latest event {push['id']}. Check the workspace connection.")
         return False
 
     async def tell_captain_choice(self, rt: WorkspaceRuntime, push: dict[str, Any]) -> None:
         if rt.cfg.trust_of(push["user"]) == "owner":
-            await self.tell_sender(push, self.captain_error or "Choose a Captain by alias or full address.")
+            locale = self.locale_for_owner()
+            message = self.captain_error(locale=locale) if self.captain_error else t("owner.chat.captainChoose", locale=locale)
+            await self.tell_sender(push, message)
 
     async def fan_out(self, label: str, push: dict[str, Any], *, skip_delegate: bool = False, skip_agent: str | None = None) -> None:
         admitted = push.pop("_sink_admission", None)
@@ -537,7 +547,9 @@ class SlackEngine:
             try:
                 await self.gate.decide(rid, action["action_id"] == APPROVE_ACTION, Actor("slack", user, label))
             except WriteError as exc:
-                await self._respond(payload, f"Not done: {exc}")
+                locale = self.locale_for_owner()
+                error = exc.message(locale) if isinstance(exc, WriteDecisionError) else str(exc)
+                await self._respond(payload, t("owner.slack.approval.notDone", locale=locale, error=error))
 
     async def _respond(self, payload: dict[str, Any], text: str, *, team_url: str | None = None) -> bool:
         url = payload.get("response_url")
@@ -570,7 +582,7 @@ class SlackEngine:
                 rid = action.get("value")
                 if (action.get("action_id") in (APPROVE_ACTION, REJECT_ACTION) and isinstance(rid, str)
                         and (req := self.store.get_request(rid)) is not None and req["status"] in ("pending", "approved")):
-                    self.gate.owner_notice(f"slack:approval:{rid}:response", "Slack approval response issue",
+                    self.gate.owner_notice(f"slack:approval:{rid}:response", NoticeTitle("slackApprovalResponse", "Slack approval response issue"),
                                            f"Slack feedback for request {rid} did not arrive. Check its current status in SwB.")
         return False
 
@@ -589,21 +601,23 @@ class SlackEngine:
             return None
         return rt, approvals.approver_user_id
 
-    def describe_request(self, req: dict[str, Any]) -> str:
+    def describe_request(self, req: dict[str, Any], *, locale: str) -> str:
         p = req["params"]
         ws = self.runtimes.get(req["workspace"])
         channel = p.get("channel", "")
         name = ws.channel_names.get(channel) if ws else None
         where = f"#{name} ({channel})" if name else channel
+        target = (t("owner.slack.approval.targetWithThread", locale=locale, target=where, thread=p["thread_ts"])
+                  if p.get("thread_ts") else t("owner.slack.approval.target", locale=locale, target=where))
         lines = [
-            f"*Write request* {req['id']} from agent {req['key_id']}",
-            f"Workspace: {req['workspace']}   Identity: {req['identity']}   Action: {req['action']}",
-            f"Target: {where}" + (f"   Thread: {p['thread_ts']}" if p.get("thread_ts") else ""),
+            t("owner.slack.approval.request", locale=locale, id=req["id"], agent=req["key_id"]),
+            t("owner.slack.approval.details", locale=locale, workspace=req["workspace"], identity=req["identity"], action=req["action"]),
+            target,
         ]
         if req.get("persona"):
-            lines.append(f"Persona: {req['persona']['name']}")
+            lines.append(t("owner.slack.approval.persona", locale=locale, name=req["persona"]["name"]))
         if req["action"] == "add_reaction":
-            lines.append(f"Reaction :{p['name']}: on message {p['ts']}")
+            lines.append(t("owner.slack.approval.reaction", locale=locale, reaction=f":{p['name']}:", timestamp=p["ts"]))
         return "\n".join(lines)
 
     async def dm_owner(self, text: str) -> bool:
@@ -630,26 +644,29 @@ class SlackEngine:
             bot = bot.without_retries()
         dm = await send_notice(bot.conversations_open, users=approver)
         dm_channel = dm["channel"]["id"]
+        locale = self.locale_for_owner()
         text = req["params"].get("text", "")
-        blocks: list[dict[str, Any]] = [{"type": "section", "text": {"type": "mrkdwn", "text": self.describe_request(req)}}]
+        blocks: list[dict[str, Any]] = [{"type": "section", "text": {"type": "mrkdwn", "text": self.describe_request(req, locale=locale)}}]
         if text:
             blocks.append({"type": "section", "text": {"type": "plain_text", "text": text[:2900]}})
         blocks.append(
             {
                 "type": "actions",
                 "elements": [
-                    {"type": "button", "style": "primary", "text": {"type": "plain_text", "text": "Approve"}, "action_id": APPROVE_ACTION, "value": req["id"]},
-                    {"type": "button", "style": "danger", "text": {"type": "plain_text", "text": "Reject"}, "action_id": REJECT_ACTION, "value": req["id"]},
+                    {"type": "button", "style": "primary", "text": {"type": "plain_text", "text": t("owner.slack.approval.approve", locale=locale)}, "action_id": APPROVE_ACTION, "value": req["id"]},
+                    {"type": "button", "style": "danger", "text": {"type": "plain_text", "text": t("owner.slack.approval.reject", locale=locale)}, "action_id": REJECT_ACTION, "value": req["id"]},
                 ],
             }
         )
-        blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": f"Expires <!date^{int(req['expires_at'])}^{{date_short_pretty}} {{time}}|soon>"}]})
+        fallback = escape(t("owner.slack.approval.soon", locale=locale), quote=False).replace("|", "")
+        date = f"<!date^{int(req['expires_at'])}^{{date_short_pretty}} {{time}}|{fallback}>"
+        blocks.append({"type": "context", "elements": [{"type": "mrkdwn", "text": t("owner.slack.approval.expires", locale=locale, date=date)}]})
         current = self.store.get_request(req["id"])
         if current is None or current["status"] != "pending" or self.clock() >= current["expires_at"]:
             raise NoticeFailure("The approval request is already closed")
         self.store.set_request_notice(req["id"], {**(current["notice"] or {}), "open": "posting"})
         resp = await send_notice(bot.chat_postMessage, safe_to_repeat=False, channel=dm_channel,
-                                 text=f"Write request {req['id']} needs your approval", blocks=blocks, **rt.bot_identity_overrides())
+                                 text=t("owner.slack.approval.pending", locale=locale, id=req["id"]), blocks=blocks, **rt.bot_identity_overrides())
         return {"workspace": rt.label, "channel": resp["channel"], "ts": resp["ts"]}
 
     async def close_notice(self, req: dict[str, Any]) -> None:
@@ -662,18 +679,23 @@ class SlackEngine:
         bot = rt.clients["bot"]
         if isinstance(bot, GuardedClient):
             bot = bot.without_retries()
-        outcome = f"*{req['status'].upper()}* by {req.get('decided_by') or 'system'}"
+        locale = self.locale_for_owner()
+        status = req["status"]
+        actor = req.get("decided_by") or "system"
+        outcome = t("owner.slack.approval.outcome", locale=locale, status=status.upper(), actor=actor)
         if req["status"] == "sent" and req.get("result", {}).get("permalink"):
-            outcome += f" - <{req['result']['permalink']}|view>"
+            label = t("owner.slack.approval.view", locale=locale)
+            link = f"<{req['result']['permalink']}|{label}>"
+            outcome = t("owner.slack.approval.outcomeLink", locale=locale, outcome=outcome, link=link)
         if req["status"] == "failed" and req.get("result"):
-            outcome += f" - {req['result'].get('error')}"
+            outcome = t("owner.slack.approval.outcomeError", locale=locale, outcome=outcome, error=req["result"].get("error"))
         await send_notice(
             bot.chat_update,
             channel=notice["channel"],
             ts=notice["ts"],
-            text=f"Write request {req['id']}: {req['status']}",
+            text=t("owner.slack.approval.closed", locale=locale, id=req["id"], status=status),
             blocks=[
-                {"type": "section", "text": {"type": "mrkdwn", "text": self.describe_request(req)}},
+                {"type": "section", "text": {"type": "mrkdwn", "text": self.describe_request(req, locale=locale)}},
                 {"type": "section", "text": {"type": "plain_text", "text": (req["params"].get("text") or "-")[:2900]}},
                 {"type": "context", "elements": [{"type": "mrkdwn", "text": outcome}]},
             ],

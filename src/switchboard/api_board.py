@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
@@ -10,24 +11,63 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .api_display import captain_avatar_url, captain_target, capy_label, local_avatar_url
+from .api_display import captain_avatar_url, captain_target, capy_display, local_avatar_url, stored_title_message
 from .api_identity import registrant
-from .slack.avatar_files import agent_avatar_url
 from .api_read import _REPO, _error, _reference
 from .api_runtime import runtime_info
 from .audit import iso
 from .projects import Project, ProjectError
+from .slack.avatar_files import agent_avatar_url
 from .targets import SLUG_RE
 from .trust import CLOSE, OPEN, FramedText
 
 if TYPE_CHECKING:
     from .core import Switchboard
 
+_ROLE_KEYS = {
+    "agent": "server.board.role.agent",
+    "captain": "server.board.role.captain",
+    "channel": "server.board.role.channel",
+    "destination": "server.board.role.destination",
+    "dot": "server.board.role.dot",
+    "MCP client": "server.board.role.mcpClient",
+    "out": "server.board.role.webhook",
+    "primary routine": "server.board.role.primaryRoutine",
+    "project": "server.board.role.project",
+    "routine": "server.board.role.routine",
+    "session": "server.board.role.session",
+    "thread": "server.board.role.thread",
+}
+_LAMP_KEYS = {
+    "on": "project.routeStatus.available",
+    "off": "project.routeStatus.unavailable",
+    "fault": "project.routeStatus.failed",
+}
+_SESSION_KEYS = {
+    "working": "inbox.status.working",
+    "blocked": "server.board.session.blocked",
+    "idle": "inbox.status.idle",
+    "done": "inbox.status.done",
+    "ended": "server.board.session.ended",
+    "unknown": "server.board.session.unknown",
+}
+_BLOCK_TITLE_KEYS = {
+    "claude-routine": "server.board.block.claudeRoutines",
+    "dots": "server.board.block.chatgptDots",
+    "local": "server.board.block.localSessions",
+    "webhook": "connections.webhook.name",
+}
+
+
+def _message(field: str, key: str | None, /, **args: str | int) -> dict[str, Any]:
+    return {f"{field}_key": key, f"{field}_args": args} if key else {}
+
 
 def _item(id: str, label: str, kind: str, *, short_label: str | None = None, detail: str | None = None,
-          avatar_url: str | None = None) -> dict[str, Any]:
+          avatar_url: str | None = None, label_key: str | None = None) -> dict[str, Any]:
     avatar_url = avatar_url or agent_avatar_url(kind)
     return {"id": id, "label": label, "kind": kind, "short_label": short_label, "detail": detail,
+            **_message("label", label_key),
             **({"avatar_url": avatar_url} if avatar_url else {})}
 
 
@@ -46,9 +86,11 @@ def _session_item(core: Switchboard, ident: str, target: dict[str, Any], kind: s
     persona = target.get("persona")
     agent = _reference(target.get("agent")) or (_reference(persona.get("id")) if isinstance(persona, dict) else None)
     label = _session_reference(target.get("name")) or _reference(target.get("id")) or ident
+    state = _reference(target.get("state"))
     return {
-        **_item(ident, label, agent or kind, detail=_reference(target.get("state")),
+        **_item(ident, label, agent or kind, detail=state,
                 avatar_url=local_avatar_url(core, target.get("avatar_url"))),
+        **_message("detail", _SESSION_KEYS.get(state) if state else None),
         "session": {"harness": harness, "detail": _session_reference(target.get("detail"))},
     }
 
@@ -58,9 +100,9 @@ def _actor(core: Switchboard, source: str | None, *, legacy_delegate: bool = Fal
         return None
     identity = registrant(core, source, legacy_delegate=legacy_delegate)
     if source == "config":
-        return {**_item("config", "Config", "config"), "identity": identity}
+        return {**_item("config", "Config", "config", label_key="server.board.config"), "identity": identity}
     if source == "owner" or source.startswith(("admin:", "owner:")):
-        return {**_item("owner", "Owner", "owner"), "identity": identity}
+        return {**_item("owner", "Owner", "owner", label_key="connections.owner"), "identity": identity}
     _, sep, name = source.partition(":")
     source = name if sep and SLUG_RE.fullmatch(name) else source if not sep else source.split(":", 1)[0]
     return {**_agent(core, source), "identity": identity} if SLUG_RE.fullmatch(source) else None
@@ -105,8 +147,11 @@ def _sources(core: Switchboard, projects: dict[str, Project]) -> dict[str | None
                     out[slug if slug in projects else None].append(item)
                 if cfg.has_bot and cfg.intake == "socket":
                     slug = default.strip().lower().removeprefix("project:") if default else None
-                    out[slug if slug in projects else None].append(_item(f"{block.name}:{workspace}:dm", "direct messages", "slack",
-                                                                        short_label="DMs", detail=workspace))
+                    out[slug if slug in projects else None].append({
+                        **_item(f"{block.name}:{workspace}:dm", "direct messages", "slack",
+                                short_label="DMs", detail=workspace, label_key="server.board.directMessages"),
+                        **_message("short_label", "server.board.directMessagesShort"),
+                    })
         elif block.manifest.id == "github":
             used = set()
             matched_patterns = set()
@@ -115,8 +160,11 @@ def _sources(core: Switchboard, projects: dict[str, Project]) -> dict[str | None
                 if found:
                     used.update(found)
                     matched_patterns.update(f"{r.split('/')[0]}/*" for r in found)
-                    out[slug].append(_item(block.name, f"{len(found)} {'repo' if len(found) == 1 else 'repos'}", "github",
-                                           detail=", ".join(found)))
+                    count = len(found)
+                    out[slug].append({
+                        **_item(block.name, f"{count} {'repo' if count == 1 else 'repos'}", "github", detail=", ".join(found)),
+                        **_message("label", "server.board.repoCount.one" if count == 1 else "server.board.repoCount.other", count=count),
+                    })
             for repo, sinks in sorted(block.repo_routes.items()):
                 if sinks and repo not in used and repo not in matched_patterns and (
                     _REPO.fullmatch(repo) or re.fullmatch(r"[\w.-]+/\*", repo)
@@ -156,8 +204,9 @@ def _placements(core: Switchboard, targets: dict[str, dict[str, Any]]) -> tuple[
             meta = dict(stored.get(name, {})) if row["source"] == "stored" else {}
             primary = wake_targets.get((row.get("agent", "grok"), row["project"]))
             role = "primary routine" if primary and str(primary) == ident else "routine"
+            state = _routine_state(row["status"])
             item = {**_item(ident, name, use if use == "grok-routine" else row.get("agent", "claude")),
-                    "role": role, "state": _routine_state(row["status"]),
+                    "role": role, **_message("role", _ROLE_KEYS[role]), "state": state, **_message("state", _LAMP_KEYS[state]),
                     "by": _actor(core, meta.get("created_by") or ("config" if row["source"] == "config" else None)),
                     "at": iso(meta.get("created_at"))}
             agents[row["project"]][ident] = item
@@ -182,28 +231,39 @@ def _placements(core: Switchboard, targets: dict[str, dict[str, Any]]) -> tuple[
                 item = _session_item(core, ident, target, use)
             else:
                 label = _reference(target.get("name")) or _reference(route.target.get("name")) or (_reference(addr.id) if addr else None)
-                label = capy_label(ident, route.destination, targets, name=label) or label
+                capy_label, label_key = capy_display(ident, route.destination, targets, name=label)
+                label = capy_label or label
+                if not label and block:
+                    label_key = _BLOCK_TITLE_KEYS.get(use)
                 item = _item(ident, label or (block.manifest.title if block else route.destination),
-                             use, avatar_url=captain_avatar_url(core, target))
-            item.update(role=addr.kind if addr else "destination", state=state, by=by, at=route.updated_at)
+                             use, avatar_url=captain_avatar_url(core, target), label_key=label_key)
+            role = addr.kind if addr else "destination"
+            item.update(role=role, state=state, by=by, at=route.updated_at,
+                        **_message("role", _ROLE_KEYS.get(role)), **_message("state", _LAMP_KEYS.get(state) if state else None))
         agents[route.project].setdefault(ident, item)
-        routes[route.project].append({"id": str(route.id), "from": _agent(core, route.agent) if route.agent else _item("any-agent", "Any agent", "agent"),
+        routes[route.project].append({"id": str(route.id), "from": _agent(core, route.agent) if route.agent else _item(
+                                          "any-agent", "Any agent", "agent", label_key="server.board.anyAgent"),
                                       "to": item, "direction": "route", "by": by, "at": route.updated_at, "state": state,
+                                      **_message("state", _LAMP_KEYS.get(state) if state else None),
                                       "delivery": _reference(route.defaults.get("delivery"))})
     for key in core.connections.list():
         item = _agent(core, key["agent"])
         agents[key["project"]].setdefault(item["id"], {
-            **item, "role": "MCP client", "state": None, "by": _actor(core, key["created_by"], legacy_delegate=True), "at": iso(key["created_at"]),
+            **item, "role": "MCP client", **_message("role", _ROLE_KEYS["MCP client"]),
+            "state": None, "by": _actor(core, key["created_by"], legacy_delegate=True), "at": iso(key["created_at"]),
         })
     for address, target in targets.items():
         kind = target.get("kind")
         if address in connected or kind not in ("captain", "dot", "session"):
             continue
         if kind == "session":
-            agents[None][address] = {**_session_item(core, address, target, target["block"]), "role": "session"}
-        elif label := capy_label(address, target["block"], targets) or _reference(target.get("name")) or _reference(target.get("id")):
+            agents[None][address] = {**_session_item(core, address, target, target["block"]),
+                                     "role": "session", **_message("role", _ROLE_KEYS["session"])}
+            continue
+        label, label_key = capy_display(address, target["block"], targets)
+        if label := label or _reference(target.get("name")) or _reference(target.get("id")):
             agents[None][address] = _item(address, label, "capy" if kind == "captain" else "chatgpt",
-                                         avatar_url=captain_avatar_url(core, target))
+                                         avatar_url=captain_avatar_url(core, target), label_key=label_key)
     return agents, routes, routines
 
 
@@ -223,7 +283,8 @@ def _slack_routes(core: Switchboard, slug: str, placements: dict[str, dict[str, 
                     ident = f"listen:{source['id']}:{destination['id']}"
                     routes[ident] = {"id": ident, "from": source, "to": destination, "direction": "route",
                                      "by": _actor(core, "config"), "at": None, "state": destination["state"],
-                                     "delivery": "Slack listen mode"}
+                                     **_message("state", _LAMP_KEYS.get(destination["state"])),
+                                     "delivery": "Slack listen mode", **_message("delivery", "server.board.slackListen")}
         if handles is None:
             handles = core.inbox.handles(project=slug, open_only=True, limit=20)
         for handle in handles:
@@ -238,7 +299,7 @@ def _slack_routes(core: Switchboard, slug: str, placements: dict[str, dict[str, 
             ident = f"reply:{destination['id']}:{source['id']}"
             routes.setdefault(ident, {"id": ident, "from": destination, "to": source, "direction": "reply",
                                       "by": None, "at": iso(handle["created_at"]), "state": None,
-                                      "delivery": "Slack thread reply"})
+                                      "delivery": "Slack thread reply", **_message("delivery", "server.board.slackReply")})
     return list(routes.values())
 
 
@@ -264,7 +325,7 @@ async def board(request: Request) -> JSONResponse:
 
 def _conversations(core: Switchboard, slug: str, targets: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     rows = core.store.q(
-        "SELECT handle, owner, destination, ref, title, target, COALESCE(updated_at, created_at) AS at "
+        "SELECT handle, owner, destination, ref, title, meta, target, COALESCE(updated_at, created_at) AS at "
         "FROM handles WHERE project = ? AND open = 1 ORDER BY at DESC, handle LIMIT 5", (slug,),
     )
     out = []
@@ -272,15 +333,18 @@ def _conversations(core: Switchboard, slug: str, targets: dict[str, dict[str, An
         block = core.blocks.get(row["destination"])
         ref = row["target"] or (row["ref"] if block and block.manifest.id == "capy" else None)
         target = targets.get(ref, {})
+        label, label_key = capy_display(ref, row["destination"], targets)
         if ref and target.get("kind") == "session":
             endpoint = _session_item(core, ref, target, block.manifest.id if block else target["block"])
-        elif ref and (label := capy_label(ref, row["destination"], targets) or _reference(target.get("name"))):
+        elif ref and (label := label or _reference(target.get("name"))):
             captain = captain_target(ref, row["destination"], targets)
             endpoint = _item(ref, label, block.manifest.id if block else target.get("block", row["destination"]),
-                             avatar_url=captain_avatar_url(core, captain) if captain else None)
+                             avatar_url=captain_avatar_url(core, captain) if captain else None, label_key=label_key)
         else:
             endpoint = _agent(core, row["owner"])
-        out.append({"handle": row["handle"], "endpoint": endpoint, "title": row["title"], "at": iso(row["at"])})
+        title_key, title_args = stored_title_message(json.loads(row["meta"])) if row["title"] else (None, {})
+        out.append({"handle": row["handle"], "endpoint": endpoint, "title": row["title"],
+                    **_message("title", title_key, **title_args), "at": iso(row["at"])})
     return out
 
 
@@ -294,6 +358,7 @@ def _history(core: Switchboard, slug: str) -> list[dict[str, Any]]:
     )
     return [{"id": r["id"], "at": iso(r["at"]), "action": r["action"], "by": _actor(core, r["source"]),
              "destination": block.manifest.title if (block := core.blocks.get(r["destination"])) else r["destination"],
+             **_message("destination", _BLOCK_TITLE_KEYS.get(block.manifest.id) if block else None),
              "outcome": r["outcome"]} for r in rows]
 
 
