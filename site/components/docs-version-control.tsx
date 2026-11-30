@@ -21,38 +21,47 @@ const labels = {
   ja: { version: 'ドキュメントのバージョン', latest: '最新版' },
 } satisfies Record<Locale, { version: string; latest: string }>;
 
-export function DocsSiteHeader({ lang, repository, versions }: {
-  lang: Locale;
-  repository: string;
-  versions: { version: string; pages: Record<string, string> }[];
-}) {
-  const path = usePathname();
+export type VersionPages = { version: string; pages: Record<string, string> }[];
+
+function versionLinks(lang: Locale, versions: VersionPages, path: string) {
   const version = docsVersionAtPath(path);
   const current = versions.find((entry) => entry.version === version);
+  const root = localize(lang, docsRoot(version));
+  const slug = isDocsPath(path) && current ? path.slice(root.length + 1) : '';
+  const options = versions.map(({ version, pages }) => ({
+    version,
+    href: slug && Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
+  }));
+  return { version, current, root, options };
+}
+
+export function DocsSiteHeader({ lang, repository, versions }: { lang: Locale; repository: string; versions: VersionPages }) {
+  const path = usePathname();
+  const { version, current, root, options } = versionLinks(lang, versions, path);
   if (!isDocsPath(path) || !current) {
     return <SiteHeader lang={lang} repository={repository} versionControl={(sheet) => <DocsVersionControl lang={lang} version={latestDocsKey} sheet={sheet}
-      options={versions.map(({ version: option }) => ({ version: option, href: localize(lang, docsRoot(option)) }))} />} />;
+      options={options} />} />;
   }
 
-  const root = localize(lang, docsRoot(version));
-  const slug = path.slice(root.length + 1);
   const links = headerLinks(lang, version !== latestDocsKey).map((link) => ({
     ...link,
     href: link.id === 'docs' ? root : link.id === 'setup' ? current.pages.setup ?? link.href : link.href,
-  }));
-  const options = versions.map(({ version, pages }) => ({
-    version,
-    href: Object.hasOwn(pages, slug) ? pages[slug] : localize(lang, docsRoot(version)),
   }));
   return <SiteHeader lang={lang} repository={repository} links={links} version={docsVersionLabel(version)}
     versionControl={(sheet) => <DocsVersionControl lang={lang} version={version} options={options} sheet={sheet} />} />;
 }
 
-export function DocsVersionControl({ lang, version, options, sheet = false }: {
+export function FooterVersionControl({ lang, versions }: { lang: Locale; versions: VersionPages }) {
+  const { version, options } = versionLinks(lang, versions, usePathname());
+  return <DocsVersionControl lang={lang} version={version} options={options} footer />;
+}
+
+export function DocsVersionControl({ lang, version, options, sheet = false, footer = false }: {
   lang: Locale;
   version: string;
   options: { version: string; href: string }[];
   sheet?: boolean;
+  footer?: boolean;
 }) {
   const label = labels[lang];
   const latestLabel = docsVersionLabel(latestDocsKey);
@@ -69,7 +78,7 @@ export function DocsVersionControl({ lang, version, options, sheet = false }: {
           <span data-sheet-label>{sheetLabels[lang].version}</span>
         </PopoverTrigger>
       ) : (
-        <HeaderControl data-header-item="version" className={headerVersionButton}
+        <HeaderControl data-header-item={footer ? undefined : 'version'} className={footer ? 'size-auto! min-h-9 px-2! text-sm' : headerVersionButton}
           aria-label={`${label.version} ${docsVersionLabel(version)}`}>
           <HeaderVersionLabel version={docsVersionLabel(version)} />
         </HeaderControl>
