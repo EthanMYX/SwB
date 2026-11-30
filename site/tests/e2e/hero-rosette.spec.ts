@@ -7,7 +7,7 @@ const cells = (page: import('@playwright/test').Page) => page.locator('.swb-hex:
 test('the rosette holds every app once around the hub with even gaps', async ({ page, viewport }) => {
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  await expect(cells(page)).toHaveCount(25);
+  await expect(cells(page)).toHaveCount(26);
   const layout = await page.evaluate(() => {
     const hex = [...document.querySelectorAll('.swb-hex')].find((node) => node.getClientRects().length)!;
     const box = (node: Element) => node.getBoundingClientRect();
@@ -31,7 +31,7 @@ test('the rosette holds every app once around the hub with even gaps', async ({ 
   expect(layout.sizes).toHaveLength(1);
   expect(layout.gap).toBeCloseTo(gap, 0);
   expect(layout.hubGap).toBeCloseTo(gap, 0);
-  expect(new Set(layout.labels).size).toBe(25);
+  expect(new Set(layout.labels).size).toBe(26);
   expect(layout.labels).not.toContain('Claude');
   expect(layout.labels).not.toContain('ChatGPT');
   expect(layout.left).toBeGreaterThanOrEqual(16);

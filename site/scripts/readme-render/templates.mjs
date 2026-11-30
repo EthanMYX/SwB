@@ -6,7 +6,11 @@ import * as copy from './copy.mjs';
 import { agentNames, exchangeCopy, exchangeScenes } from '../../lib/exchange-copy.ts';
 
 const repo = fileURLToPath(new URL('../../../', import.meta.url));
-const ringed = (kind, theme) => theme === 'dark' && config.darkRing.kinds.includes(kind);
+const tones = JSON.parse(readFileSync(new URL('../../lib/mark-tones.json', import.meta.url), 'utf8'));
+const ringed = (kind, theme) => {
+  const name = avatars[kind]?.split('/').pop();
+  return kind !== 'swb' && (tones['avatars/' + name] ?? tones['slack-avatars/' + name])?.tone === theme;
+};
 const swbFace = (theme) => theme === 'dark' ? 'site/public/brand/swb-reversed.svg' : 'site/public/avatars/swb.png';
 const file = (path) => {
   if (!existsSync(repo + path)) throw new Error('Missing canonical mark ' + path);
@@ -44,10 +48,10 @@ const avatars = {
 };
 const masked = {
   slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'],
-  matrix: ['site/public/marks/matrix.svg', 'foreground'], imessage: ['site/public/marks/imessage.svg', 'foreground'], lark: ['web/src/assets/lark.svg', 'foreground'],
+  matrix: ['site/public/marks/matrix.svg', 'foreground'], lark: ['web/src/assets/lark.svg', 'foreground'],
 };
 const glyphs = {
-  discord: () => 'site/public/marks/discord.svg', telegram: () => 'site/public/marks/telegram.svg',
+  discord: () => 'site/public/marks/discord.svg', telegram: () => 'site/public/marks/telegram.svg', imessage: () => 'site/public/marks/imessage.svg',
   wechat: () => 'web/src/assets/wechat.svg', goose: () => 'web/src/assets/goose.svg',
   opencode: (theme) => theme === 'dark' ? 'web/src/assets/opencode-dark.svg' : 'web/src/assets/opencode.svg',
   cloudflare: (theme) => 'site/public/marks/cloudflare-on-' + theme + '.svg',
@@ -75,7 +79,7 @@ export function mark(kind, size, theme, { radius = Math.round(size * 0.22), bare
     return '<span class="hub" style="' + box + 'font-size:' + Math.round(size * 0.34) + 'px">SwB</span>';
   }
   if (avatars[kind]) {
-    return '<span class="tile round" style="' + box + (ringed(kind, theme) ? 'border-color:' + p[config.darkRing.color] + ';' : '') + '"><img src="' + file(avatars[kind]) + '" alt=""></span>';
+    return '<span class="tile round" style="' + box + (ringed(kind, theme) ? 'border-color:' + config.ring[theme] + ';' : '') + '"><img src="' + file(avatars[kind]) + '" alt=""></span>';
   }
   const shell = bare ? 'tile bare' : 'tile';
   const style = box + 'border-radius:' + radius + 'px';
@@ -101,12 +105,12 @@ export function shell(locale, theme) {
     face(config.type.mono, repo + 'site/node_modules/@fontsource-variable/jetbrains-mono/files/jetbrains-mono-latin-wght-normal.woff2', '100 800') +
     (cjk ? face(cjk, fonts + '/' + cjk.replaceAll(' ', '') + '-VF.otf', '100 900') : '') +
     ':root{--fg:' + p.foreground + ';--muted:' + p.muted + ';--subtle:' + p.subtle + ';--border:' + p.border + ';--border-strong:' + p.borderStrong +
-    ';--surface:' + p.surface + ';--sunken:' + p.sunken + ';--spoke:' + p.spoke + ';--hub:' + p.hub + ';--hub-text:' + p.hubText + ';}' +
+    ';--ring:' + config.ring[theme] + ';--surface:' + p.surface + ';--sunken:' + p.sunken + ';--spoke:' + p.spoke + ';--hub:' + p.hub + ';--hub-text:' + p.hubText + ';}' +
     'html,body{margin:0;background:transparent;color:var(--fg);-webkit-font-smoothing:antialiased;}' +
     'body{font-family:"' + config.type.latin + '"' + (cjk ? ',"' + cjk + '"' : '') + ',sans-serif;font-feature-settings:"cv11","ss01";}' +
     '#c{position:relative;width:' + config.canvas.width + 'px;}' +
-    '.tile{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;overflow:hidden;border:1px solid var(--border);background:var(--surface);}' +
-    '.tile.round{border-radius:9999px;}.tile.round img{width:100%;height:100%;object-fit:cover;}' +
+    '.tile{display:inline-grid;place-items:center;flex:none;box-sizing:border-box;overflow:hidden;border:1px solid var(--ring);background:var(--surface);}' +
+    '.tile.round{border-radius:9999px;border-color:var(--border);}.tile.round img{width:100%;height:100%;object-fit:cover;}' +
     '.tile.bare{border-color:transparent;background:transparent;}.tile.bare .glyph{width:100%;height:100%;}' +
     '.glyph{width:62%;height:62%;object-fit:contain;mask-size:contain;mask-repeat:no-repeat;mask-position:center;}' +
     '.hub{display:inline-grid;place-items:center;flex:none;border-radius:9999px;background:var(--hub);color:var(--hub-text);font-weight:800;letter-spacing:-.02em;}' +
@@ -121,7 +125,7 @@ export function tile(kind, size, theme) {
   const p = config.palette[theme];
   const k = config.tiles;
   const inner = (fraction) => Math.round(size * fraction);
-  const ring = 'box-shadow:0 0 0 1px ' + (ringed(kind, theme) ? p[config.darkRing.color] : 'var(--border)') + ';';
+  const ring = 'box-shadow:0 0 0 1px ' + (kind === 'swb' || avatars[kind] && !ringed(kind, theme) ? 'var(--border)' : config.ring[theme]) + ';';
   const circle = 'display:inline-grid;place-items:center;flex:none;overflow:hidden;width:' + size + 'px;height:' + size + 'px;border-radius:50%;' + ring;
   if (kind === 'swb') return '<img src="' + file(swbFace(theme)) + '" alt="" style="' + circle + '">';
   if (avatars[kind]) return '<span style="' + circle + 'background:var(--surface)"><img src="' + file(avatars[kind]) + '" alt="" style="width:100%;height:100%;object-fit:cover;transform:scale(' + (config.tiles.zoom[kind] ?? 1) + ')"></span>';

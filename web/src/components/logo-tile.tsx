@@ -70,7 +70,7 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
       captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy", className)}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
           fallback={bundled ?? defaultAvatar} />
-        : image && (mark === "github" || mark === "goose" || mark === "imessage" || mark === "lark" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
+        : image && (mark === "github" || mark === "goose" || mark === "lark" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
         : mark === "opencode" ? (
           <>
             <img alt="" src={opencode} className="size-3/4 object-contain dark:hidden" />
