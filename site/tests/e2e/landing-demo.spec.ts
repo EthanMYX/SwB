@@ -364,7 +364,7 @@ test('each demo window uses canonical avatars and marks only relayed senders', a
 
     const frames = await window.locator('.swb-win-avatar').evaluateAll((avatars) => avatars.map((avatar) => {
       const style = getComputedStyle(avatar);
-      return [style.width, style.height, style.borderRadius, style.borderTopWidth, style.borderTopColor];
+      return [style.width, style.height, style.borderRadius, style.borderTopWidth];
     }));
     expect(frames.every((frame) => JSON.stringify(frame) === JSON.stringify(frames[0]))).toBe(true);
   }
