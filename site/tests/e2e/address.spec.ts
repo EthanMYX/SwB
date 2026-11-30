@@ -432,7 +432,7 @@ test('adds the existing Webhooks prompt and guide to the picker', async ({ page,
   await page.goto(`${start}?agents=webhook`);
   await expect(docs(page).getByRole('button', { name: 'Webhooks' })).toHaveAttribute('aria-pressed', 'true');
   const section = docs(page).getByRole('region', { name: 'Webhooks' });
-  await expect(section.getByRole('link', { name: 'Full guide' })).toHaveAttribute('href', '/docs/blocks/webhooks');
+  await expect(section.getByRole('link', { name: 'Full guide' })).toHaveAttribute('href', '/docs/setup/webhooks');
   await section.getByRole('button', { name: 'Copy prompt' }).click();
   expect(await clipboard(page)).toBe(readFileSync(resolve(archivedPromptDirectory, 'webhook.md'), 'utf8'));
 });

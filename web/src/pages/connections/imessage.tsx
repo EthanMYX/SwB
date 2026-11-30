@@ -5,11 +5,11 @@ import { ConnectionStatus } from "@/components/console/connection-status"
 import { Field } from "@/components/field"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
-import { siteUrl } from "../../../../site/lib/urls"
 import { ApiError, sessionQuery, SignedOutError } from "@/lib/api"
+import { setupGuide } from "@/lib/console-docs"
 import { connectorBrands } from "@/lib/connector-kind"
 import { connectionQuery, writeIMessageHandles } from "@/lib/connections"
-import { useT } from "../../i18n"
+import { useLocale, useT } from "../../i18n"
 
 const query = connectionQuery("imessage")
 const detailRow = "grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5"
@@ -66,6 +66,7 @@ function OwnerHandles({ handles }: { handles: string[] }) {
 
 export function IMessageConnection() {
   const t = useT()
+  const { locale } = useLocale()
   const result = useQuery({ ...query, refetchInterval: 15_000 })
   const details = result.data?.details
   const lastMessage = details?.last_message_at == null ? null : new Date(details.last_message_at * 1_000)
@@ -79,7 +80,7 @@ export function IMessageConnection() {
             label={result.isError ? t("connections.imessage.statusUnavailable") : undefined} />
         </div>
         {result.isError && <Button variant="outline" onClick={() => void result.refetch()}>{t("common.retry")}</Button>}
-        {result.data?.state === "not_configured" && <Button asChild><a href={`${siteUrl}/docs/setup/imessage`}>{t("connections.imessage.setUp", { imessage: connectorBrands.imessage })}</a></Button>}
+        {result.data?.state === "not_configured" && <Button asChild><a href={setupGuide("imessage", { locale })}>{t("connections.imessage.setUp", { imessage: connectorBrands.imessage })}</a></Button>}
       </header>
       {details && (
         <>
