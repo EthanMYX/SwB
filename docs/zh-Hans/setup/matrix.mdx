@@ -5,11 +5,11 @@ description: 用机器人账号把 Matrix 房间连接到 SwB。
 
 Matrix 是开放的聊天网络，人和机器人在房间里互相收发消息。
 
-SwB 通过机器人账号与 Matrix 通信。归属服务器是托管 Matrix 账号的服务器。SwB 主动向归属服务器查询新消息，因此 SwB 服务器使用内网地址即可。
+SwB 通过机器人账号与 Matrix 通信。归属服务器是托管 Matrix 账号的服务器。SwB 主动向归属服务器查询新消息。你的 SwB 服务器可以使用内网地址。
 
 ## 开始之前
 
-使用一个 Matrix 账号。找到它的归属服务器的 HTTPS 地址和你的 Matrix 用户 ID，例如 `@alex:matrix.example.org`。以所有者身份登录 SwB。
+准备一个 Matrix 账号。查找归属服务器的 HTTPS 地址。记下你的 Matrix 用户 ID，例如 `@alex:matrix.example.org`。以所有者身份登录 SwB。
 
 ## 复制设置提示词
 
@@ -29,7 +29,7 @@ SwB 通过机器人账号与 Matrix 通信。归属服务器是托管 Matrix 账
 
 ### 创建机器人账号
 
-在归属服务器上为机器人单独创建一个账号。用单独的浏览器配置打开 Element，并用机器人账号登录。保持登录状态。
+在归属服务器上为机器人单独创建一个账号。在独立的浏览器配置中打开 Element。用机器人账号登录。保持机器人账号的登录状态。
 
 ### 复制访问令牌
 
@@ -41,7 +41,7 @@ SwB 通过机器人账号与 Matrix 通信。归属服务器是托管 Matrix 账
 
 ### 邀请机器人
 
-回到 Matrix 中所有者的会话。用所有者账号邀请机器人。所有者账号发出邀请后，机器人会加入房间。
+切回 Matrix 所有者账号的会话。邀请机器人。收到邀请后，机器人会加入房间。
 
 ## 智能体会做什么
 
@@ -87,7 +87,7 @@ blocks:
 
 ### 从 Matrix 发送
 
-在有机器人的房间里发送消息。在群聊房间中提及机器人。回复一条答复，消息就会送给原来的智能体。SwB 在同一房间或消息列中回复。SwB 读取启动之后发送的消息。
+在有机器人的房间里发送消息。在群聊房间中提及机器人。直接回复智能体的消息，SwB 就会把你的回复送给它。SwB 在同一房间或消息列中回复。SwB 读取启动之后发送的消息。
 
 ### 选择回复者
 
@@ -104,14 +104,14 @@ blocks:
 | `blocks.matrix` | Matrix 连接设置 |
 | `blocks.matrix.use` | 设为 `matrix` |
 | `blocks.matrix.enabled` | 设为 `true` 可加载模块 |
-| `blocks.matrix.homeserver` | 托管机器人账户的服务器 HTTPS 地址 |
+| `blocks.matrix.homeserver` | 托管机器人账号的服务器 HTTPS 地址 |
 | `blocks.matrix.token_env` | 用于保存访问令牌的环境变量名称 |
 | `blocks.matrix.project` | 接收 Matrix 消息的 SwB 项目 |
 | `blocks.matrix.default_target` | 默认智能体地址，例如 `agent:claude` |
-| `blocks.matrix.agents` | 各智能体可发帖和接收事件的分组 |
-| `blocks.matrix.spaces` | 共用设置的房间分组 |
-| `blocks.matrix.spaces.*.rooms` | 分组中的 Matrix 房间 ID |
+| `blocks.matrix.agents` | 各智能体可发送消息和接收事件的空间 |
+| `blocks.matrix.spaces` | 共用设置的房间集合 |
+| `blocks.matrix.spaces.*.rooms` | 空间中的 Matrix 房间 ID |
 | `blocks.matrix.spaces.*.owner_ids` | SwB 视为所有者的 Matrix 用户 ID |
 | `blocks.matrix.spaces.*.known` | 已知用户的 Matrix 用户 ID 和名称 |
-| `blocks.matrix.spaces.*.project` | 此分组使用的项目 |
-| `blocks.matrix.spaces.*.default_target` | 此分组的默认智能体地址 |
+| `blocks.matrix.spaces.*.project` | 此空间使用的项目 |
+| `blocks.matrix.spaces.*.default_target` | 此空间的默认智能体地址 |

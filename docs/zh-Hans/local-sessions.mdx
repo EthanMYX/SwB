@@ -9,7 +9,7 @@ description: 向运行在已配对设备上的终端智能体发送消息。
 
 按[配对设备](/zh-Hans/docs/companion#配对设备)操作。使用下文中与你的智能体对应的命令。把 `https://swb.example.com` 换成你的 SwB 地址。每项功能用一个 `--cap` 选项。要更改已配对设备上的功能，先[断开连接](/zh-Hans/docs/companion#断开连接)。
 
-让一个以所有者身份登录的智能体调用 `targets(block="local")`，检查每项设置。复制你的会话地址，格式为 `local:session:<companion>:<harness>:<session>`。 地址中含有运行智能体的程序名。
+让以所有者身份登录的智能体调用 `targets(block="local")`，检查每项设置。复制你的会话地址，格式为 `local:session:<companion>:<harness>:<session>`。地址中含有运行智能体的程序名。
 
 ## 发送消息
 
@@ -73,7 +73,7 @@ Rex 是 Superlogical 的终端应用。Rex 服务器让会话持续运行。窗�
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-每个窗格对应目标 `local:session:<companion>:rex:<block uuid>`。块 UUID 是块 ID 中 `block:` 后面的部分。SwB 把消息粘贴到窗格中，再按下 Enter 键。SwB 会把消息送给运行已知智能体的窗格，例如 Claude Code、Codex 或 Antigravity CLI。对于运行 shell 或其他程序的窗格，SwB 会把消息保存在邮箱中。
+每个窗格对应目标 `local:session:<companion>:rex:<block uuid>`。块 UUID 是块 ID 中 `block:` 后面的部分。SwB 把消息粘贴到窗格中，并按下回车键。窗格运行 Claude Code、Codex、Antigravity CLI 等受支持的智能体时，SwB 直接发送消息。窗格运行命令解释器或其他程序时，SwB 把消息存入邮箱。
 
 要从窗格获得回复，设置对应的[状态钩子](#状态钩子)。钩子会读取 Rex 在每个窗格中设置的 `REX_BLOCK`。状态钩子报告之前，会话状态显示为 `unknown`。向这个目标发送一条简短的测试消息，确认它出现在窗格中。如果设置了状态钩子，用 `result` 查看回复。
 
@@ -139,7 +139,7 @@ swb companion connect https://swb.example.com --cap dsh
 
 用 `--cap ade` 启动 Companion，它会加载驱动。驱动是列出已打开的会话和发送消息的配置。SwB 内置 Orca 和 Paseo 驱动。Amp 使用 `--cap hooks` 和 SwB 的 Amp 插件。
 
-让以所有者身份登录的智能体调用 `targets(block="local")`。向返回的完整地址 `local:session:<companion>:<harness>:<session>` 发送测试消息。 地址中含有运行智能体的程序名。
+让以所有者身份登录的智能体调用 `targets(block="local")`。向返回的完整地址 `local:session:<companion>:<harness>:<session>` 发送测试消息。地址中含有运行智能体的程序名。
 
 ### Orca [#orca]
 

@@ -41,7 +41,7 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 ## 消息流 [#message-stream]
 
-持续运行的服务可以使用配对时返回的 `inbox_events_url`。连接时发送`Authorization: Bearer <key>` 和 `Accept: text/event-stream`。
+持续运行的服务可以使用配对时返回的 `inbox_events_url`。连接时发送 `Authorization: Bearer <key>` 和 `Accept: text/event-stream`。
 
 将最后一个事件 ID 填入 `Last-Event-ID`，即可恢复接收。用每条消息的 `handle` 调用 `reply`。
 

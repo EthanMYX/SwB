@@ -3,23 +3,21 @@ title: cmux
 description: 把 cmux 中的智能体连接到 SwB。
 ---
 
-cmux 是运行一组编程智能体的应用。
-
-SwB 连接在 cmux 中运行的终端智能体。
+在 cmux 中，你可以运行一组终端智能体，并将它们接入 SwB。
 
 ## 复制设置提示词 [#setup-prompt]
 
 <SetupPrompt name="coding-agent" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会获取你在 cmux 中使用的终端智能体的设置。
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取终端智能体的设置。
 
 ## 连接智能体 [#connect-agent]
 
-cmux 运行你安装的终端智能体。每个智能体使用自己的设置。把 SwB 添加到该智能体的用户设置中。按照[终端智能体](/zh-Hans/docs/setup/coding-agent)为每个智能体完成设置。SwB 请求访问时，批准访问。
+每个终端智能体都有自己的用户设置。参阅[终端智能体](/zh-Hans/docs/setup/coding-agent)，把 SwB 添加到你安装的各个智能体的用户设置中。收到 SwB 的访问请求后，批准访问。
 
 ## 连接之后 [#after-connect]
 
-在 cmux 中打开一个新会话。智能体读取它的 SwB 收件箱，并用 `reply` 回复。智能体可以使用你共享给它的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，在 SwB 中显示会话状态。
+在 cmux 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
 
 ## 参考 [#reference]
 

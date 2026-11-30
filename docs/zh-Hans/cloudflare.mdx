@@ -11,7 +11,7 @@ Cloudflare Tunnel 为 SwB 提供公网 HTTPS 地址。**隧道**把你的服务�
 
 ## 快速隧道 [#quick-tunnel]
 
-快速隧道提供一个临时地址。在 SwB 服务器上安装 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)，它是把 SwB 连接到 Cloudflare 的程序。在服务器上运行下面的命令。
+快速隧道提供临时地址。在 SwB 服务器上安装 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)。这个程序将 SwB 接入 Cloudflare。在服务器上运行下面的命令。
 
 ```sh
 cloudflared tunnel --url http://localhost:8870

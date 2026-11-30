@@ -5,7 +5,7 @@ description: 把 Rex 窗格中的智能体连接到 SwB。
 
 Rex 是 Superlogical 的终端应用。Rex 服务器让会话持续运行。
 
-SwB 可以向打开的 Rex 窗格中的智能体发送任务。窗格是 Rex 终端中的一块区域。
+窗格是 Rex 中的一块终端区域。你可以通过 SwB 给打开的窗格中的智能体发送任务。
 
 ## 复制设置提示词 [#setup-prompt]
 
@@ -13,7 +13,7 @@ SwB 可以向打开的 Rex 窗格中的智能体发送任务。窗格是 Rex 终
 
 把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="rex")` 获取设置指南。
 
-Rex 窗格中的智能体用 `connect(what="coding-agent")` 连接。按[终端智能体](/zh-Hans/docs/setup/coding-agent)中的说明，为这个智能体添加 SwB 和[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)。把密钥保存在私有设置中。
+Rex 窗格中的智能体用 `connect(what="coding-agent")` 连接。参阅[终端智能体](/zh-Hans/docs/setup/coding-agent)，为该智能体添加 SwB。再添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)。把密钥保存在私有设置中。
 
 在运行 Rex 的设备上启动 Companion。使用 Rex 0.1.0-preview.25 或更高版本。
 
@@ -27,9 +27,9 @@ swb companion connect https://swb.example.com --cap rex --cap hooks
 
 ## 参考 [#reference]
 
-设备上 Rex 服务器的每个终端窗格都是一个目标。块 ID 是 Rex 给窗格的稳定 ID。目标使用块 ID 中 `block:` 后面的部分。
+这台设备上的 Rex 服务器把每个终端窗格都作为一个目标。块 ID 是 Rex 为窗格分配的固定编号。目标地址使用块 ID 中 `block:` 后面的部分。
 
-SwB 把消息粘贴到窗格中，再按下 Enter 键。SwB 会把消息送给运行已知智能体的窗格，例如 Claude Code、Codex 或 Antigravity CLI。对于运行 shell 或其他程序的窗格，SwB 会把消息保存在邮箱中。
+SwB 把消息粘贴到窗格中，并按下回车键。窗格运行 Claude Code、Codex、Antigravity CLI 等受支持的智能体时，SwB 直接发送消息。窗格运行命令解释器或其他程序时，SwB 把消息存入邮箱。
 
 回复使用状态钩子。Claude Code 用 `channel/hooks/hooks.json`，Codex 用 `integrations/codex/hooks.json`。钩子会读取 Rex 在每个窗格中设置的 `REX_BLOCK`。状态钩子报告之前，会话状态显示为 `unknown`。
 
