@@ -4,7 +4,7 @@ import { localize, type Locale } from './i18n';
 export const oldDocRedirects = [
   ['/docs/blocks', '/docs/connect'],
   ['/docs/setup', '/docs/connect'],
-  ...['slack', 'discord', 'telegram', 'wechat', 'github', 'webhooks'].map((app) =>
+  ...['slack', 'discord', 'telegram', 'wechat', 'github', 'webhooks', 'matrix', 'imessage', 'lark'].map((app) =>
     [`/docs/blocks/${app}`, `/docs/setup/${app}`]),
 ] as const;
 

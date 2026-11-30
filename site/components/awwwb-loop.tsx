@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { heroAgents, heroHref, heroLabel, type HeroApp } from '@/lib/live';
 import { busyMarks, onBeat, showMarks } from '@/lib/swb-cycle';
 import { glyph, slowFactor, Spring, UNITS, W_CENTER, W_OUTLINE, W_STEP, W_TAIL, X_HEIGHT } from '@/lib/www-spring';
+import { FLIP_SPRING, FLIP_STAGGER, MORPH, SQUEEZE_SPRING, W_SPRING, W_STAGGER } from '@/lib/hero-timing';
 import { setHeadline } from './hero-motion';
 import { HeroMark } from './switchboard-hero';
 
@@ -46,12 +47,13 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
     const spring = root.querySelector<SVGPathElement>('[data-spring]')!;
     const words = root.querySelector<HTMLElement>('[data-talks]')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const row = Array.from({ length: 2 * MID + 1 }, (_, i) => new Spring(i === MID ? 1 : 0, .42, .42));
+    const row = Array.from({ length: 2 * MID + 1 }, (_, i) => new Spring(i === MID ? 1 : 0, ...W_SPRING));
     const order = row.flatMap((_, i) => i ? [MID + Math.ceil(i / 2) * (i % 2 ? 1 : -1)] : []).filter((i) => i >= 0 && i < row.length);
-    const angleA = new Spring(0, .7, .62), angleB = new Spring(0, .7, .62);
-    const ink = new Spring(1, .18, 1), text = new Spring(0, .18, 1), size = new Spring(1, .5, .8), squeeze = new Spring(0, .5, .55);
-    const springs = [...row, angleA, angleB, ink, text, size, squeeze];
-    let frame = 0, last = 0, visible = false, armed = false, current: string[] = first.current;
+    const angleA = new Spring(180, ...FLIP_SPRING), angleB = new Spring(180, ...FLIP_SPRING);
+    const size = new Spring(1, .5, .8), squeeze = new Spring(1, ...SQUEEZE_SPRING);
+    const springs = [...row, angleA, angleB, size, squeeze];
+    let mid = 1, midTo = 1;
+    let frame = 0, last = 0, visible = false, current: string[] = first.current;
     let queue: { at: number; run: () => void }[] = [];
     const now = () => performance.now() / 1000;
     const at = (delay: number, run: () => void) => queue.push({ at: now() + delay * slowFactor(), run });
@@ -61,7 +63,7 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       ready.forEach((item) => item.run());
     };
 
-    let open = false, fit = 1, indent = 0;
+    let fit = 1, indent = 0;
     const count = /^(ja|ko|zh)/.test(document.documentElement.lang) ? 2 : 3;
     const metrics = () => {
       const style = getComputedStyle(root), font = parseFloat(style.fontSize);
@@ -86,7 +88,7 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       order.forEach((i, rank) => {
         const on = rank < want - 1;
         if ((row[i].t === 1) === on) return;
-        const delay = on ? rank * .07 : (order.length - rank) * .05;
+        const delay = on ? rank * W_STAGGER : (order.length - rank) * W_STAGGER;
         at(delay, () => { row[i].t = on ? 1 : 0; });
       });
     };
@@ -117,9 +119,9 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
         x += widths[i] * us;
       });
       spring.setAttribute('d', path);
-      const fade = Math.max(0, Math.min(1, ink.x, 1 - 30 * Math.abs(squeeze.x)));
-      spring.style.opacity = String(fade);
-      spring.style.transform = 'scale(1,' + (.9 + .1 * fade) + ')';
+      const edge = Math.cos(Math.PI * (mid < .5 ? 2 * mid * mid : 1 - 2 * (1 - mid) * (1 - mid)));
+      spring.style.opacity = mid < .5 ? '1' : '0';
+      spring.style.transform = 'scale(1,' + Math.max(.06, edge) + ')';
       const place = (card: HTMLElement, x: number, angle: number, ch: 'S' | 'B') => {
         const flat = Math.abs(angle) < 90, w = flat ? wide(ch) : mark, h = flat ? font : mark;
         card.style.width = w + 'px';
@@ -128,35 +130,28 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       };
       place(cardA, cx - spot(angleA.x, 'S'), angleA.x, 'S');
       place(cardB, cx + spot(angleB.x, 'B'), -angleB.x, 'B');
-      const shown = Math.max(0, Math.min(1, text.x, 1 - 12 * Math.abs(1 - squeeze.x)));
-      words.style.opacity = String(shown);
-      words.style.left = root.clientWidth / 2 + 'px';
+      words.style.opacity = mid < .5 ? '0' : '1';
+
       root.dataset.ready = '';
-      words.style.transform = 'translate(-50%,-50%) scale(' + k * (.92 + .08 * shown) + ')';
+      words.style.transform = 'translate(calc(' + (mid < .5 ? root.clientWidth / 2 : cx) + 'px - 50%),-50%) scale(' + k + ',' + k * Math.max(.06, -edge) + ')';
     };
 
     const beats = {
-      open: () => {
-        open = true;
-        grow(count);
-        at(.07 * count + .9, () => { angleA.t = 180; at(.08, () => { angleB.t = 180; }); });
-      },
-      talks: () => { ink.t = 0; at(.08, () => { squeeze.t = 1; }); at(.12, () => { text.t = 1; }); },
-      www: () => { text.t = 0; at(.08, () => { squeeze.t = 0; }); at(.32, () => { ink.t = 1; }); },
+      fold: () => { midTo = 0; at(MORPH / 2, () => { squeeze.t = 0; }); },
       close: () => {
-        angleA.t = 0; at(.08, () => { angleB.t = 0; });
-        at(.8, () => { open = false; grow(1); });
+        angleA.t = 0; at(FLIP_STAGGER, () => { angleB.t = 0; });
+        grow(1);
       },
       pick: () => {
-        if (!armed) return;
-        root.dataset.phase = 'rest';
-        armed = false;
         const next = nextPair(current);
         current = next;
         showMarks('loop', next);
         setPair(next);
         setHeadline(next);
+        angleA.t = 180; at(FLIP_STAGGER, () => { angleB.t = 180; });
+        grow(count);
       },
+      talks: () => { squeeze.t = 1; at(MORPH * .3, () => { midTo = 1; }); },
     };
 
     const tick = (time: number) => {
@@ -165,6 +160,7 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       last = time;
       due();
       springs.forEach((s) => s.step(dt));
+      mid = midTo > mid ? Math.min(midTo, mid + dt / MORPH) : Math.max(midTo, mid - dt / MORPH);
       draw();
     };
     const live = () => visible && !document.hidden && !reduced.matches;
@@ -175,10 +171,11 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       frame = requestAnimationFrame(tick);
     };
     const rest = () => {
-      queue = []; open = false; armed = false;
-      root.dataset.phase = 'rest';
-      row.forEach((s, i) => s.snap(i === MID ? 1 : 0));
-      for (const [s, x] of [[angleA, 0], [angleB, 0], [ink, 1], [text, 0], [squeeze, 0]] as const) s.snap(x);
+      queue = [];
+      root.dataset.phase = 'talks';
+      row.forEach((s, i) => s.snap(i === MID || order.indexOf(i) < count - 1 ? 1 : 0));
+      for (const [s, x] of [[angleA, 180], [angleB, 180], [squeeze, 1]] as const) s.snap(x);
+      mid = midTo = 1;
       size.snap(fit);
       draw();
     };
@@ -194,8 +191,6 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
     rest();
     const off = onBeat((beat) => {
       if (!live()) return;
-      if (beat === 'open') armed = true;
-      if (!armed) return;
       root.dataset.phase = beat;
       beats[beat]();
     });
@@ -208,7 +203,7 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
 
   return (
     <span ref={stage} className="swb-awwwb" data-awwwb>
-      <span className="swb-awwwb-sizer" aria-hidden="true"><span /><span>{talks}</span><span /></span>
+      <span className="swb-awwwb-sizer" aria-hidden="true"><span><HeroMark kind={pair[0]} /></span><span>{talks}</span><span><HeroMark kind={pair[1]} /></span></span>
       <svg className="swb-awwwb-ink" aria-hidden="true"><path data-spring /></svg>
       <span className="swb-awwwb-talks" data-talks aria-hidden="true">{talks}</span>
       {(['S', 'B'] as const).map((ch, i) => (

@@ -3,10 +3,9 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HERO_CELLS, HERO_SLOTS, flipTile, heroStart, settleTile, type HeroPair, type HeroState } from '@/lib/hero-cycle';
 import { heroAgents, heroMarks, type HeroApp } from '@/lib/live';
+import { ROSETTE_CELL_MS as CELL_MS, ROSETTE_FLIP_MS as FLIP_MS } from '@/lib/hero-timing';
 import { showMarks } from '@/lib/swb-cycle';
 
-const FLIP_MS = 900;
-const CELL_MS = [420, 980];
 const SETTLE_MS = 1000;
 const COOLDOWN_MS = 3000;
 const MAX_FLIPS = 5;

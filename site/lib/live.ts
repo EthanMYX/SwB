@@ -1,3 +1,5 @@
+import { getStartedHref } from './setup-links';
+
 export const heroApps = [
   { kind: 'slack', label: 'Slack', group: 'chat' },
   { kind: 'amp', label: 'Amp', group: 'terminal' },
@@ -47,8 +49,7 @@ export const heroApps = [
 ] as const;
 
 export type HeroApp = typeof heroApps[number]['kind'];
-const appIds: Partial<Record<HeroApp, string>> = { antigravity: 'antigravity-cli', mcp: 'mcp-client', capy: 'capy-captain', webhook: 'webhooks' };
 export const heroLabel = (kind: HeroApp) => heroApps.find((app) => app.kind === kind)!.label;
-export const heroHref = (prefix: string, kind: HeroApp) => `${prefix}/docs/get-started?agents=${appIds[kind] ?? kind}`;
+export const heroHref = (prefix: string, kind: HeroApp) => `${prefix}${getStartedHref('en', [kind])}`;
 export const heroMarks: HeroApp[] = heroApps.map(({ kind }) => kind);
 export const heroAgents: HeroApp[] = heroApps.flatMap(({ kind, group }) => ['assistant', 'terminal', 'workspace'].includes(group) ? [kind] : []);

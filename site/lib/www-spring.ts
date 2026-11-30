@@ -15,6 +15,8 @@ export function wRow(centers: number[], scaleX: number, unit: number, baseline: 
   return centers.map((c) => 'M' + W_OUTLINE.map(([x, y]) => f(c + (x - W_CENTER) * scaleX * unit) + ' ' + f(baseline - y * unit)).join('L') + 'Z').join('');
 }
 export const X_HEIGHT = 1118;
+export const BRAND_TRACK = -51, BRAND_W_X = glyph.S.adv + BRAND_TRACK, BRAND_B_X = BRAND_W_X + 1709 + BRAND_TRACK, BRAND_EXTRA = 2 * W_JOIN;
+export const BRAND_REACH = (BRAND_B_X + BRAND_EXTRA + Math.max(...[...glyph.B.d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[1])))) / UNITS;
 
 export class Spring {
   x: number; v = 0; t: number; k = 0; z = 0;
