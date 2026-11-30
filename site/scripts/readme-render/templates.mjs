@@ -246,14 +246,17 @@ export function howItWorks(locale, theme) {
   const c = copy.howItWorks[locale];
   const gap = (config.canvas.width - w.column * 3) / 2;
   const header = (inner) => '<div style="height:' + w.header + 'px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 17px;background:var(--sunken);border-bottom:1px solid var(--border);font-size:' + w.title + 'px;font-weight:600;color:var(--muted)">' + inner + '</div>';
-  const column = (head, rows, rowHeight) => '<div style="width:' + w.column + 'px;height:' + w.height + 'px;box-sizing:border-box;border:1px solid var(--border);border-radius:' + w.radius + 'px;overflow:hidden;background:var(--surface)">' + head +
-    rows.map((row, i) => '<div style="height:' + rowHeight + 'px;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 17px;font-size:' + w.text + 'px;' + (i < rows.length - 1 ? 'border-bottom:1px solid var(--border)' : '') + '">' + row + '</div>').join('') + '</div>';
-  const named = (kind) => tile(kind, w.mark, theme) + copy.names[kind];
+  const column = (head, rows) => '<div style="width:' + w.column + 'px;height:' + w.height + 'px;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:' + w.radius + 'px;overflow:hidden;background:var(--surface)">' + head +
+    rows.map(([kind, row], i) => '<div style="' + (kind === 'item' ? 'height:' + w.row + 'px;' : 'flex:1;') + 'box-sizing:border-box;display:flex;gap:10px;padding:0 17px;' +
+      (kind === 'group' ? 'align-items:flex-end;padding-bottom:5px;font-size:' + w.group + 'px;font-weight:600;color:var(--muted);' : 'align-items:center;font-size:' + w.text + 'px;') +
+      (i < rows.length - 1 && kind !== 'group' ? 'border-bottom:1px solid var(--border)' : '') + '">' + row + '</div>').join('') + '</div>';
+  const named = (kind) => tile(kind, w.mark, theme) + (config.apps.names[kind] ?? copy.names[kind]);
+  const grouped = (groups) => groups.flatMap(({ id, items }) => [['group', copy.groups[locale][id]], ...items.map((kind) => ['item', named(kind)])]);
   const connector = (label) => '<div style="position:relative;width:' + gap + 'px;height:' + w.height + 'px"><div style="position:absolute;left:0;right:0;top:' + (w.height / 2 - 4.5) + 'px;border-top:1px solid var(--border-strong)"></div>' +
     '<div style="position:absolute;left:-2px;right:-2px;top:' + (w.height / 2 + 7) + 'px;text-align:center;text-wrap:balance;word-break:keep-all;font-size:' + w.label + 'px;line-height:14px;color:var(--muted)">' + label + '</div></div>';
-  return '<div style="display:flex">' + column(header(c.agents), w.agents.map(named), w.row) + connector(c.in) +
-    column(header(mark('swb', 19, theme, { shape: 'circle' }).replace('class="tile round"', 'class="tile round" ') + '<span style="color:var(--fg)">SwB</span>'), c.features, w.featureRow) + connector(c.out) +
-    column(header(c.channels), w.channels.map(named), w.row) + '</div>';
+  return '<div style="display:flex">' + column(header(c.agents), grouped(w.agents)) + connector(c.in) +
+    column(header(mark('swb', 19, theme, { shape: 'circle' }).replace('class="tile round"', 'class="tile round" ') + '<span style="color:var(--fg)">SwB</span>'), c.features.map((f) => ['feature', f])) + connector(c.out) +
+    column(header(c.channels), grouped(w.channels)) + '</div>';
 }
 
 function cubic(a, b, c, d, t) {

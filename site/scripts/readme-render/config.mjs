@@ -120,9 +120,16 @@ export const seeItWork = {
 };
 
 export const howItWorks = {
-  column: 255.5, header: 44.5, row: 41, featureRow: 39, mark: 22, text: 14, title: 13, label: 11.5, radius: 8, height: 291,
-  agents: ['claude-project', 'chatgpt', 'grok', 'muse', 'capy', 'claude-code'],
-  channels: ['slack', 'discord', 'telegram', 'wechat', 'github', 'webhook'],
+  column: 255.5, header: 44.5, row: 36, group: 12, mark: 22, text: 14, title: 13, label: 11.5, radius: 8, height: 424.5,
+  agents: [
+    { id: 'assistants', items: ['claude-project', 'chatgpt', 'grok', 'muse'] },
+    { id: 'terminalAgents', items: ['claude-code', 'codex'] },
+    { id: 'agentWorkspaces', items: ['capy', 'rex'] },
+  ],
+  channels: [
+    { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
+    { id: 'events', items: ['github', 'webhook'] },
+  ],
 };
 
 export const exchange = { scenes: ['grok-bot', 'slack'], gap: 16, bar: 44, avatar: 32, text: 14, radius: 8 };
