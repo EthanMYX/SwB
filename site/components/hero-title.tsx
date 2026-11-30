@@ -1,23 +1,24 @@
 'use client';
 
+import Link from 'next/link';
 import type { CSSProperties } from 'react';
-import { heroApps } from '@/lib/live';
+import { localize, type Locale } from '@/lib/i18n';
+import { heroHref, heroLabel } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
 import { HeroFaces } from './switchboard-hero';
 
-type Props = { lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
+type Props = { lang: Locale; lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
 
-export function HeroTitle({ lead, talks, realtime, sub, without, fit }: Props) {
+export function HeroTitle({ lang, lead, talks, realtime, sub, without, fit }: Props) {
   const { tiles: [a, b] } = useHeroMotion();
-  const name = (kind: string) => heroApps.find((app) => app.kind === kind)!.label;
   return (
     <>
       <p className="swb-hero-lead">{lead}</p>
-      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${name(a.kind)} ${talks} ${name(b.kind)} ${realtime}`}>
+      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${heroLabel(a.kind)} ${talks} ${heroLabel(b.kind)} ${realtime}`}>
         <span className="swb-headline-line">
-          <span className="swb-headline-slot" data-hero-slot="a"><HeroFaces cell={a} className="swb-headline-mark" /></span>
+          <Link href={heroHref(localize(lang, ''), a.kind)} prefetch={false} className="swb-headline-slot" data-hero-slot="a" aria-label={heroLabel(a.kind)}><HeroFaces cell={a} className="swb-headline-mark" /></Link>
           <span>{talks}</span>
-          <span className="swb-headline-slot" data-hero-slot="b"><HeroFaces cell={b} className="swb-headline-mark" /></span>
+          <Link href={heroHref(localize(lang, ''), b.kind)} prefetch={false} className="swb-headline-slot" data-hero-slot="b" aria-label={heroLabel(b.kind)}><HeroFaces cell={b} className="swb-headline-mark" /></Link>
         </span>
         <span className="swb-headline-line">{realtime}</span>
       </h1>

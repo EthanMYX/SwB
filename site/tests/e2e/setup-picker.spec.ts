@@ -87,13 +87,14 @@ test('the docs picker combines and copies setup prompts without shifting', async
 });
 
 test('the hero CTA and all hub apps link to localized Get started and Connect routes', async ({ page }) => {
-  const apps: Record<string, string | null> = {
-    Slack: 'slack', Amp: null, Codex: 'codex', Discord: 'discord', Herdr: null, 'Antigravity CLI': 'antigravity',
-    Orca: null, Telegram: 'telegram', 'ChatGPT dots': 'chatgpt-dots', GitHub: 'github', Rex: null, Grok: 'grok',
-    Paseo: null, 'Claude Code': 'claude-code', 'WeChat ClawBot': 'wechat', Muse: 'muse', Conductor: null,
-    'Capy Captains': 'capy', Webhooks: 'webhook', 'Grok Bot': 'grok-bot', 'MCP client': null, OpenClaw: 'openclaw',
-    Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage', Factory: null,
+  const apps: Record<string, string> = {
+    Slack: 'slack', Amp: 'amp', Codex: 'codex', Discord: 'discord', Herdr: 'herdr', 'Antigravity CLI': 'antigravity-cli',
+    Orca: 'orca', Telegram: 'telegram', 'ChatGPT dots': 'dots', GitHub: 'github', Rex: 'rex', Grok: 'grok',
+    Paseo: 'paseo', 'Claude Code': 'claude-code', 'WeChat ClawBot': 'wechat', Muse: 'muse', Conductor: 'conductor',
+    'Capy Captains': 'capy-captain', Webhooks: 'webhooks', 'Grok Bot': 'grok-bot', 'MCP client': 'mcp-client', OpenClaw: 'openclaw',
+    Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage', Factory: 'factory',
   };
+
   for (const [prefix, title] of [
     ['', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
@@ -104,7 +105,7 @@ test('the hero CTA and all hub apps link to localized Get started and Connect ro
     const board = page.locator('.swb-hex:visible');
     await expect(board.getByRole('link')).toHaveCount(Object.keys(apps).length);
     for (const [name, id] of Object.entries(apps)) {
-      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', id ? `${prefix}/docs/connect?agents=${id}` : `${prefix}/docs/get-started`);
+      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', `${prefix}/docs/get-started?agents=${id}`);
     }
     await expect(page.locator('dialog')).toHaveCount(0);
   }

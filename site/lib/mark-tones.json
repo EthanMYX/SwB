@@ -104,6 +104,11 @@
     "luminance": 1,
     "chroma": 0
   },
+  "avatars/github.png": {
+    "tone": "dark",
+    "luminance": 0.009,
+    "chroma": 0.004
+  },
   "avatars/grok-bot.png": {
     "tone": "dark",
     "luminance": 0.003,
@@ -128,6 +133,11 @@
     "tone": "none",
     "luminance": 0.24,
     "chroma": 0.914
+  },
+  "avatars/imessage.png": {
+    "tone": "none",
+    "luminance": 0.453,
+    "chroma": 0.509
   },
   "avatars/maestro.png": {
     "tone": "none",
@@ -188,6 +198,11 @@
     "tone": "dark",
     "luminance": 0.034,
     "chroma": 0.02
+  },
+  "avatars/telegram.png": {
+    "tone": "none",
+    "luminance": 0.298,
+    "chroma": 0.717
   },
   "avatars/tembo.png": {
     "tone": "light",

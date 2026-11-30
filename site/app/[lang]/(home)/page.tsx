@@ -81,7 +81,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
             <section className="swb-hero-grid relative isolate" aria-labelledby="landing-heading">
               <HeroDither />
               <div className="swb-hero-copy">
-                <HeroTitle {...heroCopy[lang]} />
+                <HeroTitle lang={lang} {...heroCopy[lang]} />
               </div>
               <SwitchboardHero label={copy.boardAlt} lang={lang} />
               <div className="swb-hero-controls">

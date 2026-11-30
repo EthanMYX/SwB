@@ -4,10 +4,9 @@ import Link from 'next/link';
 import type { CSSProperties } from 'react';
 import { Terminal } from 'lucide-react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
-import type { Locale } from '@/lib/i18n';
+import { localize, type Locale } from '@/lib/i18n';
 import { HERO_SLOTS, type HeroCell } from '@/lib/hero-cycle';
-import { heroApps, type HeroApp } from '@/lib/live';
-import { getStartedHref, setup, type SetupMark } from '@/lib/setup';
+import { heroHref, heroLabel, type HeroApp } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
 import { MarkTile, markTone } from './mark-tile';
 
@@ -34,8 +33,8 @@ export function HeroFaces({ cell: { kind, prev }, className }: { cell: HeroCell<
 function Node({ cell, index, lang, style }: { cell: HeroCell<HeroApp>; index: number; lang: Locale; style: CSSProperties }) {
   const { kind } = cell;
   return (
-    <Link href={getStartedHref(lang, kind in setup ? [kind as SetupMark] : [])} prefetch={false} className="swb-cell" data-cell={index} style={style}
-      aria-label={heroApps.find((app) => app.kind === kind)!.label}>
+    <Link href={heroHref(localize(lang, ''), kind)} prefetch={false} className="swb-cell" data-cell={index} style={style}
+      aria-label={heroLabel(kind)}>
       <HeroFaces cell={cell} />
     </Link>
   );
