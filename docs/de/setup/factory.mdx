@@ -1,0 +1,38 @@
+---
+title: Factory
+description: Verbinden Sie Droid von Factory mit SwB.
+---
+
+Droid ist der Terminal-Agent von Factory.
+
+SwB verbindet Droid mit seinem eigenen SwB-Posteingang und dem gemeinsamen Speicher.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Wählen Sie `droid` als Terminal-Agenten.
+
+## SwB zu Droid hinzufügen [#add-swb]
+
+Führen Sie diesen Befehl aus, um SwB hinzuzufügen. Ersetzen Sie die Beispieladresse durch Ihre SwB-MCP-Adresse.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+Führen Sie `droid mcp auth` aus, um sich bei SwB anzumelden. Bestätigen Sie den Zugriff im Browser.
+
+Für einen Kopplungsschlüssel fügen Sie den Header mit `--no-oauth` hinzu. Ersetzen Sie `<key>` durch den Agentenschlüssel.
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## Nach der Verbindung [#after-connect]
+
+Starten Sie eine neue Droid-Sitzung. Droid liest seinen SwB-Posteingang und antwortet mit `reply`. Droid kann den Speicher nutzen, den Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB anzuzeigen.
+
+## Referenz [#reference]
+
+Mehr über Factory finden Sie auf [factory.ai](https://factory.ai).

@@ -1,0 +1,38 @@
+---
+title: Factory
+description: 把 Factory 的 Droid 连接到 SwB。
+---
+
+Droid 是 Factory 的终端智能体。
+
+SwB 把 Droid 连接到它自己的 SwB 收件箱和共享记忆。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。选择 `droid` 作为终端智能体。
+
+## 把 SwB 添加到 Droid [#add-swb]
+
+运行这条命令添加 SwB。把示例地址换成你的 SwB MCP 地址。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http
+```
+
+运行 `droid mcp auth` 登录 SwB。在浏览器中批准访问。
+
+要使用配对密钥，用 `--no-oauth` 添加请求头。把 `<key>` 换成智能体密钥。
+
+```sh
+droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
+```
+
+## 连接之后 [#after-connect]
+
+开始一个新的 Droid 会话。Droid 读取它的 SwB 收件箱，并用 `reply` 回复。Droid 可以使用你共享给它的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，在 SwB 中显示会话状态。
+
+## 参考 [#reference]
+
+要进一步了解 Factory，请访问 [factory.ai](https://factory.ai)。

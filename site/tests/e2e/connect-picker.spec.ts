@@ -18,6 +18,7 @@ const groups = [
     ['Codex', 'codex', 'codex.png'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity.png'],
     ['Amp', 'amp', 'amp.png'],
+    ['Factory', 'factory', 'public/avatars/factory.png'],
     ['MCP client', 'mcp-client', '.lucide-terminal'],
   ],
   [
@@ -27,6 +28,23 @@ const groups = [
     ['Paseo', 'paseo', 'paseo.png'],
     ['Herdr', 'herdr', 'public/avatars/herdr.png'],
     ['Rex', 'rex', 'public/avatars/rex.png'],
+    ['Paradev', 'paradev', 'public/avatars/paradev.png'],
+    ['Happy', 'happy', 'public/avatars/happy.png'],
+    ['Orchestrator', 'orchestrator', 'public/avatars/orchestrator.png'],
+    ['Devin', 'devin', 'public/avatars/devin.png'],
+    ['Tembo', 'tembo', 'public/avatars/tembo.png'],
+    ['Hoplite', 'hoplite', 'public/avatars/hoplite.png'],
+    ['Agent of Empires', 'agent-of-empires', 'public/avatars/agent-of-empires.png'],
+    ['bb', 'bb', 'public/avatars/bb.png'],
+    ['boxes.dev', 'boxes', 'public/avatars/boxes.png'],
+    ['Claude Squad', 'claude-squad', 'public/avatars/claude-squad.png'],
+    ['cmux', 'cmux', 'public/avatars/cmux.png'],
+    ['Emdash', 'emdash', 'public/avatars/emdash.png'],
+    ['Maestro', 'maestro', 'public/avatars/maestro.png'],
+    ['MonoCode', 'monocode', 'public/avatars/monocode.png'],
+    ['Multica', 'multica', 'public/avatars/multica.png'],
+    ['OpenChamber', 'openchamber', 'public/avatars/openchamber.png'],
+    ['Traycer', 'traycer', 'public/avatars/traycer.png'],
   ],
   [
     ['Slack', 'slack', 'marks/slack.svg'],
@@ -107,7 +125,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = article.locator('[data-connect-picker]');
     await expect(picker.getByRole('heading', { level: 2 })).toHaveText(copy.groups);
     await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
-    await expect(picker.getByRole('link')).toHaveCount(30);
+    await expect(picker.getByRole('link')).toHaveCount(48);
 
     const urls = [];
     for (const [index, entries] of groups.entries()) {
@@ -162,7 +180,7 @@ test('a shared Connect URL highlights its app aliases and slugs', async ({ page 
   const picker = page.locator('[data-connect-picker]');
   await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Antigravity CLI', 'Capy Captains']);
   await expect(picker.getByRole('link', { name: 'Antigravity CLI', exact: true })).toHaveAttribute('href', '/docs/setup/antigravity-cli');
-  await expect(picker.getByRole('link')).toHaveCount(30);
+  await expect(picker.getByRole('link')).toHaveCount(48);
 
   await page.goto('/docs/connect');
   await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);

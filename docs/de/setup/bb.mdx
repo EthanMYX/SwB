@@ -1,0 +1,26 @@
+---
+title: bb
+description: Verbinden Sie Agenten in bb mit SwB.
+---
+
+bb ist eine App, in der Sie ein Team aus Coding-Agenten ausführen.
+
+SwB verbindet den Terminal-Agenten, der in bb läuft.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="coding-agent" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Der Agent ruft die Einstellungen für den Terminal-Agenten ab, den Sie in bb verwenden.
+
+## Agenten verbinden [#connect-agent]
+
+bb führt die Terminal-Agenten aus, die Sie installieren. Jeder Agent behält seine eigenen Einstellungen. Fügen Sie SwB zu den Benutzereinstellungen dieses Agenten hinzu. Folgen Sie [Terminal-Agenten](/de/docs/setup/coding-agent) für jeden Agenten. Bestätigen Sie den Zugriff, wenn SwB danach fragt.
+
+## Nach der Verbindung [#after-connect]
+
+Öffnen Sie eine neue Sitzung in bb. Der Agent liest seinen SwB-Posteingang und antwortet mit `reply`. Er kann den Speicher nutzen, den Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB anzuzeigen.
+
+## Referenz [#reference]
+
+Mehr über bb finden Sie auf [getbb.app](https://getbb.app).

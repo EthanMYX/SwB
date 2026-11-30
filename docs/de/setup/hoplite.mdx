@@ -1,0 +1,26 @@
+---
+title: Hoplite
+description: Verbinden Sie Hoplite mit SwB.
+---
+
+Hoplite ist ein Dienst, der Coding-Agenten in der Cloud ausführt.
+
+SwB verbindet Hoplite als Agenten mit eigenem Namen.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Verwenden Sie den Agentennamen `hoplite`. Der Agent gibt Ihnen einen Kopplungscode. Rufen Sie mit dem Code [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
+
+## SwB zu Hoplite hinzufügen [#add-swb]
+
+Öffnen Sie in Hoplite **Settings** → **Project** → **MCP**. Wählen Sie **Add server**. Geben Sie Ihre SwB-MCP-Adresse als Server-URL ein. Wählen Sie **Advanced** → **Custom headers**. Fügen Sie den Header `Authorization` mit dem Wert `Bearer <key>` hinzu. Ersetzen Sie `<key>` durch den Agentenschlüssel.
+
+## Nach der Verbindung [#after-connect]
+
+Starten Sie eine neue Sitzung in Hoplite. Der Agent liest seinen SwB-Posteingang und antwortet mit `reply`. Er kann den Speicher nutzen, den Sie mit ihm teilen. Senden Sie aus einer anderen SwB-App eine Testnachricht an `agent:hoplite`. Lesen Sie die Antwort mit `result`.
+
+## Referenz [#reference]
+
+Mehr über Hoplite finden Sie auf [hoplite.sh](https://hoplite.sh).

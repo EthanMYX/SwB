@@ -12,7 +12,7 @@ from switchboard.auth import Principal
 from switchboard.connect import LOCAL_TOOL_CLIENT, Connections
 from switchboard.store import Store
 
-AGENTS = ("claude-code", "codex", "antigravity-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other")
+AGENTS = ("claude-code", "codex", "antigravity-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "droid", "other")
 
 
 def connect(client, agent=None, token=STATIC_KEY):
@@ -66,6 +66,10 @@ def test_coding_agent_snippet_uses_remote_url_and_oauth_where_supported(make, ag
             assert out["next"][-2]["do"] == "Sign in to SwB from /mcp in Claude Code."
             assert snippet == f"claude mcp add --transport http --scope user swb {PUBLIC}/mcp"
             assert "Claude Code channel" in out["next"][-1]["do"]
+        elif agent == "droid":
+            assert setup["do"] == "Add SwB with this command."
+            assert snippet == f"droid mcp add swb {PUBLIC}/mcp --type http"
+            assert out["next"][-2]["do"] == "Run droid mcp auth to sign in to SwB."
         elif agent == "amp":
             assert snippet == f"amp mcp add swb {PUBLIC}/mcp"
             assert out["next"][-2]["do"] == "Sign in to SwB when Amp opens the browser."

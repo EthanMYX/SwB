@@ -15,6 +15,24 @@ const avatars = {
   rex: '/avatars/rex.png',
   conductor: '/avatars/conductor.png',
   herdr: '/avatars/herdr.png',
+  paradev: '/avatars/paradev.png',
+  happy: '/avatars/happy.png',
+  orchestrator: '/avatars/orchestrator.png',
+  devin: '/avatars/devin.png',
+  tembo: '/avatars/tembo.png',
+  hoplite: '/avatars/hoplite.png',
+  'agent-of-empires': '/avatars/agent-of-empires.png',
+  bb: '/avatars/bb.png',
+  boxes: '/avatars/boxes.png',
+  'claude-squad': '/avatars/claude-squad.png',
+  cmux: '/avatars/cmux.png',
+  emdash: '/avatars/emdash.png',
+  maestro: '/avatars/maestro.png',
+  monocode: '/avatars/monocode.png',
+  multica: '/avatars/multica.png',
+  openchamber: '/avatars/openchamber.png',
+  traycer: '/avatars/traycer.png',
+  factory: '/avatars/factory.png',
 };
 const glyphs = { mcp: Terminal };
 
@@ -37,6 +55,7 @@ const groups = {
     ['Codex', 'codex', 'codex'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity'],
     ['Amp', 'amp', 'amp'],
+    ['Factory', 'factory', 'factory'],
     ['MCP client', 'mcp-client', 'mcp'],
   ],
   workspaces: [
@@ -46,6 +65,23 @@ const groups = {
     ['Paseo', 'paseo', 'paseo'],
     ['Herdr', 'herdr', 'herdr'],
     ['Rex', 'rex', 'rex'],
+    ['Paradev', 'paradev', 'paradev'],
+    ['Happy', 'happy', 'happy'],
+    ['Orchestrator', 'orchestrator', 'orchestrator'],
+    ['Devin', 'devin', 'devin'],
+    ['Tembo', 'tembo', 'tembo'],
+    ['Hoplite', 'hoplite', 'hoplite'],
+    ['Agent of Empires', 'agent-of-empires', 'agent-of-empires'],
+    ['bb', 'bb', 'bb'],
+    ['boxes.dev', 'boxes', 'boxes'],
+    ['Claude Squad', 'claude-squad', 'claude-squad'],
+    ['cmux', 'cmux', 'cmux'],
+    ['Emdash', 'emdash', 'emdash'],
+    ['Maestro', 'maestro', 'maestro'],
+    ['MonoCode', 'monocode', 'monocode'],
+    ['Multica', 'multica', 'multica'],
+    ['OpenChamber', 'openchamber', 'openchamber'],
+    ['Traycer', 'traycer', 'traycer'],
   ],
   chat: [
     ['Slack', 'slack', 'slack'],
@@ -101,9 +137,11 @@ const aliases = new Map([
   ['gemini-cli', 'antigravity-cli'],
 ]);
 
+const isAvatar = (mark: Mark): mark is keyof typeof avatars => mark in avatars;
+
 function ConnectMark({ mark }: { mark: Mark }) {
   const className = `${styles.mark} rounded-full!`;
-  if (mark === 'capy' || mark === 'amp' || mark === 'orca' || mark === 'paseo' || mark === 'conductor' || mark === 'herdr' || mark === 'rex') {
+  if (isAvatar(mark)) {
     return (
       <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(mark === 'capy' ? 'slack-avatars/capy.png' : avatars[mark].slice(1))} aria-hidden="true">
         <img src={avatars[mark]} alt="" />

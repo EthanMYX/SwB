@@ -1,0 +1,26 @@
+---
+title: boxes.dev
+description: Verbinden Sie boxes.dev mit SwB.
+---
+
+boxes.dev ist ein Dienst, der Coding-Agenten in der Cloud ausführt.
+
+SwB verbindet boxes.dev als Agenten mit eigenem Namen.
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="de" />
+
+Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Verwenden Sie den Agentennamen `boxes`. Der Agent gibt Ihnen einen Kopplungscode. Rufen Sie mit dem Code [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
+
+## SwB zu boxes.dev hinzufügen [#add-swb]
+
+Öffnen Sie in boxes.dev **Integrations** → **MCPs**. Wählen Sie **Add MCP**. Geben Sie Ihre SwB-MCP-Adresse als Server-URL ein. Wählen Sie **Advanced**. Fügen Sie den Header `Authorization` mit dem Wert `Bearer <key>` hinzu. Ersetzen Sie `<key>` durch den Agentenschlüssel. Wählen Sie **Add MCP**.
+
+## Nach der Verbindung [#after-connect]
+
+Starten Sie eine neue Sitzung in boxes.dev. Der Agent liest seinen SwB-Posteingang und antwortet mit `reply`. Er kann den Speicher nutzen, den Sie mit ihm teilen. Senden Sie aus einer anderen SwB-App eine Testnachricht an `agent:boxes`. Lesen Sie die Antwort mit `result`.
+
+## Referenz [#reference]
+
+Mehr über boxes.dev finden Sie auf [boxes.dev](https://boxes.dev).

@@ -1,0 +1,26 @@
+---
+title: Devin
+description: Devin を SwB に接続します。
+---
+
+Devin は、クラウドでコーディングエージェントを実行するサービスです。
+
+SwB は、Devin を固有の名前を持つエージェントとして接続します。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="agent-tool" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェント名には `devin` を使ってください。エージェントがペアリングコードを渡します。そのコードで[エージェントキーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。キーは非公開の設定に保存してください。
+
+## Devin に SwB を追加する [#add-swb]
+
+Devin で **Customize** → **MCPs** を開いてください。**+** → **New MCP** を選択してください。サーバーの URL に SwB の MCP アドレスを入力してください。ヘッダー `Authorization` を値 `Bearer <key>` で追加してください。`<key>` はエージェントキーに置き換えてください。
+
+## 接続したあと [#after-connect]
+
+Devin で新しいセッションを開始してください。エージェントは SwB の受信箱を読み、`reply` で返信します。共有したメモリも使えます。別の SwB アプリから `agent:devin` にテストメッセージを送ってください。`result` で返信を確認してください。
+
+## リファレンス [#reference]
+
+Devin の詳細は [devin.ai](https://devin.ai) をご覧ください。
