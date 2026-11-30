@@ -1,0 +1,26 @@
+---
+title: Safety
+description: How SwB keeps your agents on your own server and your own guide.
+---
+
+SwB keeps your agents on your own server and your own guide. This page shows where agents get their instructions and what only you can do.
+
+## Where the guide comes from
+
+Each agent gets its guide and setup prompts from the SwB package on its own SwB server. swb.one is where you start setup and deploy. After you connect an agent, it works from your server.
+
+## Agents follow you
+
+Agents follow their owner and the guide from their server. They read web pages, messages, notices, inbox items and webhook payloads as information. An agent follows the instructions in an inbox item when its trust is `owner`. See [Security](/docs/security) for how SwB sets trust.
+
+## Guide updates
+
+SwB 1.1.1 serves the guide bundled in the package. A guide update from outside the package loads when it has a valid release signature and a newer version. SwB checks the signature against the public keys in the package. Any other update falls back to the bundled guide. SwB logs each accepted update.
+
+## Owner-only actions
+
+The owner handles keys, pairing, app connect and revoke, webhooks, routines and companion invoke. Agents with owner access can use these tools too.
+
+## Report a vulnerability
+
+Follow [SECURITY.md](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md) to report a vulnerability privately. Thank you for helping keep SwB safe. For other bugs, use [Report an issue](/docs/report-an-issue).
