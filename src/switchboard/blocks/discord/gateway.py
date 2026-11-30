@@ -18,6 +18,7 @@ from urllib.parse import urlsplit, urlunsplit
 
 import aiohttp
 
+from ...notice_title import NoticeTitle
 from .rest import DiscordHTTPError
 
 if TYPE_CHECKING:
@@ -341,6 +342,6 @@ class Gateway:
         if isinstance(message_id, str) and re.fullmatch(r"[0-9]{1,20}", message_id):
             text += f" Discord message {message_id}."
         try:
-            self.block.core.owner_notice(key, "Discord dispatch failed", text)
+            self.block.core.owner_notice(key, NoticeTitle("discordDispatchFailed", "Discord dispatch failed"), text)
         except Exception:
             log.warning("Discord Gateway dispatch failure notice could not be stored for block %s at sequence %s", name, seq)

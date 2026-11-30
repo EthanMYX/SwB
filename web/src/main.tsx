@@ -7,6 +7,8 @@ import "@fontsource-variable/inter-tight"
 import "@fontsource-variable/jetbrains-mono"
 import "./styles.css"
 import { App } from "@/app/app"
+import { I18nProvider } from "@/i18n"
+import { initializeLocale } from "@/i18n/runtime"
 import { authEvents, markSignedOut, SignedOutError } from "@/lib/api"
 
 const queryClient = new QueryClient({
@@ -14,13 +16,16 @@ const queryClient = new QueryClient({
 })
 
 authEvents.addEventListener("signed_out", () => markSignedOut(queryClient))
+await initializeLocale()
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <I18nProvider>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </I18nProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

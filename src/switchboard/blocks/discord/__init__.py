@@ -14,9 +14,11 @@ from urllib.parse import quote, urlencode, urlsplit
 import httpx
 from PIL import Image
 
+from ...notice_title import NoticeTitle
 from .. import BlockError, Manifest
 from ...chat import ChatBlock, Incoming, Persona
-from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
+from ...chat_routing import COMMAND_DESCRIPTIONS, ChannelCaps, TransportHealth, channel_notice, problem_key
+from ...i18n import owner_locale, t
 from ...env import env_value
 from . import rest
 from .gateway import Gateway
@@ -38,7 +40,6 @@ FATAL_STEPS = {
     4014: "Turn on Message Content Intent under Bot in the Discord Developer Portal, or set message_content: false and lose follow-ups without a mention.",
 }
 WEBHOOK_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]+")
-COMMANDS = {"use": "Choose which agent answers", "who": "Show which agent answers", "agents": "Show the available agents"}
 PERSONA_NAME_RE = re.compile(r"discord|clyde", re.IGNORECASE)
 
 
@@ -419,10 +420,12 @@ class DiscordBlock(ChatBlock):
             return
         application = self._snowflake(self.application_id, "Discord application")
         path = f"/applications/{application}/commands"
-        for name, description in COMMANDS.items():
-            payload: dict[str, Any] = {"type": 1, "name": name, "description": description, "integration_types": [0], "contexts": [0, 1]}
+        locale = owner_locale(self.core)
+        for name, key in COMMAND_DESCRIPTIONS.items():
+            payload: dict[str, Any] = {"type": 1, "name": name, "description": t(key, locale=locale),
+                                       "integration_types": [0], "contexts": [0, 1]}
             if name == "use":
-                payload["options"] = [{"type": 3, "name": "agent", "description": "Agent name or default",
+                payload["options"] = [{"type": 3, "name": "agent", "description": t("owner.chat.command.agentOption", locale=locale),
                                        "required": True, "autocomplete": True}]
             await self.request("POST", path, json=payload, retry=False)
         self._commands_registered = True
@@ -430,7 +433,7 @@ class DiscordBlock(ChatBlock):
     async def _interaction(self, interaction: dict[str, Any]) -> None:
         command = interaction.get("data") or {}
         name, kind = command.get("name"), interaction.get("type")
-        if name not in COMMANDS or kind not in (2, 4):
+        if name not in COMMAND_DESCRIPTIONS or kind not in (2, 4):
             return
         guild = interaction.get("guild_id")
         member = interaction.get("member") or {}
@@ -446,7 +449,8 @@ class DiscordBlock(ChatBlock):
                 return
             option = next((o for o in command.get("options", []) if o.get("name") == "agent"), {})
             query = str(option.get("value") or "").casefold()
-            choices = [{"name": "Default", "value": "default"}] if "default".startswith(query) else []
+            default = t("owner.chat.command.default", locale=owner_locale(self.core))
+            choices = [{"name": default, "value": "default"}] if "default".startswith(query) or default.casefold().startswith(query) else []
             seen = set()
             for slug, row in self.command_candidates(self.spaces[space], user["id"]).items():
                 label = str(row.get("name") or slug)
@@ -552,9 +556,8 @@ class DiscordBlock(ChatBlock):
             if addressed:
                 candidates = [self.spaces[self.auto_space]] if self.auto_space and not dm else self.spaces.values()
                 if any(user in self.owners(s) for s in candidates) or (not self.spaces and user in self.app_owner_ids):
-                    hint = ("Choose a space for Discord direct messages in SwB." if dm
-                            else f"Connect Discord server {guild} to a space in SwB.")
-                    await self._placement_hint(placement_key, user, hint)
+                    await self._placement_hint(placement_key, user, *(("owner.discord.placementDm", {}) if dm
+                                                                      else ("owner.discord.placementServer", {"guild": guild})))
             return None
         parent_key = problem_key(self.name, space, "channel_location")
         try:
@@ -572,7 +575,7 @@ class DiscordBlock(ChatBlock):
             ):
                 raise
             if addressed and user in self.owners(self.spaces[space]):
-                await self._placement_hint(parent_key, user, f"Check the bot's access to Discord channel {channel} in SwB.",
+                await self._placement_hint(parent_key, user, "owner.discord.channelAccess", {"channel": channel},
                                            project=self.spaces[space].project)
             return None
         if addressed and user in self.owners(self.spaces[space]):
@@ -583,11 +586,11 @@ class DiscordBlock(ChatBlock):
                                           channel_name=parent_place.name, is_bot=is_bot, mention=mention, dm=dm,
                                           thread=thread, reply_to=reply_to, link=f"https://discord.com/channels/{guild or '@me'}/{channel}/{message}"))
 
-    async def _placement_hint(self, key: str, user: str, hint: str, *, project: str | None = None) -> None:
-        if channel_notice(self.core, key, "Discord space setup", hint, project=project):
+    async def _placement_hint(self, key: str, user: str, hint: str, args: dict[str, str], *, project: str | None = None) -> None:
+        if channel_notice(self.core, key, NoticeTitle("discordSpaceSetup", "Discord space setup"), t(hint, locale="en", **args), project=project):
             with contextlib.suppress(BlockError):
                 if private := await self.open_dm("", user):
-                    await self.post("", private, hint)
+                    await self.post("", private, t(hint, locale=owner_locale(self.core), **args))
 
     async def _thread(self, channel: str, root: str, create: bool) -> str | None:
         async with self._post_lock:

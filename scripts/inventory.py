@@ -102,8 +102,13 @@ def page_items(routes):
         for route in routes if isinstance(route, pages.PageRoute)
     }
     navigation = (WEB / "app/navigation.ts").read_text(encoding="utf-8")
-    names = {path: name for name, path in re.findall(r'name:\s*"([^"]+)",\s*to:\s*"([^"]+)"', navigation)}
-    platforms = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"connectionNames\s*=\s*\{([^}]+)\}", navigation)[1]))
+    catalog = json.loads((WEB / "i18n/messages/en.json").read_text(encoding="utf-8"))
+    names = {path: catalog[key] for key, path in re.findall(r'name:\s*"([^"]+)",\s*to:\s*"([^"]+)"', navigation)}
+    connector_source = (WEB / "lib/connector-kind.ts").read_text(encoding="utf-8")
+    brands = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"connectorBrands\s*=\s*\{([^}]+)\}", connector_source)[1]))
+    brands["webhook"] = catalog["connections.webhook.name"]
+    platform_list = re.search(r"connectionPlatforms\s*=\s*\[([^\]]+)\]", navigation)[1]
+    platforms = {slug: brands[slug] for slug in re.findall(r'"([^"]+)"', platform_list)}
     names["/"] = product_name()
 
     route_source = (WEB / "app/app.tsx").read_text(encoding="utf-8")
@@ -126,8 +131,7 @@ def page_items(routes):
         elif ":platform" in path:
             extra["platform_titles"] = platforms
         elif component == "LoginPage":
-            login_source = (WEB / "pages/login.tsx").read_text(encoding="utf-8")
-            label = re.search(r"document\.title\s*=\s*`([^|]+?)\s*\|", login_source)[1]
+            label = catalog["login.tabTitle"].partition("|")[0].rstrip()
         server = inventory.get(path)
         if server is not None and server["label"] != label:
             extra["server_title"] = server["label"]

@@ -1,3 +1,4 @@
+import type { MessageKey } from "../../i18n/runtime.js"
 import { agentLogo, principalLabel } from "../../lib/agent-identity.js"
 import { ApiError, requestJson } from "../../lib/api.js"
 import { isIdentityInput, type IdentityInput } from "../../lib/console-identity.js"
@@ -40,15 +41,15 @@ type Target = Registration & {
 }
 type Pending = Registration & { name: string; project: string; created_at: string; claim_url?: string | null }
 type Inventory = { keys: Key[]; routines: Routine[]; captains: Target[]; dots: Target[]; pending_claims: Pending[] }
-const KIND_LABEL = {
-  routine: "Routine",
-  captain: "Captain",
-  dot: "Dot",
-  key: "MCP client",
-  mailbox: "Mailbox",
-  pending: "Routine",
-} as const
-type AgentKind = keyof typeof KIND_LABEL
+export const agentKindLabels = {
+  routine: "agents.kind.routine",
+  captain: "agents.kind.captain",
+  dot: "agents.kind.dot",
+  key: "agents.kind.mcpClient",
+  mailbox: "agents.kind.mailbox",
+  pending: "agents.kind.routine",
+} as const satisfies Record<string, MessageKey>
+type AgentKind = keyof typeof agentKindLabels
 
 export type Agent = {
   id: string
@@ -56,7 +57,6 @@ export type Agent = {
   block?: string
   type: AgentKind
   name: string
-  kind: string
   logo: string
   avatar_url?: string | null
   projects: string[]
@@ -128,7 +128,7 @@ export const agentListKey = ["registered-agents"]
 
 function routineAgent(row: Routine): Agent {
   return {
-    id: `routine:${row.block}:${row.name}`, reference: row.name, block: row.block, type: "routine", name: row.name, kind: KIND_LABEL.routine,
+    id: `routine:${row.block}:${row.name}`, reference: row.name, block: row.block, type: "routine", name: row.name,
     logo: row.agent === "grok" ? "grok-routine" : row.agent, projects: row.project ? [row.project] : [],
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.status.startsWith("tested") ? "on" : row.status === "untested" ? "off" : "fault",
@@ -138,7 +138,7 @@ function routineAgent(row: Routine): Agent {
 function targetAgent(kind: "captain" | "dot", row: Target): Agent {
   return {
     id: `${kind}:${row.block}:${row.id}`, reference: row.id, block: row.block, type: kind,
-    name: kind === "captain" ? displayReference(row.name, "Capy Captain") : row.name, kind: KIND_LABEL[kind],
+    name: kind === "captain" ? displayReference(row.name, "Capy Captain") : row.name,
     logo: kind, projects: row.projects ?? (row.project ? [row.project] : []),
     avatar_url: row.avatar_url,
     registered_by: registrant(row), registered_at: row.created_at ?? null,
@@ -148,7 +148,7 @@ function targetAgent(kind: "captain" | "dot", row: Target): Agent {
 
 function clientAgent(kind: "key" | "mailbox", row: Key): Agent {
   return {
-    id: `${kind}:${row.id}`, reference: row.id, type: kind, name: principalLabel(row.agent), kind: KIND_LABEL[kind],
+    id: `${kind}:${row.id}`, reference: row.id, type: kind, name: principalLabel(row.agent),
     logo: agentLogo(row.agent),
     projects: row.project ? [row.project] : [],
     registered_by: registrant(row), registered_at: row.created_at ?? null, last_seen: row.last_used_at ?? null,
@@ -188,7 +188,7 @@ export async function listAgents(signal: AbortSignal): Promise<Agent[]> {
     ...dots.map((row) => targetAgent("dot", row)),
     ...keys.map((row) => clientAgent("key", row)),
     ...pending.map((row): Agent => ({
-      id: `pending:${row.name}`, reference: row.name, type: "pending", name: row.name, kind: KIND_LABEL.pending, logo: "claude",
+      id: `pending:${row.name}`, reference: row.name, type: "pending", name: row.name, logo: "claude",
       projects: [row.project], registered_by: registrant(row), registered_at: row.created_at,
       last_seen: null, state: "off", claim_url: row.claim_url,
     })),

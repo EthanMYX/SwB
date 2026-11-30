@@ -16,6 +16,7 @@ import yaml
 from .block_env import configured_env, default_blocks, env_blocks
 from .doc_links import rewrite_doc_links
 from .env import canonical_env_name, env_value
+from .i18n import normalize_locale
 
 if TYPE_CHECKING:
     from .modes import ModeConfig
@@ -192,6 +193,7 @@ class Config:
     key_targets: dict[str, tuple[str, ...]] = field(default_factory=dict)
     inbox_keys: dict[str, str] = field(default_factory=lambda: dict(DEFAULT_INBOX_KEYS))
     timezone: str = "UTC"
+    locale: str | None = None
     turn_cap: int | None = 200
     stuck_handle_s: int = DEFAULT_STUCK_HANDLE_S
     mirror_dir: str | None = None
@@ -479,6 +481,9 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
     proxies = raw["trusted_proxies"] if "trusted_proxies" in raw else [
         entry for entry in (env_value(env, "SWB_TRUSTED_PROXIES") or "").split(",") if entry.strip()
     ]
+    locale = normalize_locale(raw.get("locale"))
+    if raw.get("locale") is not None and locale is None:
+        raise ConfigError("Set locale to a supported language code.")
 
     configured_url = tunnel_url or (raw["public_url"] if "public_url" in raw
                                     else env_value(env, "SWB_PUBLIC_URL") or env.get("PUBLIC_URL"))
@@ -567,6 +572,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         key_targets={agent_name(k): tuple(str(s).strip() for s in as_tuple(v)) for k, v in (auth.get("key_targets") or {}).items()},
         inbox_keys={**DEFAULT_INBOX_KEYS, **{agent_name(k): str(v).lower() for k, v in (auth.get("inbox_keys") or {}).items()}},
         timezone=str(raw.get("timezone", "UTC")),
+        locale=locale,
         turn_cap=int(raw.get("turn_cap", 200)) if raw.get("turn_cap", 200) else None,
         stuck_handle_s=stuck_handle_s,
         mirror_dir=(memory.get("mirror_dir") or None) if memory.get("mirror", True) else None,

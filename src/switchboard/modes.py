@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any
 from . import targets as tgt
 from .chat_routing import CHANNEL_NOTICE_SCHEMA, RoutingStore, channel_notice, problem_key, prune_channel_notices
 from .config import SLUG_RE, ConfigError
+from .notice_title import NoticeTitle
 from .refusals import MODE_REQUIRED, PolicyRefusal
 from .store import dumps
 from .visibility import Who
@@ -186,7 +187,7 @@ class ChannelModes:
                   setup: str | None = None, project: str | None = None) -> None:
         self._chat_drops[block][reason.value] += 1
         if setup and reason in TARGET_DROPS:
-            channel_notice(self.core, problem_key(block, space, reason.name.lower()), f"{block} needs an agent",
+            channel_notice(self.core, problem_key(block, space, reason.name.lower()), NoticeTitle("needsAgent", f"{block} needs an agent", block=block),
                            f"{block} space {space} dropped work. {setup}", project=project)
         now = self.core.clock()
         while self._chat_drop_at and next(iter(self._chat_drop_at.values())) <= now - CHAT_DROP_WINDOW:
@@ -584,7 +585,7 @@ class ChannelModes:
             if not dm:
                 key = self._watch_notice_key(block, space, channel)
                 if recipient is None:
-                    self.core.owner_notice(key, f"Watch target needs attention for {block}.",
+                    self.core.owner_notice(key, NoticeTitle("watchTarget", f"Watch target needs attention for {block}.", block=block),
                                            f"The watch target for {block} does not resolve to an agent mailbox. The digest goes to the owner.",
                                            project=project)
                 else:
@@ -640,7 +641,7 @@ class ChannelModes:
             except Exception as exc:
                 log.error("Watch digest and owner delivery iteration failed (%s)", type(exc).__name__)
                 try:
-                    self.core.owner_notice("worker:watch-digests", "Mailbox delivery worker needs attention.",
+                    self.core.owner_notice("worker:watch-digests", NoticeTitle("mailboxWorker", "Mailbox delivery worker needs attention."),
                                            f"The watch digest and owner delivery worker will retry ({type(exc).__name__}).")
                 except Exception as notice_error:
                     log.error("Could not record worker notice (%s)", type(notice_error).__name__)

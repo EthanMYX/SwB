@@ -15,6 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 import httpx
 
+from ..notice_title import NoticeTitle
 from ..signing import STRIPE_SIGNATURE_HEADER, stripe_signature
 from .config import SinkConfig
 from .events import render_payload
@@ -291,7 +292,7 @@ class WebhookSink:
         if self.owner_notice_clear is not None:
             self._notice_problems.add(problem)
         try:
-            self.owner_notice(f"{self._notice_prefix}:{problem}", "Slack webhook delivery issue",
+            self.owner_notice(f"{self._notice_prefix}:{problem}", NoticeTitle("slackWebhookDelivery", "Slack webhook delivery issue"),
                               f"Workspace {self.workspace}, sink {self._notice_name}. Failed events {count}. "
                               f"Latest event {event_id}. Reason {reason}. Check the sink configuration.")
         except Exception:

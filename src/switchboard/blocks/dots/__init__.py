@@ -26,6 +26,7 @@ import yaml
 
 from .. import Action, Block, BlockError, Call, Manifest, TargetKind
 from ...audit import iso
+from ...notice_title import NoticeTitle
 from ...subject import display_subject
 from ...targets import slugify
 
@@ -659,7 +660,7 @@ class DotsBlock(Block):
                     delivered = await self.deliver(row, dot, event)
                 except Exception:
                     if row["mode"] == "relay" and (handle := self.core.inbox.handle(row["handle"])) is not None:
-                        self.core.owner_notice(f"dots:reply:{row['handle']}", "Dots reply delivery stopped",
+                        self.core.owner_notice(f"dots:reply:{row['handle']}", NoticeTitle("dotsReplyStopped", "Dots reply delivery stopped"),
                                                f"Dots could not finish delivering a reply from {dot['slug']} for handle {row['handle']}.",
                                                project=handle["project"])
                     raise

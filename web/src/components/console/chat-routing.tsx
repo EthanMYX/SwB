@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useT } from "@/i18n"
 import { sessionQuery } from "@/lib/api"
 import { chatRoutingQuery, saveChatMain, type ChatMain, type ChatMainChange, type ChatTarget } from "@/lib/chat-routing"
 import { cn } from "@/lib/utils"
@@ -43,6 +44,7 @@ function AnswerRow({ name, label, main, targets, level, inherited, disabled, onC
 }
 
 export function ChatRouting({ block: blockName }: { block: string }) {
+  const t = useT()
   const result = useQuery(chatRoutingQuery)
   const { data: session } = useQuery(sessionQuery)
   const client = useQueryClient()
@@ -56,7 +58,7 @@ export function ChatRouting({ block: blockName }: { block: string }) {
       }))
     },
   })
-  if (result.isError && !result.data) return <DataState kind="error" message="Chat routing unavailable" onRetry={() => void result.refetch()} />
+  if (result.isError && !result.data) return <DataState kind="error" message={t("chatRouting.unavailable")} onRetry={() => void result.refetch()} />
   const block = result.data?.blocks.find(entry => entry.block === blockName)
   if (!block || !result.data || block.spaces.length === 0) return null
 
@@ -66,21 +68,22 @@ export function ChatRouting({ block: blockName }: { block: string }) {
   const disabled = !csrf || save.isPending
 
   return (
-    <section aria-label="Answers here" className={direct ? "max-w-120" : "max-w-180 space-y-4"} aria-busy={save.isPending}>
-      {!direct && <h2 className="text-heading-md">Answers here</h2>}
+    <section aria-label={t("chatRouting.answersHere")} className={direct ? "max-w-120" : "max-w-180 space-y-4"} aria-busy={save.isPending}>
+      {!direct && <h2 className="text-heading-md">{t("chatRouting.answersHere")}</h2>}
       {spaces.map(({ space, main, chats }) => (
         <div key={space}>
-          <AnswerRow name={direct ? "Answers here" : space} label={direct ? "Answers here" : `Answers here in ${space}`}
-            main={main} targets={targets} level="space" inherited="Default agent" disabled={disabled}
+          <AnswerRow name={direct ? t("chatRouting.answersHere") : space}
+            label={direct ? t("chatRouting.answersHere") : t("chatRouting.answersHereIn", { name: space })}
+            main={main} targets={targets} level="space" inherited={t("chatRouting.defaultAgent")} disabled={disabled}
             onChange={target => save.mutate({ block: blockName, space, chat: "", target })} />
           {!direct && chats.map(({ chat, name, main }) => (
-            <AnswerRow key={chat} name={name || chat} label={`Answers here in ${name || chat}`}
-              main={main} targets={targets} level="chat" inherited="Space default" disabled={disabled}
+            <AnswerRow key={chat} name={name || chat} label={t("chatRouting.answersHereIn", { name: name || chat })}
+              main={main} targets={targets} level="chat" inherited={t("chatRouting.spaceDefault")} disabled={disabled}
               onChange={target => save.mutate({ block: blockName, space, chat, target })} />
           ))}
         </div>
       ))}
-      {save.isError && <p role="alert" className="py-2 text-destructive">Save failed. Try again.</p>}
+      {save.isError && <p role="alert" className="py-2 text-destructive">{t("chatRouting.saveFailed")}</p>}
     </section>
   )
 }

@@ -24,6 +24,7 @@ from cryptography.hazmat.primitives.serialization import load_pem_private_key, l
 from .audit import iso
 from .claims import MEMORY_BACKUP_CREDENTIAL, ClaimInputError, normalize
 from .connect import AGENT_RE
+from .i18n import format_number, owner_locale, t
 from .memory import Memory, MemoryError_
 from .memory_archive import MAX_ARCHIVE_BYTES, import_manifest, require_owner, snapshot
 
@@ -110,7 +111,7 @@ def _backup_actor(source: str) -> str:
     return source if AGENT_RE.fullmatch(source) else "SwB"
 
 
-def _change_line(row: Any) -> str:
+def _change_line(row: Any, locale: str) -> str:
     mid, action = row["memory_id"], row["action"]
     scope = row["scope"] or row["current_scope"]
     namespace = row["namespace"] or row["current_namespace"]
@@ -125,21 +126,26 @@ def _change_line(row: Any) -> str:
         if previous:
             old = Memory.rel_path(previous, row["previous_namespace"] or namespace,
                                   row["previous_key"] if row["previous_scope"] else key, mid).as_posix()
-            return f"{actor} renamed /memories/{old} to {path}"
-    verb = {"create": "created", "delete": "deleted"}.get(action, "updated")
-    if action == "sync" and row["previous_rev"] is None:
-        verb = "created"
-    return f"{actor} {verb} {path}"
+            return t("owner.memoryBackup.renamed", locale=locale, actor=actor, old=f"/memories/{old}", path=path)
+    if action == "create" or (action == "sync" and row["previous_rev"] is None):
+        key = "owner.memoryBackup.created"
+    elif action == "delete":
+        key = "owner.memoryBackup.deleted"
+    else:
+        key = "owner.memoryBackup.updated"
+    return t(key, locale=locale, actor=actor, path=path)
 
 
-def _commit_message(changes: list[Any]) -> str:
-    lines = [_change_line(row) for row in changes]
+def _commit_message(changes: list[Any], locale: str) -> str:
+    lines = [_change_line(row, locale) for row in changes]
     if not lines:
-        return "Back up memory"
+        return t("owner.memoryBackup.title", locale=locale)
     if len(lines) == 1:
         return lines[0]
     names = ", ".join(dict.fromkeys(_backup_actor(row["source"]) for row in changes))
-    return f"{len(lines)} memory changes by {names}\n\n" + "\n".join(lines)
+    count = len(lines) if locale == "en" else format_number(len(lines), locale=locale)
+    title = t("owner.memoryBackup.summary", locale=locale, count=count, names=names)
+    return title + "\n\n" + "\n".join(lines)
 
 
 class MemoryGit:
@@ -392,7 +398,7 @@ class MemoryGit:
                 snap.manifest["exported_at"] = previous.get("exported_at")
         self._tree(git, snap.files())
         if git.run(self.root, "diff", "--cached", "--quiet", allow=(1,)).returncode:
-            git.run(self.root, "commit", "-q", "-m", _commit_message(snap.changes))
+            git.run(self.root, "commit", "-q", "-m", _commit_message(snap.changes, owner_locale(self.core)))
         head = git.run(self.root, "rev-parse", "HEAD", read=True).stdout.decode().strip()
         self._save("memory-git", local_rev=snap.last_rev)
         git.run(self.root, "push", "--", opts["remote"], f"HEAD:{branch}")

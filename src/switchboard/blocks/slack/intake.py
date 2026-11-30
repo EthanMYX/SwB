@@ -23,6 +23,7 @@ import contextlib
 import contextvars
 import logging
 from dataclasses import asdict, replace
+from functools import partial
 from html import escape
 from typing import TYPE_CHECKING, Any, AsyncIterator
 
@@ -33,7 +34,9 @@ from ...chat_routing import (
     answer_command, away_answer, channel_notice, continue_conversation, migrate, no_route_answer, parse_command, problem_key, relay_batch, relay_followup, relay_handle, resolve_name,
     resolve_target, wake_outcome,
 )
+from ...i18n import owner_locale, t as translate
 from ...modes import ChatDrop, chat_target_drop
+from ...notice_title import NoticeTitle
 from ...projects import ProjectError
 from ...slack.config import Grant, Persona
 from ...slack.routing import Target, addressed_body
@@ -180,7 +183,7 @@ class SlackIntake(Block):
                     persona = ((by_address.get(str(routed)) or {}).get("persona") or {}).get("id") if routed else None
                 targets[slug] = Target(slug, t["kind"], t["id"], t.get("name") or t["id"], persona=persona, address=t["address"], project=t.get("project"))
             engine.set_targets(targets, personas, captain_error=(
-                captain_selection_error(found, slugs) if CAPTAIN_SLUG not in slugs else None
+                partial(captain_selection_error, found, slugs) if CAPTAIN_SLUG not in slugs else None
             ))
             self.refreshed_at = self.core.clock()
             return self.describe()
@@ -321,7 +324,7 @@ class SlackIntake(Block):
         owner = rt.cfg.trust_of(push["user"]) == "owner"
         setup = None
         if not push["is_bot"] and (owner or known_work):
-            hint = no_route_answer("slack")
+            hint = no_route_answer("slack", locale=owner_locale(self.core))
             kind = reason.name.lower()
             if not owner:
                 setup = hint
@@ -337,11 +340,13 @@ class SlackIntake(Block):
                 or not self.routing.notice(self.name, rt.label, "", "captain", 3600)):
             return
         key = problem_key(self.name, rt.label, "captain")
-        text = "Choose a Captain by alias or full address."
-        if await self.engine.tell_sender(push, self.engine.captain_error or text, owner_fallback=False):
+        locale = owner_locale(self.core)
+        text = self.engine.captain_error(locale=locale) if self.engine.captain_error else translate("owner.chat.captainChoose", locale=locale)
+        if await self.engine.tell_sender(push, text, owner_fallback=False):
             self.core.owner_notice_clear(key)
         else:
-            channel_notice(self.core, key, f"{self.name} needs a Captain", f"{self.name} workspace {rt.label}. {text}", project=project)
+            channel_notice(self.core, key, NoticeTitle("needsCaptain", f"{self.name} needs a Captain", block=self.name),
+                           f"{self.name} workspace {rt.label}. {translate('owner.chat.captainChoose', locale='en')}", project=project)
 
     def _command_refused(self, push: dict[str, Any]) -> None:
         self.core.audit.record(origin="slack", source=f"slack:{push['user']}", client=self.principal.client_id,
@@ -383,8 +388,9 @@ class SlackIntake(Block):
         self.routing.observe_chat(self.name, space, chat, push["channel_name"], dm)
         _, _, _, target_ref, project = self.core.modes.policy(
             self.name, space, chat, self.mapped_project(push), name=push["channel_name"], include_route=False)
+        locale = owner_locale(self.core)
         if command is None:
-            return "Try /swb agents to see who can answer."
+            return escape(translate("owner.chat.tryAgents", locale=locale, command="/swb agents"), quote=False)
         candidates = self._candidates(rt, push)
 
         def current() -> Selection:
@@ -413,7 +419,7 @@ class SlackIntake(Block):
             if isinstance(match, Hit) and match.slug not in candidates:
                 candidates = {}
         return escape(answer_command(command, candidates=candidates, main=main, native="slack",
-                                     set_target=set_target, name_for=name_for), quote=False)
+                                     set_target=set_target, name_for=name_for, locale=locale), quote=False)
 
     async def route_chat(self, rt: WorkspaceRuntime, push: dict[str, Any], target_ref: str | None, project: str | None, *,
                          legacy: bool, actions: tuple[str, ...], literal: bool = False) -> dict[str, Any] | None:
@@ -434,7 +440,7 @@ class SlackIntake(Block):
         if isinstance(command, OneOff):
             match = resolve_name(command.name, candidates)
             if isinstance(match, Ambiguous):
-                await engine.tell_sender(push, escape(ambiguous_answer(match.names), quote=False))
+                await engine.tell_sender(push, escape(ambiguous_answer(match.names, locale=owner_locale(self.core)), quote=False))
                 return None
             if isinstance(match, Hit):
                 explicit, body = match.slug, command.rest
@@ -507,7 +513,7 @@ class SlackIntake(Block):
         if not offline:
             self.routing.clear_notice(*key)
         elif self.routing.notice(*key):
-            await self.engine.tell_sender(push, escape(away_answer(target.name), quote=False))
+            await self.engine.tell_sender(push, escape(away_answer(target.name, locale=owner_locale(self.core)), quote=False))
 
     async def mode_intake(self, rt: WorkspaceRuntime, push: dict[str, Any], *, literal: bool = False) -> tuple[bool, dict[str, Any] | None]:
         engine = self.engine
@@ -558,7 +564,7 @@ class SlackIntake(Block):
                 match = match if isinstance(visible, Miss) and isinstance(match, Hit) else visible
                 if isinstance(match, Ambiguous):
                     if engine.store.claim_event(push):
-                        await engine.tell_sender(push, escape(ambiguous_answer(match.names), quote=False))
+                        await engine.tell_sender(push, escape(ambiguous_answer(match.names, locale=owner_locale(self.core)), quote=False))
                     return True, None
                 if isinstance(match, Hit):
                     explicit, target_ref = command, match.slug
@@ -803,7 +809,7 @@ class SlackIntake(Block):
             if reserved:
                 engine.store.remove_relay(reserved)
             if trust == "owner":
-                channel_notice(self.core, problem_key(self.name, space, "dispatch"), f"{self.name} delivery pending",
+                channel_notice(self.core, problem_key(self.name, space, "dispatch"), NoticeTitle("deliveryPending", f"{self.name} delivery pending", block=self.name),
                                f"Delivery to {target.slug} for {self.name} workspace {space} failed.", project=project)
             if main:
                 if not retry:
@@ -893,7 +899,7 @@ class SlackIntake(Block):
     def _relay_problem(self, workspace: str, handle: str, reason: str, *, disposition: str = "withheld") -> str:
         self.engine.store.audit(f"agent:{AGENT}", f"reply_{disposition}", workspace, handle=handle, reason=reason)
         row = self.core.inbox.handle(handle)
-        channel_notice(self.core, problem_key(self.name, workspace, f"reply_{disposition}"), f"{self.name} reply {disposition}",
+        channel_notice(self.core, problem_key(self.name, workspace, f"reply_{disposition}"), NoticeTitle(f"reply{disposition.capitalize()}", f"{self.name} reply {disposition}", block=self.name),
                        f"Reply for {self.name} workspace {workspace} and handle {handle}. Reason {reason}.",
                        project=row["project"] if row else None)
         return disposition
@@ -959,7 +965,8 @@ class SlackIntake(Block):
             if start and end:
                 text = excerpt
         if to_dm:
-            text = f"Reply from {target.name if target else r['target']} to a message in a shared channel:\n\n{text}"
+            text = translate("owner.chat.sharedChannelReply", locale=owner_locale(self.core),
+                             name=target.name if target else r["target"], text=text)
         limit = engine.config.max_text_chars
         if listen or mode == "assist":
             limit = min(limit, 1500 if listen else self.core.modes.assist_max_chars)

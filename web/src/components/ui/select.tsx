@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { useT } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 type SelectProps = {
@@ -18,6 +19,7 @@ type SelectProps = {
 )
 
 export function Select({ label, options, name, disabled, className, value, defaultValue, onValueChange }: SelectProps) {
+  const t = useT()
   const [draft, setDraft] = useState(defaultValue)
   const selected = options.find((option) => option.value === (value ?? draft)) ?? options[0]
 
@@ -26,7 +28,7 @@ export function Select({ label, options, name, disabled, className, value, defau
       {name && <input type="hidden" name={name} value={selected?.value ?? ""} disabled={disabled} />}
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className={cn("min-h-9 min-w-0 justify-between", className)}
-          aria-label={selected ? `${label} ${selected.label}` : label} disabled={disabled}>
+          aria-label={selected ? t("select.labelWithValue", { label, value: selected.label }) : label} disabled={disabled}>
           <span className="truncate">{selected?.label}</span>
           <ChevronDown aria-hidden />
         </Button>
