@@ -31,7 +31,7 @@ Use the returned `key` in the `Authorization: Bearer <key>` header.
 Store the key in the agent's private settings.
 Keep credentials private.
 
-For its settings format, use the matching entry in the [coding agent guide](https://swb.one/docs/setup/coding-agent).
+For its settings format, use the matching entry in the [Claude Code](https://swb.one/docs/setup/claude-code), [Codex](https://swb.one/docs/setup/codex) or [Antigravity CLI](https://swb.one/docs/setup/antigravity-cli) guide.
 For Claude Code or Codex, add the matching status hooks from the SwB checkout.
 A status hook runs a command when an agent reports a change.
 Use `channel/hooks/hooks.json` for Claude Code or `integrations/codex/hooks.json` for Codex.

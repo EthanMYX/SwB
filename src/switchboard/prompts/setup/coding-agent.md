@@ -1,5 +1,3 @@
-Read the setup guide at https://swb.one/docs/setup/coding-agent.
-
 Help me connect my terminal agent to SwB. SwB carries messages and stores shared memory.
 
 Send a `User-Agent` header that names your app in each HTTP request to SwB.

@@ -1,0 +1,72 @@
+#!/usr/bin/env python3
+"""Build the per-app setup prompts from the shared coding-agent and agent-tool prompts."""
+
+import argparse
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+PROMPTS = ROOT / "docs/prompts"
+GROUPS = ROOT / "site/lib/app-groups.ts"
+CLI_AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity-cli": "Antigravity CLI"}
+KINDS = {
+    "coding-agent": (
+        "claude-code", "codex", "antigravity-cli", "factory", "herdr", "paradev", "happy", "orchestrator", "agent-of-empires",
+        "bb", "claude-squad", "cmux", "emdash", "maestro", "monocode", "multica", "openchamber", "traycer",
+    ),
+    "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
+}
+GUIDE = "Read the setup guide at https://swb.one/docs/setup/{id}.\n\n"
+
+
+def apps() -> dict[str, tuple[str, str]]:
+    rows = re.findall(r"\['([^']+)', '([a-z0-9-]+)', '[a-z0-9-]+', '[a-z0-9-]+'\]", GROUPS.read_text())
+    names = {slug: name for name, slug in rows}
+    return {slug: (names[slug], kind) for kind, slugs in KINDS.items() for slug in slugs}
+
+
+def strip_guide(text: str) -> str:
+    return re.sub(r"^Read the setup guide at \S+\.\n\n", "", text)
+
+
+def coding_agent(base: str, app: str, name: str) -> str:
+    phrase = name if app in CLI_AGENTS or app == "factory" else f"the terminal agents I run in {name}"
+    text = base.replace("my terminal agent", phrase)
+    if app in CLI_AGENTS:
+        others = [other for other in CLI_AGENTS.values() if other != name]
+        text = "\n\n".join(p for p in text.split("\n\n") if not any(p.startswith(f"For {other}, ") for other in others))
+        text = text.replace("Ask me to name the agent I use. ", "").replace("<name>", app)
+    return text
+
+
+def agent_tool(base: str, app: str, name: str) -> str:
+    text = base.replace("Help me connect my app to SwB.", f"Help me connect {name} to SwB.")
+    text = text.replace("which chat apps already reach my agent", f"which chat apps already reach {name}")
+    text = text.replace("Pair my agent with SwB", f"Pair {name} with SwB")
+    text = text.replace("my agent name", "the agent name")
+    text = text.replace("Ask me to choose a name for the agent.\nUse up to 40 lowercase letters, digits and dashes.\nStart with a letter or digit.\nUse my chosen name in place of `my-tool`.\n", f"Use `{app}` as the agent name.\n")
+    return text.replace("my-tool", app)
+
+
+def build() -> dict[str, str]:
+    bases = {kind: strip_guide((PROMPTS / f"{kind}.md").read_text()) for kind in ("coding-agent", "agent-tool")}
+    build_text = {"coding-agent": coding_agent, "agent-tool": agent_tool}
+    return {f"{app}.md": GUIDE.format(id=app) + build_text[kind](bases[kind], app, name) for app, (name, kind) in apps().items()}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="verify the committed per-app prompts")
+    args = parser.parse_args()
+    built = build()
+    if args.check:
+        stale = [name for name, text in built.items() if not (PROMPTS / name).exists() or (PROMPTS / name).read_text() != text]
+        if stale:
+            parser.exit(1, f"Per-app prompts are stale: {', '.join(sorted(stale))}. Run python scripts/build_app_prompts.py.\n")
+        return
+    for name, text in built.items():
+        (PROMPTS / name).write_text(text)
+
+
+if __name__ == "__main__":
+    main()

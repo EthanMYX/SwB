@@ -1,3 +1,5 @@
+Read the setup guide at https://swb.one/docs/setup/webhooks.
+
 Help me connect a webhook to SwB. A webhook sends an event from one service to another over HTTPS.
 
 Use a SwB client with owner access. Call `connect(what="webhook")` to check setup.

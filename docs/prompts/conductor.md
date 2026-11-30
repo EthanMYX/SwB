@@ -31,7 +31,7 @@ Pair Claude Code or Codex under its own name for Mac session delivery.
 Call `connect(what="coding-agent", choose={"agent":"<workspace agent>"})`.
 Use `claude-code` or `codex` as the workspace agent.
 Use the returned MCP settings in the workspace agent's user settings.
-For details, read the [terminal agent guide](https://swb.one/docs/setup/coding-agent).
+For details, read the [Claude Code](https://swb.one/docs/setup/claude-code), [Codex](https://swb.one/docs/setup/codex) or [Antigravity CLI](https://swb.one/docs/setup/antigravity-cli) guide.
 For Claude Code or Codex, add the matching status hooks from the SwB checkout.
 A status hook runs a command when an agent reports a change.
 Use `channel/hooks/hooks.json` for Claude Code or `integrations/codex/hooks.json` for Codex.
