@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { locales, localize } from '../../lib/i18n';
 
-const origin = 'https://example.org';
+const origin = 'https://my-swb.example.com';
 const example = 'https://swb.example.com';
 const fragment = `swb=${encodeURIComponent(origin)}`;
 const docs = resolve(__dirname, '../../../docs');
@@ -118,6 +118,7 @@ test('keeps the Connect headings that other pages link to', async ({ page }) => 
   for (const id of ['add-swb-to-an-agent', 'agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream', 'setup-prompts']) {
     await expect(page.locator(`#${id}`), id).toHaveCount(1);
   }
+  await page.goto('about:blank');
   await page.goto(`/docs/connect#inbox-event-stream&${fragment}`);
   await expect(page.locator('#inbox-event-stream')).toBeInViewport();
 });
