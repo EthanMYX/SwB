@@ -24,3 +24,18 @@ for (const [path, name, anchor] of founders) {
     await expect(handle).toHaveAttribute('href', 'https://x.com/zhehanz');
   });
 }
+
+for (const [path] of founders) {
+  test(`${path} names him by given name and groups GitHub, X and website in one sentence`, async ({ page }) => {
+    await page.goto(path);
+    const main = page.locator('.swb-mdx');
+    const text = await main.innerText();
+    expect(text.replaceAll('github.com/ZhehanZhang', '')).not.toMatch(/Zhang|张|張/);
+    await expect(main.locator('img[alt^="Zhehan"], img[alt="哲涵"]')).toHaveCount(1);
+    const paragraph = main.locator('p').filter({ has: page.getByRole('link', { name: 'zheha.nz', exact: true }) });
+    await expect(paragraph).toHaveCount(1);
+    await expect(paragraph.getByRole('link')).toHaveText(['GitHub', '@zhehanz', 'zheha.nz']);
+    await expect(paragraph.getByRole('link')).toHaveCount(3);
+    await expect(main.getByRole('link', { name: '@zhehanz', exact: true })).toHaveCount(1);
+  });
+}
