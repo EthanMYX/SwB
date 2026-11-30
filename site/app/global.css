@@ -583,7 +583,11 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-awwwb { position: relative; display: inline-flex; flex: none; height: var(--swb-headline-mark); }
 .swb-awwwb-sizer { display: inline-flex; align-items: center; gap: var(--swb-headline-gap); visibility: hidden; }
 .swb-awwwb-sizer > span:not(:nth-child(2)) { width: var(--swb-headline-mark); height: var(--swb-headline-mark); }
-.swb-awwwb:not([data-ready]) > :not(.swb-awwwb-sizer) { display: none; }
+.swb-awwwb:not([data-ready]) > :not(.swb-awwwb-sizer, .swb-awwwb-rest), .swb-awwwb[data-ready] > .swb-awwwb-rest { display: none; }
+.swb-awwwb { --swb-awwwb-c: 50%; }
+@media (min-width: 1024px) { .swb-hero-grid .swb-awwwb { --swb-awwwb-c: var(--swb-awwwb-left); } }
+.swb-awwwb-rest > * { position: absolute; top: 50%; height: 1em; transform: translate(-50%, -50%); }
+.swb-awwwb-restw { fill: var(--swb-www); overflow: visible; }
 .swb-awwwb-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .swb-awwwb-card { position: absolute; left: 0; top: 0; transform-style: preserve-3d; will-change: transform; }
 .swb-awwwb-face { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; }

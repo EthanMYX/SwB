@@ -160,3 +160,120 @@ test('a long hidden tab resumes with one clean AwwwB cycle and no burst', async 
   expect(steps[0][1] - start).toBeGreaterThan(900);
   for (let i = 1; i < 5; i++) expect(steps[i][1] - steps[i - 1][1]).toBeGreaterThan(900);
 });
+
+const sampler = () => {
+  const reset = () => { (window as unknown as { swbLine: object }).swbLine = { frames: 0, blank: 0, run: 0, maxRun: 0, shows: 0, was: false }; };
+  reset();
+  Object.assign(window, { swbLineReset: reset });
+  const scaleY = (el: Element) => {
+    const m = (el as HTMLElement).style.transform.match(/scale\(([^,)]+)(?:,\s*([^)]+))?\)/);
+    return m ? Number(m[2] ?? m[1]) : 1;
+  };
+  const frame = () => {
+    const s = (window as unknown as { swbLine: { frames: number; blank: number; run: number; maxRun: number; shows: number; was: boolean } }).swbLine;
+    const root = document.querySelector<HTMLElement>('[data-awwwb]');
+    if (root && root.getClientRects().length) {
+      s.frames++;
+      let ink: boolean, talks = false;
+      if (!('ready' in root.dataset)) ink = !!root.querySelector('.swb-awwwb-rest')?.getClientRects().length;
+      else {
+        const w = root.querySelector<SVGPathElement>('[data-spring]')!, t = root.querySelector<HTMLElement>('[data-talks]')!;
+        talks = t.style.opacity === '1' && scaleY(t) > .03;
+        ink = talks || (w.style.opacity !== '0' && (w.getAttribute('d') ?? '').length > 5 && scaleY(w) > .03);
+      }
+      if (talks && !s.was) s.shows++;
+      s.was = talks;
+      if (ink) s.run = 0;
+      else { s.blank++; s.run++; s.maxRun = Math.max(s.maxRun, s.run); }
+    }
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+};
+const line = (page: Page) => page.evaluate(() => (window as unknown as { swbLine: { frames: number; blank: number; maxRun: number; shows: number } }).swbLine);
+
+test('line 1 always shows ink between the marks across three cycles', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(sampler);
+  await page.goto('/');
+  await page.waitForTimeout(1200 + 3 * 9500);
+  const stats = await line(page);
+  expect(stats.frames).toBeGreaterThan(1000);
+  expect(stats.maxRun).toBeLessThanOrEqual(1);
+  expect(stats.shows).toBeGreaterThanOrEqual(3);
+});
+
+test('talks to renders at most once in the first cycle on every entry', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(sampler);
+  const first = async () => {
+    await page.waitForTimeout(1200 + 9500);
+    const stats = await line(page);
+    expect(stats.shows).toBeLessThanOrEqual(1);
+    expect(stats.maxRun).toBeLessThanOrEqual(1);
+  };
+  await page.goto('/');
+  await first();
+  await page.goto('/docs');
+  await page.goBack();
+  await expect(page.locator('[data-awwwb]')).toBeVisible();
+  await page.evaluate(() => (window as unknown as { swbLineReset: () => void }).swbLineReset());
+  await first();
+  await page.goto('/docs');
+  await page.evaluate(() => (window as unknown as { swbLineReset: () => void }).swbLineReset());
+  await page.locator('#nd-nav [data-header-item="brand"]').click();
+  await expect(page.locator('[data-awwwb]')).toBeVisible();
+  await first();
+});
+
+test.describe('without scripts', () => {
+  test.use({ javaScriptEnabled: false });
+  test('the server renders line 1 as the loop first frame', async ({ page }) => {
+    await page.goto('/');
+    const rest = page.locator('[data-awwwb] .swb-awwwb-rest');
+    await expect(rest.locator(':scope > *')).toHaveCount(3);
+    for (const piece of await rest.locator(':scope > *').all()) await expect(piece).toBeVisible();
+    await expect(page.locator('[data-awwwb] [data-talks]')).toBeHidden();
+    const [s, w, b] = await rest.locator(':scope > *').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
+    expect(Math.min(s, w, b)).toBeGreaterThan(10);
+  });
+});
+
+test('the header SwwwB grows from its rest pixels in one layer and keeps one nav gap before Docs', async ({ page, viewport }) => {
+  test.skip(viewport!.width < 1024, 'the nav links show on desktop');
+  await page.goto('/');
+  await expect(page.locator(word)).toHaveAttribute('data-www', 'rest');
+  const read = () => page.evaluate((selector) => {
+    const svg = document.querySelector(selector)!;
+    const rows = svg.querySelectorAll('[data-w]');
+    const docs = document.querySelector('#nd-nav [data-header-item="docs"]')!;
+    const range = document.createRange();
+    range.selectNodeContents(docs);
+    return { rows: rows.length, w: rows[0].getBoundingClientRect().width, b: svg.querySelector('[data-b]')!.getBoundingClientRect().right, docs: range.getBoundingClientRect().left };
+  }, word);
+  const rest = await read();
+  const box = (await brandBox(page))!;
+  await page.mouse.move(box.x + 20, box.y + box.height / 2);
+  let peak = rest;
+  for (let i = 0; i < 60; i++) {
+    const now = await read();
+    expect(now.rows).toBe(1);
+    expect(now.w).toBeGreaterThanOrEqual(rest.w - .5);
+    expect(now.b).toBeGreaterThanOrEqual(rest.b - .5);
+    expect(now.docs).toBe(rest.docs);
+    if (now.b > peak.b) peak = now;
+    await page.waitForTimeout(16);
+  }
+  const full = await read();
+  expect(Math.abs(full.docs - full.b - 22)).toBeLessThanOrEqual(1);
+  await page.locator('#nd-nav [data-header-item="docs"]').click();
+  await expect(page).toHaveURL(/\/docs$/);
+  for (let i = 0; i < 30; i++) {
+    const now = await read();
+    expect(now.rows).toBe(1);
+    expect(now.w).toBeGreaterThanOrEqual(rest.w - .5);
+    await page.waitForTimeout(16);
+  }
+});
