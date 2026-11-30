@@ -1,75 +1,33 @@
 export const heroApps = [
-  { kind: 'slack', label: 'Slack' },
-  { kind: 'claude', label: 'Claude' },
-  { kind: 'capy', label: 'Capy Captains' },
-  { kind: 'dots', label: 'ChatGPT dots' },
-  { kind: 'discord', label: 'Discord' },
-  { kind: 'chatgpt', label: 'ChatGPT' },
-  { kind: 'codex', label: 'Codex' },
-  { kind: 'github', label: 'GitHub' },
-  { kind: 'antigravity', label: 'Antigravity CLI' },
-  { kind: 'claude-code', label: 'Claude Code' },
-  { kind: 'grok', label: 'Grok' },
-  { kind: 'telegram', label: 'Telegram' },
-  { kind: 'grok-bot', label: 'Grok Bot' },
-  { kind: 'muse', label: 'Muse' },
-  { kind: 'openclaw', label: 'OpenClaw' },
-  { kind: 'herdr', label: 'Herdr' },
-  { kind: 'wechat', label: 'WeChat ClawBot' },
-  { kind: 'conductor', label: 'Conductor' },
-  { kind: 'mcp', label: 'MCP client' },
-  { kind: 'rex', label: 'Rex' },
-  { kind: 'orca', label: 'Orca' },
-  { kind: 'webhook', label: 'Webhooks' },
-  { kind: 'paseo', label: 'Paseo' },
-  { kind: 'amp', label: 'Amp' },
-  { kind: 'matrix', label: 'Matrix' },
-  { kind: 'lark', label: 'Feishu / Lark' },
-  { kind: 'imessage', label: 'iMessage' },
+  { kind: 'slack', label: 'Slack', group: 'chat' },
+  { kind: 'amp', label: 'Amp', group: 'terminal' },
+  { kind: 'codex', label: 'Codex', group: 'terminal' },
+  { kind: 'discord', label: 'Discord', group: 'chat' },
+  { kind: 'herdr', label: 'Herdr', group: 'workspace' },
+  { kind: 'antigravity', label: 'Antigravity CLI', group: 'terminal' },
+  { kind: 'orca', label: 'Orca', group: 'workspace' },
+  { kind: 'telegram', label: 'Telegram', group: 'chat' },
+  { kind: 'matrix', label: 'Matrix', group: 'chat' },
+  { kind: 'dots', label: 'ChatGPT dots', group: 'assistant' },
+  { kind: 'github', label: 'GitHub', group: 'event' },
+  { kind: 'rex', label: 'Rex', group: 'workspace' },
+  { kind: 'grok', label: 'Grok', group: 'assistant' },
+  { kind: 'imessage', label: 'iMessage', group: 'chat' },
+  { kind: 'paseo', label: 'Paseo', group: 'workspace' },
+  { kind: 'claude-code', label: 'Claude Code', group: 'terminal' },
+  { kind: 'wechat', label: 'WeChat ClawBot', group: 'chat' },
+  { kind: 'muse', label: 'Muse', group: 'assistant' },
+  { kind: 'conductor', label: 'Conductor', group: 'workspace' },
+  { kind: 'lark', label: 'Feishu / Lark', group: 'chat' },
+  { kind: 'capy', label: 'Capy Captains', group: 'workspace' },
+  { kind: 'webhook', label: 'Webhooks', group: 'event' },
+  { kind: 'grok-bot', label: 'Grok Bot', group: 'assistant' },
+  { kind: 'mcp', label: 'MCP client', group: 'client' },
+  { kind: 'openclaw', label: 'OpenClaw', group: 'assistant' },
+  { kind: 'claude', label: 'Claude', group: 'assistant' },
+  { kind: 'chatgpt', label: 'ChatGPT', group: 'assistant' },
 ] as const;
 
 export type HeroApp = typeof heroApps[number]['kind'];
-export type HeroPair = { a: HeroApp; b: HeroApp; n: number };
-type Pair = [number, number];
-
-export const PAIR_ACTIVE_MS = 1600;
-export const PAIR_RELEASE_MS = 600;
-export const PAIR_LEG_MS = 650;
-export const PAIRS_PER_ROUND = Math.floor(heroApps.length / 2);
-
-function arrange(pool: number[], avoid?: Pair): Pair[] | undefined {
-  if (pool.length < 2) return [];
-  const i = avoid ? pool.findIndex((app) => !avoid.includes(app)) : 0;
-  if (i < 0) return;
-  const a = pool[i];
-  for (let j = 0; j < pool.length; j++) {
-    const b = pool[j];
-    const distance = Math.abs(a - b);
-    if (distance <= 1 || distance === heroApps.length - 1 || avoid?.includes(b)) continue;
-    const next = arrange(pool.filter((_, k) => k !== i && k !== j));
-    if (next) return [[a, b], ...next];
-  }
-}
-
-export function createHeroSequence(random = Math.random, initial?: HeroPair) {
-  let round: Pair[] = [];
-  let previous: Pair | undefined;
-  let n = 0;
-  return (): HeroPair => {
-    if (!round.length) {
-      const pool = heroApps.map((_, i) => i);
-      for (let i = pool.length - 1; i > 0; i--) {
-        const j = Math.floor(random() * (i + 1));
-        [pool[i], pool[j]] = [pool[j], pool[i]];
-      }
-      const first: Pair | undefined = initial && n === 0
-        ? [heroApps.findIndex(({ kind }) => kind === initial.a), heroApps.findIndex(({ kind }) => kind === initial.b)]
-        : undefined;
-      const pairs = first ? arrange(pool.filter((app) => !first.includes(app))) : arrange(pool, previous);
-      if (!pairs) throw new Error('Could not arrange the hero apps');
-      round = first ? [first, ...pairs] : pairs;
-    }
-    previous = round.shift()!;
-    return { a: heroApps[previous[0]].kind, b: heroApps[previous[1]].kind, n: ++n };
-  };
-}
+export const heroMarks: HeroApp[] = heroApps.map(({ kind }) => kind);
+export const heroAgents: HeroApp[] = heroApps.flatMap(({ kind, group }) => ['assistant', 'terminal', 'workspace'].includes(group) ? [kind] : []);
