@@ -82,7 +82,7 @@ def push_receipts(core: Switchboard, handle: str) -> list[dict[str, Any]]:
     return [{"transport": row["transport"], "at": iso(row["at"])} for row in rows]
 
 SYSTEM_SOURCE = "switchboard"
-_EVENT_RECEIPT_BACKFILL = "delivery.event_receipt_backfill"
+_LEGACY_BASELINE = "delivery.legacy_baseline"
 
 
 def reader_paths(core: Switchboard, agent: str, project: str | None = None) -> list[str]:
@@ -108,29 +108,32 @@ def send_only(core: Switchboard, agent: str) -> bool:
     return tools is not None and "inbox" not in tools and "wait" not in tools and agent in core.mailbox_credentials()
 
 
-def backfill_event_receipts(core: Switchboard) -> int:
-    """Once per database, credit MCP event pushes that ran before pickup receipts existed."""
-    if core.store.one("SELECT 1 FROM settings WHERE key = ?", (_EVENT_RECEIPT_BACKFILL,)):
+def close_legacy_deliveries(core: Switchboard) -> int:
+    """Once per database, close the mailbox deliveries and delivery notices that predate agent-first notices.
+    Each one goes to the audit log, and nobody gets a notice."""
+    if core.store.one("SELECT 1 FROM settings WHERE key = ?", (_LEGACY_BASELINE,)):
         return 0
-    if not core.store.one("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'mcp_event_dead_letters'"):
-        return 0
+    rows = core.store.q(f"SELECT h.handle, h.owner FROM {_CANDIDATE_TABLE} {_FIRST_ITEM} WHERE {_CANDIDATE} AND NOT {_PICKED_UP}")
+    notices = "active = 1 AND (key LIKE 'stuck:%' OR key LIKE 'routine-wake:%')"
 
-    def write(db) -> int:
-        count = db.execute("""INSERT OR IGNORE INTO inbox_push_receipts (item_id, transport, at)
-            SELECT i.id, 'mcp_events', s.last_delivery_at FROM inbox i
-            JOIN handles h ON h.handle = i.handle AND h.owner = i.owner
-            JOIN mcp_event_subscriptions s ON s.mailbox = i.owner AND s.source = i.owner
-            WHERE i.destination = 'mailbox' AND i.kind = 'message' AND h.target = 'agent:' || i.owner
-                AND s.created_at <= i.at AND s.last_delivery_at >= i.at
-                AND CAST(s.last_status AS INTEGER) BETWEEN 200 AND 299
-                AND NOT EXISTS (SELECT 1 FROM inbox_push_receipts r WHERE r.item_id = i.id)
-                AND NOT EXISTS (SELECT 1 FROM mcp_event_deliveries d WHERE d.subscription_id = s.id)
-                AND NOT EXISTS (SELECT 1 FROM mcp_event_dead_letters d WHERE d.subscription_id = s.id)""").rowcount
+    def write(db) -> list[str]:
+        now = core.clock()
+        db.executemany("""UPDATE handles SET state = json_set(state, '$.delivery_picked_up', 1, '$.delivery_closed', 'legacy')
+            WHERE handle = ?""", [(row["handle"],) for row in rows])
+        keys = [row["key"] for row in db.execute(f"SELECT key FROM owner_notices WHERE {notices}")]
+        db.execute(f"UPDATE owner_notices SET active = 0, at = ? WHERE {notices}", (now,))
         db.execute("INSERT INTO settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, 'system')",
-                   (_EVENT_RECEIPT_BACKFILL, str(count), core.clock()))
-        return count
+                   (_LEGACY_BASELINE, str(len(rows)), now))
+        return keys
 
-    return core.store.tx(write)
+    for key in core.store.tx(write):
+        core.audit.record(origin="system", source=SYSTEM_SOURCE, client="", destination="mailbox", action="owner_notice_closed",
+                          outcome="ok", target="owner", detail=f"{key} legacy baseline")
+    for row in rows:
+        core.audit.record(origin="system", source=SYSTEM_SOURCE, client="", destination="mailbox", action="delivery_closed",
+                          outcome="ok", target=row["owner"], ref=row["handle"], detail="legacy baseline")
+    return len(rows)
+
 
 _CAUSES = {
     "no_pickup": "The message waits in the mailbox. The connection of {agent} has yet to read it.",

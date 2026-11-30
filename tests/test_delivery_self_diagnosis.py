@@ -1,16 +1,11 @@
 import json
 import re
-from types import SimpleNamespace
 
 import pytest
 
-from conftest import Clock, principal
-from switchboard.blocks.mcp.events import SCHEMA as EVENTS_SCHEMA
-from switchboard.config import Config
+from conftest import principal
 from switchboard.core import CoreError
-from switchboard.delivery_health import backfill_event_receipts, push_receipts, reader_paths, stuck_handles
-from switchboard.inbox import Inbox
-from switchboard.store import Store
+from switchboard.delivery_health import close_legacy_deliveries, reader_paths, stuck_handles
 from test_project_routines import wake_core  # noqa: F401
 
 NEGATION = re.compile(r"\b(no|not|never|without|cannot|can't|doesn't|don't|isn't|nothing|none|nobody)\b", re.I)
@@ -127,49 +122,31 @@ async def test_wake_failure_notice_reaches_the_agent_connector_and_spares_the_fa
     assert [n["key"] for n in core.owner_notices()] == ["routine-wake:claude"]
 
 
-@pytest.fixture
-def health():
-    clock = Clock()
-    store = Store(":memory:", clock=clock)
-    store.db.executescript(EVENTS_SCHEMA)
-    yield SimpleNamespace(cfg=Config(), clock=clock, store=store, inbox=Inbox(store))
-    store.close()
+async def test_upgrade_closes_older_deliveries_and_notices_quietly_once(wake_core):  # noqa: F811
+    core, clock, anthropic = wake_core
+    old = [(await core.agent_send(principal("capy"), to=agent, text="private body"))["handle"] for agent in ("second", "codex")]
+    core.owner_notice("stuck:second", "Mailbox delivery needs attention for second.", "Owner metadata")
+    core.owner_notice("worker:startup", "Startup needs attention.", "Owner metadata")
+    core.store.x("DELETE FROM settings WHERE key = 'delivery.legacy_baseline'")
+    clock.t += 1
+    assert close_legacy_deliveries(core) == 2
+    assert close_legacy_deliveries(core) == 0
+    fresh = (await core.agent_send(principal("capy"), to="second", text="private body"))["handle"]
+    clock.t += core.cfg.stuck_handle_s
+    assert [row["handle"] for row in stuck_handles(core)] == [fresh]
+    assert all(core.inbox.handle(h)["state"]["delivery_closed"] == "legacy" for h in old)
+    assert [n["key"] for n in core.owner_notices()] == ["worker:startup"]
+    closed = core.audit.recent(action="delivery_closed", limit=10)
+    assert {row["ref"] for row in closed} == set(old) and all(row["detail"] == "legacy baseline" for row in closed)
+    assert [row["detail"] for row in core.audit.recent(action="owner_notice_closed")] == ["stuck:second legacy baseline"]
+    core.maintain_delivery_notices()
+    assert [(n["key"], n["handle"]) for n in core.agent_notices()] == [("stuck:second", core.agent_notices()[0]["handle"])]
+    assert [n["key"] for n in core.owner_notices()] == ["worker:startup"]
+    assert f"Handle: {fresh}." in notice_text(core, core.agent_notices()[0]["handle"])
+    assert not anthropic.fired
 
 
-async def subscription(core, *, created_at, last_delivery_at, status="200"):
-    core.store.x("""INSERT INTO mcp_event_subscriptions (id, source, kind, client_id, trust, mailbox, name, arguments, url, secret,
-        refresh_before, created_at, updated_at, verified_at, last_status, last_delivery_at)
-        VALUES ('sub', 'chatgpt', 'oauth', 'client', 'owner', 'chatgpt', 'switchboard.message.created', '{}', 'https://cb.test', x'00',
-        ?, ?, ?, ?, ?, ?)""", (core.clock() + 3600, created_at, created_at, created_at, status, last_delivery_at))
-
-
-async def message(core, agent="chatgpt"):
-    handle = core.inbox.open_handle(owner=agent, destination="mailbox", ref="capy", project=None, title=None, meta={},
-                                    status="delivered", target=f"agent:{agent}")
-    return handle, await core.inbox.add(handle, "message", {"text": "private fixture"})
-
-
-async def test_backfill_credits_event_pushes_from_before_receipts_once(health):
-    early, _ = await message(health)
-    health.clock.t += 10
-    await subscription(health, created_at=health.clock.t - 1, last_delivery_at=health.clock.t + 50)
-    pushed, _ = await message(health)
-    other, _ = await message(health, agent="codex")
-    health.clock.t += 100
-    later, _ = await message(health)
-    health.clock.t += health.cfg.stuck_handle_s
-    assert backfill_event_receipts(health) == 1
-    assert [r["transport"] for r in push_receipts(health, pushed)] == ["mcp_events"]
-    assert {r["handle"] for r in stuck_handles(health)} == {early, other, later}
-    health.clock.t += 1
-    health.store.x("UPDATE mcp_event_subscriptions SET last_delivery_at = ?", (health.clock.t,))
-    assert backfill_event_receipts(health) == 0
-    assert not push_receipts(health, later)
-
-
-async def test_backfill_skips_subscriptions_with_failed_or_queued_events(health):
-    await subscription(health, created_at=health.clock.t - 1, last_delivery_at=health.clock.t + 50)
-    health.store.x("INSERT INTO mcp_event_dead_letters VALUES ('e1', 'sub', x'00', 3, ?, 'http_500')", (health.clock.t,))
-    handle, _ = await message(health)
-    assert backfill_event_receipts(health) == 0
-    assert not push_receipts(health, handle)
+async def test_new_database_records_the_baseline_without_closing_anything(wake_core):  # noqa: F811
+    core, _, _ = wake_core
+    assert core.store.one("SELECT value FROM settings WHERE key = 'delivery.legacy_baseline'")["value"] == "0"
+    assert not core.audit.recent(action="delivery_closed")

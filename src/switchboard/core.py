@@ -36,7 +36,7 @@ from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions
 from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
-from .delivery_health import (WAKE_REASONS, backfill_event_receipts, compact_pickups, delivery_notice_texts, reader_paths,
+from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
 from .env import env_value
 from .hook_wake import HookWake
@@ -145,6 +145,7 @@ class Switchboard:
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
         self.inbox = Inbox(self.store)
+        close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
         for use in self.cfg.retired_blocks:
             log.warning(retired_block_warning(use))
@@ -421,7 +422,6 @@ class Switchboard:
         return find_stuck_handles(self)
 
     def maintain_delivery_notices(self) -> None:
-        backfill_event_receipts(self)
         compact_pickups(self)
         grouped: dict[str, list[dict[str, Any]]] = {}
         for row in self.stuck_handles():
