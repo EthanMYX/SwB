@@ -329,6 +329,7 @@ test('each demo window uses canonical avatars and marks only relayed senders', a
     'Grok Bot': '/avatars/grok-bot.png',
     'Capy Captain': '/marks/captain.webp',
     'Claude Code': '/avatars/claude-code.png',
+    GitHub: '/avatars/github.png',
   };
 
   for (const { app, title, senders, relayed } of scenes) {

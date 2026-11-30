@@ -49,14 +49,14 @@ const groups = [
   [
     ['Slack', 'slack', 'marks/slack.svg'],
     ['Discord', 'discord', 'marks/discord.svg'],
-    ['Telegram', 'telegram', 'marks/telegram.svg'],
+    ['Telegram', 'telegram', 'public/avatars/telegram.png'],
     ['Feishu / Lark', 'lark', 'assets/lark.svg'],
     ['Matrix', 'matrix', 'public/marks/matrix.svg'],
     ['WeChat ClawBot', 'wechat', 'assets/wechat.svg'],
-    ['iMessage', 'imessage', 'public/marks/imessage.svg'],
+    ['iMessage', 'imessage', 'public/avatars/imessage.png'],
   ],
   [
-    ['GitHub', 'github', 'marks/github.svg'],
+    ['GitHub', 'github', 'public/avatars/github.png'],
     ['Webhooks', 'webhooks', '.lucide-webhook'],
   ],
 ] as const;
