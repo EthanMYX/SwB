@@ -2,7 +2,6 @@
 
 import { usePathname } from 'fumadocs-core/framework';
 import { Popover, PopoverClose, PopoverContent } from 'fumadocs-ui/components/ui/popover';
-import { LanguageSelect } from 'fumadocs-ui/layouts/shared/slots/language-select';
 import { FullSearchTrigger, SearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigger';
 import { Languages, Menu } from 'lucide-react';
 import Link from 'next/link';
@@ -12,7 +11,7 @@ import { localize, type Locale } from '@/lib/i18n';
 import { headerLinks, navLabels } from '@/lib/layout.shared';
 import { Brand } from './brand';
 import { GitHubMark } from './github-mark';
-import { HeaderControl, HeaderVersionLabel, headerDesktopControlPadding, headerIconButton, headerVersionButton, sheetItem, sheetLabels } from './header-controls';
+import { HeaderControl, HeaderVersionLabel, LanguageMenu, headerDesktopControlPadding, headerIconButton, headerVersionButton, sheetItem, sheetLabels } from './header-controls';
 import { SiteContainer } from './site-container';
 import { SwbAddressControl } from './swb-address-control';
 
@@ -36,7 +35,7 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
   const active = links.findLast(({ href }) => path === href || path.startsWith(`${href}/`));
   const [menuPath, setMenuPath] = useState<string | null>(null);
   return (
-    <header id="nd-nav" data-top={top ? "" : undefined} className="sticky top-0 z-30 h-(--swb-header-height) bg-fd-background/95 backdrop-blur-sm transition-colors data-[top]:bg-transparent data-[top]:backdrop-blur-none">
+    <header id="nd-nav" data-top={top ? "" : undefined} className="sticky top-0 z-30 h-(--swb-header-height)">
       <SiteContainer as="nav" className="flex h-full items-center max-md:gap-3 max-md:px-5 md:gap-4">
         <Link data-header-item="brand" className="inline-flex shrink-0" href={localize(lang, '/')}><Brand name="SwB" /></Link>
         <div className="hidden items-center gap-0.5 md:flex">
@@ -50,7 +49,7 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
           <FullSearchTrigger data-header-item="search" className="col-start-1 row-start-1 hidden h-9 w-48 pe-1 lg:inline-flex [&_kbd]:text-center" />
           {versionControl(false)}
           <SwbAddressControl lang={lang} />
-          <LanguageSelect data-header-item="language" className={`${headerIconButton} ${headerDesktopControlPadding} max-md:hidden`}><Languages aria-hidden="true" className="size-4.5" /></LanguageSelect>
+          <LanguageMenu data-header-item="language" className={`${headerDesktopControlPadding} max-md:hidden`}><Languages aria-hidden="true" className="size-4.5" /></LanguageMenu>
           <a data-header-item="github" className={`swb-button swb-button-icon ${headerIconButton} max-md:hidden`} aria-label="GitHub" href={repository} target="_blank" rel="noreferrer">
             <GitHubMark />
           </a>
@@ -68,10 +67,10 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
               ))}
               <div data-header-sheet-items className="mt-1 grid grid-cols-4 gap-1 border-t pt-2">
                 {versionControl(true)}
-                <LanguageSelect data-sheet-item="language" className={sheetItem}>
+                <LanguageMenu data-sheet-item="language" className={sheetItem} sheet>
                   <Languages aria-hidden="true" />
                   <span data-sheet-label>{sheetLabels[lang].language}</span>
-                </LanguageSelect>
+                </LanguageMenu>
                 <a data-sheet-item="github" className={sheetItem} href={repository} target="_blank" rel="noreferrer">
                   <GitHubMark className="size-5" />
                   <span data-sheet-label>GitHub</span>

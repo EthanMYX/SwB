@@ -364,6 +364,17 @@
   --swb-modal-closed-scale: .96;
 }
 
+:root { --swb-chrome-bg: color-mix(in oklab, var(--color-fd-background) 94%, transparent); --swb-chrome-filter: saturate(180%) blur(20px); }
+.dark { --swb-chrome-bg: color-mix(in oklab, var(--color-fd-background) 92%, transparent); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root, .dark { --swb-chrome-bg: var(--color-fd-background); } }
+.swb-chrome, #nd-nav, [data-toc-popover] > header, [data-radix-popper-content-wrapper] > [data-state], [role="dialog"]:has(#fd-search-list) {
+  background-color: var(--swb-chrome-bg);
+  -webkit-backdrop-filter: var(--swb-chrome-filter);
+  backdrop-filter: var(--swb-chrome-filter);
+}
+#nd-nav[data-top] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+[data-radix-popper-content-wrapper] > [data-swb-language] { min-width: 0; width: max-content; }
+
 [data-state]:has(+ [role="dialog"] #fd-search-list) {
   background: rgb(0 0 0 / 40%);
   backdrop-filter: none;

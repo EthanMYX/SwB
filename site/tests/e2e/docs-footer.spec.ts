@@ -82,15 +82,19 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
   }
 });
 
-test('home, About and docs share the same footer links and controls', async ({ page }) => {
-  const links = ['/docs', '/about', 'mailto:hello@swb.one', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE', 'https://github.com/ZhehanZhang/SwB'];
+test('home, About and docs share the same footer link groups and bottom line', async ({ page }) => {
+  const repo = 'https://github.com/ZhehanZhang/SwB', file = (name: string) => repo + '/blob/release/1.0/' + name;
+  const links = ['/docs/get-started', '/docs/connect', '/docs/deploy', '/docs/faq', repo, repo + '/releases', file('CHANGELOG.md'), repo + '/issues/new?template=bug_report.yml', file('CONTRIBUTING.md'), file('SECURITY.md'), '/about', 'https://x.com/zhehanz', 'mailto:hello@swb.one', file('LICENSE')];
   for (const path of ['/', '/about', '/docs/get-started', '/docs/setup/claude', '/docs/deploy']) {
     await page.goto(path);
     const footer = page.locator('[data-site-footer]');
     await expect(footer).toHaveCount(1);
+    await expect(footer).toHaveCSS('border-top-width', '0px');
+    await expect(footer.locator('[data-footer-group]')).toHaveCount(3);
     await expect(footer.getByRole('button', { name: 'Toggle Theme' })).toHaveCount(1);
-    await expect(footer.getByRole('button', { name: 'Choose a language' })).toHaveCount(1);
-    await expect(footer.getByRole('button', { name: /^Docs version/ })).toHaveCount(1);
+    await expect(footer.getByRole('button', { name: 'Language' })).toHaveCount(0);
+    await expect(footer.getByRole('button', { name: /^Docs version/ })).toHaveCount(0);
+    await expect(footer.locator('[data-footer-bar]')).toContainText('© 2026 SwB contributors');
     expect(await footer.locator('a').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))).toEqual(links);
   }
 });
