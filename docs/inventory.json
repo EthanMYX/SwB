@@ -75,7 +75,7 @@
       "id": "avatar:gemini.png",
       "kind": "avatar",
       "label": "Gemini",
-      "sha256": "84531f9dff328efc9252a6a1ec566fbdacf5bf0be994d91da5f0552557f1a23a"
+      "sha256": "36355fe8fafd427b88dc9c9d27a28ac7913a47bca50d76a5ba6f36d40ad970ca"
     },
     {
       "icon": "src/switchboard/slack/avatars/grok-bot.png",

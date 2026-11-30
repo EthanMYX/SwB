@@ -6,9 +6,14 @@ import tones from '@/lib/mark-tones.json';
 import margins from '@/lib/mark-margins.json';
 
 export type MarkKind =
+<<<<<<< HEAD
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
   | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'lark' | 'matrix' | 'wechat' | 'imessage' | 'github' | 'webhook'
   | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp';
+=======
+  | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
+  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'lark' | 'matrix' | 'wechat' | 'imessage' | 'github' | 'webhook';
+>>>>>>> deadc1c3 (Replace Gemini with Antigravity CLI in the hero and README rosette)
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -17,7 +22,6 @@ const avatar: Partial<Record<MarkKind, string>> = {
   dots: '/avatars/dots.png',
   codex: '/avatars/codex.png',
   antigravity: '/avatars/antigravity.png',
-  gemini: '/avatars/gemini.png',
   grok: '/avatars/grok.png',
   'grok-bot': '/avatars/grok-bot.png',
   muse: '/avatars/muse.png',

@@ -46,7 +46,7 @@ export const hero = {
       { kind: 'claude-code', ring: 'outer', angle: -126 },
       { kind: 'discord', ring: 'inner', angle: -84 },
       { kind: 'dots', ring: 'outer', angle: -32 },
-      { kind: 'gemini', ring: 'outer', angle: 0 },
+      { kind: 'antigravity-cli', ring: 'outer', angle: 0 },
       { kind: 'grok', ring: 'outer', angle: 32 },
       { kind: 'telegram', ring: 'inner', angle: 84 },
       { kind: 'capy', ring: 'outer', angle: 126 },
