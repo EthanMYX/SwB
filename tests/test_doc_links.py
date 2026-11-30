@@ -153,6 +153,8 @@ def _assert_docs_target(url: str, latest: str) -> None:
     page = directory / f"{slug}.mdx" if slug else directory / "index.mdx"
     if slug and not page.is_file():
         page = directory / slug / "index.mdx"
+    if not page.is_file() and re.fullmatch(r"setup/[^/]+", slug):
+        page = ROOT / "docs" / (path["lang"] or "en") / f"{slug}.mdx"
     assert page.is_file(), f"{url} has no page at {page}"
     anchor = unquote(parts.fragment.split("&", 1)[0])
     if anchor and not anchor.startswith("swb="):

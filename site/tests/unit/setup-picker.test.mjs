@@ -17,7 +17,7 @@ test('puts deploy first and orders choices independently of selection order', ()
   const sections = [...prompt.matchAll(/^### (.+)$/gm)].map(([, name]) => name);
   assert.deepEqual(sections, ['Claude Project', 'Slack', 'Telegram']);
   assert.ok(prompt.indexOf('Help me run SwB.') < prompt.indexOf('### Claude Project'));
-  assert.equal(count(prompt, 'https://swb.one/prompts/coordinator.md'), 1);
+  assert.equal(count(prompt, 'ask that app to follow the `setup-coordinator` prompt from my SwB server'), 1);
   assert.equal(combineSetupPrompts(sources, []), '');
 });
 

@@ -27,7 +27,8 @@ export type SetupChoice = Choice['id'];
 export type SetupSources = Record<'deploy' | Choice['prompt'], string>;
 export const setupSourceIds = [...new Set(['deploy', ...setupChoices.map(({ prompt }) => prompt)] as const)];
 
-const guideLine = /^Read the setup guide at (https:\/\/\S+)\.\n+/;
+const guideLine = /^Read the (?:setup|deploy) guide at (https:\/\/\S+?)( for reference)?\.\n+/;
+const safetyLines = [/^Connect to my SwB server first\.[^\n]*\n+/m, /^Ask me before you use keys or credentials,[^\n]*\n+/m];
 const genericConnector = /^If the SwB tools are missing, ask me to add SwB as a custom MCP server\.[^\n]*(?:\n\nFor Claude,[^\n]*)?/m;
 const chatgptConnector = /^Check your tools first\. If the SwB tools are missing, ask me to open https:\/\/chatgpt\.com\/plugins[^\n]*?Ask me to sign in to SwB as the owner\. ?/m;
 const claimLine = /^Ask me to enter (?:a token only through the SwB claim link that connect returns|tokens only through the claim link that (?:connect|`connect`) returns|tokens through the claim links from `connect`)\. Keep tokens out of this chat(?: and tool arguments)?\. ?/m;
@@ -36,6 +37,23 @@ const personStep = /Give me each step marked "person" (?:one at a time with the 
 const genericEvents = 'Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.';
 
 type PickerChoice = { id: string; name: string; prompt: string };
+
+type IntroCopy = { intro: string; list: (names: string[]) => string };
+
+const introCopy = {
+  en: { intro: 'Help me run SwB and connect {list}.', list: (names) => joinNames(names, ', ', ' and ') },
+  'zh-Hans': { intro: '请帮我运行 SwB，并连接 {list}。', list: (names) => joinNames(names, '、', ' 和 ') },
+  'zh-Hant': { intro: '請幫我執行 SwB，並連接 {list}。', list: (names) => joinNames(names, '、', ' 和 ') },
+  es: { intro: 'Ayúdame a ejecutar SwB y a conectar {list}.', list: (names) => joinNames(names, ', ', ' y ') },
+  fr: { intro: 'Aidez-moi à exécuter SwB et à connecter {list}.', list: (names) => joinNames(names, ', ', ' et ') },
+  de: { intro: 'Helfen Sie mir, SwB zu starten und {list} zu verbinden.', list: (names) => joinNames(names, ', ', ' und ') },
+  ko: { intro: 'SwB를 실행하고 {list} 앱을 연결하도록 도와주세요.', list: (names) => joinNames(names, ', ', ' 및 ') },
+  ja: { intro: 'SwB を動かして {list} を接続するのを手伝ってください。', list: (names) => joinNames(names, '、', '、') },
+} satisfies Record<string, IntroCopy>;
+
+function joinNames(names: string[], separator: string, last: string) {
+  return names.length < 2 ? names.join('') : names.slice(0, -1).join(separator) + last + names[names.length - 1];
+}
 
 export function selectCodingAgents(text: string, selection: Iterable<string>, choices: readonly PickerChoice[] = setupChoices) {
   const selected = new Set(selection);
@@ -49,15 +67,18 @@ export function selectCodingAgents(text: string, selection: Iterable<string>, ch
 
 export function combineSetupPrompts(
   sources: Readonly<Record<string, string>>, selection: Iterable<string>, available: readonly PickerChoice[] = setupChoices,
+  lang?: keyof typeof introCopy,
 ) {
   const selected = new Set(selection);
   const choices = available.filter(({ id }) => selected.has(id));
   if (!choices.length) return '';
 
   const guides = new Set<string>();
+  let reference = '';
   function read(id: string) {
-    return sources[id].trim().replace(guideLine, (_, url: string) => {
+    return sources[id].trim().replace(guideLine, (_, url: string, suffix?: string) => {
       guides.add(url);
+      reference = suffix ?? reference;
       return '';
     });
   }
@@ -71,7 +92,7 @@ export function combineSetupPrompts(
     const { prompt } = choice;
     const sharing = choices.filter((other) => other.prompt === prompt);
     if (choice !== sharing[0]) continue;
-    let section = read(prompt);
+    let section = safetyLines.reduce((text, line) => text.replace(line, ''), read(prompt));
     for (const pattern of [genericConnector, chatgptConnector, claimLine, agentStep, personStep]) {
       section = section.replace(pattern, (text) => {
         if (!shared.has(pattern)) shared.set(pattern, text.trim());
@@ -98,8 +119,8 @@ export function combineSetupPrompts(
     ].filter(Boolean).join(' '),
   ].filter(Boolean);
   return [
-    `Read the setup guides at ${[...guides].join(', ')}.`,
-    deploy,
+    `Read the setup guides at ${[...guides].join(', ')}${reference}.`,
+    lang ? deploy.replace('Help me run SwB. ', `${introCopy[lang].intro.replace('{list}', introCopy[lang].list(choices.map(({ name }) => name)))} `) : deploy,
     '## Connect my apps\n\nUse the steps for each selected app in order. Tell me which app to use when a step belongs in a different app.',
     ...sharedSteps,
     ...sections,

@@ -50,7 +50,7 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
     assert "https://swb.one/docs/deploy#docker-compose" in text
     version = docs_version()
     text = rewrite_doc_links(text, "https://switchboard.example.test")
-    assert f"https://swb.one/docs/v{version}/deploy#swb=https%3A%2F%2Fswitchboard.example.test." in text
+    assert f"https://swb.one/docs/v{version}/deploy#swb=https%3A%2F%2Fswitchboard.example.test for reference." in text
     assert f"https://swb.one/docs/v{version}/deploy#docker-compose." in text
     prompt = rpc(client, STATIC_KEY, "prompts/get", {"name": name}).json()["result"]
     assert prompt["messages"] == [{"role": "user", "content": {"type": "text", "text": text}}]

@@ -33,8 +33,8 @@ test('the header SwB springs on client navigation and settles after the new page
   await page.evaluate(observeLayoutShifts);
   const before = await brandBox(page);
   await record(page);
-  await page.locator('[data-site-footer] a[href$="/docs"]').first().click();
-  await expect(page).toHaveURL(/\/docs$/);
+  await page.locator('[data-site-footer] a[href$="/docs/get-started"]').first().click();
+  await expect(page).toHaveURL(/\/docs\/get-started$/);
   await expect(page.locator(word)).toHaveAttribute('data-www', 'rest', { timeout: 5000 });
   expect(await log(page)).toContain('out');
   expect(await brandBox(page)).toEqual(before);

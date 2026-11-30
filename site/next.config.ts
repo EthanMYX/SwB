@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER, PHASE_PRODUCTION_BUILD } from 'next/constants';
 import { createMDX } from 'fumadocs-mdx/next';
@@ -13,6 +13,20 @@ const markdown = (prefix: string, targetPrefix = prefix) => [
   { source: `${prefix}/docs/:slug+.mdx`, destination: `/llms.mdx${targetPrefix}/docs/:slug+` },
   { source: `${prefix}/about.mdx`, destination: `/llms.mdx${targetPrefix}/about` },
 ];
+
+const docsDirectory = new URL('../docs/', import.meta.url);
+function setupPages(directory: URL) {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true })
+    .flatMap((entry) => entry.isDirectory() ? existsSync(new URL(`${entry.name}/index.mdx`, directory)) ? [entry.name] : [] : /^(?!index\.).+\.mdx$/.test(entry.name) ? [entry.name.slice(0, -4)] : []);
+}
+const pinnedVersions = readdirSync(new URL('versions/', docsDirectory));
+const pinnedSetupRedirects = pinnedVersions.flatMap((version) => i18n.languages.flatMap((lang) => {
+  const pinned = new Set(setupPages(new URL(`versions/${version}/${lang}/setup/`, docsDirectory)));
+  const prefix = lang === i18n.defaultLanguage ? '' : `/${lang}`;
+  return setupPages(new URL(`${lang}/setup/`, docsDirectory)).filter((id) => !pinned.has(id)).map((id) =>
+    ({ source: `${prefix}/docs/v${version}/setup/${id}`, destination: `${prefix}/docs/setup/${id}`, permanent: true }));
+}));
 
 const config: NextConfig = {
   turbopack: {
@@ -37,6 +51,7 @@ const config: NextConfig = {
     const nonEnglish = `/:lang(${locales})`;
     const agents = [{ type: 'query' as const, key: 'agents' }];
     return [
+      ...pinnedSetupRedirects,
       ...['', `${localized}`].flatMap((prefix) => {
         const to = prefix ? '/:lang' : '';
         return [
