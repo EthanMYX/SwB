@@ -98,11 +98,14 @@ test('names every selected app in one opening sentence for each locale', () => {
   for (const lang of locales) {
     selections.forEach((ids, index) => {
       const prompt = combineSetupPrompts(sources, ids, apps, lang);
-      assert.equal(count(prompt, sentences[lang][index]), 1, `${lang} ${ids.length}`);
+      assert.equal(count(prompt, sentences[lang][index] + ' Use your terminal for commands you can run.'), 1, `${lang} ${ids.length}`);
+      assert.equal(count(prompt, 'Help me run SwB'), lang === 'en' ? 1 : 0, `${lang} ${ids.length} opening`);
       for (const id of ids) assert.ok(prompt.includes(`### ${apps.find((app) => app.id === id).name}`), id);
     });
   }
-  assert.ok(!combineSetupPrompts(sources, ['claude']).includes('Help me run SwB and connect'));
+  const frozen = combineSetupPrompts(sources, ['claude']);
+  assert.ok(!frozen.includes('Help me run SwB and connect'));
+  assert.equal(count(frozen, 'Help me run SwB.'), 1);
 });
 
 test('keeps other chat channels out of every app prompt', () => {

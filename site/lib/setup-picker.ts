@@ -117,8 +117,7 @@ export function combineSetupPrompts(
   ].filter(Boolean);
   return [
     `Read the setup guides at ${[...guides].join(', ')}.`,
-    ...(lang ? [introCopy[lang].intro.replace('{list}', introCopy[lang].list(choices.map(({ name }) => name)))] : []),
-    deploy,
+    lang ? deploy.replace('Help me run SwB. ', `${introCopy[lang].intro.replace('{list}', introCopy[lang].list(choices.map(({ name }) => name)))} `) : deploy,
     '## Connect my apps\n\nUse the steps for each selected app in order. Tell me which app to use when a step belongs in a different app.',
     ...sharedSteps,
     ...sections,
