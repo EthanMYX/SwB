@@ -21,7 +21,7 @@ Demandez à votre agent d’appeler `webhook_test`. Un événement ou un message
 
 ## Référence
 
-### Recevoir des événements [#recevoir-des-événements]
+### Recevoir des événements [#receive-events]
 
 Le propriétaire gère les webhooks. Appelez `webhook_create` avec un nom, une méthode de vérification dans `verify` et une cible dans `to`. La cible est l'agent, la route ou la session qui reçoit l'événement.
 
@@ -54,7 +54,7 @@ SwB marque le contenu comme `external`, ce qui signifie qu'il vient de l'extéri
 
 Définissez `fields` pour garder uniquement les parties de l'événement utiles à la cible. Séparez les noms de champs successifs par des points. Définissez `template` pour produire un résumé court. Placez chaque chemin de champ entre accolades.
 
-### Gérer les webhooks [#gérer-les-webhooks]
+### Gérer les webhooks [#manage-webhooks]
 
 Appelez `webhook_list` pour voir l'adresse, les compteurs et l'état du secret. Définissez `include_revoked` sur `true` pour inclure les webhooks révoqués.
 
@@ -66,7 +66,7 @@ Pour un webhook sortant, utilisez `allow_private` et `senders` pour changer ses 
 
 Appelez `webhook_revoke` avec le nom du webhook pour arrêter le webhook et supprimer ses secrets enregistrés. Les requêtes vers une URL entrante révoquée reçoivent le code `410`.
 
-### Envoyer des messages [#envoyer-des-messages]
+### Envoyer des messages [#send-messages]
 
 Appelez `webhook_create` avec `direction` réglé sur `out` pour configurer un webhook sortant.
 
@@ -100,7 +100,7 @@ Vérifiez le corps exact avec une bibliothèque Standard Webhooks. Transmettez-l
 
 Appelez `webhook_test` avec le nom du webhook sortant pour envoyer un message `swb.test`.
 
-### Réponses aux requêtes entrantes [#réponses-aux-requêtes-entrantes]
+### Réponses aux requêtes entrantes [#inbound-responses]
 
 | Statut HTTP | Signification |
 | - | - |
@@ -114,7 +114,7 @@ Appelez `webhook_test` avec le nom du webhook sortant pour envoyer un message `s
 | `429` | La limite de requêtes est atteinte. `Retry-After` indique le temps d'attente en secondes |
 | `503` | Le webhook attend son secret, ou le secret enregistré a un format incorrect |
 
-### Paramètres et limites [#paramètres-et-limites]
+### Paramètres et limites [#settings-and-limits]
 
 Le bloc est actif par défaut. Pour le désactiver, définissez `blocks.webhook.enabled` sur `false` dans le fichier de configuration. Utilisez `blocks.webhook.daily_cap` pour limiter les envois sortants par jour. Définissez-le sur `null` pour des envois quotidiens illimités.
 
@@ -138,7 +138,7 @@ SwB vérifie la signature ou le secret avant d'appliquer la limite d'échecs. Ap
 
 SwB utilise `trusted_proxies` pour trouver l'adresse IP cliente quand un serveur de confiance transmet les requêtes.
 
-### Paramètres des fournisseurs [#paramètres-des-fournisseurs]
+### Paramètres des fournisseurs [#provider-settings]
 
 #### Stripe [#stripe]
 

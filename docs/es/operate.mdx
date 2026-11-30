@@ -3,6 +3,16 @@ title: Mantener SwB
 description: Haz copias de seguridad, actualiza SwB o exporta su memoria.
 ---
 
+## Reintentar el despertar de una rutina
+
+Ejecuta `swb routine wake HANDLE` en el servidor de SwB con la cuenta que ejecuta SwB. Sustituye `HANDLE` por el ID de conversación de un mensaje entregado al buzón. SwB conserva el mensaje y omite el despertar si ya se completó correctamente.
+
+Ejecuta `swb status` para comprobar si hay mensajes atascados. Ejecuta `swb routine stuck` en el servidor de SwB para ver sus ID de conversación.
+
+Ejecuta `swb trace HANDLE` para ver los resultados de cada despertar y los recibos de entrega. Un recibo de entrega registra un envío por flujo de eventos, una respuesta a una consulta periódica o una respuesta correcta de un webhook.
+
+Ejecuta `swb routine wake --stuck` en el servidor de SwB para reintentar los despertares que cumplan los requisitos. SwB omite los despertares con resultado incierto para evitar ejecuciones duplicadas.
+
 <span id="copias-de-seguridad-y-actualizaciones" />
 
 ## Copias de seguridad y actualizaciones [#backups-and-upgrades]

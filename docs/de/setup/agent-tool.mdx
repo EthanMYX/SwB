@@ -71,6 +71,20 @@ Jeder Befehl verwendet ein Array namens `argv`. Der erste Eintrag ist das ausfü
 
 Prüfen Sie mit `check`, ob die Sitzung neue Aufgaben annehmen kann. Lesen Sie mit `send.reply` die Antwort aus der Ausgabe des Sendebefehls. Legen Sie für einen eigenen Lesebefehl `read` und darin `reply` fest. Verwenden Sie `wait`, wenn das Werkzeug einen Befehl zum Warten auf die Antwort bietet. Siehe die [mitgelieferten Beispiele](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
 
+Dieses Beispiel zeigt die Sendeeinstellung `without_caller` aus dem mitgelieferten Paseo-Beispiel.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
+
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln) mit der Treiberfunktion.
 
 ```sh

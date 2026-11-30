@@ -45,9 +45,26 @@ Définissez `data_dir` dans la configuration ou la surcouche pour changer le che
 
 Sous Linux et macOS, SwB met le dossier de données en mode privé `0700`. Il met les fichiers de la base de données en mode privé `0600`.
 
-## Connexions [#blocs]
+## Connexions [#blocks]
 
 Certains blocs peuvent démarrer avec les identifiants présents dans l'environnement. Pour la configuration, consultez [Connecter](/fr/docs/connect). L'[exemple d'environnement de la version publiée](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) montre les noms des identifiants pour les espaces de travail nommés et les routines.
+
+### Connexions des assistants
+
+Indiquez le type de connexion dans `use`. Pour désactiver une connexion, réglez `enabled` sur `false`.
+
+| Application | Clé de type | Valeur du type | Clé d’activation |
+| - | - | - | - |
+| [Capy Captains](/fr/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/fr/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/fr/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/fr/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| Clé de la routine | Usage |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | Indiquez `project` pour une routine de projet ou `general` pour une routine générale |
+| `blocks.claude-routine.routines.*.slugs` | Autres noms courts pour adresser des messages à la routine |
+| `blocks.grok-routine.routines.*.primary` | Indiquez `true` pour donner la priorité à cette routine dans son projet |
 
 ### Conductor Cloud [#conductor]
 
@@ -128,7 +145,9 @@ Dans une clé, `*` représente un nom d'entrée ou un élément de liste.
 | `public_url` | Adresse publique pour MCP et la connexion. OAuth permet à une application de se connecter avec votre approbation |
 | `data_dir` | Chemin du dossier de données. Définissez-le ici ou avec `SWB_DATA_DIR` |
 | `timezone` | Fuseau horaire des décomptes et des limites quotidiens. Valeur par défaut `UTC` |
+| `locale` | Langue des messages et des e-mails au propriétaire. Ce paramètre prime sur le dernier choix du propriétaire. SwB utilise `en` par défaut. |
 | `turn_cap` | Nombre de tours avant que SwB mette une conversation en pause. Valeur par défaut `200`. Indiquez `null` pour supprimer la limite |
+| `stuck_handle_s` | Délai en secondes pour réveiller la routine ou récupérer le message. Passé ce délai, SwB avertit l’agent. SwB avertit le propriétaire après un second délai de même durée. La valeur par défaut est `900`. |
 | `blocks` | Blocs à charger, nommés par type ou par votre propre libellé |
 | `agents` | Définitions des agents par nom |
 | `agents.*.label` | Nom affiché d'un agent |
@@ -180,7 +199,7 @@ Utilisez `private` pour le propriétaire et ses agents. Utilisez `shared` pour o
 | `blocks.github.owner_ids` | Liste par défaut des ID numériques d'utilisateurs GitHub reconnus comme propriétaires |
 | `blocks.github.spaces.*.owner_ids` | Liste d'ID numériques d'utilisateurs GitHub qui remplace la liste par défaut pour cet espace |
 
-GitHub utilise les niveaux de confiance `owner` et `external`. Sur Slack, Discord et Telegram, `known` aide SwB à choisir les expéditeurs dont il accepte les messages. Les messages des autres expéditeurs gardent la confiance `external`. Pour configurer le mode `work`, consultez [Comptes propriétaires](/fr/docs/setup/github#comptes-propriétaires).
+GitHub utilise les niveaux de confiance `owner` et `external`. Sur Slack, Discord et Telegram, `known` aide SwB à choisir les expéditeurs dont il accepte les messages. Les messages des autres expéditeurs gardent la confiance `external`. Pour configurer le mode `work`, consultez [Comptes propriétaires](/fr/docs/setup/github#owner-accounts).
 
 ## MCP
 

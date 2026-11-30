@@ -21,7 +21,7 @@ Pide al agente que llame a `webhook_test`. El evento o mensaje de prueba te perm
 
 ## Referencia
 
-### Recibir eventos [#recibir-eventos]
+### Recibir eventos [#receive-events]
 
 El propietario gestiona los webhooks. Llama a `webhook_create` con un nombre, un método de verificación en `verify` y un destino en `to`. El destino es el agente, la ruta o la sesión que recibe el evento.
 
@@ -54,7 +54,7 @@ SwB marca el contenido como `external`, es decir, que viene de fuera de SwB. El 
 
 Usa `fields` para conservar solo las partes del evento que necesita el destino. Separa con puntos los nombres de campo sucesivos. Usa `template` para crear un resumen corto. Pon cada ruta de campo entre llaves.
 
-### Gestionar webhooks [#gestionar-webhooks]
+### Gestionar webhooks [#manage-webhooks]
 
 Llama a `webhook_list` para ver la dirección, los recuentos y el estado del secreto. Usa `include_revoked` con el valor `true` para incluir los webhooks revocados.
 
@@ -66,7 +66,7 @@ En un webhook saliente, usa `allow_private` y `senders` para cambiar sus ajustes
 
 Llama a `webhook_revoke` con el nombre del webhook para detenerlo y borrar sus secretos guardados. Las peticiones a una URL entrante revocada reciben el código `410`.
 
-### Enviar mensajes [#enviar-mensajes]
+### Enviar mensajes [#send-messages]
 
 Llama a `webhook_create` con `direction` en `out` para configurar un webhook saliente.
 
@@ -100,7 +100,7 @@ Comprueba el cuerpo exacto con una biblioteca de Standard Webhooks. Pasa las cab
 
 Llama a `webhook_test` con el nombre del webhook saliente para enviar un mensaje `swb.test`.
 
-### Respuestas a los eventos entrantes [#respuestas-a-los-eventos-entrantes]
+### Respuestas a los eventos entrantes [#inbound-responses]
 
 | Estado HTTP | Significado |
 | - | - |
@@ -114,7 +114,7 @@ Llama a `webhook_test` con el nombre del webhook saliente para enviar un mensaje
 | `429` | Se aplica el límite de peticiones. Usa `Retry-After` para saber el tiempo de espera en segundos |
 | `503` | El webhook está a la espera de su secreto o el secreto guardado tiene un formato incorrecto |
 
-### Ajustes y límites [#ajustes-y-límites]
+### Ajustes y límites [#settings-and-limits]
 
 Los Webhooks están activos de forma predeterminada. Para desactivarlo, usa `false` en `blocks.webhook.enabled` del archivo de configuración. Usa `blocks.webhook.daily_cap` para limitar los envíos salientes por día. Usa `null` para permitir envíos diarios ilimitados.
 
@@ -138,7 +138,7 @@ SwB comprueba la firma o el secreto antes de aplicar el límite de fallos. Tras 
 
 SwB usa `trusted_proxies` para encontrar la dirección IP del cliente cuando un servidor de confianza reenvía las peticiones.
 
-### Ajustes por proveedor [#ajustes-por-proveedor]
+### Ajustes por proveedor [#provider-settings]
 
 #### Stripe [#stripe]
 

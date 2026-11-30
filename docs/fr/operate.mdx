@@ -3,6 +3,16 @@ title: Exploiter SwB
 description: Sauvegardez et mettez à jour SwB, ou exportez sa mémoire.
 ---
 
+## Réessayer de réveiller une routine
+
+Depuis le compte qui exécute SwB, lancez `swb routine wake HANDLE` sur l’hôte SwB. Remplacez `HANDLE` par la référence d’un message livré dans la boîte aux lettres. SwB conserve le message et écarte les réveils qui ont déjà réussi.
+
+Exécutez `swb status` pour repérer les messages bloqués. Exécutez `swb routine stuck` sur l’hôte SwB pour lister leurs références.
+
+Exécutez `swb trace HANDLE` pour voir les résultats des réveils et les accusés de transmission. Un accusé indique un envoi par flux, une réponse à une demande de nouveaux messages ou une réponse positive d’un webhook.
+
+Exécutez `swb routine wake --stuck` sur l’hôte SwB pour relancer les réveils possibles. Pour éviter les doublons, SwB écarte les réveils dont le résultat est incertain.
+
 <span id="sauvegardes-et-mises-à-jour" />
 
 ## Sauvegardes et mises à jour [#backups-and-upgrades]

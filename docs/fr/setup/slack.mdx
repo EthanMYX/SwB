@@ -69,7 +69,7 @@ Ouvrez Slack dans un navigateur. Donnez à votre agent l'ID de l'espace de trava
 
 ## Manifestes de l'application
 
-### Bot et votre compte
+### Bot et votre compte [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -136,7 +136,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### Votre compte uniquement
+### Votre compte uniquement [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.
@@ -231,7 +231,7 @@ La recherche avec `slack_search` passe par votre propre compte. Elle nécessite 
 
 ## Référence
 
-### Envoyer depuis Slack [#envoyer-depuis-slack]
+### Envoyer depuis Slack [#send-from-slack]
 
 Mentionnez le bot et indiquez le nom court de la cible. Utilisez `targets` pour trouver les noms.
 
@@ -241,13 +241,13 @@ Mentionnez le bot et indiquez le nom court de la cible. Utilisez `targets` pour 
 
 SwB retire le nom de la cible et envoie le reste du message. Pour une réponse ordinaire du bot, SwB publie dans le fil de discussion sous le nom et l'image de la cible. Dans un message de suivi, SwB peut reprendre la cible du fil. Le `default_target` de l'espace de travail sert de repli.
 
-### Choisir qui répond [#choisir-qui-répond]
+### Choisir qui répond [#choose-who-answers]
 
 Choisissez l’agent principal du canal avec `/swb use name`. Pour choisir l’agent d’un fil, envoyez `@swb @name text` dans ce fil.
 
 [Choisir qui répond dans un chat](/fr/docs/chat-answers)
 
-### Publier en tant qu'agent [#publier-en-tant-quagent]
+### Publier en tant qu'agent [#post-as-an-agent]
 
 Les agents publient avec `slack_post`. Avec `blocks.slack.agents.<agent>.workspaces`, choisissez où un agent peut publier et avec quels comptes. Chaque compte a une règle d'écriture.
 
@@ -263,11 +263,11 @@ Le propriétaire approuve les messages depuis ses messages directs Slack ou depu
 
 Une persona est le nom et l'image affichés sur un message du bot. SwB attribue une persona à chaque Capy Captain. Demandez à votre agent d'appeler `slack_personas` pour voir les personas disponibles. L'agent peut choisir une persona autorisée avec `slack_post`. Placez vos images personnalisées dans `<data>/avatars`.
 
-### Projets par canal [#projets-par-canal]
+### Projets par canal [#projects-per-channel]
 
 `workspace_projects` associe un espace de travail à un projet. `channel_projects` associe un canal à un projet. Cette association détermine la mémoire du projet et la routine principale de `@swb claude`.
 
-### Paramètres [#paramètres-du-bloc]
+### Paramètres [#block-settings]
 
 | Clé | Usage |
 | - | - |
@@ -284,7 +284,7 @@ Une persona est le nom et l'image affichés sur un message du bot. SwB attribue 
 
 Utilisez les [modes de canal](/fr/docs/channel-modes) pour réveiller un agent via une route de projet.
 
-### Espaces de travail et comptes [#espaces-de-travail-et-comptes]
+### Espaces de travail et comptes [#workspaces-and-accounts]
 
 | Clé | Usage |
 | - | - |
@@ -311,7 +311,7 @@ Utilisez les [modes de canal](/fr/docs/channel-modes) pour réveiller un agent v
 | `blocks.slack.workspaces.*.sender_rate.window_s` | Durée de la fenêtre de temps, en secondes. Valeur par défaut `600` |
 | `blocks.slack.workspaces.*.bot_thread_posts_per_hour` | Messages du bot autorisés par fil de discussion en une heure. Au-delà, chaque message nécessite une approbation. Valeur par défaut `20` |
 
-### Accès des agents et approbations [#accès-des-agents-et-approbations]
+### Accès des agents et approbations [#agent-access-and-approvals]
 
 | Clé | Usage |
 | - | - |
@@ -325,7 +325,7 @@ Utilisez les [modes de canal](/fr/docs/channel-modes) pour réveiller un agent v
 | `blocks.slack.approvals.ttl_minutes` | Minutes avant l'expiration d'une demande d'approbation. Valeur par défaut `60` |
 | `blocks.slack.workspaces.*.approver_user_id` | ID utilisateur Slack qui reçoit les demandes de cet espace de travail et peut y répondre. Il l'emporte sur l'approbateur par défaut |
 
-### Noms et images [#noms-et-images]
+### Noms et images [#names-and-pictures]
 
 Ouvrez Slack dans Settings pour changer le nom et l'image du bot dans les messages. Un espace de travail peut utiliser sa propre identité. Slack accorde cet accès avec `chat:write.customize`. Changez l'icône de l'application dans les paramètres de l'application Slack.
 
@@ -341,7 +341,7 @@ Activez **Post every agent as this bot** afin d'utiliser l'identité de l'espace
 | `blocks.slack.public_base_url` | Adresse HTTPS publique où Slack récupère les fichiers d'avatar, par exemple `https://swb.example.com` |
 | `blocks.slack.workspaces.*.default_persona` | ID de la persona par défaut des messages du bot dans cet espace de travail |
 
-### Livraison des événements [#livraison-des-événements]
+### Livraison des événements [#event-delivery]
 
 | Clé | Usage |
 | - | - |

@@ -165,7 +165,7 @@ description: SwB 为智能体提供的 MCP 工具。
 
 用 `block` 可以检查或移除某一个目的地的路由。默认情况下，`routes_resolve` 先检查同时匹配智能体和项目的路由，再依次检查项目、智能体和全局路由。在每一层，它先按顺序检查各个模块，再检查 `agent`。默认情况下，`routes_remove` 针对完全一致的智能体和项目，按同样的目的地顺序检查。
 
-## 连接工具 [#模块工具]
+## 连接工具 [#block-tools]
 
 ### Capy
 
@@ -230,8 +230,6 @@ description: SwB 为智能体提供的 MCP 工具。
 | `telegram_status` | 显示 Telegram 连接、空间和尚待完成的设置 |
 | `telegram_provision` | 以所有者身份获取设置链接，以及一个用来填写机器人令牌的一次性链接 |
 | `telegram_post` | 获得所有者的授权后，以机器人身份向聊天或话题发布消息 |
-| `wechat_reply` | 回复微信所有者最近发送的单聊消息 |
-| `wechat_status` | 查看微信 ClawBot 的连接状态 |
 
 ### Matrix
 
@@ -240,6 +238,20 @@ description: SwB 为智能体提供的 MCP 工具。
 | `matrix_status` | 查看 Matrix 连接、房间分组和设置进度 |
 | `matrix_provision` | 以所有者身份获取一次性的访问令牌认领链接 |
 | `matrix_post` | 在有所有者授权的房间或消息列中以机器人身份发帖 |
+
+### WeChat [#wechat]
+
+| 工具 | 用途 |
+| - | - |
+| `wechat_reply` | 回复微信所有者最近发送的单聊消息 |
+| `wechat_status` | 查看微信 ClawBot 的连接状态 |
+
+### iMessage
+
+| 工具 | 用途 |
+| - | - |
+| `imessage_reply` | 回复所有者在 iMessage 中的私聊消息 |
+| `imessage_status` | 查看 iMessage 的连接状态 |
 
 ### GitHub
 

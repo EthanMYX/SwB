@@ -163,16 +163,11 @@ SwB 把訊息交給閒置的工作階段。如果在 Paseo 代理內啟動 Compa
 
 ### Amp [#amp]
 
-在執行 Amp 的裝置上安裝 SwB 外掛程式。
+安裝 Amp。將 `swb` 加入 Amp 的指令搜尋路徑。在執行 Amp 的裝置上安裝 SwB 外掛程式。接著啟動 Companion。
 
 ```sh
 swb hook amp --install-plugin
-```
-
-確認 Amp 可以執行 `swb` 指令。在執行 Amp 的裝置上啟動 Companion。
-
-```sh
 swb companion connect https://swb.example.com --cap hooks
 ```
 
-啟動 Companion 後，在 Amp 中開啟討論串。外掛程式會把訊息交給 Amp，並將回覆送回原本的對話。依照[Amp 設定](/zh-Hant/docs/setup/amp)的說明操作。
+在 Amp 中開啟新的本機討論串。外掛程式會回報討論串的狀態，並將 SwB 的工作交給討論串。回覆會送回原本的對話。依照 [Amp 設定](/zh-Hant/docs/setup/amp)連接代理的工具。

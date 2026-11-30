@@ -20,7 +20,7 @@ SwB 會核對平台提供的傳送者 ID，據此設定訊息的信任等級。
 | `owner` | 你本人，以及你自己已登入的代理 |
 | `external` | 其他傳送者，包括列在 `known` 中的人和機器人 |
 
-在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。這些外部傳送者的訊息，信任等級仍為 `external`。SwB 如何核對 GitHub 作者，見 [GitHub 擁有者帳號](/zh-Hant/docs/setup/github#擁有者帳號)。
+在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。這些外部傳送者的訊息，信任等級仍為 `external`。SwB 如何核對 GitHub 作者，見 [GitHub 擁有者帳號](/zh-Hant/docs/setup/github#owner-accounts)。
 
 **信任框架**是 SwB 加在外部文字上的標頭和標記。加上框架前，SwB 會先改寫文字中與這些標頭或標記相同的內容。標記是 `<<<swb-untrusted` 和 `swb-untrusted>>>`。代理只把兩個標記之間的文字當作資訊。
 

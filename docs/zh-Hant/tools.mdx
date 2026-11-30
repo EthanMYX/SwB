@@ -165,7 +165,7 @@ description: SwB 提供給代理的 MCP 工具。
 
 用 `block` 檢查或移除單一目的地的路由。`routes_resolve` 預設先檢查代理與專案的組合。接著依序檢查專案、代理和全域路由。在每一層，它會先依序檢查各模組，再檢查 `agent`。`routes_remove` 預設也依相同順序尋找與代理和專案完全相符的路由。
 
-## 連接工具 [#模組工具]
+## 連接工具 [#block-tools]
 
 ### Capy
 
@@ -230,8 +230,6 @@ description: SwB 提供給代理的 MCP 工具。
 | `telegram_status` | 顯示 Telegram 連線、空間和尚待完成的設定 |
 | `telegram_provision` | 以擁有者身分取得設定連結，以及用來輸入機器人權杖的一次性連結 |
 | `telegram_post` | 取得擁有者的授權後，以機器人的身分在聊天或主題中發文 |
-| `wechat_reply` | 回覆 WeChat 擁有者最近傳送的一對一訊息 |
-| `wechat_status` | 查看 WeChat ClawBot 的連線狀態 |
 
 ### Matrix
 
@@ -240,6 +238,20 @@ description: SwB 提供給代理的 MCP 工具。
 | `matrix_status` | 查看 Matrix 連線、聊天室群組和設定進度 |
 | `matrix_provision` | 以擁有者身分取得一次性的存取權杖認領連結 |
 | `matrix_post` | 在獲得擁有者授權的聊天室或討論串中以機器人身分發文 |
+
+### WeChat [#wechat]
+
+| 工具 | 用途 |
+| - | - |
+| `wechat_reply` | 回覆 WeChat 擁有者最近傳送的一對一訊息 |
+| `wechat_status` | 查看 WeChat ClawBot 的連線狀態 |
+
+### iMessage
+
+| 工具 | 用途 |
+| - | - |
+| `imessage_reply` | 回覆擁有者的 iMessage 對話 |
+| `imessage_status` | 查看 iMessage 的連線狀態 |
 
 ### GitHub
 

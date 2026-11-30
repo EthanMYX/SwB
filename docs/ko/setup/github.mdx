@@ -71,7 +71,7 @@ GitHub가 내 서버의 `https://swb.example.com/github/webhook`에 접속할 �
 
 조직에서는 GitHub가 **Install** 대신 **Request**를 보여 줄 수 있습니다. 이때는 조직 소유자가 요청을 승인합니다.
 
-### 저장소 권한 [#권한]
+### 저장소 권한 [#permissions]
 
 | 저장소 리소스 | 접근 | 이벤트 |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ GitHub에서 앱 설정 → **Advanced** → **Recent deliveries**를 여세요.
 
 ## 참고
 
-### 이벤트 라우팅 [#이벤트-라우팅]
+### 이벤트 라우팅 [#route-events]
 
 ```yaml
 blocks:
@@ -153,7 +153,7 @@ Cloudflare Access가 호스트를 보호하고 있다면 `/github/webhook`은 �
 
 `watch` 모드에서 SwB는 `modes.digest_minutes`가 지나거나 같은 공간과 우편함에 이벤트가 50개 쌓이면 요약을 보냅니다.
 
-### 소유자 계정 [#소유자-계정]
+### 소유자 계정 [#owner-accounts]
 
 `off` 모드에서 SwB는 그 공간의 GitHub 이벤트를 소유자 계정의 이벤트까지 모두 버립니다.
 
@@ -179,7 +179,7 @@ SwB는 제목, 본문, 댓글마다 작성자를 확인합니다. 텍스트를 �
 
 GitHub 대화 동작에서는 SwB 대화 ID를 `conversation`이나 `handle`에 넘기세요.
 
-### 설정 [#설정]
+### 설정 [#config]
 
 | 키 | 용도 |
 | - | - |
