@@ -34,8 +34,8 @@ export function SiteFooter({ lang }: { lang: Locale }) {
     ] },
   ];
   return (
-    <footer data-site-footer className="pt-12">
-      <SiteContainer className="grid gap-10 pt-10 text-sm max-md:px-5">
+    <footer data-site-footer>
+      <SiteContainer className="grid gap-10 pt-12 text-sm max-md:px-5 sm:pt-16">
         <nav className="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 sm:max-w-2xl">
           {groups.map(({ title, links }) => (
             <div key={title} data-footer-group className="grid content-start gap-2.5">
