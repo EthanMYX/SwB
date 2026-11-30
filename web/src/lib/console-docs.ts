@@ -48,3 +48,8 @@ export function consoleDocs({ platform, publicUrl, consoleLocale, languages = na
     memoryBackup: link("memory", backupAnchors[locale]),
   }
 }
+
+export function setupGuide(id: string, { locale, origin = location.origin }: { locale: string; origin?: string }) {
+  const prefix = locale === defaultLocale ? "" : `/${locale}`
+  return `https://swb.one${prefix}/docs/setup/${id}#swb=${encodeURIComponent(origin)}`
+}

@@ -178,14 +178,11 @@ for (const [lang, copy] of Object.entries(locales)) {
   });
 }
 
-test('a shared Connect URL highlights its app aliases and slugs', async ({ page }) => {
-  await page.goto('/docs/connect?agents=chatgpt-dots,capy,gemini-cli,claude,unknown');
+test('Connect links each app to its setup page', async ({ page }) => {
+  await page.goto('/docs/connect');
   const picker = page.locator('[data-connect-picker]');
-  await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Antigravity CLI', 'Capy Captains']);
   await expect(picker.getByRole('link', { name: 'Antigravity CLI', exact: true })).toHaveAttribute('href', '/docs/setup/antigravity-cli');
   await expect(picker.getByRole('link')).toHaveCount(51);
-
-  await page.goto('/docs/connect');
   await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);
 });
 

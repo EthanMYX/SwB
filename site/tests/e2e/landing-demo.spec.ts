@@ -251,10 +251,10 @@ test('every demo title links to setup for its apps in each locale', async ({ pag
   const agents = [
     'claude,grok-bot',
     'muse',
-    'grok-bot,claude,capy',
-    'slack,claude,grok-bot,capy',
+    'grok-bot,claude,capy-captain',
+    'slack,claude,grok-bot,capy-captain',
     'github,grok-bot',
-    'claude-code,capy',
+    'claude-code,capy-captain',
   ];
   for (const [prefix, label] of [['', 'Set this up'], ['/zh-Hans', '设置这个场景'], ['/zh-Hant', '設定這個情境']]) {
     await page.goto(`${prefix}/`);
@@ -263,7 +263,7 @@ test('every demo title links to setup for its apps in each locale', async ({ pag
       const link = window.locator('.swb-win-bar').getByRole('link', { name: label });
       await expect(link).toBeVisible();
       const href = new URL((await link.getAttribute('href'))!, page.url());
-      expect(href.pathname).toBe(`${prefix}/docs/connect`);
+      expect(href.pathname).toBe(`${prefix}/docs/get-started`);
       expect(href.searchParams.get('agents')).toBe(agents[i]);
       await expect(link.locator('svg')).toHaveCSS('width', '14px');
     }

@@ -5,6 +5,7 @@ import { createMDX } from 'fumadocs-mdx/next';
 import { i18n } from './lib/i18n';
 import { oldDocRedirects } from './lib/docs-legacy';
 import { promptSourceFiles, readPromptFile } from './lib/prompt-source';
+import { setupAliases } from './lib/setup-links';
 
 const locales = i18n.languages.filter((lang) => lang !== i18n.defaultLanguage).join('|');
 const markdown = (prefix: string, targetPrefix = prefix) => [
@@ -34,7 +35,18 @@ const config: NextConfig = {
   async redirects() {
     const localized = `/:lang(${i18n.languages.join('|')})`;
     const nonEnglish = `/:lang(${locales})`;
+    const agents = [{ type: 'query' as const, key: 'agents' }];
     return [
+      ...['', `${localized}`].flatMap((prefix) => {
+        const to = prefix ? '/:lang' : '';
+        return [
+          ...['/docs/connect', '/docs/setup', '/docs/blocks'].map((source) =>
+            ({ source: `${prefix}${source}`, has: agents, destination: `${to}/docs/get-started`, permanent: true })),
+          ...['/connect', '/setup'].map((source) =>
+            ({ source: `${prefix}${source}`, destination: `${to}/docs/get-started`, permanent: true })),
+          { source: `${prefix}/setup/:id`, destination: `${to}/docs/setup/:id`, permanent: true },
+        ];
+      }),
       { source: '/docs/about', destination: '/about', permanent: true },
       { source: `${localized}/docs/about`, destination: '/:lang/about', permanent: true },
       { source: '/docs/trademarks', destination: '/about', permanent: true },
@@ -48,7 +60,7 @@ const config: NextConfig = {
         ['/docs/self-hosting', '/docs/deploy'],
         ['/docs/setup/cloudflare', '/docs/cloudflare'],
         ['/docs/setup/connect-another-agent-app', '/docs/setup/connect-another-app'],
-        ['/docs/setup/gemini-cli', '/docs/setup/antigravity-cli'],
+        ...[...setupAliases].map(([alias, id]) => [`/docs/setup/${alias}`, `/docs/setup/${id}`]),
       ].flatMap(([from, to]) => [
         { source: from, destination: to, permanent: true },
         { source: `${localized}${from}`, destination: `/:lang${to}`, permanent: true },
