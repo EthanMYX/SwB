@@ -370,34 +370,6 @@ test('each demo window uses canonical avatars and marks only relayed senders', a
   }
 });
 
-test('reduced motion keeps the diagram still', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/');
-  await page.evaluate(() => document.fonts.ready);
-
-  const board = page.locator('.swb-board:visible');
-  const app = board.getByRole('link', { name: 'Claude', exact: true });
-  await expect(app).toHaveCSS('animation-name', 'none');
-  const pulse = board.locator('.swb-hub-pulse:visible');
-  const spokes = board.locator('.swb-transit');
-  await expect(spokes).toHaveCount(14);
-  const stillSpokes = () => spokes.evaluateAll((paths) => paths.map((path) => {
-    const style = getComputedStyle(path);
-    return { d: path.getAttribute('d'), fill: style.fill, stroke: style.stroke, active: path.hasAttribute('data-active') };
-  }));
-  const cords = await stillSpokes();
-  expect(cords.every(({ d, fill, stroke }) => d?.includes(' Q ') && fill === 'none' && stroke !== 'none')).toBe(true);
-  expect(cords.filter(({ active }) => active)).toHaveLength(2);
-  await expect(pulse).toHaveCount(0);
-  await page.waitForTimeout(1500);
-  expect(await stillSpokes()).toEqual(cords);
-  await expect(pulse).toHaveCount(0);
-
-  await app.focus();
-  await expect(app).toBeFocused();
-  await expect(app).toHaveAttribute('href', '/docs/connect?agents=claude');
-});
-
 test('reduced motion shows every final transcript in a fitted row', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');

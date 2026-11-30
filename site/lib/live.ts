@@ -1,18 +1,31 @@
 export const heroApps = [
   { kind: 'slack', label: 'Slack' },
   { kind: 'claude', label: 'Claude' },
-  { kind: 'capy', label: 'Capy Captain' },
-  { kind: 'dots', label: 'Dots' },
+  { kind: 'capy', label: 'Capy Captains' },
+  { kind: 'dots', label: 'ChatGPT dots' },
   { kind: 'discord', label: 'Discord' },
   { kind: 'chatgpt', label: 'ChatGPT' },
   { kind: 'codex', label: 'Codex' },
   { kind: 'github', label: 'GitHub' },
-  { kind: 'gemini', label: 'Gemini' },
+  { kind: 'antigravity', label: 'Antigravity CLI' },
   { kind: 'claude-code', label: 'Claude Code' },
   { kind: 'grok', label: 'Grok' },
   { kind: 'telegram', label: 'Telegram' },
   { kind: 'grok-bot', label: 'Grok Bot' },
   { kind: 'muse', label: 'Muse' },
+  { kind: 'openclaw', label: 'OpenClaw' },
+  { kind: 'herdr', label: 'Herdr' },
+  { kind: 'wechat', label: 'WeChat ClawBot' },
+  { kind: 'conductor', label: 'Conductor' },
+  { kind: 'mcp', label: 'MCP client' },
+  { kind: 'rex', label: 'Rex' },
+  { kind: 'orca', label: 'Orca' },
+  { kind: 'webhook', label: 'Webhooks' },
+  { kind: 'paseo', label: 'Paseo' },
+  { kind: 'amp', label: 'Amp' },
+  { kind: 'matrix', label: 'Matrix' },
+  { kind: 'lark', label: 'Feishu / Lark' },
+  { kind: 'imessage', label: 'iMessage' },
 ] as const;
 
 export type HeroApp = typeof heroApps[number]['kind'];
@@ -22,10 +35,10 @@ type Pair = [number, number];
 export const PAIR_ACTIVE_MS = 1600;
 export const PAIR_RELEASE_MS = 600;
 export const PAIR_LEG_MS = 650;
-export const PAIRS_PER_ROUND = heroApps.length / 2;
+export const PAIRS_PER_ROUND = Math.floor(heroApps.length / 2);
 
 function arrange(pool: number[], avoid?: Pair): Pair[] | undefined {
-  if (!pool.length) return [];
+  if (pool.length < 2) return [];
   const i = avoid ? pool.findIndex((app) => !avoid.includes(app)) : 0;
   if (i < 0) return;
   const a = pool[i];
