@@ -64,7 +64,7 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
         <section key={group} aria-labelledby={`start-group-${group}`}>
           <h3 id={`start-group-${group}`} className="mb-2 font-semibold">{groupLabels[lang][index]}</h3>
           <AppPicker mode="checkbox" label={groupLabels[lang][index]} apps={entries.map(([name, id, mark]) => ({ id, name, mark }))}
-            mark={(mark) => <ConnectMark mark={mark} />} tileClassName="gap-1! px-1! text-[.8125rem]!"
+            mark={(mark) => <ConnectMark mark={mark} />} tileClassName="gap-1! px-1!"
             selected={selection} onChange={(id, checked) => {
               setSelection((previous) => checked ? [...previous, id] : previous.filter((choice) => choice !== id));
               setStatus('idle');
