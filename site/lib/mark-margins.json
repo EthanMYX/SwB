@@ -1,6 +1,7 @@
 {
   "version": 1,
   "discRim": 0.85,
+  "clipMargin": 0.02,
   "glyph": {
     "threshold": 48,
     "base": 0.6,
@@ -33,7 +34,7 @@
       "slack": 0.6,
       "discord": 0.594,
       "wechat": 0.597,
-      "lark": 0.722,
+      "lark": 0.597,
       "webhook": 0.657,
       "mcp": 0.812
     },

@@ -1,15 +1,15 @@
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { siteUrl } from "../../../../site/lib/urls"
 import { ChatRouting } from "@/components/console/chat-routing"
 import { ConnectionStatus } from "@/components/console/connection-status"
 import { Input } from "@/components/field"
 import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
 import { sessionQuery } from "@/lib/api"
+import { setupGuide } from "@/lib/console-docs"
 import { connectorBrands } from "@/lib/connector-kind"
 import { connectionQuery, writeWeChatLogin, type WeChatLogin } from "@/lib/connections"
-import { useT } from "../../i18n"
+import { useLocale, useT } from "../../i18n"
 import type { MessageKey } from "../../i18n/runtime"
 
 const query = connectionQuery("wechat")
@@ -21,6 +21,7 @@ const phaseLabels: Partial<Record<WeChatLogin["state"], MessageKey>> = {
 
 export function WeChatConnection() {
   const t = useT()
+  const { locale } = useLocale()
   const result = useQuery({ ...query, refetchInterval: 1500, refetchIntervalInBackground: true })
   const { data: session } = useQuery(sessionQuery)
   const client = useQueryClient()
@@ -79,7 +80,7 @@ export function WeChatConnection() {
       {!result.isError && (
         <>
           {data?.state === "not_configured" && (
-            <Button asChild><a href={`${siteUrl}/docs/setup/wechat`}>{t("connections.wechat.setUp", { wechat })}</a></Button>
+            <Button asChild><a href={setupGuide("wechat", { locale })}>{t("connections.wechat.setUp", { wechat })}</a></Button>
           )}
           {owner && (
             <dl className="max-w-120">
