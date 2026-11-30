@@ -5,7 +5,7 @@ description: Verbinden Sie Matrix-Räume über ein Bot-Konto mit SwB.
 
 Matrix ist ein offenes Chatnetzwerk, in dem Menschen und Bots in Räumen Nachrichten austauschen.
 
-SwB kommuniziert mit Matrix über ein Bot-Konto. Der Homeserver ist der Server, der ein Matrix-Konto hostet. SwB fragt neue Nachrichten beim Homeserver ab. Ihr SwB-Server kann daher eine private Adresse behalten.
+SwB nutzt ein Bot-Konto für Matrix. Ein Homeserver betreibt ein Matrix-Konto. SwB ruft neue Nachrichten beim Homeserver ab. Ihr SwB-Server kann eine private Adresse behalten.
 
 ## Voraussetzungen
 
@@ -15,7 +15,7 @@ Verwenden Sie ein Matrix-Konto. Ermitteln Sie die HTTPS-Adresse seines Homeserve
 
 <SetupPrompt name="matrix" lang="de" />
 
-Fügen Sie den Prompt in Ihren Inhaber-Client von SwB ein. Geben Sie dem Agenten an, welcher Agent im Raum antworten soll.
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Sagen Sie ihm, welcher Agent im Raum antworten soll.
 
 ## Matrix-Bot einrichten
 
@@ -37,7 +37,7 @@ Erstellen Sie ein eigenes Konto für den Bot auf Ihrem Homeserver. Melden Sie si
 
 ### Token speichern
 
-Öffnen Sie den Claim-Link von SwB, den Ihnen Ihr Agent gibt. Fügen Sie das Zugriffstoken auf der Seite ein. Der Link speichert das Token geschützt.
+Öffnen Sie den Claim-Link, den Ihnen Ihr Agent gibt. Fügen Sie dort das Zugriffstoken ein. SwB speichert das Token geschützt.
 
 ### Bot einladen
 
@@ -73,7 +73,7 @@ blocks:
 
 Bitten Sie den Agenten, `connect` erneut aufzurufen. Nach abgeschlossener Einrichtung meldet er `connected`.
 
-Senden Sie mit Ihrem Inhaberkonto eine kurze Textnachricht im Raum. Erwähnen Sie den Bot in einem Gruppenraum. Prüfen Sie, ob der Agent im selben Raum antwortet.
+Senden Sie mit Ihrem Inhaberkonto eine kurze Textnachricht im Raum. Erwähnen Sie den Bot in einem Gruppenraum. Die Antwort Ihres Agenten erscheint im selben Raum.
 
 ## Probleme beheben
 
