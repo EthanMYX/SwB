@@ -12,14 +12,14 @@ const html = (lang, title, heading = `<h1>${title}</h1>`) => [
   `<html lang="${lang}"><title>${title}</title>${heading}</html>`,
 ];
 const pages = {
-  '/docs/': html('en', 'SwB'),
+  '/docs/': html('en', 'Get started'),
   '/docs/setup/mcp-client': html('en', 'MCP client'),
-  '/zh-Hans/docs': html('zh-Hans', 'SwB'),
+  '/zh-Hans/docs': html('zh-Hans', '开始使用'),
   '/zh-Hans/docs/setup/mcp-client': html('zh-Hans', 'MCP 客户端'),
-  '/zh-Hant/docs': html('zh-Hant', 'SwB'),
+  '/zh-Hant/docs': html('zh-Hant', '開始使用'),
   '/zh-Hant/docs/setup/mcp-client': html('zh-Hant', 'MCP 用戶端'),
-  ...Object.fromEntries(Object.entries({ es: 'Cliente MCP', fr: 'Client MCP', de: 'MCP-Client', ko: 'MCP 클라이언트', ja: 'MCP クライアント' })
-    .flatMap(([lang, title]) => [[`/${lang}/docs`, html(lang, 'SwB')], [`/${lang}/docs/setup/mcp-client`, html(lang, title)]])),
+  ...Object.fromEntries(Object.entries({ es: ['Empezar', 'Cliente MCP'], fr: ['Commencer', 'Client MCP'], de: ['Erste Schritte', 'MCP-Client'], ko: ['시작하기', 'MCP 클라이언트'], ja: ['はじめる', 'MCP クライアント'] })
+    .flatMap(([lang, [landing, title]]) => [[`/${lang}/docs`, html(lang, landing)], [`/${lang}/docs/setup/mcp-client`, html(lang, title)]])),
   '/': html('en', 'SwB', '<h1 id="landing-heading">First-party agents working together</h1>'),
   '/about': html('en', 'About'),
   '/docs/setup/wechat': html('en', 'WeChat ClawBot'),
