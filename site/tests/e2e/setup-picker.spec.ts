@@ -92,7 +92,7 @@ test('the hero CTA and all hub apps link to localized Get started and Connect ro
     Orca: null, Telegram: 'telegram', 'ChatGPT dots': 'chatgpt-dots', GitHub: 'github', Rex: null, Grok: 'grok',
     Paseo: null, 'Claude Code': 'claude-code', 'WeChat ClawBot': 'wechat', Muse: 'muse', Conductor: null,
     'Capy Captains': 'capy', Webhooks: 'webhook', 'Grok Bot': 'grok-bot', 'MCP client': null, OpenClaw: 'openclaw',
-    Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage',
+    Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage', Factory: null,
   };
   for (const [prefix, title] of [
     ['', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],

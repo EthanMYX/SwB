@@ -10,35 +10,68 @@ const read = (page: Page) => page.evaluate(() => {
   };
 });
 
+const faces = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.swb-hero-grid [data-mark]')]
+  .filter((node) => node.getClientRects().length)
+  .map((node) => node.getAttribute('data-mark')!));
+
+const slots = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-hero-slot]')]
+  .filter((node) => node.getClientRects().length)
+  .map((node) => { const { left, top } = node.getBoundingClientRect(); return [Math.round(left), Math.round(top)]; }));
+
+const agentLabels = heroApps.filter(({ kind }) => heroAgents.includes(kind)).map(({ label }) => label);
+const pairOf = (heading: string) => heading.replace(/ in real time$/, '').split(' talks to ');
+
 test.beforeEach(async ({ page }) => {
   await page.clock.install();
 });
 
-test('the headline pair trades places with two rosette cells', async ({ page }) => {
+test('the headline pair flips in place to other agents', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  const before = await read(page);
-  expect(before.heading).toBe('Claude talks to ChatGPT in real time');
-  let after = before;
-  for (let step = 0; step < 20 && after.heading === before.heading; step++) {
-    await page.clock.runFor(1000);
-    after = await read(page);
+  const first = await read(page);
+  expect(first.heading).toBe('Claude talks to ChatGPT in real time');
+  const at = await slots(page);
+  const headings = new Set([first.heading]);
+  let properties: string[] = [];
+  for (let step = 0; step < 60; step++) {
+    await page.clock.runFor(250);
+    headings.add((await read(page)).heading);
+    expect(await slots(page)).toEqual(at);
+    if (!properties.length) {
+      properties = await page.evaluate(() => document.getAnimations()
+        .filter((animation) => (animation.effect as KeyframeEffect).target?.closest('.swb-hero-grid'))
+        .flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap(Object.keys)));
+    }
   }
-  const moved = ['Claude', 'ChatGPT'].map((label) => after.cells.indexOf(label));
-  expect(moved.every((i) => i >= 0)).toBe(true);
-  expect(after.heading).toBe(before.cells[moved[0]] + ' talks to ' + before.cells[moved[1]] + ' in real time');
-  const agents = heroApps.filter(({ kind }) => heroAgents.includes(kind)).map(({ label }) => label);
-  expect(agents).toContain(before.cells[moved[0]]);
-  expect(agents).toContain(before.cells[moved[1]]);
-  expect(new Set(after.cells).size).toBe(after.cells.length);
-  const properties = await page.evaluate(() => document.getAnimations()
-    .filter((animation) => (animation.effect as KeyframeEffect).target?.closest('.swb-hero-grid'))
-    .flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes().flatMap(Object.keys)));
+  expect(headings.size).toBeGreaterThan(2);
+  for (const heading of headings) for (const name of pairOf(heading)) expect(agentLabels).toContain(name);
   expect(properties.length).toBeGreaterThan(0);
   expect(properties.filter((key) => !['offset', 'computedOffset', 'easing', 'composite', 'transform', 'opacity'].includes(key))).toEqual([]);
-  await page.clock.runFor(3000);
-  await expect(page.locator('.swb-ghost')).toHaveCount(0);
+});
+
+test('no mark shows twice in the hero at any moment', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  let flipping = 0;
+  for (let step = 0; step < 300; step++) {
+    await page.clock.runFor(100);
+    const now = await faces(page);
+    expect(now.length - new Set(now).size).toBe(0);
+    if (now.length > 28) flipping++;
+  }
+  expect(flipping).toBeGreaterThan(20);
+});
+
+test('the rosette flips every mark into view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto('/');
+  const seen = new Set(await faces(page));
+  for (let step = 0; step < 120; step++) {
+    await page.clock.runFor(1000);
+    (await faces(page)).forEach((kind) => seen.add(kind));
+  }
+  expect(heroApps.map(({ kind }) => kind).filter((kind) => !seen.has(kind))).toEqual([]);
 });
 
 test('reduced motion holds the first pair and every cell', async ({ page }) => {
@@ -52,11 +85,11 @@ test('reduced motion holds the first pair and every cell', async ({ page }) => {
 test('the hero pauses while the tab is hidden', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const before = await read(page);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  const before = await read(page);
   await page.clock.runFor(20_000);
   expect(await read(page)).toEqual(before);
   await page.evaluate(() => {
@@ -70,10 +103,14 @@ test('the hero pauses while the tab is hidden', async ({ page }) => {
 test('the hero pauses while it is scrolled off screen', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const before = await read(page);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => document.querySelector('.swb-hero-grid')!.getBoundingClientRect().bottom < 0)).toBe(true);
-  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await expect.poll(async () => {
+    const first = JSON.stringify(await read(page));
+    await page.clock.runFor(1500);
+    return JSON.stringify(await read(page)) === first;
+  }).toBe(true);
+  const before = await read(page);
   await page.clock.runFor(20_000);
   expect(await read(page)).toEqual(before);
 });

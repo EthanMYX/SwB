@@ -222,22 +222,23 @@ test('Connect marks use the bundled avatars and app glyphs with round clipping',
   }
 });
 
-test('edge halos mark only the avatars that match the page theme', async ({ page }) => {
-  const filterOf = (name: string) => page.locator('[data-connect-picker]').getByRole('link', { name, exact: true })
-    .locator('.swb-mark-tile').evaluate((node) => ({ tone: node.getAttribute('data-tone'), filter: getComputedStyle(node).filter }));
-  const halo = (color: string) => `drop-shadow(${color} 0px 0px 0.5px) drop-shadow(${color} 0px 0px 0.5px)`;
+test('edge rings mark only the avatars that match the page theme', async ({ page }) => {
+  const edgeOf = (name: string) => page.locator('[data-connect-picker]').getByRole('link', { name, exact: true })
+    .locator('.swb-mark-tile').evaluate((node) => ({ tone: node.getAttribute('data-tone'), edge: getComputedStyle(node).borderTopColor }));
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/docs/connect');
   await expect(page.locator('html')).toHaveClass(/dark/);
-  expect(await filterOf('Conductor')).toEqual({ tone: 'dark', filter: halo('rgba(255, 255, 255, 0.35)') });
-  expect(await filterOf('Muse')).toEqual({ tone: 'light', filter: 'none' });
-  expect(await filterOf('Claude')).toEqual({ tone: null, filter: 'none' });
+  const darkPlain = (await edgeOf('Claude')).edge;
+  expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: 'rgba(255, 255, 255, 0.28)' });
+  expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: darkPlain });
+  expect(darkPlain).not.toBe('rgba(255, 255, 255, 0.28)');
 
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/docs/connect');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
-  expect(await filterOf('Conductor')).toEqual({ tone: 'dark', filter: 'none' });
-  expect(await filterOf('Muse')).toEqual({ tone: 'light', filter: 'drop-shadow(rgba(0, 0, 0, 0.16) 0px 0px 0.5px)' });
-  expect(await filterOf('Claude')).toEqual({ tone: null, filter: 'none' });
+  const lightPlain = (await edgeOf('Claude')).edge;
+  expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: 'rgba(0, 0, 0, 0.22)' });
+  expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: lightPlain });
+  expect(lightPlain).not.toBe('rgba(0, 0, 0, 0.22)');
 });
