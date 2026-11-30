@@ -14,7 +14,7 @@ const faces = (page: Page) => page.evaluate(() => [...document.querySelectorAll(
   .filter((node) => node.getClientRects().length)
   .map((node) => node.getAttribute('data-mark')!));
 
-const slots = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-hero-slot]')]
+const slots = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.swb-hero-headline .swb-headline-line, [data-awwwb]')]
   .filter((node) => node.getClientRects().length)
   .map((node) => { const { left, top } = node.getBoundingClientRect(); return [Math.round(left), Math.round(top)]; }));
 
@@ -34,7 +34,7 @@ test('the headline pair flips in place to other agents', async ({ page }) => {
   const at = await slots(page);
   const headings = new Set([first.heading]);
   let properties: string[] = [];
-  for (let step = 0; step < 60; step++) {
+  for (let step = 0; step < 120; step++) {
     await page.clock.runFor(250);
     headings.add((await read(page)).heading);
     expect(await slots(page)).toEqual(at);

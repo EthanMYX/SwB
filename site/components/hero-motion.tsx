@@ -3,17 +3,17 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HERO_CELLS, HERO_SLOTS, flipTile, heroStart, settleTile, type HeroPair, type HeroState } from '@/lib/hero-cycle';
 import { heroAgents, heroMarks, type HeroApp } from '@/lib/live';
+import { showMarks } from '@/lib/swb-cycle';
 
 const FLIP_MS = 900;
 const CELL_MS = [420, 980];
-const SLOT_MS = [2200, 3400];
 const SETTLE_MS = 1000;
 const COOLDOWN_MS = 3000;
 const MAX_FLIPS = 5;
 
 const Motion = createContext<HeroState<HeroApp> | null>(null);
 
-export const flipHeadline = (slot: 0 | 1) => window.dispatchEvent(new CustomEvent<number>('swb-hero-flip', { detail: slot }));
+export const setHeadline = (pair: readonly HeroApp[]) => window.dispatchEvent(new CustomEvent<readonly HeroApp[]>('swb-hero-pair', { detail: pair }));
 
 export function useHeroMotion() {
   const state = useContext(Motion);
@@ -38,7 +38,6 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
     const rect = hero.getBoundingClientRect();
     let onScreen = rect.bottom > 0 && rect.top < innerHeight && rect.right > 0 && rect.left < innerWidth;
     let running = false;
-    let slot = 0;
 
     const wait = (pool: Set<number>, ms: number, run: () => void) => {
       const timer = window.setTimeout(() => {
@@ -51,6 +50,7 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
     const between = ([low, high]: number[]) => low + Math.random() * (high - low);
     const commit = (next: HeroState<HeroApp>) => {
       current.current = next;
+      showMarks('hero', next.tiles.slice(HERO_SLOTS).flatMap(({ kind, prev }) => prev ? [kind, prev] : [kind]));
       setState(next);
     };
     const ready = (index: number) => !current.current.tiles[index].prev && performance.now() - (started[index] ?? -Infinity) >= COOLDOWN_MS * slow;
@@ -67,11 +67,6 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
       if (open.length) flip(open[Math.floor(Math.random() * open.length)]);
       later(between(CELL_MS), cellStep);
     };
-    const slotStep = () => {
-      flip(slot);
-      slot = 1 - slot;
-      later(between(SLOT_MS), slotStep);
-    };
     const stop = () => {
       timers.forEach((timer) => window.clearTimeout(timer));
       timers.clear();
@@ -83,12 +78,13 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
       if (running) return;
       running = true;
       later(SETTLE_MS + between(CELL_MS), cellStep);
-      later(SETTLE_MS + between(SLOT_MS), slotStep);
     };
-    const flipEvent = (event: Event) => {
-      if (running) flip((event as CustomEvent<number>).detail);
+    const pairEvent = (event: Event) => {
+      const pair = (event as CustomEvent<readonly HeroApp[]>).detail;
+      commit({ ...current.current, tiles: current.current.tiles.map((tile, i) => i < HERO_SLOTS ? { kind: pair[i] } : tile) });
     };
-    window.addEventListener('swb-hero-flip', flipEvent);
+    window.addEventListener('swb-hero-pair', pairEvent);
+    showMarks('hero', current.current.tiles.slice(HERO_SLOTS).map(({ kind }) => kind));
     const watch = new IntersectionObserver((entries) => {
       onScreen = entries[entries.length - 1].isIntersecting;
       sync();
@@ -101,7 +97,7 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
       stop();
       settles.forEach((timer) => window.clearTimeout(timer));
       watch.disconnect();
-      window.removeEventListener('swb-hero-flip', flipEvent);
+      window.removeEventListener('swb-hero-pair', pairEvent);
       document.removeEventListener('visibilitychange', sync);
       reduced.removeEventListener('change', sync);
     };
