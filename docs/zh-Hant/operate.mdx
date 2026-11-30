@@ -3,6 +3,16 @@ title: 維護 SwB
 description: 備份與升級 SwB，或匯出記憶。
 ---
 
+## 重試 routine 喚醒
+
+在 SwB 主機上，以執行 SwB 的帳號執行 `swb routine wake HANDLE`。將 `HANDLE` 換成已送達信箱的訊息所屬的對話識別碼。SwB 保留訊息，並略過已成功的喚醒。
+
+執行 `swb status`，查看是否有卡住的訊息。在 SwB 主機上執行 `swb routine stuck`，列出這些訊息的對話識別碼。
+
+執行 `swb trace HANDLE`，查看喚醒結果和推送紀錄。推送紀錄記下三種事件。分別是串流傳送、輪詢回應和成功的 Webhook 回應。
+
+在 SwB 主機上執行 `swb routine wake --stuck`，重試符合條件的喚醒。SwB 略過結果待確認的喚醒，以免重複執行。
+
 <span id="備份與升級" />
 
 ## 備份與升級 [#backups-and-upgrades]

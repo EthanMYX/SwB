@@ -9,13 +9,7 @@ description: 將應用程式與 SwB 配對，用它收發訊息和存取共享�
 
 <SetupPrompt name="agent-tool" lang="zh-Hant" />
 
-把提示詞貼給以 SwB 擁有者身分登入的代理。
-
-MCP 是應用程式使用外部工具的方式。為代理選個簡短的名稱。請以擁有者身分登入的代理依下方範例呼叫 `connect`。
-
-```python
-connect(what="agent-tool", choose={"agent":"example-agent"})
-```
+把提示詞貼給以 SwB 擁有者身分登入的代理。代理會呼叫 `connect(what="agent-tool", choose={"agent":"example-agent"})` 取得設定。
 
 名稱最多 40 個字元，可用小寫英文字母、數字和連字號。開頭請用小寫英文字母或數字。
 
@@ -77,34 +71,17 @@ chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
 chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 ```
 
-| 欄位 | 用途 |
-| - | - |
-| `name` | SwB 使用的代理名稱 |
-| `available` | 檢查工具是否可用的指令 |
-| `list` | 列出工作階段的指令，以及名稱和狀態等欄位在輸出中的位置 |
-| `check` | 傳送前確認工作階段狀態的指令 |
-| `send` | 將訊息交給工作階段的指令 |
-| `wait`, `read` | 等候工作階段完成及讀取回覆的指令 |
+將 `name` 設為你的代理名稱。在 `available` 填入工具就緒時會成功執行的指令。在 `list` 填入以 JSON 列出工作階段的指令。
 
 在 `sessions` 填入陣列的位置。如果輸出本身就是陣列，請填空字串。在 `id`、`name`、`dir` 和 `state` 填入各欄位的位置。在 `states` 將工具的狀態對應至 SwB 的狀態。
 
 在 `argv` 陣列中填入指令和參數。在 `send` 中將 `{session}` 作為單一參數。若要用參數傳送訊息，請將 `{text}` 緊接在 `--` 後面。若要透過標準輸入傳送訊息，請設定 `"stdin": "text"`。
 
-以下是 Paseo 的傳送指令範例。
+從 Paseo 外傳送訊息時，`send.argv` 使用 `["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"]`。在 `send.expect` 中，`agentId` 對應 `{session}`，`status` 為 `sent`。
 
-```json
-{
-  "send": {
-    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
-    "expect": {
-      "agentId": "{session}",
-      "status": "sent"
-    }
-  }
-}
-```
+用 `check` 確認工作階段可以接收新工作。用 `send` 將訊息交給工作階段。用 `send.reply` 從傳送指令的輸出讀取回覆。
 
-若要從傳送指令的輸出讀取回覆，請使用 `send.reply`。若用另一個指令讀取回覆，請使用 `read.reply`。
+若要用另一個指令讀取回覆，請在 `read` 填入該指令。將 `read.reply` 設為回覆欄位。工具提供等待回覆的指令時，請用 `wait`。
 
 請參閱[內建驅動程式範例](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets)。
 
