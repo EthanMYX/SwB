@@ -14,7 +14,7 @@ const faces = (page: Page) => page.evaluate(() => [...document.querySelectorAll(
   .filter((node) => node.getClientRects().length)
   .map((node) => node.getAttribute('data-mark')!));
 
-const slots = (page: Page) => page.evaluate(() => [...document.querySelectorAll('[data-hero-slot]')]
+const slots = (page: Page) => page.evaluate(() => [...document.querySelectorAll('.swb-hero-headline .swb-headline-line, [data-awwwb]')]
   .filter((node) => node.getClientRects().length)
   .map((node) => { const { left, top } = node.getBoundingClientRect(); return [Math.round(left), Math.round(top)]; }));
 
