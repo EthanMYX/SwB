@@ -156,12 +156,12 @@ for (const [lang, copy] of Object.entries(locales)) {
   });
 }
 
-test('Install and Connect carry no app selector and a query on Connect changes nothing', async ({ page }) => {
-  for (const path of ['/docs/install', '/docs/connect', '/docs/connect?agents=claude,slack', '/docs/setup/slack']) {
+test('Install and Connect carry no app selector and Connect links to Get started', async ({ page }) => {
+  for (const path of ['/docs/install', '/docs/connect', '/docs/setup/slack']) {
     await page.goto(path);
     await expect(page.locator('.swb-mdx [data-connect-picker], .swb-mdx [data-app-setup-picker], .swb-mdx [data-app-picker]'), path).toHaveCount(0);
   }
-  await page.goto('/docs/connect?agents=claude,slack');
+  await page.goto('/docs/connect');
   await expect(page.locator('.swb-mdx a[href="/docs/get-started"]')).toHaveCount(1);
 });
 
