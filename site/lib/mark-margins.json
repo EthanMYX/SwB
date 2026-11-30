@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "glyph": {
+    "threshold": 48,
+    "base": 0.6,
+    "density": 0.03,
+    "min": 0.56,
+    "max": 0.64,
+    "tolerance": 0.015
+  },
+  "fullBleed": {
+    "threshold": 140,
+    "target": 0.74,
+    "tolerance": 0.05
+  },
+  "classes": {
+    "amp.png": "full-bleed",
+    "herdr.png": "full-bleed",
+    "maestro.png": "full-bleed",
+    "rex.png": "full-bleed"
+  },
+  "skip": [
+    "capy-96.webp",
+    "chatgpt-96.webp",
+    "claude-code-96.webp",
+    "codex-96.webp"
+  ]
+}
