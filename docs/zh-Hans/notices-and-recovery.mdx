@@ -1,0 +1,57 @@
+---
+title: 通知与恢复
+description: 了解 SwB 怎样通知智能体和所有者，以及怎样恢复消息投递。
+---
+
+消息等待过久时，SwB 会发出通知。智能体通常先收到通知，有机会自行解决问题。问题持续时，SwB 会通知所有者。
+
+## 何时发送通知 [#when-swb-sends-a-notice]
+
+消息等待接收超过 `stuck_handle_s` 秒时，SwB 会发送通知。routine 唤醒失败也会触发通知。默认等待时间为 900 秒，即 15 分钟。可在[配置文件](/zh-Hans/docs/config)中调整。
+
+智能体读到消息或推送成功后，SwB 将消息记为已接收。参阅[收件箱与唤醒](/zh-Hans/docs/inbox-and-wakes)，了解这两种方式。
+
+## 智能体收到什么 [#what-the-agent-gets]
+
+智能体会在自己的邮箱中收到 SwB 的通知。通知列出原因、对话标识、智能体和项目。适用时，通知也会列出 routine 和最近一次唤醒尝试。通知中附有恢复方法。
+
+每种问题在同一个智能体的邮箱中保留一条有效通知。问题解决后，SwB 会自动关闭通知。
+
+消息仍在等待接收或推送失败时，SwB 也会用通知唤醒智能体。routine 唤醒失败时，SwB 只把通知留在邮箱中。
+
+先调用 `inbox` 读取消息。用对话标识调用 `message_trace`。再按通知中的原因处理。要联系所有者，请向 `owner` 发送消息。
+
+| 原因 | 含义 | 智能体的操作 |
+| - | - | - |
+| 等待接收 | 消息正在邮箱中等待连接来读取。 | 每次会话启动时调用 `inbox`。 |
+| 唤醒处理中 | routine 唤醒已开始，正在处理。 | 调用 `routine_list` 检查令牌。用 `routine_remove` 移除原 routine。再用 `routine_add` 和新令牌添加它。 |
+| 唤醒失败 | routine 唤醒失败。 | 按「唤醒处理中」的方法操作。 |
+| 唤醒结果待确认 | routine 可能已启动。 | 查看 routine 在唤醒时刻的运行记录。再按「唤醒处理中」的方法操作。 |
+| 唤醒超出项目范围 | routine 属于另一个项目。 | 调用 `routine_list` 查看每个 routine 所属的项目。调用 `routine_add`，为消息所属的项目添加 routine。 |
+| 推送失败 | SwB 向连接推送消息失败。 | 调用 `inbox` 读取消息。SwB 将消息留在邮箱中等你读取。 |
+
+## 所有者收到什么 [#what-the-owner-gets]
+
+SwB 会再等一个 `stuck_handle_s` 时段。问题仍在时，SwB 会通知所有者。能读取智能体邮箱的连接数为 0 时，所有者会立即收到通知。
+
+routine、Companion、可读取收件箱的密钥和有效的 MCP Events 订阅都算作连接。
+
+所有者收到的通知包含同样的信息和恢复方法。运行 `swb routine stuck` 查看等待接收的消息。运行 `swb trace HANDLE` 查看消息路由。涉及 routine 时，运行 `swb routine wake --stuck` 再次唤醒。参阅[维护 SwB](/zh-Hans/docs/operate)。
+
+如果密钥只有发送权限，请添加 `inbox`。在该智能体的 `auth.key_tools` 中设置这项权限。如果智能体的连接数为 0，请[将它连接到 SwB](/zh-Hans/docs/connect)。
+
+## SwB 拒绝哪些消息 [#messages-that-swb-refuses]
+
+SwB 会拒绝以下两种消息，并将第三种留在邮箱中等待投递。
+
+| 情况 | SwB 的处理方式 |
+| - | - |
+| 回复 SwB 系统通知 | SwB 拒绝回复，并提示按通知中的方法处理。 |
+| 给仅有发送密钥的智能体发消息 | SwB 拒绝消息，并指出智能体和解决方法。 |
+| 给连接数为 0 的智能体发消息 | 消息留在邮箱中。发送结果包含 `waiting_for_connection` 和 `note`。智能体连接后，SwB 会投递消息。 |
+
+## 升级之后 [#after-an-upgrade]
+
+升级时，SwB 执行一次清理，关闭旧的待投递记录。每条关闭操作都会写入审计日志。所有者只会收到新问题的通知。
+
+处理问题期间，消息会保留在邮箱中。
