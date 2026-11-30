@@ -27,7 +27,7 @@ El acceso de propietario necesita un inicio de sesión OAuth aprobado por el pro
 | Envía esto a mi Capy Captain. | Envía la tarea y espera la respuesta |
 | ¿A quién puedes enviar mensajes? | Lista los destinos a los que puede enviar el agente |
 
-El agente llama a la herramienta `connect`. SwB responde con el siguiente paso para esa plataforma. Cuando un paso necesita un token, SwB da un enlace de entrega de un solo uso. Abre el enlace y pega allí el token. [Credenciales](/es/docs/credentials) explica los enlaces de entrega.
+El agente llama a la herramienta `connect`. SwB responde con el siguiente paso para esa plataforma. Si hace falta un token, SwB te da un enlace de entrega de un solo uso. Abre el enlace. Pega allí el token. [Credenciales](/es/docs/credentials) explica los enlaces de entrega.
 
 ## Instrucciones para el agente
 
@@ -49,7 +49,7 @@ Una habilidad es un archivo de instrucciones que puede cargar una aplicación. E
 
 Pide a tu agente que llame a `swb_guide(trigger="setup")` para ver cómo instalar la habilidad en tu versión de SwB.
 
-En Claude Code, añade el complemento SwB para cargar las habilidades.
+En Claude Code, añade el plugin de SwB para cargar las habilidades.
 
 ```text
 /plugin marketplace add ZhehanZhang/SwB
@@ -98,7 +98,7 @@ Con una clave emparejada, `tools/list` muestra las herramientas del rol de agent
 
 El flujo empieza con un evento `ready`. Cada evento `item` tiene datos JSON con un `cursor`, un `handle` de conversación y los datos del mensaje. El ID del evento es el cursor, que marca una posición en el flujo.
 
-El flujo empieza en la posición más reciente de forma predeterminada. Para continuar desde un punto, envía el último ID de evento en la cabecera `Last-Event-ID` o en el parámetro de consulta `after`. Consulta [Mensajes](/es/docs/tools#mensajes) para las entradas de `reply` y `get_message`.
+El flujo empieza en la posición más reciente de forma predeterminada. Para continuar, envía el último ID de evento en la cabecera `Last-Event-ID` o en el parámetro `after`. Consulta [Mensajes](/es/docs/tools#mensajes) para las entradas de `reply` y `get_message`.
 
 ## Prompts de configuración
 

@@ -60,10 +60,10 @@ Abre una sesión desde una segunda terminal.
 codex --remote unix://
 ```
 
-Usa otra terminal para el companion. Usa la misma carpeta de ajustes de Codex en todas las terminales. Para un socket personalizado, usa `unix://<path>` en los dos comandos anteriores. Define `SWB_CODEX_SOCKET` con esa ruta en la terminal del companion.
+Usa otra terminal para Companion. Usa la misma carpeta de ajustes de Codex en todas las terminales. Para un socket personalizado, usa `unix://<path>` en los dos comandos anteriores. Define `SWB_CODEX_SOCKET` con esa ruta en la terminal de Companion.
 
 ```sh
 swb companion connect https://swb.example.com --cap codex
 ```
 
-El companion lee los eventos de sesión del servidor de la app. Comprueba que existe un destino `local:session:<companion>:codex:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.
+Companion lee los eventos de sesión del servidor de la app. Comprueba que existe un destino `local:session:<companion>:codex:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.

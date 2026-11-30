@@ -25,7 +25,7 @@ Pasa la dirección de la sesión como `to` en `send`. SwB intenta entregar el me
 
 Si una sesión está bloqueada, responde a la solicitud en la sesión. SwB conserva el mensaje en el buzón si el remitente puede usar ese buzón.
 
-El companion informa del estado de la sesión a tu servidor SwB. También puede enviar el nombre de la sesión y el nombre de la carpeta. El companion puede devolver una respuesta a cada mensaje que entrega directamente. El resto de la sesión se queda en el dispositivo.
+Companion informa del estado de la sesión a tu servidor SwB. También puede enviar el nombre de la sesión y el nombre de la carpeta. Companion puede devolver una respuesta a cada mensaje que entrega directamente. El resto de la sesión se queda en el dispositivo.
 
 ## Hooks de estado
 
@@ -35,7 +35,7 @@ Un hook ejecuta un comando cuando un agente informa de un cambio. Los hooks de e
 swb companion connect https://swb.example.com --cap hooks
 ```
 
-Instala el comando `swb` con [pipx](/es/docs/install). Asegúrate de que `swb` está en la ruta de búsqueda de comandos del agente. Si defines `SWB_COMPANION_HOME`, usa la misma carpeta para el agente y el companion.
+Instala el comando `swb` con [pipx](/es/docs/install). Asegúrate de que `swb` está en la ruta de búsqueda de comandos del agente. Si defines `SWB_COMPANION_HOME`, usa la misma carpeta para el agente y Companion.
 
 | Agente | Comando de evento | Configuración |
 | --- | --- | --- |
@@ -53,9 +53,9 @@ Abre una sesión nueva después de configurar el hook. Comprueba que su direcci�
 
 ## Herdr
 
-Abre un agente de terminal en un panel de Herdr, un área de la terminal. El companion recibe los eventos de sesión a través del socket de Herdr. Un socket es una conexión que usan los programas dentro del mismo dispositivo.
+Abre un agente de terminal en un panel de Herdr, un área de la terminal. Companion recibe los eventos de sesión a través del socket de Herdr. Un socket es una conexión que usan los programas dentro del mismo dispositivo.
 
-Para una sesión con nombre o una ruta de socket personalizada, consulta los [ajustes de Herdr del companion](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48).
+Para una sesión con nombre o una ruta de socket personalizada, consulta los [ajustes de Herdr de Companion](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48).
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -67,7 +67,7 @@ Para recibir respuestas desde el panel, configura el [hook de estado](#hooks-de-
 
 Rex es una app de terminal de Superlogical. Un servidor de Rex mantiene las sesiones en marcha. Un panel es un área de la terminal en Rex, y cada panel tiene un ID de bloque estable.
 
-Usa Rex 0.1.0-preview.25 o posterior. El companion muestra los paneles de terminal del servidor de Rex del dispositivo.
+Usa Rex 0.1.0-preview.25 o posterior. Companion muestra los paneles de terminal del servidor de Rex del dispositivo.
 
 ```sh
 swb companion connect https://swb.example.com --cap rex --cap hooks
@@ -77,7 +77,7 @@ Cada panel se convierte en el destino `local:session:<companion>:rex:<block uuid
 
 Para recibir respuestas desde el panel, configura el [hook de estado](#hooks-de-estado) que corresponda. El hook lee `REX_BLOCK`, que Rex define en cada panel. El estado de una sesión aparece como `unknown` hasta que un hook de estado lo informa. Envía un mensaje corto de prueba al destino. Comprueba que aparece en el panel. Si configuraste un hook de estado, comprueba la respuesta con `result`.
 
-Para mostrar los paneles de otros hosts de Rex, define `SWB_REX_HOSTS` con las etiquetas de host de `rex hosts`, separadas por comas. Un host es un equipo que ejecuta un servidor de Rex. Los hooks de estado se ejecutan donde se ejecuta el agente. Las respuestas llegan desde los paneles del propio dispositivo del companion. Ejecuta un companion en el otro host para recibir respuestas allí. Consulta [Configurar Rex](/es/docs/setup/rex).
+Para mostrar los paneles de otros hosts de Rex, configura `SWB_REX_HOSTS`. Usa las etiquetas de `rex hosts`. Sepáralas con comas. Un host es un equipo que ejecuta un servidor de Rex. Los hooks de estado funcionan en el mismo dispositivo que el agente. Las respuestas llegan desde los paneles del propio dispositivo de Companion. Ejecuta Companion en el otro host para recibir respuestas allí. Consulta [Configurar Rex](/es/docs/setup/rex).
 
 ## Codex
 
@@ -93,13 +93,13 @@ Abre una sesión desde una segunda terminal.
 codex --remote unix://
 ```
 
-Usa otra terminal para el companion. Usa la misma carpeta de ajustes de Codex en todas las terminales. Para un socket personalizado, usa `unix://<path>` en los dos comandos anteriores. Define `SWB_CODEX_SOCKET` con esa ruta en la terminal del companion.
+Usa otra terminal para Companion. Usa la misma carpeta de ajustes de Codex en todas las terminales. Para un socket personalizado, usa `unix://<path>` en los dos comandos anteriores. Define `SWB_CODEX_SOCKET` con esa ruta en la terminal de Companion.
 
 ```sh
 swb companion connect https://swb.example.com --cap codex
 ```
 
-El companion lee los eventos de sesión del servidor de la app. Comprueba que existe un destino `local:session:<companion>:codex:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.
+Companion lee los eventos de sesión del servidor de la app. Comprueba que existe un destino `local:session:<companion>:codex:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.
 
 ## OpenCode
 
@@ -109,17 +109,17 @@ Inicia el servidor OpenCode en el dispositivo.
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-Abre una sesión en ese servidor. Define `SWB_OPENCODE_URL` con la dirección local del servidor. Para un servidor protegido con contraseña, consulta los [ajustes de OpenCode del companion](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228).
+Abre una sesión en ese servidor. Define `SWB_OPENCODE_URL` con la dirección local del servidor. Para un servidor protegido con contraseña, consulta los [ajustes de OpenCode de Companion](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228).
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
 ```
 
-El companion lee los eventos de sesión del servidor OpenCode. Comprueba que existe un destino `local:session:<companion>:opencode:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.
+Companion lee los eventos de sesión del servidor OpenCode. Comprueba que existe un destino `local:session:<companion>:opencode:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.
 
 ## DeepSeek [#deepseek-harness]
 
-Usa DeepSeek `0.2.2-rc.5`. Un perfil es un conjunto de ajustes de la app. Instala el puente de SwB en el perfil `web`. El puente envía los eventos de sesión al companion.
+Usa DeepSeek `0.2.2-rc.5`. Un perfil es un conjunto de ajustes de la app. Instala el puente de SwB en el perfil `web`. El puente envía los eventos de sesión a Companion.
 
 Usa una copia local de la rama `release/1.0`. Cambia `/path/to/SwB` por la ruta completa de esa copia.
 
@@ -127,7 +127,7 @@ Usa una copia local de la rama `release/1.0`. Cambia `/path/to/SwB` por la ruta 
 dsh plugin --profile web add /path/to/SwB/integrations/dsh
 ```
 
-Reinicia DeepSeek con el perfil `web`. Abre una sesión. Si defines `SWB_COMPANION_HOME`, usa la misma ruta absoluta para DeepSeek y el companion.
+Reinicia DeepSeek con el perfil `web`. Abre una sesión. Si defines `SWB_COMPANION_HOME`, usa la misma ruta absoluta para DeepSeek y Companion.
 
 ```sh
 swb companion connect https://swb.example.com --cap dsh
@@ -137,11 +137,11 @@ Comprueba que existe un destino `local:session:<companion>:dsh:<session>`. Enví
 
 ## Apps con sesiones abiertas [#agent-tools]
 
-Orca y Paseo usan un controlador. Un controlador indica al companion cómo encontrar sesiones abiertas y enviarles mensajes. Amp usa un complemento que añade funciones a Amp. Las sesiones abiertas aparecen en `targets(block="local")`. Usa la dirección completa del resultado.
+Orca y Paseo usan un controlador. Un controlador indica a Companion cómo encontrar sesiones abiertas y enviarles mensajes. Amp usa un plugin que añade funciones a Amp. Las sesiones abiertas aparecen en `targets(block="local")`. Usa la dirección completa del resultado.
 
 ### Orca [#orca]
 
-Instala el [comando de Orca](https://orca.dev/docs/cli/overview). Ejecuta el companion en una terminal de Orca. Inicia el agente en otra terminal de Orca.
+Instala el [comando de Orca](https://orca.dev/docs/cli/overview). Ejecuta Companion en una terminal de Orca. Inicia el agente en otra terminal de Orca.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
@@ -151,7 +151,7 @@ SwB usa el sistema de mensajes de Orca para enviar tareas y leer respuestas. Pid
 
 ### Paseo [#paseo]
 
-Inicia el servicio en segundo plano de Paseo en el dispositivo. Abre una sesión de agente. Ejecuta el companion con los mismos ajustes de Paseo.
+Inicia el servicio en segundo plano de Paseo en el dispositivo. Abre una sesión de agente. Ejecuta Companion con los mismos ajustes de Paseo.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
@@ -161,11 +161,11 @@ SwB envía tareas a una sesión que esté lista. SwB lee la respuesta en Paseo. 
 
 ### Amp [#amp]
 
-Instala Amp. Asegúrate de que Amp encuentre `swb` en la ruta de búsqueda de comandos. Instala el complemento de SwB en el dispositivo donde se ejecuta Amp.
+Instala Amp. Asegúrate de que Amp encuentre `swb` en la ruta de búsqueda de comandos. Instala el plugin de SwB en el dispositivo donde se ejecuta Amp.
 
 ```sh
 swb hook amp --install-plugin
 swb companion connect https://swb.example.com --cap hooks
 ```
 
-Abre un hilo local nuevo en Amp. El complemento informa del estado del hilo y le pasa las tareas de SwB. Consulta [Configurar Amp](/es/docs/setup/amp) para conectar las herramientas del agente.
+Abre un hilo local nuevo en Amp. El plugin informa del estado del hilo y le pasa las tareas de SwB. Consulta [Configurar Amp](/es/docs/setup/amp) para conectar las herramientas del agente.
