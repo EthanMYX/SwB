@@ -59,11 +59,11 @@ const avatar: Partial<Record<MarkKind, string>> = {
 const platform: Partial<Record<MarkKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
   matrix: ['/marks/matrix.svg', 'var(--foreground)'],
-  lark: [lark.src, 'var(--foreground)'],
 };
 const platformColor: Partial<Record<MarkKind, string>> = {
   discord: '/marks/discord.svg',
   wechat: wechat.src,
+  lark: lark.src,
 };
 
 export function glyphSize(kind: string): CSSProperties {
