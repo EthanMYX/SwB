@@ -3,21 +3,21 @@
 import type { CSSProperties } from 'react';
 import { heroApps } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
-import { HeroMark } from './switchboard-hero';
+import { HeroFaces } from './switchboard-hero';
 
 type Props = { lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
 
 export function HeroTitle({ lead, talks, realtime, sub, without, fit }: Props) {
-  const { pair } = useHeroMotion();
+  const { tiles: [a, b] } = useHeroMotion();
   const name = (kind: string) => heroApps.find((app) => app.kind === kind)!.label;
   return (
     <>
       <p className="swb-hero-lead">{lead}</p>
-      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${name(pair.a)} ${talks} ${name(pair.b)} ${realtime}`}>
+      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${name(a.kind)} ${talks} ${name(b.kind)} ${realtime}`}>
         <span className="swb-headline-line">
-          <span key={pair.a} className="swb-headline-slot" data-hero-slot="a"><HeroMark kind={pair.a} className="swb-headline-mark" /></span>
+          <span className="swb-headline-slot" data-hero-slot="a"><HeroFaces cell={a} className="swb-headline-mark" /></span>
           <span>{talks}</span>
-          <span key={pair.b} className="swb-headline-slot" data-hero-slot="b"><HeroMark kind={pair.b} className="swb-headline-mark" /></span>
+          <span className="swb-headline-slot" data-hero-slot="b"><HeroFaces cell={b} className="swb-headline-mark" /></span>
         </span>
         <span className="swb-headline-line">{realtime}</span>
       </h1>

@@ -44,10 +44,10 @@ const avatars = {
 };
 const masked = {
   slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'],
-  matrix: ['site/public/marks/matrix.svg', 'foreground'], imessage: ['site/public/marks/imessage.svg', 'foreground'], lark: ['web/src/assets/lark.svg', 'foreground'],
+  matrix: ['site/public/marks/matrix.svg', 'foreground'], lark: ['web/src/assets/lark.svg', 'foreground'],
 };
 const glyphs = {
-  discord: () => 'site/public/marks/discord.svg', telegram: () => 'site/public/marks/telegram.svg',
+  discord: () => 'site/public/marks/discord.svg', telegram: () => 'site/public/marks/telegram.svg', imessage: () => 'site/public/marks/imessage.svg',
   wechat: () => 'web/src/assets/wechat.svg', goose: () => 'web/src/assets/goose.svg',
   opencode: (theme) => theme === 'dark' ? 'web/src/assets/opencode-dark.svg' : 'web/src/assets/opencode.svg',
   cloudflare: (theme) => 'site/public/marks/cloudflare-on-' + theme + '.svg',

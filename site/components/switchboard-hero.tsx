@@ -5,7 +5,7 @@ import type { CSSProperties } from 'react';
 import { Terminal } from 'lucide-react';
 import capy from '../../src/switchboard/slack/avatars/capy.png';
 import type { Locale } from '@/lib/i18n';
-import type { HeroCell } from '@/lib/hero-cycle';
+import { HERO_SLOTS, type HeroCell } from '@/lib/hero-cycle';
 import { heroApps, type HeroApp } from '@/lib/live';
 import { getStartedHref, setup, type SetupMark } from '@/lib/setup';
 import { useHeroMotion } from './hero-motion';
@@ -22,12 +22,21 @@ export function HeroMark({ kind, className = '' }: { kind: HeroApp; className?: 
   return <MarkTile kind={kind} className={className} />;
 }
 
-function Node({ cell: { kind, prev }, index, lang, style }: { cell: HeroCell<HeroApp>; index: number; lang: Locale; style: CSSProperties }) {
+export function HeroFaces({ cell: { kind, prev }, className }: { cell: HeroCell<HeroApp>; className?: string }) {
+  return (
+    <>
+      {prev && <span key={'out-' + prev} className="swb-cell-face swb-cell-out" data-mark={prev}><HeroMark kind={prev} className={className} /></span>}
+      <span key={kind} className={prev ? 'swb-cell-face swb-cell-in' : 'swb-cell-face'} data-mark={kind} data-face><HeroMark kind={kind} className={className} /></span>
+    </>
+  );
+}
+
+function Node({ cell, index, lang, style }: { cell: HeroCell<HeroApp>; index: number; lang: Locale; style: CSSProperties }) {
+  const { kind } = cell;
   return (
     <Link href={getStartedHref(lang, kind in setup ? [kind as SetupMark] : [])} prefetch={false} className="swb-cell" data-cell={index} style={style}
       aria-label={heroApps.find((app) => app.kind === kind)!.label}>
-      {prev && <span key={'out-' + prev} className="swb-cell-face swb-cell-out"><HeroMark kind={prev} /></span>}
-      <span key={kind} className={prev ? 'swb-cell-face swb-cell-in' : 'swb-cell-face'} data-face><HeroMark kind={kind} /></span>
+      <HeroFaces cell={cell} />
     </Link>
   );
 }
@@ -61,7 +70,7 @@ function HexBoard({ marks, lang, layout }: { marks: HeroCell<HeroApp>[]; lang: L
 }
 
 export function SwitchboardHero({ label, lang }: { label: string; lang: Locale }) {
-  const { cells: marks } = useHeroMotion();
+  const marks = useHeroMotion().tiles.slice(HERO_SLOTS);
   return (
     <figure className="swb-hero" aria-label={label}>
       <div className="hidden sm:contents"><HexBoard marks={marks} lang={lang} layout="wide" /></div>

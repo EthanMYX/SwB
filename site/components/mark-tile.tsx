@@ -5,10 +5,15 @@ import lark from '../../web/src/assets/lark.svg';
 import tones from '@/lib/mark-tones.json';
 import margins from '@/lib/mark-margins.json';
 
+export type AppMark =
+  | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp' | 'factory' | 'paradev' | 'happy' | 'orchestrator' | 'devin'
+  | 'tembo' | 'hoplite' | 'agent-of-empires' | 'bb' | 'boxes' | 'claude-squad' | 'cmux' | 'emdash' | 'maestro' | 'monocode'
+  | 'multica' | 'openchamber' | 'traycer';
+
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
   | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'lark' | 'matrix' | 'wechat' | 'imessage' | 'github' | 'webhook'
-  | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp';
+  | AppMark;
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -29,17 +34,35 @@ const avatar: Partial<Record<MarkKind, string>> = {
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
   amp: '/avatars/amp.png',
+  factory: '/avatars/factory.png',
+  paradev: '/avatars/paradev.png',
+  happy: '/avatars/happy.png',
+  orchestrator: '/avatars/orchestrator.png',
+  devin: '/avatars/devin.png',
+  tembo: '/avatars/tembo.png',
+  hoplite: '/avatars/hoplite.png',
+  'agent-of-empires': '/avatars/agent-of-empires.png',
+  bb: '/avatars/bb.png',
+  boxes: '/avatars/boxes.png',
+  'claude-squad': '/avatars/claude-squad.png',
+  cmux: '/avatars/cmux.png',
+  emdash: '/avatars/emdash.png',
+  maestro: '/avatars/maestro.png',
+  monocode: '/avatars/monocode.png',
+  multica: '/avatars/multica.png',
+  openchamber: '/avatars/openchamber.png',
+  traycer: '/avatars/traycer.png',
 };
 const platform: Partial<Record<MarkKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
   github: ['/marks/github.svg', 'var(--foreground)'],
   matrix: ['/marks/matrix.svg', 'var(--foreground)'],
-  imessage: ['/marks/imessage.svg', 'var(--foreground)'],
   lark: [lark.src, 'var(--foreground)'],
 };
 const platformColor: Partial<Record<MarkKind, string>> = {
   discord: '/marks/discord.svg',
   telegram: '/marks/telegram.svg',
+  imessage: '/marks/imessage.svg',
   wechat: wechat.src,
 };
 
