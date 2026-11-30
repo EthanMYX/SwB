@@ -266,6 +266,21 @@
   box-shadow: 0 0 0 1px var(--mark-ring);
 }
 
+:is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/'] > svg:first-child,
+:is([data-radix-popper-content-wrapper] a)[href^='https://claude.ai/'] > svg:first-child { display: none; }
+:is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/']::before,
+:is([data-radix-popper-content-wrapper] a)[href^='https://claude.ai/']::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background: center / cover no-repeat;
+}
+:is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/']::before { background-image: url('/avatars/chatgpt-96.webp'); }
+:is([data-radix-popper-content-wrapper] a)[href^='https://claude.ai/']::before { background-image: url('/avatars/claude.png'); }
+.dark :is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/']::before { box-shadow: 0 0 0 1px var(--mark-ring); }
+
 .swb-you { background: var(--surface-sunken); color: var(--foreground); }
 
 :root.light { color-scheme: light; }

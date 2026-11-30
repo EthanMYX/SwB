@@ -1,9 +1,10 @@
 'use client';
 
-import { Check, Copy, ExternalLink } from 'lucide-react';
+import { Check, Copy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { openUrl, type Target } from '@/lib/setup';
 import { personalizeSwb } from '@/lib/urls';
+import { MarkTile } from './mark-tile';
 import { useSwbAddress } from './swb-address-provider';
 
 const targetNames: Record<Target, string> = { claude: 'Claude', chatgpt: 'ChatGPT', grok: 'Grok' };
@@ -47,7 +48,7 @@ export function PromptActions({ text, labels, targets }: { text: string; labels:
       <CopyTextButton text={text} labels={labels} className={link} />
       {targets.map((target) => (
         <a key={target} className={link} href={openUrl[target](text)} target="_blank" rel="noreferrer">
-          <ExternalLink aria-hidden="true" />{labels.open.replace('{app}', targetNames[target])}
+          <MarkTile kind={target} className="size-[18px]!" />{labels.open.replace('{app}', targetNames[target])}
         </a>
       ))}
     </div>
