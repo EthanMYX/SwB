@@ -26,7 +26,7 @@ Agents follow their owner and the guide from their own SwB server. Setup prompts
 
 A guide update from outside the package loads with a valid release signature and a newer version. Every other update keeps the bundled guide, and SwB logs each accepted update. SwB 1.1.1 serves the bundled guide. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
 
-swb.one sends security headers, and a check compares each setup prompt page with the release every 15 minutes. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
+swb.one sends security headers. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
 
 Connect Antigravity CLI as a terminal agent. The setup prompts, guides, status hooks and console use the Antigravity CLI name and config. The `gemini-cli` alias still works. [#151](https://github.com/ZhehanZhang/SwB/pull/151)
 
