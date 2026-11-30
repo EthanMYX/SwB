@@ -59,11 +59,12 @@ test('ticking apps builds one combined prompt with a guide link per app', async 
     await picker.getByRole('checkbox', { name, exact: true }).check();
   }
   const prompt = await preview.inputValue();
-  expect(prompt).toContain('### Claude Code, Herdr');
+  expect(prompt).toContain('### Claude Code');
+  expect(prompt).toContain('### Herdr');
   expect(prompt).toContain('### Devin');
   expect(prompt).toContain('### Orca');
   for (const name of ['Slack', 'Feishu / Lark', 'Matrix', 'iMessage']) expect(prompt).toContain(`### ${name}`);
-  expect(prompt.match(/^### /gm)).toHaveLength(7);
+  expect(prompt.match(/^### /gm)).toHaveLength(8);
   const guides = picker.locator('[data-app-guides] a');
   await expect(guides).toHaveCount(8);
   expect(await guides.evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))).toEqual(
