@@ -9,13 +9,7 @@ description: 将应用与 SwB 配对，用它收发消息和共享记忆。
 
 <SetupPrompt name="agent-tool" lang="zh-Hans" />
 
-把提示词粘贴到以 SwB 所有者身份登录的智能体中。
-
-MCP 是应用使用外部工具的方式。选一个简短的智能体名称。让以所有者身份登录的智能体按下面的示例调用 `connect`。
-
-```python
-connect(what="agent-tool", choose={"agent":"example-agent"})
-```
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。智能体会调用 `connect(what="agent-tool", choose={"agent":"example-agent"})` 获取设置。
 
 名称最多 40 个字符，可用小写英文字母、数字和连字符。开头用小写英文字母或数字。
 
@@ -68,7 +62,7 @@ swb companion connect https://swb.example.com --cap webhook
 
 ## 驱动配置文件 [#driver-manifest]
 
-把驱动设置保存为 JSON 文件。保存目录是 `$XDG_CONFIG_HOME/swb/ade/`。默认目录是 `~/.config/swb/ade/`。
+驱动配置文件是一个 JSON 文件，指定 Companion 要运行的命令。将文件保存为 `~/.config/swb/ade/<name>.json`。如果设置了 `XDG_CONFIG_HOME`，请使用其中的 `swb/ade` 目录。
 
 在 Linux 或 macOS 上使用自定义驱动。目录和文件必须归运行 Companion 的账户所有。把 `example-agent` 换成你的智能体名称。目录权限设为 `0700`。文件权限设为 `0600`。已有配置也使用这些权限。
 
@@ -77,34 +71,13 @@ chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"
 chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 ```
 
-| 字段 | 用途 |
-| - | - |
-| `name` | SwB 使用的智能体名称 |
-| `available` | 检查工具是否可用的命令 |
-| `list` | 列出会话的命令，以及名称和状态等字段在输出中的位置 |
-| `check` | 发送前检查会话状态的命令 |
-| `send` | 把消息交给会话的命令 |
-| `wait`, `read` | 等待会话处理完成和读取回复的命令 |
-
-用 `sessions` 指定数组的位置。如果输出本身就是数组，填写空字符串。用 `id`、`name`、`dir` 和 `state` 指定会话字段的位置。用 `states` 把工具的状态对应到 SwB 的状态。
+把 `name` 设为你的智能体名称。把 `available` 设为工具就绪时会成功执行的命令。把 `list` 设为以 JSON 返回会话列表的命令。用 `sessions` 指定会话数组的位置。如果输出本身就是数组，填写空字符串。用 `id`、`name`、`dir` 和 `state` 指定会话字段的位置。用 `states` 把工具的状态对应到 SwB 的状态。
 
 在 `argv` 数组中填写命令及其参数。首项为可执行文件。此后每一项都是一个参数。在 `send` 中把 `{session}` 作为单独的参数填写。要用参数传入消息，把 `{text}` 紧接在参数 `--` 后面。要通过标准输入传入消息，设置 `"stdin": "text"`。
 
-下面是 Paseo 的发送命令示例。
+用 `check` 确认会话可以接收新任务。用 `send` 把消息交给会话。要从发送命令的输出中读取回复，设置 `send.reply`。要用单独的命令读取回复，把 `read` 设为该命令。用 `read.reply` 指定回复字段。如果工具提供等待回复的命令，使用 `wait`。
 
-```json
-{
-  "send": {
-    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
-    "expect": {
-      "agentId": "{session}",
-      "status": "sent"
-    }
-  }
-}
-```
-
-从发送命令的输出中读取回复时，使用 `send.reply`。用单独的命令读取回复时，使用 `read.reply`。
+以 Paseo 的 `without_caller` 设置为例。`send` 中的 `argv` 为 `["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"]`。`expect` 为 `{"agentId": "{session}", "status": "sent"}`。
 
 参阅[内置驱动示例](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets)。
 

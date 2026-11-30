@@ -49,6 +49,23 @@ SwB 可以仅凭环境变量运行。MCP 模块默认启动。某些模块在你
 
 有些模块可以凭环境中的凭据启动。设置方法见[连接](/zh-Hans/docs/connect)。[发布版的环境变量示例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)列出了具名工作区和具名 routine 所用的凭据名称。
 
+### 助手连接
+
+用 `use` 指定连接类型。把 `enabled` 设为 `false` 可以关闭连接。
+
+| 应用 | 类型键 | 类型值 | 启用键 |
+| - | - | - | - |
+| [Capy Captains](/zh-Hans/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/zh-Hans/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/zh-Hans/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/zh-Hans/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| routine 配置键 | 用途 |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | 项目 routine 用 `project`，通用 routine 用 `general` |
+| `blocks.claude-routine.routines.*.slugs` | 可以为该 routine 接收消息的其他短名称 |
+| `blocks.grok-routine.routines.*.primary` | 设为 `true` 后，SwB 会优先为该项目选择这个 routine |
+
 ### Conductor Cloud [#conductor]
 
 添加此模块，即可把任务发送给 [Conductor Cloud](/zh-Hans/docs/setup/conductor)。
@@ -69,7 +86,6 @@ blocks:
 | `blocks.conductor.enabled` | 设为 `true` 即可启用 |
 | `blocks.conductor.agent` | 新建工作区使用的智能体，可选 `codex`、`claude` 或 `cursor` |
 | `blocks.conductor.model` | 所选智能体使用的模型 ID |
-| `CONDUCTOR_API_KEY` | Conductor API 密钥 |
 
 打开 `connect(what="conductor")` 返回的认领链接。把密钥保存到链接中的私密表单。也可以用服务器环境变量 `CONDUCTOR_API_KEY` 设置密钥。
 
@@ -129,7 +145,9 @@ SwB 会按 `blocks` 部分加载模块，取代自动选择。把 MCP 模块设�
 | `public_url` | MCP 和登录使用的公网地址。应用经你批准后，借助 OAuth 登录 |
 | `data_dir` | 数据目录的路径。在这里设置，或用 `SWB_DATA_DIR` 设置 |
 | `timezone` | 每日计数和限额使用的时区。默认为 `UTC` |
+| `locale` | 发给所有者的消息和邮件使用的语言。此设置优先于所有者上次保存的语言。默认为 `en` |
 | `turn_cap` | SwB 暂停对话前允许的轮数。默认为 `200`。设为 `null` 可以关闭这项限制 |
+| `stuck_handle_s` | 等待 routine 唤醒或智能体读取邮箱消息的秒数。超时后，SwB 会通知智能体。问题再持续同样长的时间，SwB 会通知所有者。默认为 `900` |
 | `blocks` | 要加载的模块，以类型或你自定的标签命名 |
 | `agents` | 按名称定义的智能体 |
 | `agents.*.label` | 智能体的显示名称 |
