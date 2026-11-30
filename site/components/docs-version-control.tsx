@@ -51,11 +51,6 @@ export function DocsSiteHeader({ lang, repository, versions }: { lang: Locale; r
     versionControl={(sheet) => <DocsVersionControl lang={lang} version={version} options={options} sheet={sheet} />} />;
 }
 
-export function FooterVersionControl({ lang, versions }: { lang: Locale; versions: VersionPages }) {
-  const { version, options } = versionLinks(lang, versions, usePathname());
-  return <DocsVersionControl lang={lang} version={version} options={options} footer />;
-}
-
 export function DocsVersionControl({ lang, version, options, sheet = false, footer = false }: {
   lang: Locale;
   version: string;

@@ -88,7 +88,7 @@ jobs:
         with:
           python-version: '3.13'
           ignore-nothing-to-cache: true
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e --shard=${{ matrix.shard }}/3 --reporter=line
         env:
           CI: 'true'
