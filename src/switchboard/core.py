@@ -36,7 +36,8 @@ from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions
 from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
-from .delivery_health import WAKE_REASONS, compact_pickups, stuck_handles as find_stuck_handles, uncollected_wake_failures
+from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
+                              stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
 from .env import env_value
 from .hook_wake import HookWake
 from .i18n import format_number, owner_locale
@@ -144,6 +145,7 @@ class Switchboard:
         self.memory = Memory(self.store, self.projects, self.cfg.mirror_dir, self.cfg.mirror_debounce_s)
         self.routes = Routes(self.store)
         self.inbox = Inbox(self.store)
+        close_legacy_deliveries(self)
         self._chat_presence_since = self.clock()
         for use in self.cfg.retired_blocks:
             log.warning(retired_block_warning(use))
@@ -369,6 +371,50 @@ class Switchboard:
     def owner_notice_clear(self, key: str) -> None:
         self.store.n("UPDATE owner_notices SET active = 0, at = ? WHERE key = ? AND active = 1", (self.clock(), key))
 
+    def delivery_notice(self, key: str, agent: str, subject: NoticeTitle, agent_text: str, owner_text: str, *,
+                        project: str | None = None, wake: bool = True) -> None:
+        """Tell the agent about its own delivery problem first, through its routine wake or its connector. A failed or
+        unconfirmed routine is never fired again for its own notice. The owner gets the notice when the agent can be
+        reached by no path, or after the agent's recovery window."""
+        sender = {"kind": "system", "label": "SwB", "origin": "system", "trust": "system"}
+        title = {"name": subject.key.removeprefix("server.inbox.title.notice."), "text": str(subject), "args": subject.args}
+
+        def write(db: sqlite3.Connection) -> str | None:
+            row = db.execute("SELECT active FROM agent_notices WHERE key = ?", (key,)).fetchone()
+            if row is not None and row["active"]:
+                return None
+            now, handle = self.clock(), self.inbox.new_handle()
+            meta = {"from": sender, "notice": key, "display_title_key": subject.key, "display_title_args": subject.args}
+            db.execute("""INSERT INTO handles(handle, owner, destination, ref, project, title, meta, created_at, updated_at, open, status, target)
+                VALUES (?, ?, 'mailbox', 'switchboard', ?, ?, ?, ?, ?, 0, 'delivered', ?)""",
+                       (handle, agent, project, str(subject), json.dumps(meta), now, now, f"agent:{agent}"))
+            self.inbox._add({"handle": handle, "owner": agent, "destination": "mailbox"}, "message",
+                            {"subject": str(subject), "text": agent_text, "from": sender, "trust": "system"}, connection=db)
+            db.execute("""INSERT INTO agent_notices(key, agent, handle, project, title, owner_text, at, active) VALUES (?,?,?,?,?,?,?,1)
+                ON CONFLICT(key) DO UPDATE SET agent = excluded.agent, handle = excluded.handle, project = excluded.project,
+                title = excluded.title, owner_text = excluded.owner_text, at = excluded.at, active = 1""",
+                       (key, agent, handle, project, json.dumps(title), owner_text, now))
+            return handle
+
+        if not reader_paths(self, agent, project):
+            self.owner_notice(key, subject, owner_text, project=project)
+        if handle := self.store.tx(write):
+            self.audit.record(origin="system", source="switchboard", client="", destination="mailbox", action="agent_notice",
+                              outcome="ok", target=agent, ref=handle, detail=key)
+            self.inbox.signal_waiters()
+            if wake:
+                self.owner_delivery.schedule(handle)
+
+    def _escalate_agent_notices(self) -> None:
+        for row in self.store.q("SELECT key, project, title, owner_text FROM agent_notices WHERE active = 1 AND at <= ?",
+                                (self.clock() - self.cfg.stuck_handle_s,)):
+            title = json.loads(row["title"])
+            self.owner_notice(row["key"], NoticeTitle(title["name"], title["text"], **title["args"]), row["owner_text"],
+                              project=row["project"])
+
+    def agent_notices(self) -> list[dict[str, Any]]:
+        return [dict(r) for r in self.store.q("SELECT key, agent, handle, at FROM agent_notices WHERE active = 1 ORDER BY at")]
+
     def owner_notices(self) -> list[dict[str, Any]]:
         return [dict(r) for r in self.store.q("SELECT key, subject, handle, at FROM owner_notices WHERE active = 1 ORDER BY at")]
 
@@ -380,17 +426,22 @@ class Switchboard:
         grouped: dict[str, list[dict[str, Any]]] = {}
         for row in self.stuck_handles():
             grouped.setdefault(row["agent"], []).append(row)
-        active = {f"stuck:{agent}" for agent in grouped}
-        failed = {f"routine-wake:{agent}" for agent in uncollected_wake_failures(self)}
-        for notice in self.owner_notices():
-            key = notice["key"]
-            if (key.startswith("stuck:") and key not in active) or (key.startswith("routine-wake:") and key not in failed):
-                self.owner_notice_clear(key)
+        active = {f"stuck:{agent}" for agent in grouped} | {f"routine-wake:{agent}" for agent in uncollected_wake_failures(self)}
+        resolved = {n["key"] for n in (*self.agent_notices(), *self.owner_notices())
+                    if n["key"].startswith(("stuck:", "routine-wake:")) and n["key"] not in active}
+        for key in resolved:
+            self.store.n("UPDATE agent_notices SET active = 0, at = ? WHERE key = ? AND active = 1", (self.clock(), key))
+            self.owner_notice_clear(key)
         for agent, stuck in grouped.items():
-            self.owner_notice(f"stuck:{agent}", NoticeTitle("mailboxStuck", f"Mailbox delivery needs attention for {agent}.", agent=agent),
-                              f"{len(stuck)} stuck mailbox deliveries for {agent}. Oldest age is {stuck[0]['age']} seconds. "
-                              "Run swb routine stuck to inspect and swb routine wake --stuck to wake routines.")
-        self.store.n("DELETE FROM owner_notices WHERE active = 0 AND at < ?", (self.clock() - INACTIVE_NOTICE_RETENTION_S,))
+            oldest = stuck[0]
+            agent_text, owner_text = delivery_notice_texts(self, oldest["reason"], oldest, count=len(stuck), age=oldest["age"])
+            self.delivery_notice(f"stuck:{agent}", agent, NoticeTitle("mailboxStuck", f"Mailbox delivery needs attention for {agent}.", agent=agent),
+                                 agent_text, owner_text, project=oldest["project"],
+                                 wake=oldest["reason"] in ("no_pickup", "inbox_listener_failed"))
+        self._escalate_agent_notices()
+        cutoff = self.clock() - INACTIVE_NOTICE_RETENTION_S
+        self.store.n("DELETE FROM owner_notices WHERE active = 0 AND at < ?", (cutoff,))
+        self.store.n("DELETE FROM agent_notices WHERE active = 0 AND at < ?", (cutoff,))
 
     async def wake_stuck(self) -> list[dict[str, Any]]:
         results = []
@@ -612,6 +663,8 @@ class Switchboard:
             raise CoreError("text is empty")
         p = self.project(project)
         project_slug = p.slug if p else None
+        if not for_owner and _session_target is None and (reason := unroutable_reason(self, to, project_slug, original)):
+            raise CoreError(reason)
         if dry_run:
             if for_owner:
                 resolution = self.owner_delivery.resolve(project_slug)
@@ -664,6 +717,8 @@ class Switchboard:
         wake = await self._wake_mailbox(principal, self.inbox.handle(handle), address=_wake_address) if _wake else {}
         out = {"to": recipient or to, "handle": handle, "conversation": handle, "delivered": recipient is not None, "mailbox": True,
                "project": project_slug, **wake, **({"status": PENDING_OWNER_ROUTE} if recipient is None else {})}
+        if recipient and not wake and not reader_paths(self, recipient, project_slug):
+            out.update(waiting_for_connection=True, note=waiting_note(self, recipient))
         return self.companions.mailbox_result(out, recipient or to) if _wake else out
 
     def _mailbox_message(self, handle: str) -> dict[str, Any] | None:
@@ -817,8 +872,10 @@ class Switchboard:
     def _wake_failure_notice(self, record: dict[str, Any], reason: str) -> None:
         if not record["meta"].get("notice") and reason != "credentials_rejected":
             agent = record["owner"]
-            self.owner_notice(f"routine-wake:{agent}", NoticeTitle("routineWakeFailed", f"Routine wake failed for {agent}.", agent=agent),
-                              f"Routine wake for {agent} on {record['handle']} ended with {reason}.")
+            row = {"handle": record["handle"], "agent": agent, "project": record["project"]}
+            agent_text, owner_text = delivery_notice_texts(self, reason, row)
+            self.delivery_notice(f"routine-wake:{agent}", agent, NoticeTitle("routineWakeFailed", f"Routine wake failed for {agent}.", agent=agent),
+                                 agent_text, owner_text, project=record["project"], wake=False)
 
     async def fire_mailbox(self, call: Call, *, target: str, task: str | None = None, retry_failed: bool = False) -> dict[str, Any]:
         """Claim the handle before waking it, across calls and CLI processes."""

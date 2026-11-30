@@ -393,8 +393,8 @@ def test_owner_mentions_route_in_dots_channels_but_dot_replies_are_consumed(tmp_
         push = client.portal.call(core.slack.ingest, "a2a", mention("claude check uptime", channel=channel))
         assert push is not None and (push["kind"], push["target"], push["trust"]) == ("mention", "claude", "owner")
         messages = [i for i in core.inbox.read(owner="full", since=0)["items"] if i["kind"] == "message"]
-        (item,) = [i for i in messages if not i.get("for_owner")]
-        (notice,) = [i for i in messages if i.get("for_owner")]
+        (item,) = [i for i in messages if not i.get("for_owner") and i["from"].get("kind") != "system"]
+        (notice,) = [i for i in messages if i["from"].get("kind") == "system"]
         assert notice["subject"] == "Routine wake failed for full."
         assert "check uptime" in item["text"] and core.slack.store.relay(item["handle"])["channel"] == channel
 

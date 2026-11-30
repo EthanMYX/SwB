@@ -99,7 +99,9 @@ def test_without_a_token_or_on_failure_the_message_stays_in_the_mailbox(tmp_path
             out = payload(call(c, STATIC_KEY, "send", {"task": "hello", "to": "claude"}))
             assert out["delivered"] and not out["fired"] and "mailbox" in out["note"]
             tok = sign_in(c)["access_token"]
-            assert [i["text"] for i in payload(call(c, tok, "wait", {"timeout_s": 0}))["items"]] == ["hello"]
+            items = payload(call(c, tok, "wait", {"timeout_s": 0}))["items"]
+            assert [i["text"] for i in items if i["from"].get("kind") != "system"] == ["hello"]
+            assert all("hello" not in i["text"] for i in items if i["from"].get("kind") == "system")
             assert not core.store.q("SELECT 1 FROM credential_rejections")
             if env == {}:
                 assert any("ROUTINE_TOKEN" in p for p in core.blocks["claude-routine"].problems()) and not anthropic.requests

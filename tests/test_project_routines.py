@@ -590,6 +590,9 @@ async def test_listener_failure_becomes_an_owner_only_stuck_notice(wake_core, ca
         core.maintain_delivery_notices()
         [stuck] = core.stuck_handles()
         assert stuck["handle"] == out["handle"] and stuck["reason"] == "inbox_listener_failed"
+    assert [n["key"] for n in core.agent_notices()] == ["stuck:second"] and not core.owner_notices()
+    clock.t += core.cfg.stuck_handle_s
+    core.maintain_delivery_notices()
     [notice] = core.owner_notices()
     assert notice["key"] == "stuck:second"
     assert "Inbox listener failed" in caplog.text and "private exception body" not in caplog.text
@@ -611,6 +614,9 @@ async def test_worker_clears_wake_failure_notice_after_recipient_pickup(wake_cor
     record = core.inbox.handle(handle)
     core.inbox.update_handle(handle, state={"routine_wake": "ambiguous", "routine_wake_reason": "provider_error"})
     core._wake_failure_notice(record, "provider_error")
+    core.maintain_delivery_notices()
+    assert [n["key"] for n in core.agent_notices()] == ["routine-wake:claude"] and not core.owner_notices()
+    clock.t += core.cfg.stuck_handle_s
     core.maintain_delivery_notices()
     [notice] = core.owner_notices()
     assert notice["key"] == "routine-wake:claude"
