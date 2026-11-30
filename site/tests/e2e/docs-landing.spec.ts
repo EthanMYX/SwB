@@ -133,7 +133,7 @@ test('the action row shows eight app marks and a +N control without wrapping', a
 
 const promptMarker = (prompt: string) => {
   const [first] = readFileSync(docs(`prompts/${prompt}.md`), 'utf8').split('\n');
-  return first.match(/^Read the setup guide at (https:\/\/\S+?)\.$/)?.[1] ?? first;
+  return first.match(/^Read the setup guide at (https:\/\/\S+?)(?: for reference)?\.$/)?.[1] ?? first;
 };
 
 test('every app id in the agents query ticks exactly that app and builds its prompt', async ({ page }) => {
