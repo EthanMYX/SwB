@@ -49,6 +49,23 @@ Unter Linux und macOS setzt SwB den Datenordner auf den privaten Modus `0700`. D
 
 Einige Blöcke können mit Zugangsdaten aus der Umgebung starten. Die Einrichtung beschreibt [Verbinden](/de/docs/connect). Das [Umgebungsbeispiel des Releases](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) zeigt die Namen der Zugangsdaten für benannte Workspaces und Routinen.
 
+### Verbindungen zu Assistenten
+
+Legen Sie den Verbindungstyp mit `use` fest. Setzen Sie `enabled` auf `false`, um eine Verbindung zu deaktivieren.
+
+| App | Schlüssel für den Typ | Wert für den Typ | Schlüssel zum Aktivieren |
+| - | - | - | - |
+| [Capy Captains](/de/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/de/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/de/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/de/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| Schlüssel für Routinen | Zweck |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | Wählen Sie `project` für eine Projektroutine oder `general` für eine allgemeine Routine |
+| `blocks.claude-routine.routines.*.slugs` | Weitere Kurznamen, unter denen die Routine Nachrichten empfängt |
+| `blocks.grok-routine.routines.*.primary` | Setzen Sie den Wert auf `true`, damit SwB diese Routine für ihr Projekt zuerst auswählt |
+
 ### Conductor Cloud [#conductor]
 
 Fügen Sie diesen Block hinzu, um Aufgaben an [Conductor Cloud](/de/docs/setup/conductor) zu senden.
@@ -126,7 +143,9 @@ In einem Schlüssel steht `*` für einen Eintragsnamen oder ein Listenelement.
 | `public_url` | Öffentliche Adresse für MCP und Anmeldung. Mit OAuth kann sich eine App nach Ihrer Freigabe anmelden |
 | `data_dir` | Pfad zum Datenordner. Setzen Sie ihn hier oder mit `SWB_DATA_DIR` |
 | `timezone` | Zeitzone für Tageszählungen und Tageslimits. Standard `UTC` |
+| `locale` | Sprache für Nachrichten und E-Mails an den Inhaber. Sie hat Vorrang vor der zuletzt gespeicherten Auswahl des Inhabers. Standard `en` |
 | `turn_cap` | Runden, nach denen SwB eine Unterhaltung pausiert. Standard `200`. `null` hebt das Limit auf |
+| `stuck_handle_s` | Wartezeit in Sekunden für einen Weckvorgang oder das Abholen einer Nachricht aus dem Postfach. Danach benachrichtigt SwB den Agenten. Besteht das Problem nach derselben Wartezeit weiter, benachrichtigt SwB den Inhaber. Standard `900` |
 | `blocks` | Zu ladende Blöcke, benannt nach Typ oder mit eigener Bezeichnung |
 | `agents` | Agentendefinitionen nach Name |
 | `agents.*.label` | Anzeigename eines Agenten |
