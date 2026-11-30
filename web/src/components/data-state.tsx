@@ -1,4 +1,5 @@
 import { LoaderCircle } from "lucide-react"
+import { ReportIssueButton } from "@/components/issue-report-button"
 import { Button } from "@/components/ui/button"
 import { useT } from "@/i18n"
 import { cn } from "@/lib/utils"
@@ -23,6 +24,7 @@ export function DataState(props: DataStateProps) {
       {props.kind === "error" && props.onRetry && (
         <Button variant="outline" onClick={props.onRetry}>{t("common.retry")}</Button>
       )}
+      {kind === "error" && <ReportIssueButton compact />}
     </div>
   )
 }

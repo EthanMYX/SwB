@@ -42,6 +42,7 @@ export type Conversation = {
   target_avatar_url?: string | null
   unread?: boolean
   for_owner?: boolean
+  notice?: string | null
 } & ServerMessageFields<"title" | "first_target" | "channel_label">
 
 export type Sender = {
@@ -131,6 +132,7 @@ function isConversation(value: unknown): value is Conversation {
     && (value.first_sender == null || isSender(value.first_sender))
     && (value.unread === undefined || typeof value.unread === "boolean")
     && (value.for_owner === undefined || typeof value.for_owner === "boolean")
+    && (value.notice == null || typeof value.notice === "string")
 }
 
 function isSender(value: unknown): value is Sender {

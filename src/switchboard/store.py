@@ -279,6 +279,13 @@ CREATE TABLE IF NOT EXISTS agent_notices (
   at REAL NOT NULL,
   active INTEGER NOT NULL DEFAULT 1
 );
+CREATE TABLE IF NOT EXISTS issue_drafts (
+  id TEXT PRIMARY KEY,
+  agent TEXT NOT NULL,
+  data TEXT NOT NULL,
+  at REAL NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1
+);
 CREATE TABLE IF NOT EXISTS credential_rejections (
   block TEXT NOT NULL,
   name TEXT NOT NULL,

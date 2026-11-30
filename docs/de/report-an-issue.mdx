@@ -1,0 +1,32 @@
+---
+title: Problem melden
+description: Senden Sie dem SwB-Team mit wenigen Klicks einen klaren Fehlerbericht.
+---
+
+Danke, dass Sie SwB verbessern. Wenn Sie einen Fehler finden, schreibt SwB den Großteil des Berichts für Sie. Sie lesen den Bericht und senden ihn auf GitHub ab.
+
+## In der Konsole melden [#report-from-the-console]
+
+Öffnen Sie **Einstellungen** und wählen Sie **Problem melden**. Auch jeder Hinweis hat eine Schaltfläche **Problem melden**. Beschreiben Sie, was passiert ist und was Sie erwartet haben.
+
+SwB fügt die Fakten hinzu, mit denen wir die Ursache finden. Dazu gehören die SwB-Version, die Installationsart und das Betriebssystem. Dazu gehören auch die Bereitstellungsart, der Zustand jedes Blocks, die offenen Hinweise und aktuelle Warnungen aus dem Log.
+
+Wählen Sie **Auf GitHub öffnen**. GitHub öffnet einen Fehlerbericht, in dem jedes Feld ausgefüllt ist. Lesen Sie den Bericht und senden Sie ihn ab.
+
+## Mit Ihrem Agenten melden [#report-with-your-agent]
+
+Bitten Sie Ihren Agenten, den Fehler zu melden. Der Agent ruft das Tool `report_issue` mit einem Titel, dem Ablauf, dem erwarteten Ergebnis und den Schritten auf. SwB fügt dieselben Fakten hinzu und gibt einen Link zu einem vorausgefüllten GitHub-Issue zurück. Der Agent gibt Ihnen den Link.
+
+Der Entwurf wartet auch in der Konsole auf Sie. Öffnen Sie **Problem melden**, um ihn zu lesen, zu bearbeiten und auf GitHub zu öffnen.
+
+Wenn ein SwB-Fehler die Arbeit eines Agenten stoppt, ruft der Agent `report_issue` auf und sendet Ihnen den Link.
+
+## Ihre Daten bleiben privat [#your-data-stays-private]
+
+SwB entfernt Tokens, Schlüssel, Anmeldecodes, E-Mail-Adressen und Telefonnummern aus dem Bericht. SwB entfernt auch Nachrichtentexte und die Pfade in Ihrem Home-Ordner. Die Konsole zeigt genau den Text, der an GitHub geht. Sie senden jedes Issue selbst ab.
+
+Ein Sicherheitsproblem melden Sie privat über die [Sicherheitsrichtlinie](https://github.com/ZhehanZhang/SwB/security/policy).
+
+## Lange Berichte [#long-reports]
+
+Ein GitHub-Link fasst eine begrenzte Menge Text. Bei einem langen Bericht kürzt SwB zuerst das Log. Wählen Sie **Diagnose kopieren** und fügen Sie den vollständigen Text in das Issue ein.
