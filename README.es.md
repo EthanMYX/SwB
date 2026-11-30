@@ -90,6 +90,7 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 | Slack | App de Slack con Socket Mode | Respuestas en el hilo |
 | Discord | Token del bot | Respuestas en el hilo |
 | Telegram | Token del bot | Respuestas en el hilo |
+| Matrix | Token de acceso del bot | Respuestas en la sala o el hilo |
 | WeChat ClawBot | Código QR en WeChat | Respuestas de texto en el chat privado del propietario |
 | iMessage | SwB Companion en el Mac | Respuestas de texto en el chat privado |
 | **Eventos** | | |

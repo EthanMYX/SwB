@@ -90,6 +90,7 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
 | Slack | Slack-App mit Socket Mode | Antworten im Thread |
 | Discord | Bot-Token | Antworten im Thread |
 | Telegram | Bot-Token | Antworten im Thread |
+| Matrix | Bot-Zugriffstoken | Antworten im Raum oder Thread |
 | WeChat ClawBot | QR-Code in WeChat | Textantworten im Einzelchat des Inhabers |
 | iMessage | SwB Companion auf dem Mac | Textantworten im Einzelchat |
 | **Ereignisse** | | |

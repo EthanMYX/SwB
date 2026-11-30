@@ -16,6 +16,7 @@ import { connectorBrands } from "@/lib/connector-kind"
 import { connectionQuery, type DiscordDetails, type StatusPlatform, type TelegramDetails, type Webhook } from "@/lib/connections"
 import { cn } from "@/lib/utils"
 import { IMessageConnection } from "@/pages/connections/imessage"
+import { MatrixConnection } from "@/pages/connections/matrix"
 import { WeChatConnection } from "@/pages/connections/wechat"
 import { LarkConnection } from "@/pages/connections/lark"
 import { useFormat, useT } from "../i18n"
@@ -322,7 +323,9 @@ export function ConnectionsPage() {
       </Link>
       {platform === "wechat" ? <WeChatConnection /> : platform === "imessage" ? <IMessageConnection />
         : platform === "lark" ? <LarkConnection />
-        : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
+        : platform === "github" ? <GitHubConnection />
+        : platform === "matrix" ? <MatrixConnection />
+        : <ConnectionDetail platform={platform} />}
     </div>
   )
 }

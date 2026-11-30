@@ -380,7 +380,10 @@ class ChatBlock(Block):
             if row is not None:
                 return row["root"], True
         if scope := self._scope(msg):
-            ours = q("SELECT 1 FROM chat_threads WHERE block = ? AND space = ? AND channel = ? AND root = ?", (self.name, msg.space, msg.channel, scope))
+            key = (self.name, msg.space, msg.channel, scope)
+            ours = q("SELECT 1 FROM chat_threads WHERE block = ? AND space = ? AND channel = ? AND root = ? "
+                     "UNION ALL SELECT 1 FROM chat_sent WHERE block = ? AND space = ? AND channel = ? AND message = ? LIMIT 1",
+                     (*key, *key))
             return msg.message if self.platform == "telegram" else scope, ours is not None
         return msg.message, False
 

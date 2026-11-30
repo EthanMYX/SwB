@@ -206,7 +206,7 @@ export function senderIdentity(sender?: Sender | null, sourceKind?: string | nul
     || sender.user_name || sender.author || sender.label || sender.title || sender.user || sender.dot
     || (sender.kind === "slack" && channel ? channelLabel(channel) : undefined)
   const mark = sender.kind === "watch"
-    ? sourceKind || (["slack", "discord", "telegram", "wechat"].includes(sender.block ?? "") ? sender.block : "github")
+    ? sourceKind || (["slack", "discord", "telegram", "matrix", "wechat"].includes(sender.block ?? "") ? sender.block : "github")
     : sender.kind === "agent" ? agentToolKind(sender.agent) : sender.kind
   const kind = sender.auth === "owner_session" || sender.kind === "owner" ? "owner"
     : sender.kind === "delegate" ? "delegate"

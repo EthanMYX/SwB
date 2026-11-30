@@ -33,6 +33,7 @@
     "setup/discord",
     "setup/telegram",
     "setup/lark",
+    "setup/matrix",
     "setup/wechat",
     "setup/imessage",
     "---이벤트---",

@@ -28,7 +28,7 @@ if TYPE_CHECKING:
 MODES = ("off", "watch", "assist", "triage", "work")
 DM_MODES = ("off", "watch")
 ACTIONS = ("reply", "label", "comment", "open_issue", "link_duplicate", "notify_owner")
-PROVIDERS = {"discord", "telegram", "slack", "github", "lark"}
+PROVIDERS = {"discord", "telegram", "lark", "matrix", "slack", "github"}
 WATCH_BATCH = 50
 WATCH_RETENTION = 14 * 86400
 WAKE_WINDOW = 3600
@@ -217,7 +217,8 @@ class ChannelModes:
         if cfg.get("use") == "lark" and (provider := self.core.blocks.get(block)) is not None:
             cfg = provider.config
         slack = (cfg.get("workspaces") or {}).get(space, {}) if cfg.get("use") == "slack" else {}
-        return {**(slack or {}), **((cfg.get("spaces") or {}).get(space) or {})}
+        matrix = {key: cfg[key] for key in ("project", "default_target") if key in cfg} if cfg.get("use") == "matrix" else {}
+        return {**matrix, **(slack or {}), **((cfg.get("spaces") or {}).get(space) or {})}
 
     def _override(self, block: str, space: str, *channels: str) -> Mode | None:
         entry = self._override_entry(block, space, *channels)
@@ -289,7 +290,7 @@ class ChannelModes:
             if use == "slack":
                 mapping = provider.channel_projects.get(space, {})
                 project = mapping.get(channel, mapping.get(name, provider.projects.get(space)))
-            elif use in ("discord", "telegram", "lark") and space in provider.spaces:
+            elif use in ("discord", "telegram", "lark", "matrix") and space in provider.spaces:
                 mapping = provider.spaces[space].channel_projects
                 project = mapping.get(channel, mapping.get(parent, mapping.get(f"#{name}")))
             elif use == "github":
@@ -340,7 +341,7 @@ class ChannelModes:
                     names[space, f'{row["chat"]}:{row["topic"]}'] = (None, "topic", row["chat"])
         elif use == "lark":
             names.update({(space, chat): (None, "group", None) for chat, space in provider.group_spaces.items()})
-        elif use == "slack" and provider.engine is not None:
+        elif use == "matrix" or use == "slack" and provider.engine is not None:
             names.update(provider.mode_inventory())
         elif use == "github":
             for repo in provider.registered_repositories():
@@ -350,6 +351,8 @@ class ChannelModes:
         spaces = dict((provider.config if use == "lark" else cfg).get("spaces") or {})
         if use == "slack":
             spaces = {**(cfg.get("workspaces") or {}), **spaces}
+        elif use == "matrix" and not spaces:
+            spaces = dict.fromkeys(provider.spaces, {})
         for space, sec in spaces.items():
             for channel in map(str, [*(sec.get("channels") or {}), *(sec.get("listen") or ())]):
                 if use == "slack" and any(s == space and n and channel == f"#{n.lstrip('#')}" for (s, _), (n, _, _) in names.items()):
@@ -696,7 +699,7 @@ class ChannelModes:
                                                         and repo.casefold() == meta["channel"].casefold()):
                     raise ModeRefused(MODE_REQUIRED, "the repository is outside this triage conversation's project")
             return meta
-        chats = {b.name for b in self.core.blocks.values() if b.manifest.id in ("slack", "discord", "telegram", "lark")}
+        chats = {b.name for b in self.core.blocks.values() if b.manifest.id in ("slack", "discord", "telegram", "lark", "matrix")}
         public_reply = action == "reply" and handle is not None and (row is None or row["destination"] in chats)
         public_write = repo is not None or action.endswith("_post") or public_reply
         if public_write and self.core.store.one("SELECT 1 FROM handles WHERE owner=? AND created_at>? "

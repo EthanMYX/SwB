@@ -137,6 +137,27 @@ def test_connection_routes_require_owner_and_list_unconfigured(make, platform):
     assert client.post(route, headers={**OWNER, "origin": PUBLIC, "x-csrf-token": csrf}).status_code == 405
 
 
+def test_matrix_connection_projects_identity_and_live_status(make, monkeypatch):
+    core, client = make(base_config(version=2, blocks={
+        "ops-bot": {"use": "matrix", "homeserver": "https://matrix.example.test/", "connect": False},
+    }))
+    bot = core.blocks["ops-bot"]
+    path = "/api/connections/matrix"
+    response = client.get(path, headers=OWNER)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {
+        "platform": "matrix", "block": "ops-bot", "state": "disconnected",
+        "details": {"homeserver": "https://matrix.example.test", "bot_user_id": None},
+    }
+
+    monkeypatch.setattr(bot, "connected", lambda: True)
+    monkeypatch.setattr(bot, "bot_user_id", "@bot:matrix.example.test")
+    assert client.get(path, headers=OWNER).json() == {
+        "platform": "matrix", "block": "ops-bot", "state": "connected",
+        "details": {"homeserver": "https://matrix.example.test", "bot_user_id": "@bot:matrix.example.test"},
+    }
+
+
 @pytest.mark.parametrize("configured", [False, True])
 def test_github_connection_exposes_safe_webhook_status(make, monkeypatch, configured):
     secret, token = "test-signing-secret", "test-github-token"

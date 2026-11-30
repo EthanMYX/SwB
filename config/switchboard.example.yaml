@@ -200,6 +200,21 @@ blocks:
     #   default:
     #     owner_ids: [ou_example]
     #     chats: [oc_example]
+  matrix:
+    use: matrix
+    enabled: false
+    homeserver: https://matrix.example.org
+    # token_env: MATRIX_BOT_TOKEN
+    # project: example
+    # default_target: agent:claude
+    # agents: {claude: [home]}
+    # spaces:
+    #   home:
+    #     rooms: ["!room:matrix.example.org"]
+    #     owner_ids: ["@owner:matrix.example.org"]
+    #     known: {"@friend:matrix.example.org": Friend}
+    #     project: example
+    #     default_target: agent:claude
 
   wechat:
     use: wechat

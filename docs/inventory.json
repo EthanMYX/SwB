@@ -302,6 +302,21 @@
       "use": "local"
     },
     {
+      "block_kind": "both",
+      "connect_target": "matrix",
+      "credentials": [
+        {
+          "claim_label": "Access token",
+          "env": "MATRIX_BOT_TOKEN"
+        }
+      ],
+      "icon": "src/switchboard/marks/matrix.svg",
+      "id": "block:matrix",
+      "kind": "block",
+      "label": "Matrix",
+      "use": "matrix"
+    },
+    {
       "block_kind": "source",
       "connect_target": "mcp-client",
       "credentials": [],
@@ -1728,6 +1743,104 @@
     },
     {
       "icon": null,
+      "id": "config_key:blocks.matrix",
+      "key": "blocks.matrix",
+      "kind": "config_key",
+      "label": "blocks.matrix"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.agents",
+      "key": "blocks.matrix.agents",
+      "kind": "config_key",
+      "label": "blocks.matrix.agents"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.default_target",
+      "key": "blocks.matrix.default_target",
+      "kind": "config_key",
+      "label": "blocks.matrix.default_target"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.enabled",
+      "key": "blocks.matrix.enabled",
+      "kind": "config_key",
+      "label": "blocks.matrix.enabled"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.homeserver",
+      "key": "blocks.matrix.homeserver",
+      "kind": "config_key",
+      "label": "blocks.matrix.homeserver"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.project",
+      "key": "blocks.matrix.project",
+      "kind": "config_key",
+      "label": "blocks.matrix.project"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.spaces",
+      "key": "blocks.matrix.spaces",
+      "kind": "config_key",
+      "label": "blocks.matrix.spaces"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.spaces.*.default_target",
+      "key": "blocks.matrix.spaces.*.default_target",
+      "kind": "config_key",
+      "label": "blocks.matrix.spaces.*.default_target"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.spaces.*.known",
+      "key": "blocks.matrix.spaces.*.known",
+      "kind": "config_key",
+      "label": "blocks.matrix.spaces.*.known"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.spaces.*.owner_ids",
+      "key": "blocks.matrix.spaces.*.owner_ids",
+      "kind": "config_key",
+      "label": "blocks.matrix.spaces.*.owner_ids"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.spaces.*.project",
+      "key": "blocks.matrix.spaces.*.project",
+      "kind": "config_key",
+      "label": "blocks.matrix.spaces.*.project"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.spaces.*.rooms",
+      "key": "blocks.matrix.spaces.*.rooms",
+      "kind": "config_key",
+      "label": "blocks.matrix.spaces.*.rooms"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.token_env",
+      "key": "blocks.matrix.token_env",
+      "kind": "config_key",
+      "label": "blocks.matrix.token_env"
+    },
+    {
+      "icon": null,
+      "id": "config_key:blocks.matrix.use",
+      "key": "blocks.matrix.use",
+      "kind": "config_key",
+      "label": "blocks.matrix.use"
+    },
+    {
+      "icon": null,
       "id": "config_key:blocks.mcp",
       "key": "blocks.mcp",
       "kind": "config_key",
@@ -2847,6 +2960,7 @@
         "github": "GitHub",
         "imessage": "iMessage",
         "lark": "Feishu / Lark",
+        "matrix": "Matrix",
         "slack": "Slack",
         "telegram": "Telegram",
         "webhook": "Webhooks",
@@ -3083,6 +3197,13 @@
       "kind": "prompt",
       "label": "Set up Feishu / Lark",
       "name": "setup-lark"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-matrix",
+      "kind": "prompt",
+      "label": "Set up Matrix",
+      "name": "setup-matrix"
     },
     {
       "icon": null,
@@ -3478,7 +3599,7 @@
       "name": "companion_revoke"
     },
     {
-      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
+      "description": "When someone asks how to connect, set up or link something to SwB, call connect first. Supported kinds include agent-tool, amp, capy-captain, chatgpt, claude, claude-project, cloudflare, coding-agent, conductor, discord, dots, github, grok, grok-bot, imessage, lark, matrix, mcp-client, muse, openclaw, orca, paseo, slack, telegram, webhook, wechat. Do steps marked \"you\" in order. Share \"person\" steps and links with the owner. Follow required steps in next until complete is true. The done field lists progress. Use choose for details such as a Captain, project, agent name or dot name. Use private links for credentials. Read the prompt or resource in guide for detailed setup instructions.",
       "icon": null,
       "id": "tool:connect",
       "input_properties": [
@@ -3767,6 +3888,39 @@
       "kind": "tool",
       "label": "Owner sign-in link",
       "name": "login_link"
+    },
+    {
+      "description": "Post to a Matrix channel or thread as the bot. Private to the owner's agents with a grant.",
+      "icon": null,
+      "id": "tool:matrix_post",
+      "input_properties": [
+        "channel",
+        "persona",
+        "space",
+        "text",
+        "thread"
+      ],
+      "kind": "tool",
+      "label": "Post to Matrix",
+      "name": "matrix_post"
+    },
+    {
+      "description": "Owner only. What Matrix setup is missing, the invite or setup link, and a one-time link behind Access where the owner enters the bot token (never through chat).",
+      "icon": null,
+      "id": "tool:matrix_provision",
+      "input_properties": [],
+      "kind": "tool",
+      "label": "Provision Matrix",
+      "name": "matrix_provision"
+    },
+    {
+      "description": "Matrix connection, spaces and exactly what setup is missing.",
+      "icon": null,
+      "id": "tool:matrix_status",
+      "input_properties": [],
+      "kind": "tool",
+      "label": "Matrix status",
+      "name": "matrix_status"
     },
     {
       "description": "Set the Git destination and get a link to save its credential.",

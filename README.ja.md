@@ -90,6 +90,7 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | Slack | Socket Mode を使う Slack アプリ | スレッド内で返信 |
 | Discord | ボットトークン | スレッド内で返信 |
 | Telegram | ボットトークン | スレッド内で返信 |
+| Matrix | ボットのアクセストークン | ルームまたはスレッドで返信 |
 | WeChat ClawBot | WeChat の QR コード | 所有者との個別チャットでテキスト返信 |
 | iMessage | Mac の SwB Companion | 個別チャットでテキスト返信 |
 | **イベント** | | |

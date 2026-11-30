@@ -27,6 +27,7 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   discord: { open: ['claude', 'chatgpt'], docs: '/docs/setup/discord' },
   telegram: { open: ['claude', 'chatgpt'], docs: '/docs/setup/telegram' },
   lark: { open: ['claude', 'chatgpt'], docs: '/docs/setup/lark' },
+  matrix: { open: ['claude', 'chatgpt'], docs: '/docs/setup/matrix' },
   wechat: { open: ['claude', 'chatgpt'], docs: '/docs/setup/wechat' },
   imessage: { open: ['claude', 'chatgpt'], docs: '/docs/setup/imessage' },
   github: { open: ['claude', 'chatgpt'], docs: '/docs/setup/github' },

@@ -1,6 +1,7 @@
 import { Bot, Terminal, UserRound, Webhook } from "lucide-react"
 import { useState } from "react"
 import amp from "../../../src/switchboard/slack/avatars/amp.png?no-inline"
+import matrix from "../../../src/switchboard/marks/matrix.svg?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
 import chatgpt from "../../../src/switchboard/slack/avatars/chatgpt.png?no-inline"
 import claudeCode from "../../../src/switchboard/slack/avatars/claude-code.png?no-inline"
@@ -31,7 +32,7 @@ import { agentToolKind } from "@/lib/agent-identity"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
-const images: Record<string, string> = { discord, github, goose, imessage, lark, telegram, wechat }
+const images: Record<string, string> = { discord, github, goose, imessage, lark, matrix, telegram, wechat }
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot,
   muse, openclaw, orca, paseo, swb,
@@ -69,7 +70,7 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
       captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy", className)}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
           fallback={bundled ?? defaultAvatar} />
-        : image && (mark === "github" || mark === "goose" || mark === "imessage" || mark === "lark") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
+        : image && (mark === "github" || mark === "goose" || mark === "imessage" || mark === "lark" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
         : mark === "opencode" ? (
           <>
             <img alt="" src={opencode} className="size-3/4 object-contain dark:hidden" />

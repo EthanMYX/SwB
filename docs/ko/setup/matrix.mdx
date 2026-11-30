@@ -1,0 +1,117 @@
+---
+title: Matrix
+description: 봇 계정으로 Matrix 방을 SwB에 연결합니다.
+---
+
+Matrix는 사람과 봇이 방에서 메시지를 주고받는 오픈 채팅 네트워크입니다.
+
+SwB는 봇 계정으로 Matrix와 통신합니다. 홈서버는 Matrix 계정을 관리하는 서버입니다. SwB가 홈서버에 새 메시지를 직접 요청하므로 SwB 서버는 비공개 주소를 그대로 써도 됩니다.
+
+## 시작하기 전에
+
+Matrix 계정을 사용하세요. 홈서버의 HTTPS 주소와 내 Matrix 사용자 ID를 확인하세요. 사용자 ID는 `@alex:matrix.example.org`와 같은 형식입니다. SwB에 소유자로 로그인하세요.
+
+## 설정 프롬프트 복사
+
+<SetupPrompt name="matrix" lang="ko" />
+
+이 프롬프트를 SwB 소유자 클라이언트에 붙여 넣으세요. 방에서 응답을 맡을 에이전트를 알려 주세요.
+
+## Matrix 봇 설정
+
+### 방 만들기
+
+소유자 계정으로 비공개 방을 만드세요. 방을 만들 때 암호화를 끄세요.
+
+### 방 ID 찾기
+
+Element에서 `Room Settings > Advanced > Internal Room ID`를 여세요. 방 ID를 에이전트에게 알려 주세요.
+
+### 봇 계정 만들기
+
+홈서버에 봇 전용 계정을 만드세요. 별도 브라우저 프로필에서 이 계정으로 Element에 로그인하세요. 봇 계정의 로그인 상태를 유지하세요.
+
+### 액세스 토큰 복사
+
+`Settings > Help & About > Advanced > Access Token`을 여세요. 액세스 토큰을 복사하세요. SwB는 이 토큰으로 봇 계정에 접근합니다.
+
+### 토큰 저장
+
+에이전트가 준 SwB 등록 링크를 여세요. 해당 페이지에 액세스 토큰을 붙여 넣으세요. 등록 링크는 토큰을 비공개로 저장합니다.
+
+### 봇 초대
+
+Matrix에서 소유자 세션으로 돌아가세요. 소유자 계정에서 봇을 초대하세요. 소유자 계정이 초대하면 봇이 방에 들어갑니다.
+
+## 에이전트가 하는 일
+
+에이전트는 `connect(what="matrix")`를 호출합니다. 필요하면 Matrix를 켭니다. 연결이 켜지면 `connect` 또는 `matrix_provision`이 액세스 토큰용 등록 링크를 반환합니다.
+
+토큰을 저장하면 에이전트가 `matrix_status`를 호출합니다. 봇 사용자 ID는 `setup.bot_user_id`에 있습니다.
+
+에이전트는 `config/switchboard.yaml`의 `blocks.matrix.spaces` 아래에 공간을 설정합니다. 공간은 방의 모음을 SwB 프로젝트에 연결합니다. 방 ID를 `rooms`에 설정하세요. 내 Matrix 사용자 ID를 `owner_ids`에 설정하세요. 파일을 수정한 뒤 SwB를 다시 시작하세요. 에이전트는 `chat_main_set`으로 방의 기본 에이전트를 선택합니다.
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## 자격 증명
+
+| 토큰 | Matrix에서 표시되는 곳 | 형식 | 입력할 곳 |
+| --- | --- | --- | --- |
+| 액세스 토큰 | Element의 `Settings > Help & About > Advanced > Access Token` | 영문자와 숫자로 된 긴 문자열 | SwB 등록 링크 |
+
+## 연결 확인
+
+에이전트에게 `connect`를 다시 호출하도록 요청하세요. 설정이 끝나면 `connected`가 나옵니다.
+
+소유자 계정으로 방에서 짧은 텍스트 메시지를 보내세요. 그룹 방에서는 봇을 멘션하세요. 같은 방에서 에이전트의 응답이 오는지 확인하세요.
+
+## 문제 해결
+
+방이 암호화를 사용 중이라면 암호화를 끈 새 방을 만드세요. SwB는 소유자와의 비공개 방에 안내 메시지를 한 번 올립니다.
+
+봇이 방에 들어오게 하려면 `owner_ids`에 등록한 계정에서 초대하세요.
+
+액세스 토큰 하나로 연결 하나만 사용하세요.
+
+## 참고
+
+### Matrix에서 보내기
+
+봇이 있는 방에서 메시지를 보냅니다. 그룹 방에서는 봇을 멘션합니다. 답장하면 메시지를 보낸 에이전트에게 전달됩니다. SwB는 같은 방이나 스레드에 응답합니다. SwB는 시작한 뒤에 보낸 메시지를 읽습니다.
+
+### 답할 에이전트 선택하기
+
+`/use name`으로 방의 기본 에이전트를 선택합니다.
+
+[채팅에서 답할 에이전트 선택하기](/ko/docs/chat-answers)
+
+### 설정
+
+Settings에서 Matrix를 열면 홈서버와 봇 사용자 ID를 볼 수 있습니다.
+
+| 키 | 용도 |
+| - | - |
+| `blocks.matrix` | Matrix 연결 설정 |
+| `blocks.matrix.use` | 값을 `matrix`로 설정 |
+| `blocks.matrix.enabled` | 블록을 불러오려면 `true`로 설정 |
+| `blocks.matrix.homeserver` | 봇 계정을 관리하는 서버의 HTTPS 주소 |
+| `blocks.matrix.token_env` | 액세스 토큰을 담는 환경 변수 이름 |
+| `blocks.matrix.project` | Matrix 메시지를 받을 SwB 프로젝트 |
+| `blocks.matrix.default_target` | 기본 에이전트 주소로 쓸 값. 예를 들어 `agent:claude` |
+| `blocks.matrix.agents` | 각 에이전트가 글을 올리고 이벤트를 받는 공간 |
+| `blocks.matrix.spaces` | 설정을 공유하는 방의 모음 |
+| `blocks.matrix.spaces.*.rooms` | 공간에 속한 Matrix 방 ID |
+| `blocks.matrix.spaces.*.owner_ids` | SwB가 소유자로 처리할 Matrix 사용자 ID |
+| `blocks.matrix.spaces.*.known` | 알려진 사람의 Matrix 사용자 ID와 이름 |
+| `blocks.matrix.spaces.*.project` | 이 공간에서 사용할 프로젝트 |
+| `blocks.matrix.spaces.*.default_target` | 이 공간에서 사용할 기본 에이전트 주소 |

@@ -90,6 +90,7 @@ Demandez à un agent doté de l’accès propriétaire d’appeler `connect` pou
 | Slack | Application Slack avec Socket Mode | Réponses dans le fil |
 | Discord | Jeton du bot | Réponses dans le fil |
 | Telegram | Jeton du bot | Réponses dans le fil |
+| Matrix | Jeton d’accès du bot | Réponses dans le salon ou le fil |
 | WeChat ClawBot | Code QR dans WeChat | Réponses en texte dans la conversation privée du propriétaire |
 | iMessage | SwB Companion sur le Mac | Réponses texte dans la conversation privée |
 | **Événements** | | |

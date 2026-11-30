@@ -1,0 +1,117 @@
+---
+title: Matrix
+description: Connect Matrix rooms to SwB with a bot account.
+---
+
+Matrix is an open chat network where people and bots exchange messages in rooms.
+
+SwB talks to Matrix through a bot account. A homeserver is the server that hosts a Matrix account. SwB asks the homeserver for new messages, so your SwB server can stay on a private address.
+
+## Before you start
+
+Use a Matrix account. Find the HTTPS address of its homeserver and your Matrix user ID, such as `@alex:matrix.example.org`. Sign in to SwB as the owner.
+
+## Copy the setup prompt
+
+<SetupPrompt name="matrix" lang="en" />
+
+Paste the prompt into your SwB owner client. Tell the agent which agent should answer in your room.
+
+## Set up the Matrix bot
+
+### Create a room
+
+Create a private room from your owner account. Set room encryption to **Off** when you create the room.
+
+### Find the room ID
+
+Open `Room Settings > Advanced > Internal Room ID` in Element. Give your agent the room ID.
+
+### Create the bot account
+
+Create a separate account for the bot on your homeserver. Sign in to Element with that account in a separate browser profile. Keep the bot account signed in.
+
+### Copy the access token
+
+Open `Settings > Help & About > Advanced > Access Token`. Copy the access token. The token gives SwB access to the bot account.
+
+### Save the token
+
+Open the SwB claim link from your agent. Paste the access token there. The claim link saves the token privately.
+
+### Invite the bot
+
+Return to your owner session in Matrix. Invite the bot from your owner account. The bot joins the room when an owner account invites it.
+
+## What the agent does
+
+The agent calls `connect(what="matrix")`. If needed, it enables Matrix. When the connection is enabled, `connect` or `matrix_provision` returns a claim link for the access token.
+
+After you save the token, the agent calls `matrix_status`. The bot user ID is in `setup.bot_user_id`.
+
+The agent configures a space under `blocks.matrix.spaces` in `config/switchboard.yaml`. A space points a set of rooms to a SwB project. Set the room IDs in `rooms`. Set your Matrix user ID in `owner_ids`. Restart SwB after editing the file. The agent chooses the main agent of the room with `chat_main_set`.
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## Credentials
+
+| Token | Where Matrix shows it | Format | Where it goes |
+| --- | --- | --- | --- |
+| Access token | `Settings > Help & About > Advanced > Access Token` in Element | A long string of letters and digits | SwB claim link |
+
+## Check the connection
+
+Ask the agent to call `connect` again. It reports `connected` when the setup is complete.
+
+Send a short text message in the room from your owner account. In a group room, mention the bot. Check for the agent's reply in the same room.
+
+## Fix problems
+
+If the room uses encryption, create a new room with encryption set to **Off**. SwB posts one notice about it in a private room with the owner.
+
+To bring the bot into a room, send the invite from an account listed in `owner_ids`.
+
+Use one active connection per access token.
+
+## Reference
+
+### Send from Matrix
+
+Send a message in a room that has the bot. In a group room, mention the bot. Reply to an answer to reach its agent. SwB replies in the same room or thread. SwB reads messages sent after it starts.
+
+### Choose who answers
+
+Choose the main agent of the room with `/use name`.
+
+[Choose who answers in a chat](/docs/chat-answers)
+
+### Settings
+
+Open Matrix in Settings to see the homeserver and the bot user ID.
+
+| Key | Use |
+| - | - |
+| `blocks.matrix` | Matrix connection settings |
+| `blocks.matrix.use` | Set to `matrix` |
+| `blocks.matrix.enabled` | Set to `true` to load the block |
+| `blocks.matrix.homeserver` | HTTPS address of the server that hosts the bot account |
+| `blocks.matrix.token_env` | Name of the environment variable for the access token |
+| `blocks.matrix.project` | SwB project for messages from Matrix |
+| `blocks.matrix.default_target` | Default agent address, such as `agent:claude` |
+| `blocks.matrix.agents` | Spaces where each agent can post and receive events |
+| `blocks.matrix.spaces` | Sets of rooms that share settings |
+| `blocks.matrix.spaces.*.rooms` | Matrix room IDs for this space |
+| `blocks.matrix.spaces.*.owner_ids` | Matrix user IDs that SwB treats as owners |
+| `blocks.matrix.spaces.*.known` | Matrix user IDs and names for known people |
+| `blocks.matrix.spaces.*.project` | Project for this space |
+| `blocks.matrix.spaces.*.default_target` | Default agent address for this space |

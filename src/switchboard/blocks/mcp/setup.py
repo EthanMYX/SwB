@@ -19,7 +19,7 @@ from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
 from ...projects import ProjectError
 from ...targets import slugify
-from .. import load
+from .. import BlockError, load
 from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps
 from .kit import Kit
 
@@ -27,10 +27,11 @@ CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
-          "wechat": "wechat", "imessage": "imessage", "lark": "lark"}
+          "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix"}
 BLOCK_EXAMPLES = {
     "discord": {"spaces": {"home": {"guild_id": "100000000000000001", "owner_ids": ["100000000000000002"], "mode": "watch"}}},
     "telegram": {"spaces": {"home": {"chats": [-1001111111111], "owner_ids": [222222], "mode": "watch"}}},
+    "matrix": {"spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}}},
     "wechat": {"agents": {"claude": ["owner"]}},
     "lark": {"domain": "lark"},
     "slack": {"agents": {"owner": {"workspaces": {"a2a": ["bot"]}}}, "workspaces": {"a2a": {
@@ -54,10 +55,10 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
 GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "imessage": "iMessage", "lark": "Feishu / Lark", "mcp": "MCP", "openclaw": "OpenClaw", "wechat": "WeChat ClawBot"}
-CHAT_BLOCKS = {"slack", "discord", "telegram", "wechat", "imessage", "lark"}
+CHAT_BLOCKS = {"slack", "discord", "telegram", "lark", "matrix", "wechat", "imessage"}
 
 
-def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, str]]:
+def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, Any]]:
     restart = {"by": "you", "do": "Restart SwB."}
     routine_env = ROUTINE_ENV_ONLY.get(name)
     if routine_env and not cfg.blocks_from_file:
@@ -69,9 +70,23 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | 
         if domain not in ("feishu", "lark"):
             raise ToolError("Choose feishu or lark as the domain.")
         config["domain"] = domain
+    if name == "matrix":
+        homeserver = choose.get("homeserver")
+        if homeserver is None:
+            args: dict[str, Any] = {"what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}}
+            if project:
+                args["project"] = project
+            return [{"by": "you", "do": "Ask for the Matrix homeserver HTTPS address and call connect again.",
+                     "call": {"tool": "connect", "arguments": args}}]
+        from ..matrix import homeserver_url
+
+        try:
+            config["homeserver"] = homeserver_url(homeserver)
+        except BlockError as exc:
+            raise ToolError(str(exc)) from exc
     if project and name in CHAT_BLOCKS:
         group = "workspaces" if name == "slack" else "spaces"
-        if name in ("wechat", "imessage", "lark"):
+        if name in ("matrix", "wechat", "imessage", "lark"):
             config["project"] = project
         else:
             config[group] = {label: {**space, "project": project} for label, space in config[group].items()}
@@ -95,9 +110,13 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | 
         instruction += " Replace guild_id and owner_ids with your Discord server and user IDs."
     elif name == "telegram":
         instruction += " Replace chats and owner_ids with your Telegram group and user IDs."
+    elif name == "matrix":
+        instruction += " Replace the example room ID and owner user ID with your Matrix IDs."
     elif name == "wechat":
         instruction += " Replace claude with the connected agent that should receive your WeChat messages."
     names = configured_env(name, config)
+    if name == "matrix":
+        instruction += " Call connect again after restart to get the access token claim link."
     if name == "conductor":
         instruction += " Use the private claim link to save CONDUCTOR_API_KEY after restart."
     elif names:

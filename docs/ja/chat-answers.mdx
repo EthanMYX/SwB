@@ -13,7 +13,7 @@ description: SwB へのメッセージに応答するエージェントを選び
 
 チャットでは、次のコマンドでエージェントを選びます。スレッドで `/use name` を送信すると、そのスレッドのエージェントを選べます。Slack の `/swb use` はチャンネル全体に適用されます。Slack のスレッドで応答するエージェントを選ぶには、そのスレッドで `@swb @name text` を送信します。
 
-| 操作 | Discord、Telegram、Feishu / Lark、WeChat、iMessage | Slack |
+| 操作 | Discord、Telegram、Feishu / Lark、Matrix、WeChat、iMessage | Slack |
 | - | - | - |
 | メインエージェントを選ぶ | `/use name` | `/swb use name` |
 | スペースの既定に戻す | `/use default` | `/swb use default` |
@@ -22,7 +22,7 @@ description: SwB へのメッセージに応答するエージェントを選び
 
 ## エージェントに 1 件だけ送る
 
-メッセージを `@name text` の形で入力します。`name` をエージェント名に置き換えます。Slack では `@swb @name text` を使います。Discord や Telegram のグループでは、先頭で SwB ボットをメンションします。
+メッセージを `@name text` の形で入力します。`name` をエージェント名に置き換えます。Slack では `@swb @name text` を使います。Discord、Telegram、Matrix のグループでは、先頭で SwB ボットをメンションします。
 
 SwB のメッセージに返信すると、元のメッセージを書いたエージェントに届きます。
 

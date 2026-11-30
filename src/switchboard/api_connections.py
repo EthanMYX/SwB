@@ -13,6 +13,7 @@ from .blocks.discord import DiscordBlock
 from .blocks.github import GitHubBlock
 from .blocks.imessage import IMessageBlock
 from .blocks.lark import LarkBlock
+from .blocks.matrix import MatrixBlock
 from .blocks.slack import SlackBlock
 from .blocks.telegram import TelegramBlock
 from .blocks.webhook import WebhookBlock
@@ -21,7 +22,7 @@ from .chat.claims import ClaimError
 from .guard import audit_client_ip
 
 BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "lark": LarkBlock, "slack": SlackBlock, "telegram": TelegramBlock,
-               "webhook": WebhookBlock, "wechat": WeChatBlock, "imessage": IMessageBlock}
+               "webhook": WebhookBlock, "wechat": WeChatBlock, "imessage": IMessageBlock, "matrix": MatrixBlock}
 AVATAR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
 
 
@@ -108,6 +109,9 @@ async def connection(request: Request) -> JSONResponse:
     elif isinstance(block, (IMessageBlock, LarkBlock, WeChatBlock)):
         connected = block.connected()
         details = block.setup()
+    elif isinstance(block, MatrixBlock):
+        connected = block.connected()
+        details = {"homeserver": block.homeserver, "bot_user_id": block.bot_user_id}
     elif block is not None:
         status = block.status()
         if isinstance(block, DiscordBlock):

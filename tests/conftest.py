@@ -16,6 +16,7 @@ from starlette.testclient import TestClient
 
 from switchboard.app import create_app
 from switchboard.auth import Principal
+from switchboard.blocks import BLOCKS
 from switchboard.core import Switchboard
 
 OWNER = {"cf-access-jwt-assertion": "good"}
@@ -34,6 +35,11 @@ OTHER_PROJECT = "project_OTHER"
 HEADERS = {"Accept": "application/json, text/event-stream", "Content-Type": "application/json"}
 CLAUDE_CB = "https://claude.ai/api/mcp/auth_callback"
 TASKS = "io.modelcontextprotocol/tasks"
+
+
+def all_blocks_config() -> dict[str, dict[str, Any]]:
+    settings = {"matrix": {"homeserver": "https://matrix.example.test"}}
+    return {use: {"use": use, **settings.get(use, {})} for use in BLOCKS}
 
 
 def last_auth(capy: "FakeCapy", method: str, path_end: str) -> str:

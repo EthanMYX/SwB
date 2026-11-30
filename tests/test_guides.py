@@ -10,12 +10,11 @@ from zipfile import ZipFile
 import pytest
 import yaml
 
-from conftest import STATIC_KEY, base_config, call, default_env, error_text, payload, rpc
+from conftest import STATIC_KEY, all_blocks_config, base_config, call, default_env, error_text, payload, rpc
 import switchboard
 from switchboard import guidance
 from switchboard.agents import Agents
 from switchboard.auth import Principal
-from switchboard.blocks import BLOCKS
 from switchboard.blocks.capy import CapyBlock
 from switchboard.blocks.mcp.coding import GUIDES as CODING_CONNECT_GUIDES
 from switchboard.doc_links import docs_version, rewrite_doc_links
@@ -189,7 +188,7 @@ def test_initialize_has_the_baseline_and_guide_has_only_public_inputs(guides):
 
 
 async def test_guide_tool_names_are_registered_and_not_owner_only(make):
-    core, _ = make(base_config(version=2, blocks={use: {"use": use} for use in BLOCKS}))
+    core, _ = make(base_config(version=2, blocks=all_blocks_config()))
     mcp = core.blocks["mcp"].mcp
     names = {tool.name for tool in await mcp.list_tools()}
     owner_only = {name for name, role in mcp.roles.items() if role == "owner"}

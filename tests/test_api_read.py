@@ -312,6 +312,21 @@ def test_inbox_and_thread_use_configured_connector_kind_for_renamed_blocks(make)
     assert row["destination_kind"] == get(client, f"/conversations/{handle}")["conversation"]["destination_kind"] == "discord"
 
 
+def test_matrix_conversation_includes_room_provenance(make):
+    core, client = make(base_config(version=2, blocks={
+        "ops-bot": {"use": "matrix", "homeserver": "https://matrix.example.test", "connect": False,
+                    "spaces": {"ops": {"project": "operations"}}},
+    }))
+    room = "!example:matrix.example.test"
+    handle = core.inbox.open_handle(owner="chatgpt", destination="ops-bot", ref=f"ops:{room}",
+                                   project=None, title=None, meta={"space": "ops", "channel": room})
+    [row] = get(client, "/inbox")["conversations"]
+    for item in (row, get(client, f"/conversations/{handle}")["conversation"]):
+        assert item["source_block"] == "ops-bot"
+        assert item["source_kind"] == item["destination_kind"] == "matrix"
+        assert item["space"] == "ops" and item["channel"] == room and item["project"] == "operations"
+
+
 def test_project_and_inbox_reads_keep_safe_cross_system_and_conversation_data(make):
     config = base_config(slack={"workspaces": {"team": {"team_id": "T0123ABCD", "intake": "poll", "watched": ["#dev"],
                                                        "identities": {"bot": {"token_env": "FAKE_SLACK_TOKEN"}}}},

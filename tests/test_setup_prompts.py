@@ -30,6 +30,7 @@ def test_setup_prompts_and_resources_match_docs(make):
     assert set(prompts) == {f"setup-{path.stem}" for path in sources}
     assert set(resources) == {f"swb://setup/{path.stem}" for path in sources}
     assert prompts["setup-grok-bot"]["title"] == "Set up Grok Bot"
+    assert prompts["setup-matrix"]["title"] == "Set up Matrix"
     assert prompts["setup-openclaw"]["title"] == "Set up OpenClaw"
     for path in sources:
         text = rewrite_doc_links(path.read_bytes().decode("utf-8"))
@@ -58,7 +59,8 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
 
 
 @pytest.mark.parametrize(("what", "kind"), [
-    ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("webhook", "webhook"), ("openclaw", "openclaw"),
+    ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("matrix", "matrix"), ("webhook", "webhook"),
+    ("openclaw", "openclaw"),
 ])
 def test_connect_returns_setup_guide(make, what, kind):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
@@ -150,10 +152,10 @@ def test_setup_guidance_asks_which_agent_answers(make):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     guide = payload(call(client, STATIC_KEY, "swb_guide", {"trigger": "setup"}))["text"]
     assert "ask who answers here" in guide and "`chat_main`" in guide
-    for block in ("slack", "discord", "telegram", "wechat"):
+    for block in ("slack", "discord", "telegram", "matrix", "wechat"):
         out = rpc(client, STATIC_KEY, "prompts/get", {"name": f"setup-{block}"}).json()["result"]
         text = out["messages"][0]["content"]["text"]
-        assert "which agent answers here" in text and "`chat_main_set`" in text
+        assert "which agent answers here" in text.lower() and "`chat_main_set`" in text
 
 
 def test_sync_setup_prompts_check_and_repair(tmp_path):

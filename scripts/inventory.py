@@ -31,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/inventory.json"
 EXAMPLE = ROOT / "config/switchboard.example.yaml"
 WEB = ROOT / "web/src"
+BLOCK_FIXTURES = {"matrix": {"homeserver": "https://matrix.example.org"}}
 
 
 def asset(*paths):
@@ -166,7 +167,8 @@ async def generate():
     with TemporaryDirectory() as directory:
         work = Path(directory)
         config = work / "switchboard.yaml"
-        config.write_text(yaml.safe_dump({"version": 2, "blocks": {use: {"use": use} for use in block_types}}), encoding="utf-8")
+        blocks = {use: {"use": use, **BLOCK_FIXTURES.get(use, {})} for use in block_types}
+        config.write_text(yaml.safe_dump({"version": 2, "blocks": blocks}), encoding="utf-8")
         core = Switchboard(config, data_dir=work, env={})
         try:
             app = create_app(core)

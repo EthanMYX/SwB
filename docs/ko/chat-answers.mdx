@@ -13,7 +13,7 @@ SwB에 메시지를 보내면 보통 **기본 에이전트**가 답합니다. �
 
 채팅에서 아래 명령으로 에이전트를 선택합니다. 스레드에서 `/use name`을 보내면 해당 스레드의 에이전트가 바뀝니다. Slack에서는 `/swb use`가 채널 전체에 적용됩니다. Slack 스레드에서 답할 에이전트를 선택하려면 해당 스레드에 `@swb @name text`를 보냅니다.
 
-| 작업 | Discord, Telegram, Feishu / Lark, WeChat, iMessage | Slack |
+| 작업 | Discord, Telegram, Feishu / Lark, Matrix, WeChat, iMessage | Slack |
 | - | - | - |
 | 기본 에이전트 선택 | `/use name` | `/swb use name` |
 | 공간 기본값으로 돌아가기 | `/use default` | `/swb use default` |
@@ -22,7 +22,7 @@ SwB에 메시지를 보내면 보통 **기본 에이전트**가 답합니다. �
 
 ## 에이전트에게 메시지 한 건 보내기
 
-메시지를 `@name text` 형식으로 입력합니다. `name`을 에이전트 이름으로 바꿉니다. Slack에서는 `@swb @name text`를 사용합니다. Discord나 Telegram의 그룹 채팅에서는 SwB 봇을 먼저 멘션합니다.
+메시지를 `@name text` 형식으로 입력합니다. `name`을 에이전트 이름으로 바꿉니다. Slack에서는 `@swb @name text`를 사용합니다. Discord, Telegram, Matrix의 그룹 채팅에서는 SwB 봇을 먼저 멘션합니다.
 
 SwB 메시지에 답장하면 그 메시지를 작성한 에이전트에게 전달됩니다.
 

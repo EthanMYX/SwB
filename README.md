@@ -92,6 +92,7 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | Slack | Slack app, Socket Mode | Replies in the thread |
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
+| Matrix | Bot access token | Replies in the room or thread |
 | WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
 | iMessage | SwB Companion on your Mac | Text replies in the private chat |
 | **Events** | | |

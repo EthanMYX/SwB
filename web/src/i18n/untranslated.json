@@ -232,6 +232,12 @@
   "connections.imessage.mac": {
     "reason": "Mac is the Apple product name."
   },
+  "connections.matrix.homeserver": {
+    "locales": [
+      "de"
+    ],
+    "reason": "The same word is standard in this locale."
+  },
   "connections.secret": {
     "reason": "The same word is standard in these locales.",
     "locales": [

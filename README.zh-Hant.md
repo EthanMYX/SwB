@@ -90,6 +90,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Slack | 使用 Socket Mode 的 Slack 應用程式 | 在討論串中回覆 |
 | Discord | 機器人權杖 | 在討論串中回覆 |
 | Telegram | 機器人權杖 | 在討論串中回覆 |
+| Matrix | 機器人存取權杖 | 在聊天室或討論串中回覆 |
 | WeChat ClawBot | 用 WeChat 掃描行動條碼 | 在擁有者的一對一聊天中傳送文字回覆 |
 | iMessage | Mac 上的 SwB Companion | 在一對一聊天中接收文字回覆 |
 | **事件來源** | | |

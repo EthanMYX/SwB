@@ -1,0 +1,117 @@
+---
+title: Matrix
+description: 用機器人帳號把 Matrix 聊天室連接到 SwB。
+---
+
+Matrix 是開放的聊天網路，人和機器人在聊天室裡互相傳送訊息。
+
+SwB 透過機器人帳號與 Matrix 通訊。所屬伺服器是代管 Matrix 帳號的伺服器。新訊息由 SwB 主動向所屬伺服器索取，所以 SwB 伺服器可以留在私有網址上。
+
+## 開始之前
+
+準備一個 Matrix 帳號。找出它的所屬伺服器 HTTPS 網址和你的 Matrix 使用者 ID，例如 `@alex:matrix.example.org`。以擁有者身分登入 SwB。
+
+## 複製設定提示詞
+
+<SetupPrompt name="matrix" lang="zh-Hant" />
+
+把提示詞貼到你的 SwB 擁有者用戶端。告訴代理要由哪個代理在聊天室回覆。
+
+## 設定 Matrix 機器人
+
+### 建立聊天室
+
+用擁有者帳號建立私人聊天室。建立時關閉聊天室加密。
+
+### 找出聊天室 ID
+
+在 Element 開啟 `Room Settings > Advanced > Internal Room ID`。把聊天室 ID 交給代理。
+
+### 建立機器人帳號
+
+在所屬伺服器上為機器人另建一個帳號。用另一個瀏覽器設定檔開啟 Element，並登入機器人帳號。維持登入狀態。
+
+### 複製存取權杖
+
+開啟 `Settings > Help & About > Advanced > Access Token`。複製存取權杖。SwB 用權杖存取機器人帳號。
+
+### 儲存權杖
+
+開啟代理提供的 SwB 認領連結。在頁面上貼上存取權杖。認領連結會私下儲存權杖。
+
+### 邀請機器人
+
+回到 Matrix 的擁有者工作階段。用擁有者帳號邀請機器人。擁有者帳號邀請後，機器人會加入聊天室。
+
+## 代理會做什麼
+
+代理會呼叫 `connect(what="matrix")`。必要時它會啟用 Matrix。連線啟用後，`connect` 或 `matrix_provision` 會回傳存取權杖的認領連結。
+
+儲存權杖後，代理會呼叫 `matrix_status`。機器人使用者 ID 在 `setup.bot_user_id` 中。
+
+代理會在 `config/switchboard.yaml` 的 `blocks.matrix.spaces` 下設定空間。空間把一組聊天室對應到一個 SwB 專案。在 `rooms` 填入聊天室 ID。在 `owner_ids` 填入你的 Matrix 使用者 ID。編輯檔案後重新啟動 SwB。代理用 `chat_main_set` 為聊天室選擇主要代理。
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## 憑證
+
+| 權杖 | Matrix 顯示的位置 | 格式 | 去處 |
+| --- | --- | --- | --- |
+| 存取權杖 | Element 的 `Settings > Help & About > Advanced > Access Token` | 一長串英文字母和數字 | SwB 認領連結 |
+
+## 檢查連線
+
+請代理再次呼叫 `connect`。設定完成時，它會回報 `connected`。
+
+用擁有者帳號在聊天室傳送一則簡短的文字訊息。在群組聊天室中標註機器人。查看代理在同一個聊天室的回覆。
+
+## 疑難排解
+
+如果聊天室啟用了加密，請建立一個關閉加密的新聊天室。SwB 會在與擁有者的私人聊天室中發出一則通知。
+
+要讓機器人進入聊天室，請用列在 `owner_ids` 中的帳號傳送邀請。
+
+每個存取權杖只用於一條使用中的連線。
+
+## 參考
+
+### 從 Matrix 傳送
+
+在有機器人的聊天室傳送訊息。在群組聊天室中標註機器人。直接回覆一則答覆，就能聯絡原本的代理。SwB 會在同一個聊天室或討論串回覆。SwB 讀取啟動之後傳送的訊息。
+
+### 選擇回覆者
+
+用 `/use name` 選擇聊天室的主要代理。
+
+[選擇聊天中的回覆者](/zh-Hant/docs/chat-answers)
+
+### 設定
+
+在 **Settings** 中開啟 Matrix，查看所屬伺服器和機器人使用者 ID。
+
+| 鍵 | 用途 |
+| - | - |
+| `blocks.matrix` | Matrix 連線設定 |
+| `blocks.matrix.use` | 設為 `matrix` |
+| `blocks.matrix.enabled` | 設為 `true` 即可載入模組 |
+| `blocks.matrix.homeserver` | 代管機器人帳號的伺服器 HTTPS 網址 |
+| `blocks.matrix.token_env` | 存取權杖的環境變數名稱 |
+| `blocks.matrix.project` | 接收 Matrix 訊息的 SwB 專案 |
+| `blocks.matrix.default_target` | 預設代理位址，例如 `agent:claude` |
+| `blocks.matrix.agents` | 各代理可發文和接收事件的群組 |
+| `blocks.matrix.spaces` | 共用設定的聊天室群組 |
+| `blocks.matrix.spaces.*.rooms` | 群組內的 Matrix 聊天室 ID |
+| `blocks.matrix.spaces.*.owner_ids` | SwB 視為擁有者的 Matrix 使用者 ID |
+| `blocks.matrix.spaces.*.known` | 已知使用者的 Matrix 使用者 ID 和名稱 |
+| `blocks.matrix.spaces.*.project` | 此群組使用的專案 |
+| `blocks.matrix.spaces.*.default_target` | 此群組的預設代理位址 |

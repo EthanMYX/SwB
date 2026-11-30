@@ -8,6 +8,7 @@ COPY src/switchboard/static/theme.js src/switchboard/static/console-tokens.css /
 COPY src/switchboard/static/favicon/ /app/src/switchboard/static/favicon/
 COPY src/switchboard/slack/avatars/ /app/src/switchboard/slack/avatars/
 COPY src/switchboard/prompts/setup/ /app/src/switchboard/prompts/setup/
+COPY src/switchboard/marks/matrix.svg /app/src/switchboard/marks/matrix.svg
 COPY site/lib/setup-picker.ts site/lib/urls.ts /app/site/lib/
 COPY site/public/marks/captain.webp /app/site/public/marks/captain.webp
 COPY src/switchboard/locales/_locales.json /app/src/switchboard/locales/_locales.json

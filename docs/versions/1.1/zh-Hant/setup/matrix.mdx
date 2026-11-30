@@ -1,0 +1,34 @@
+---
+title: Matrix
+description: 把 Matrix 聊天室連到 SwB 的代理。
+---
+
+Matrix 帳號由所屬伺服器代管。找出伺服器的 HTTPS 網址和你的 Matrix 使用者 ID，例如 `@alex:matrix.example.org`。
+
+以擁有者身分登入 SwB。將這段提示詞交給具備擁有者權限的代理。
+
+<SetupPrompt name="matrix" lang="zh-Hant" />
+
+代理會呼叫 `connect(what="matrix")` 取得連線指引。告訴它你要由哪個代理在聊天室回覆。
+
+## 聊天室
+
+建立私人聊天室。建立時關閉聊天室加密。
+
+在 Element 開啟 `Room Settings > Advanced > Internal Room ID`。把聊天室 ID 交給代理。
+
+## 機器人帳號
+
+在 Matrix 所屬伺服器上為機器人另建一個帳號。用另一個瀏覽器設定檔開啟 Element。登入機器人帳號並維持登入狀態。
+
+開啟 `Settings > Help & About > Advanced > Access Token`。複製存取權杖。SwB 用權杖存取機器人帳號。
+
+開啟代理提供的 SwB 認領連結。在頁面上貼上存取權杖。
+
+## 測試聊天室
+
+回到 Matrix 的擁有者工作階段。用擁有者帳號邀請機器人。
+
+傳一則簡短的文字訊息。在群組聊天室中標註機器人。查看代理在同一個聊天室的回覆。
+
+[Matrix 模組](/zh-Hant/docs/blocks/matrix)
