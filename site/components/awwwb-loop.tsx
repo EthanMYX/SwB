@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { heroAgents, heroHref, heroLabel, type HeroApp } from '@/lib/live';
 import { busyMarks, onBeat, showMarks } from '@/lib/swb-cycle';
 import { glyph, slowFactor, Spring, UNITS, W_CENTER, W_OUTLINE, W_STEP, W_TAIL, X_HEIGHT } from '@/lib/www-spring';
+import { FLIP_SPRING, FLIP_STAGGER, MORPH, SQUEEZE_SPRING, W_SPRING, W_STAGGER } from '@/lib/hero-timing';
 import { setHeadline } from './hero-motion';
 import { HeroMark } from './switchboard-hero';
 
@@ -35,9 +36,7 @@ function Letter({ ch }: { ch: 'S' | 'B' }) {
   );
 }
 
-const LINE_INK: Record<string, number> = { i: .045, e: .025, 'リ': .196, '실': .02, '实': .063, '即': .037 };
-
-export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroApp; talks: string; prefix: string; line: string }) {
+export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; talks: string; prefix: string }) {
   const stage = useRef<HTMLSpanElement>(null);
   const [pair, setPair] = useState<Pair>([a, b]);
   const first = useRef<Pair>([a, b]);
@@ -48,13 +47,13 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
     const spring = root.querySelector<SVGPathElement>('[data-spring]')!;
     const words = root.querySelector<HTMLElement>('[data-talks]')!;
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-    const row = Array.from({ length: 2 * MID + 1 }, (_, i) => new Spring(i === MID ? 1 : 0, .42, .42));
+    const row = Array.from({ length: 2 * MID + 1 }, (_, i) => new Spring(i === MID ? 1 : 0, ...W_SPRING));
     const order = row.flatMap((_, i) => i ? [MID + Math.ceil(i / 2) * (i % 2 ? 1 : -1)] : []).filter((i) => i >= 0 && i < row.length);
-    const angleA = new Spring(0, .7, .62), angleB = new Spring(0, .7, .62);
-    const size = new Spring(1, .5, .8), squeeze = new Spring(0, .5, .75);
+    const angleA = new Spring(180, ...FLIP_SPRING), angleB = new Spring(180, ...FLIP_SPRING);
+    const size = new Spring(1, .5, .8), squeeze = new Spring(1, ...SQUEEZE_SPRING);
     const springs = [...row, angleA, angleB, size, squeeze];
-    let mid = 0, midTo = 0;
-    let frame = 0, last = 0, visible = false, armed = false, current: string[] = first.current;
+    let mid = 1, midTo = 1;
+    let frame = 0, last = 0, visible = false, current: string[] = first.current;
     let queue: { at: number; run: () => void }[] = [];
     const now = () => performance.now() / 1000;
     const at = (delay: number, run: () => void) => queue.push({ at: now() + delay * slowFactor(), run });
@@ -64,7 +63,7 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
       ready.forEach((item) => item.run());
     };
 
-    let open = false, fit = 1, indent = 0;
+    let fit = 1, indent = 0;
     const count = /^(ja|ko|zh)/.test(document.documentElement.lang) ? 2 : 3;
     const metrics = () => {
       const style = getComputedStyle(root), font = parseFloat(style.fontSize);
@@ -89,7 +88,7 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
       order.forEach((i, rank) => {
         const on = rank < want - 1;
         if ((row[i].t === 1) === on) return;
-        const delay = on ? rank * .07 : (order.length - rank) * .05;
+        const delay = on ? rank * W_STAGGER : (order.length - rank) * W_STAGGER;
         at(delay, () => { row[i].t = on ? 1 : 0; });
       });
     };
@@ -132,33 +131,27 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
       place(cardA, cx - spot(angleA.x, 'S'), angleA.x, 'S');
       place(cardB, cx + spot(angleB.x, 'B'), -angleB.x, 'B');
       words.style.opacity = mid < .5 ? '0' : '1';
-      words.style.left = (mid < .5 ? root.clientWidth / 2 : cx) + 'px';
+
       root.dataset.ready = '';
-      words.style.transform = 'translate(-50%,-50%) scale(' + k + ',' + k * Math.max(.06, -edge) + ')';
+      words.style.transform = 'translate(calc(' + (mid < .5 ? root.clientWidth / 2 : cx) + 'px - 50%),-50%) scale(' + k + ',' + k * Math.max(.06, -edge) + ')';
     };
 
     const beats = {
-      open: () => {
-        open = true;
-        grow(count);
-        at(.07 * count + .9, () => { angleA.t = 180; at(.08, () => { angleB.t = 180; }); });
-      },
-      talks: () => { midTo = 1; squeeze.t = 1; },
-      www: () => { midTo = 0; squeeze.t = 0; },
+      fold: () => { midTo = 0; at(MORPH / 2, () => { squeeze.t = 0; }); },
       close: () => {
-        angleA.t = 0; at(.08, () => { angleB.t = 0; });
-        at(.8, () => { open = false; grow(1); });
+        angleA.t = 0; at(FLIP_STAGGER, () => { angleB.t = 0; });
+        grow(1);
       },
       pick: () => {
-        if (!armed) return;
-        root.dataset.phase = 'rest';
-        armed = false;
         const next = nextPair(current);
         current = next;
         showMarks('loop', next);
         setPair(next);
         setHeadline(next);
+        angleA.t = 180; at(FLIP_STAGGER, () => { angleB.t = 180; });
+        grow(count);
       },
+      talks: () => { squeeze.t = 1; at(MORPH * .3, () => { midTo = 1; }); },
     };
 
     const tick = (time: number) => {
@@ -167,7 +160,7 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
       last = time;
       due();
       springs.forEach((s) => s.step(dt));
-      mid = midTo > mid ? Math.min(midTo, mid + dt / .26) : Math.max(midTo, mid - dt / .26);
+      mid = midTo > mid ? Math.min(midTo, mid + dt / MORPH) : Math.max(midTo, mid - dt / MORPH);
       draw();
     };
     const live = () => visible && !document.hidden && !reduced.matches;
@@ -178,11 +171,11 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
       frame = requestAnimationFrame(tick);
     };
     const rest = () => {
-      queue = []; open = false; armed = false;
-      root.dataset.phase = 'rest';
-      row.forEach((s, i) => s.snap(i === MID ? 1 : 0));
-      for (const [s, x] of [[angleA, 0], [angleB, 0], [squeeze, 0]] as const) s.snap(x);
-      mid = midTo = 0;
+      queue = [];
+      root.dataset.phase = 'talks';
+      row.forEach((s, i) => s.snap(i === MID || order.indexOf(i) < count - 1 ? 1 : 0));
+      for (const [s, x] of [[angleA, 180], [angleB, 180], [squeeze, 1]] as const) s.snap(x);
+      mid = midTo = 1;
       size.snap(fit);
       draw();
     };
@@ -198,8 +191,6 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
     rest();
     const off = onBeat((beat) => {
       if (!live()) return;
-      if (beat === 'open') armed = true;
-      if (!armed) return;
       root.dataset.phase = beat;
       beats[beat]();
     });
@@ -210,18 +201,9 @@ export function AwwwbLoop({ a, b, talks, prefix, line }: { a: HeroApp; b: HeroAp
     };
   }, []);
 
-  const reach = (W_STEP + W_TAIL) / UNITS / 2 + EDGE;
-  const place = (offset: number, width: number) => ({ left: 'calc(var(--swb-awwwb-c) + ' + offset.toFixed(4) + 'em)', width: width.toFixed(4) + 'em' });
   return (
-    <span ref={stage} className="swb-awwwb" data-awwwb style={{ '--swb-awwwb-left': (reach + bounds.S.width / UNITS / 2 + (LINE_INK[line.trim()[0]] ?? 0)).toFixed(4) + 'em' } as CSSProperties}>
-      <span className="swb-awwwb-rest" aria-hidden="true">
-        <span style={place(-reach, bounds.S.width / UNITS)}><Letter ch="S" /></span>
-        <svg className="swb-awwwb-restw" style={place(0, 1)} viewBox={(W_CENTER - UNITS / 2) + ' 0 ' + UNITS + ' ' + UNITS}>
-          <path d={'M' + W_OUTLINE.map(([x, y]) => x + ' ' + (UNITS / 2 + X_HEIGHT / 2 - y)).join('L') + 'Z'} />
-        </svg>
-        <span style={place(reach, bounds.B.width / UNITS)}><Letter ch="B" /></span>
-      </span>
-      <span className="swb-awwwb-sizer" aria-hidden="true"><span /><span>{talks}</span><span /></span>
+    <span ref={stage} className="swb-awwwb" data-awwwb>
+      <span className="swb-awwwb-sizer" aria-hidden="true"><span><HeroMark kind={pair[0]} /></span><span>{talks}</span><span><HeroMark kind={pair[1]} /></span></span>
       <svg className="swb-awwwb-ink" aria-hidden="true"><path data-spring /></svg>
       <span className="swb-awwwb-talks" data-talks aria-hidden="true">{talks}</span>
       {(['S', 'B'] as const).map((ch, i) => (

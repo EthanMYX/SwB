@@ -2,19 +2,22 @@
 
 import { usePathname } from 'fumadocs-core/framework';
 import { useEffect, useLayoutEffect, useRef } from 'react';
+import { HEADER_SPRING, HEADER_STAGGER } from '@/lib/hero-timing';
 import { BRAND_B_X as B_X, BRAND_W_X as W_X, glyph, slowFactor, Spring, W_CENTER, W_JOIN, W_OUTLINE, X_HEIGHT } from '@/lib/www-spring';
 
-const BASE = 1640, STAGGER = .06;
+const BASE = 1640;
+const HALF = W_CENTER - Math.min(...W_OUTLINE.map(([x]) => x)), SPAN = Math.max(...W_OUTLINE.map(([x]) => x)) - Math.min(...W_OUTLINE.map(([x]) => x));
 const WIDTH = B_X + glyph.B.adv, CX = W_X + W_CENTER, HOLD = .5;
-const springs = [new Spring(0, .42, .6), new Spring(0, .42, .6)];
+const springs = [new Spring(0, ...HEADER_SPRING), new Spring(0, ...HEADER_SPRING)];
 const state = { booted: false, loading: false, hover: false, focus: false, rise: 0, timer: 0, steps: [] as number[], want: 0 };
 
 function shape(scales: number[]) {
   const mid = BASE - X_HEIGHT / 2, f = (n: number) => n.toFixed(1);
   let cx = CX, d = 'M' + W_OUTLINE.map(([x, y]) => f(CX + x - W_CENTER) + ' ' + f(BASE - y)).join('L') + 'Z';
   for (const s of scales.map((x) => Math.max(0, x))) {
-    cx += W_JOIN * s;
-    if (s > .005) d += 'M' + W_OUTLINE.map(([x, y]) => f(cx + (x - W_CENTER) * s) + ' ' + f(mid - (y - X_HEIGHT / 2) * s)).join('L') + 'Z';
+    const at = cx + W_JOIN - HALF * (1 - s);
+    if (s > .005) d += 'M' + W_OUTLINE.map(([x, y]) => f(at + (x - W_CENTER) * s) + ' ' + f(mid - (y - X_HEIGHT / 2) * s)).join('L') + 'Z';
+    cx += Math.max(0, SPAN * s - SPAN + W_JOIN);
   }
   return { d, shift: cx - CX };
 }
@@ -59,7 +62,7 @@ export function BrandWord() {
           s.t = want;
           state.steps = state.steps.filter((x) => x !== id);
           kick();
-        }, (i + 1) * STAGGER * slowFactor() * 1000);
+        }, (i + 1) * HEADER_STAGGER * slowFactor() * 1000);
         return id;
       });
       kick();

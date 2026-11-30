@@ -1,8 +1,7 @@
+import { BEATS, PERIOD, type Beat } from './hero-timing';
 import { slowFactor } from './www-spring';
 
-export type Beat = 'open' | 'talks' | 'www' | 'close' | 'pick';
-export const BEATS: [Beat, number][] = [['open', 0], ['talks', 3.2], ['www', 5.6], ['close', 6.7], ['pick', 8.3]];
-export const PERIOD = 9.5;
+export type { Beat };
 
 const listeners = new Set<(beat: Beat) => void>();
 const marks = new Map<string, readonly string[]>();
@@ -25,7 +24,7 @@ function run() {
     timers = BEATS.map(([beat, at]) => window.setTimeout(() => listeners.forEach((fn) => fn(beat)), at * slow));
     timers.push(window.setTimeout(lap, PERIOD * slow));
   };
-  timers.push(window.setTimeout(lap, 1200 * slowFactor()));
+  lap();
 }
 
 export function onBeat(fn: (beat: Beat) => void) {

@@ -14,7 +14,7 @@ export function HeroTitle({ lang, lead, talks, realtime, sub, without, fit }: Pr
     <>
       <p className="swb-hero-lead">{lead}</p>
       <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${heroLabel(a.kind)} ${talks} ${heroLabel(b.kind)} ${realtime}`}>
-        <span className="swb-headline-line"><AwwwbLoop a={a.kind} b={b.kind} talks={talks} prefix={localize(lang, '')} line={realtime} /></span>
+        <span className="swb-headline-line"><AwwwbLoop a={a.kind} b={b.kind} talks={talks} prefix={localize(lang, '')} /></span>
         <span className="swb-headline-line">{realtime}</span>
       </h1>
       <p className="swb-hero-sub">

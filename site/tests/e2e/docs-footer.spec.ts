@@ -3,31 +3,36 @@ import { expect, test } from '@playwright/test';
 for (const [path, cardCount, edge] of [
   ['/docs/get-started', 1, 'next'], ['/docs/install', 2, 'both'], ['/docs/about', 1, 'previous'],
 ] as const) {
-  test(`${path} footer fits its cards and marks the end of document scroll`, async ({ page }) => {
+  test(`${path} pagination fits above the shared footer at the end of document scroll`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto(path);
     await expect(page.locator('#nd-sidebar')).toHaveCount(page.viewportSize()!.width < 768 ? 0 : 1);
     await page.evaluate(() => document.fonts.ready);
-    const footer = page.locator('[data-docs-footer]');
-    const cards = footer.locator('[data-docs-pagination] > a');
+    const navigation = page.locator('[data-docs-page-navigation]');
+    const footer = page.locator('[data-site-footer]');
+    const cards = navigation.locator('[data-docs-pagination] > a');
+    await expect(footer).toHaveCount(1);
+    await expect(page.getByRole('button', { name: 'Toggle Theme' })).toHaveCount(1);
     await expect(cards).toHaveCount(cardCount);
-    await expect(footer).toHaveCSS('border-top-width', '1px');
+    await expect(navigation).toHaveCSS('border-top-width', '1px');
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
     await expect.poll(() => footer.evaluate((node) => Math.max(
       Math.abs(document.documentElement.scrollHeight - window.innerHeight - window.scrollY),
-      Math.abs(window.innerHeight - node.getBoundingClientRect().bottom - 24),
+      Math.abs(window.innerHeight - node.getBoundingClientRect().bottom),
     ))).toBeLessThanOrEqual(1);
     const foot = (await footer.boundingBox())!;
+    const nav = (await navigation.boundingBox())!;
     const body = (await page.locator('#nd-page .swb-mdx').boundingBox())!;
     const theme = (await footer.getByRole('button', { name: 'Toggle Theme' }).boundingBox())!;
     const measured = await Promise.all((await cards.all()).map((card) => card.boundingBox()));
-    expect(foot.y - (body.y + body.height)).toBeGreaterThanOrEqual(32);
-    expect(Math.abs(foot.x + foot.width - (theme.x + theme.width))).toBeLessThanOrEqual(1);
+    expect(nav.y - (body.y + body.height)).toBeGreaterThanOrEqual(32);
+    expect(Math.abs(nav.x + nav.width - (body.x + body.width))).toBeLessThanOrEqual(1);
+    expect(foot.y - (nav.y + nav.height)).toBeGreaterThanOrEqual(24);
     for (const [index, card] of measured.entries()) {
-      expect(Math.abs(card!.width - (foot.width - 12) / 2)).toBeLessThanOrEqual(1);
-      const target = index === 1 || edge === 'next' ? foot.x + foot.width - card!.width : foot.x;
+      expect(Math.abs(card!.width - (nav.width - 12) / 2)).toBeLessThanOrEqual(1);
+      const target = index === 1 || edge === 'next' ? nav.x + nav.width - card!.width : nav.x;
       expect(Math.abs(card!.x - target)).toBeLessThanOrEqual(1);
-      expect(card!.y - foot.y).toBeGreaterThanOrEqual(24);
+      expect(card!.y - nav.y).toBeGreaterThanOrEqual(24);
       expect(theme.y - (card!.y + card!.height)).toBeGreaterThanOrEqual(16);
     }
     if (cardCount === 2) expect(measured[0]!.y).toBe(measured[1]!.y);
@@ -39,7 +44,7 @@ test('a short docs page accounts for the header in its minimum height', async ({
   await page.goto('/docs/overview');
   await page.evaluate(() => document.fonts.ready);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(3200);
-  await expect(page.locator('[data-docs-footer] [data-theme-toggle]')).toBeInViewport();
+  await expect(page.locator('[data-site-footer] [data-theme-toggle]')).toBeInViewport();
 });
 
 test('the sidebar scrolls independently to its last link at the end of a docs page', async ({ page }) => {
@@ -50,7 +55,9 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
   await page.goto('/docs/setup/claude');
   await expect(page.locator('#nd-sidebar')).toHaveCount(mobile ? 0 : 1);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-  await expect(page.locator('[data-docs-footer] [data-theme-toggle]')).toBeInViewport();
+  const footer = page.locator('[data-site-footer]');
+  await expect(footer.locator('[data-theme-toggle]')).toBeInViewport();
+  await footer.evaluate((node) => scrollTo(0, node.getBoundingClientRect().top + scrollY - innerHeight));
   if (mobile) {
     await page.evaluate(() => window.scrollTo(0, 0));
     await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();
@@ -72,5 +79,18 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
     const bounds = (await viewport.boundingBox())!;
     expect(Math.abs(bounds.y - 56)).toBeLessThanOrEqual(1);
     expect(Math.abs(bounds.y + bounds.height - 600)).toBeLessThanOrEqual(1);
+  }
+});
+
+test('home, About and docs share the same footer links and controls', async ({ page }) => {
+  const links = ['/docs', '/about', 'mailto:hello@swb.one', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE', 'https://github.com/ZhehanZhang/SwB'];
+  for (const path of ['/', '/about', '/docs/get-started', '/docs/setup/claude', '/docs/deploy']) {
+    await page.goto(path);
+    const footer = page.locator('[data-site-footer]');
+    await expect(footer).toHaveCount(1);
+    await expect(footer.getByRole('button', { name: 'Toggle Theme' })).toHaveCount(1);
+    await expect(footer.getByRole('button', { name: 'Choose a language' })).toHaveCount(1);
+    await expect(footer.getByRole('button', { name: /^Docs version/ })).toHaveCount(1);
+    expect(await footer.locator('a').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('href')))).toEqual(links);
   }
 });

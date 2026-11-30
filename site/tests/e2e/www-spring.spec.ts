@@ -135,14 +135,14 @@ test('a long hidden tab resumes with one clean AwwwB cycle and no burst', async 
   await page.goto('/');
   const loop = page.locator('[data-awwwb]');
   await loop.scrollIntoViewIfNeeded();
-  await expect(loop).toHaveAttribute('data-phase', 'open', { timeout: 15_000 });
+  await expect(loop).toHaveAttribute('data-phase', 'fold', { timeout: 15_000 });
   const setHidden = (hidden: boolean) => page.evaluate((value) => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => value });
     Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => value ? 'hidden' : 'visible' });
     document.dispatchEvent(new Event('visibilitychange'));
   }, hidden);
   await setHidden(true);
-  await expect(loop).toHaveAttribute('data-phase', 'rest');
+  await expect(loop).toHaveAttribute('data-phase', 'talks');
   await page.waitForTimeout(60_000);
   await page.evaluate(() => {
     const node = document.querySelector('[data-awwwb]')!;
@@ -152,17 +152,17 @@ test('a long hidden tab resumes with one clean AwwwB cycle and no burst', async 
     log.push(['restore', performance.now()]);
   });
   await setHidden(false);
-  await page.waitForTimeout(11_000);
+  await page.waitForTimeout(13_000);
   const phases = await page.evaluate(() => (window as unknown as { swbPhases: [string, number][] }).swbPhases);
   const [, start] = phases[0];
   const steps = phases.slice(1).filter(([phase], i, all) => i === 0 || all[i - 1][0] !== phase);
-  expect(steps.map(([phase]) => phase).slice(0, 5)).toEqual(['open', 'talks', 'www', 'close', 'rest']);
-  expect(steps[0][1] - start).toBeGreaterThan(900);
-  for (let i = 1; i < 5; i++) expect(steps[i][1] - steps[i - 1][1]).toBeGreaterThan(900);
+  expect(steps.map(([phase]) => phase).slice(0, 4)).toEqual(['fold', 'close', 'pick', 'talks']);
+  expect(steps[0][1] - start).toBeGreaterThan(4000);
+  for (let i = 1; i < 4; i++) expect(steps[i][1] - steps[i - 1][1]).toBeGreaterThan(900);
 });
 
 const sampler = () => {
-  const reset = () => { (window as unknown as { swbLine: object }).swbLine = { frames: 0, blank: 0, run: 0, maxRun: 0, shows: 0, was: false }; };
+  const reset = () => { (window as unknown as { swbLine: object }).swbLine = { frames: 0, blank: 0, run: 0, maxRun: 0, shows: 0, was: false, away: 0 }; };
   reset();
   Object.assign(window, { swbLineReset: reset });
   const scaleY = (el: Element) => {
@@ -170,12 +170,12 @@ const sampler = () => {
     return m ? Number(m[2] ?? m[1]) : 1;
   };
   const frame = () => {
-    const s = (window as unknown as { swbLine: { frames: number; blank: number; run: number; maxRun: number; shows: number; was: boolean } }).swbLine;
+    const s = (window as unknown as { swbLine: { frames: number; blank: number; run: number; maxRun: number; shows: number; was: boolean; away: number } }).swbLine;
     const root = document.querySelector<HTMLElement>('[data-awwwb]');
     if (root && root.getClientRects().length) {
       s.frames++;
       let ink: boolean, talks = false;
-      if (!('ready' in root.dataset)) ink = !!root.querySelector('.swb-awwwb-rest')?.getClientRects().length;
+      if (!('ready' in root.dataset)) ink = talks = getComputedStyle(root.querySelector('.swb-awwwb-sizer')!).visibility !== 'hidden';
       else {
         const w = root.querySelector<SVGPathElement>('[data-spring]')!, t = root.querySelector<HTMLElement>('[data-talks]')!;
         talks = t.style.opacity === '1' && scaleY(t) > .03;
@@ -183,6 +183,7 @@ const sampler = () => {
       }
       if (talks && !s.was) s.shows++;
       s.was = talks;
+      if (!talks) s.away++;
       if (ink) s.run = 0;
       else { s.blank++; s.run++; s.maxRun = Math.max(s.maxRun, s.run); }
     }
@@ -190,28 +191,30 @@ const sampler = () => {
   };
   requestAnimationFrame(frame);
 };
-const line = (page: Page) => page.evaluate(() => (window as unknown as { swbLine: { frames: number; blank: number; maxRun: number; shows: number } }).swbLine);
+const line = (page: Page) => page.evaluate(() => (window as unknown as { swbLine: { frames: number; blank: number; maxRun: number; shows: number; away: number } }).swbLine);
 
 test('line 1 always shows ink between the marks across three cycles', async ({ page }) => {
   test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(sampler);
   await page.goto('/');
-  await page.waitForTimeout(1200 + 3 * 9500);
+  await page.waitForTimeout(3 * 11_200 + 500);
   const stats = await line(page);
   expect(stats.frames).toBeGreaterThan(1000);
   expect(stats.maxRun).toBeLessThanOrEqual(1);
   expect(stats.shows).toBeGreaterThanOrEqual(3);
 });
 
-test('talks to renders at most once in the first cycle on every entry', async ({ page }) => {
-  test.setTimeout(90_000);
+test('talks to shows from the first frame and holds until the first fold on every entry', async ({ page }) => {
+  test.setTimeout(60_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.addInitScript(sampler);
   const first = async () => {
-    await page.waitForTimeout(1200 + 9500);
+    await page.waitForTimeout(4000);
     const stats = await line(page);
-    expect(stats.shows).toBeLessThanOrEqual(1);
+    expect(stats.frames).toBeGreaterThan(100);
+    expect(stats.shows).toBe(1);
+    expect(stats.away).toBe(0);
     expect(stats.maxRun).toBeLessThanOrEqual(1);
   };
   await page.goto('/');
@@ -230,14 +233,14 @@ test('talks to renders at most once in the first cycle on every entry', async ({
 
 test.describe('without scripts', () => {
   test.use({ javaScriptEnabled: false });
-  test('the server renders line 1 as the loop first frame', async ({ page }) => {
+  test('the server renders line 1 as the loop first frame, A talks to B', async ({ page }) => {
     await page.goto('/');
-    const rest = page.locator('[data-awwwb] .swb-awwwb-rest');
-    await expect(rest.locator(':scope > *')).toHaveCount(3);
-    for (const piece of await rest.locator(':scope > *').all()) await expect(piece).toBeVisible();
+    const frame = page.locator('[data-awwwb] .swb-awwwb-sizer');
+    await expect(frame).toBeVisible();
+    await expect(frame.locator('.swb-mark-tile')).toHaveCount(2);
+    for (const mark of await frame.locator('.swb-mark-tile').all()) await expect(mark).toBeVisible();
+    await expect(frame).toHaveText('talks to');
     await expect(page.locator('[data-awwwb] [data-talks]')).toBeHidden();
-    const [s, w, b] = await rest.locator(':scope > *').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().width));
-    expect(Math.min(s, w, b)).toBeGreaterThan(10);
   });
 });
 

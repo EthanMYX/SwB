@@ -1,7 +1,11 @@
-.footer {
+.navigation {
   margin-block-start: 1.5rem;
   padding-block-start: 1.5rem;
   border-block-start: 1px solid var(--border);
+}
+
+.navigation:not(:has(a)) {
+  display: none;
 }
 
 .pagination {
@@ -20,12 +24,6 @@
 
 .pagination > a > div > p {
   overflow-wrap: anywhere;
-}
-
-.controls {
-  display: flex;
-  justify-content: flex-end;
-  margin-block-start: 1rem;
 }
 
 @media (width < 768px) {
