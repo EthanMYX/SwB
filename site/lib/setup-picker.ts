@@ -28,7 +28,7 @@ export type SetupSources = Record<'deploy' | Choice['prompt'], string>;
 export const setupSourceIds = [...new Set(['deploy', ...setupChoices.map(({ prompt }) => prompt)] as const)];
 
 const guideLine = /^Read the (?:setup|deploy) guide at (https:\/\/\S+?)( for reference)?\.\n+/;
-const safetyLines = [/^Connect to my SwB server first\.[^\n]*\n+/m, /^Ask me before you use keys or credentials,[^\n]*\n+/m];
+const safetyLines = [/^Connect to my SwB server first\.[^\n]*\n+/m];
 const genericConnector = /^If the SwB tools are missing, ask me to add SwB as a custom MCP server\.[^\n]*(?:\n\nFor Claude,[^\n]*)?/m;
 const chatgptConnector = /^Check your tools first\. If the SwB tools are missing, ask me to open https:\/\/chatgpt\.com\/plugins[^\n]*?Ask me to sign in to SwB as the owner\. ?/m;
 const claimLine = /^Ask me to enter (?:a token only through the SwB claim link that connect returns|tokens only through the claim link that (?:connect|`connect`) returns|tokens through the claim links from `connect`)\. Keep tokens out of this chat(?: and tool arguments)?\. ?/m;
