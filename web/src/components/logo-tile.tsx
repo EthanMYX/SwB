@@ -37,7 +37,10 @@ import { cn } from "@/lib/utils"
 
 const images: Record<string, string> = { discord, github, goose, imessage, lark, matrix, telegram, wechat }
 const fullBleed: Record<string, string> = { github: githubFull, imessage: imessageFull, telegram: telegramFull }
-const darkFill = new Set(["github"])
+const darkFill = new Set(["amp", "capy", "chatgpt", "github", "grok", "grok-bot", "orca", "paseo", "swb"])
+const lightFill = new Set(["antigravity", "codex", "dots", "gemini", "muse"])
+const ring = (mark?: string) => cn(mark && darkFill.has(mark) && "[.dark_&]:@mark-tile:outline [.dark_&]:@mark-tile:-outline-offset-1 [.dark_&]:@mark-tile:outline-white/28",
+  mark && lightFill.has(mark) && "[:root:not(.dark)_&]:@mark-tile:outline [:root:not(.dark)_&]:@mark-tile:-outline-offset-1 [:root:not(.dark)_&]:@mark-tile:outline-black/22")
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot,
   muse, openclaw, orca, paseo, swb,
@@ -53,11 +56,11 @@ const aliases = [
 
 const avatarPath = /^\/avatars\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpe?g|gif)(?:\?v=[0-9]{1,20})?$/
 
-function AvatarImage({ src, fallback, captain }: { src?: string; fallback?: string; captain: boolean }) {
+function AvatarImage({ src, fallback, captain, className }: { src?: string; fallback?: string; captain: boolean; className?: string }) {
   const [failed, setFailed] = useState(false)
   if (captain && (!src || failed)) return <span className="text-heading-md leading-none font-bold">{/* i18n-literal */ "C"}</span>
   return <img alt="" src={failed ? fallback : src} onError={() => setFailed(true)}
-    className={cn("size-full", captain ? "object-cover" : "object-contain")} />
+    className={cn("size-full @mark-tile:rounded-full", captain ? "object-cover" : "object-contain", className)} />
 }
 
 export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind: string; className?: string; avatarUrl?: string | null; fallbackLetter?: string }) {
@@ -71,18 +74,20 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
     ? avatarUrl : captain ? undefined : canonical
   const image = mark && images[mark]
   const full = mark && fullBleed[mark]
+  const art = !captain && (avatar || full)
   return (
-    <span aria-hidden className={cn("@container inline-grid size-6 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-surface text-foreground [.dark_&]:border-border-strong [.dark_&]:bg-surface-sunken",
-      captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy", className)}>
+    <span aria-hidden className={cn("@container inline-grid size-6 shrink-0", className)}>
+      <span className={cn("inline-grid size-full place-items-center overflow-hidden rounded-md border border-border bg-surface text-foreground [.dark_&]:border-border-strong [.dark_&]:bg-surface-sunken @mark-tile:rounded-full",
+        art && "@mark-tile:border-0 @mark-tile:bg-transparent [.dark_&]:@mark-tile:bg-transparent",
+        captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy")}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
-          fallback={bundled ?? defaultAvatar} />
+          fallback={bundled ?? defaultAvatar} className={avatar === canonical ? ring(mark) : undefined} />
         : full ? (
           <>
-            <img alt="" src={full} className={cn("hidden size-full rounded-full object-contain @min-[22px]:block",
-              darkFill.has(mark) && "[.dark_&]:outline [.dark_&]:-outline-offset-1 [.dark_&]:outline-white/28")} />
+            <img alt="" src={full} className={cn("hidden size-full rounded-full object-contain @mark-tile:block", ring(mark))} />
             {mark === "github"
-              ? <span className="size-3/4 bg-current mask-contain mask-center mask-no-repeat @min-[22px]:hidden" style={{ maskImage: `url("${image}")` }} />
-              : <img alt="" src={image} className="size-3/4 object-contain @min-[22px]:hidden" />}
+              ? <span className="size-3/4 bg-current mask-contain mask-center mask-no-repeat @mark-tile:hidden" style={{ maskImage: `url("${image}")` }} />
+              : <img alt="" src={image} className="size-3/4 object-contain @mark-tile:hidden" />}
           </>
         )
         : image && (mark === "goose" || mark === "lark" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
@@ -102,6 +107,7 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
           : mark === "webhook" ? <Webhook className="size-3/4" />
           : fallbackLetter && !mark ? <span className="text-caption font-semibold uppercase">{fallbackLetter}</span>
           : <Bot className="size-3/4 stroke-logo" />}
+      </span>
     </span>
   )
 }
