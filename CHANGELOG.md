@@ -14,6 +14,8 @@ Connect Feishu / Lark as a custom app with a bot. SwB answers in direct chats, g
 
 Wake an agent in a Rex pane on a paired device. The companion lists Rex panes as local sessions with `--cap rex`, and status hooks carry the reply. [#150](https://github.com/ZhehanZhang/SwB/pull/150)
 
+Report an SwB bug from the console or through your agent. SwB drafts a prefilled GitHub issue with the version and diagnostics and removes tokens and personal data first. Agents call `report_issue`, and the owner reviews each issue on GitHub and submits it. The new bug form, issue labels and a docs page in eight languages support the flow. [#170](https://github.com/ZhehanZhang/SwB/pull/170), [#177](https://github.com/ZhehanZhang/SwB/pull/177)
+
 Setup pages in all eight languages cover 18 more agent workspaces and terminal agents. The Connect picker shows each one with its official mark. A new guide connects Factory's Droid as a terminal agent. [#156](https://github.com/ZhehanZhang/SwB/pull/156)
 
 ### Changed
