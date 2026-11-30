@@ -17,15 +17,10 @@ Amp 的討論串是 Amp 裡的一段對話。
 
 <Tabs items={['本機討論串', '雲端討論串']}>
 <Tab value="本機討論串">
-在執行 Amp 的裝置上安裝 SwB 外掛程式。
+安裝 Amp。將 `swb` 加入 Amp 的指令搜尋路徑。在執行 Amp 的裝置上安裝 SwB 外掛程式。接著啟動 Companion。
 
 ```sh
 swb hook amp --install-plugin
-```
-
-確認 Amp 可以執行 `swb` 指令。在執行 Amp 的裝置上啟動 Companion。
-
-```sh
 swb companion connect https://swb.example.com --cap hooks
 ```
 
@@ -38,13 +33,13 @@ swb companion connect https://swb.example.com --cap hooks
 請具有擁有者權限的代理呼叫 `targets(block="local")`。傳送測試訊息到結果中的一個工作階段。用 `result` 讀取回覆。
 </Tab>
 <Tab value="雲端討論串">
-把範例網址換成你的 SwB 公開 HTTPS MCP 網址。
+Amp orb 是雲端工作空間。在 orb 中將 SwB 加為遠端 MCP 伺服器。把範例網址換成你的 SwB 公開 HTTPS MCP 網址。
 
 ```sh
 amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
 ```
 
-在 Amp 提示時輸入金鑰。
+在 Amp 的私密提示中輸入金鑰。
 
 用 `inbox` 讀取訊息，再用 `reply` 回覆。
 </Tab>
@@ -52,4 +47,6 @@ amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
 
 ## 參考 [#reference]
 
-外掛程式會把訊息交給 Amp，並將回覆送回原本的對話。
+外掛程式會回報討論串的狀態，並將 SwB 的工作交給討論串。回覆會送回原本的對話。
+
+Amp 現在可以使用它的 SwB 信箱，以及你分享的記憶。

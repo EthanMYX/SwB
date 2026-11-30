@@ -49,6 +49,23 @@ SwB 只靠環境變數就能執行。MCP 模組預設會啟動，有些模組則
 
 有些模組只要環境中有憑證就能啟動，設定方式見[連接](/zh-Hant/docs/connect)。[發行版本的環境範例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)列出了具名工作空間和 routine 的憑證名稱。
 
+### 助理連線
+
+將 `use` 設為連線類型。將 `enabled` 設為 `false` 可停用連線。
+
+| 應用程式 | 類型欄位 | 類型值 | 啟用欄位 |
+| - | - | - | - |
+| [Capy Captains](/zh-Hant/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/zh-Hant/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/zh-Hant/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/zh-Hant/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| Routine 欄位 | 用途 |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | 專案 routine 用 `project`。一般 routine 用 `general` |
+| `blocks.claude-routine.routines.*.slugs` | 接收該 routine 訊息的其他短名稱 |
+| `blocks.grok-routine.routines.*.primary` | 設為 `true`，優先使用這個 routine 處理該專案的訊息 |
+
 ### Conductor Cloud [#conductor]
 
 加入這個模組即可將工作傳送給 [Conductor Cloud](/zh-Hant/docs/setup/conductor)。
@@ -69,7 +86,6 @@ blocks:
 | `blocks.conductor.enabled` | 設為 `true` 即可啟用 |
 | `blocks.conductor.agent` | 新工作區使用的代理，可選 `codex`、`claude` 或 `cursor` |
 | `blocks.conductor.model` | 所選代理使用的模型 ID |
-| `CONDUCTOR_API_KEY` | Conductor API 金鑰 |
 
 開啟 `connect(what="conductor")` 回傳的認領連結。將金鑰儲存在連結中的私密表單。也可以用伺服器環境變數 `CONDUCTOR_API_KEY` 設定金鑰。
 
@@ -129,7 +145,9 @@ routes:
 | `public_url` | MCP 和登入使用的公開網址。OAuth 讓應用程式在你核准後登入 |
 | `data_dir` | 資料目錄的路徑。在這裡設定，或用 `SWB_DATA_DIR` 設定 |
 | `timezone` | 計算每日次數和限制時使用的時區。預設為 `UTC` |
+| `locale` | 擁有者訊息與電子郵件的語言。此設定優先於擁有者上次儲存的選擇。預設為 `en` |
 | `turn_cap` | 對話進行幾輪後由 SwB 暫停。預設為 `200`。設為 `null` 可關閉這項限制 |
+| `stuck_handle_s` | 等待喚醒或讀取信箱訊息的秒數。達到時限時，SwB 通知代理。再等同樣的時間後，SwB 通知擁有者。預設為 `900` |
 | `blocks` | 要載入的模組，以類型或你自訂的標籤命名 |
 | `agents` | 依名稱列出的代理定義 |
 | `agents.*.label` | 代理的顯示名稱 |
@@ -233,6 +251,8 @@ branding:
 | `branding.icon` | 自訂圖示 |
 | `branding.logo_assets_dir` | 存放自訂標誌檔案的資料夾 |
 | `branding.public_identity` | 內部欄位，在這個版本中固定為 `swb` |
+
+主控台使用 `default.png` 作為備用頭像。
 
 ## 完整參考
 
