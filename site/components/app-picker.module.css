@@ -9,14 +9,14 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: .25rem;
   min-width: 0;
   min-height: 2.75rem;
-  padding: .375rem .5rem;
+  padding: .375rem 0 .375rem .25rem;
   border: 1px solid var(--color-fd-border);
   border-radius: .5rem;
   cursor: pointer;
-  font-size: .875rem;
+  font-size: .8125rem;
   font-weight: 550;
   line-height: 1.15;
   text-align: start;
@@ -43,16 +43,26 @@
   height: 1.5rem;
 }
 
+.tile .mark:global(.swb-mark-tile) {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
 .name {
   flex: 1 1 0;
   min-width: 0;
+  margin-inline-end: .875rem;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .check {
-  flex: none;
-  margin-inline-start: auto;
+  position: absolute;
+  inset-inline-end: .1875rem;
+  top: 50%;
+  width: .625rem;
+  height: .625rem;
+  translate: 0 -50%;
   visibility: hidden;
 }
 
@@ -67,24 +77,6 @@
   height: 100%;
   cursor: inherit;
   opacity: 0;
-}
-
-@media (max-width: 1199px) {
-  .tile {
-    gap: .25rem;
-    padding-inline: .25rem;
-    font-size: .8125rem;
-  }
-
-  .mark:global(.swb-mark-tile) {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .check {
-    width: .75rem;
-    height: .75rem;
-  }
 }
 
 @media (min-width: 896px) {
