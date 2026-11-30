@@ -55,7 +55,7 @@ Abre una sesión nueva después de configurar el hook. Comprueba que su direcci�
 
 Abre un agente de terminal en un panel de Herdr, un área de la terminal. Companion recibe los eventos de sesión a través del socket de Herdr. Un socket es una conexión que usan los programas dentro del mismo dispositivo.
 
-Para una sesión con nombre o una ruta de socket personalizada, consulta los [ajustes de Herdr de Companion](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48).
+Para una sesión con nombre o una ruta de socket personalizada, consulta los [ajustes de Herdr de Companion](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48).
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -109,7 +109,7 @@ Inicia el servidor OpenCode en el dispositivo.
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-Abre una sesión en ese servidor. Define `SWB_OPENCODE_URL` con la dirección local del servidor. Para un servidor protegido con contraseña, consulta los [ajustes de OpenCode de Companion](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228).
+Abre una sesión en ese servidor. Define `SWB_OPENCODE_URL` con la dirección local del servidor. Para un servidor protegido con contraseña, consulta los [ajustes de OpenCode de Companion](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/opencode.py#L225-L228).
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

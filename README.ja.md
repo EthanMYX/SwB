@@ -14,7 +14,7 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新リリース"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main の CI の状態"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache ライセンス 2.0"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache ライセンス 2.0"></a>
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
@@ -81,7 +81,7 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | Muse | OAuth 対応のカスタム MCP コネクター | `muse_hook_setup` が用意する Muse フックで即時起動。`inbox` でも受信 |
 | [OpenClaw](https://swb.one/ja/docs/setup/openclaw) | ペアリングコード | SwB チャンネルプラグインまたは MCP イベント |
 | **ターミナルエージェント** | | |
-| Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
+| Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
 | Codex、Antigravity CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | Factory（Droid CLI） | 認証ヘッダー付きの HTTP 経由の MCP | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
@@ -116,6 +116,6 @@ SwB は Zhehan が始めました。SwB を使い、試し、開発に参加し�
 
 ## ライセンスと貢献
 
-SwB は [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE) の下で公開している無料のオープンソースソフトウェアです。[開発に参加する方法](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md)と[セキュリティの問題を報告する方法](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md)を参照してください。
+SwB は [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) の下で公開している無料のオープンソースソフトウェアです。[開発に参加する方法](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)と[セキュリティの問題を報告する方法](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)を参照してください。
 
 SwB の使い方を [hello@swb.one](mailto:hello@swb.one) までお聞かせください。

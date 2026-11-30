@@ -14,7 +14,7 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 镜像版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="主分支持续集成状态"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 许可证"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 许可证"></a>
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
@@ -81,7 +81,7 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 | Muse | 支持 OAuth 的自定义 MCP 连接器 | 用 `muse_hook_setup` 提供的 Muse 钩子实时唤醒，也可使用 `inbox` |
 | [OpenClaw](https://swb.one/zh-Hans/docs/setup/openclaw) | 配对码 | SwB 频道插件或 MCP 事件 |
 | **终端智能体** | | |
-| Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或由插件推送 |
+| Claude Code | 远程 MCP 服务器或 [`swb@swb` 频道插件](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`、`inbox` 或由插件推送 |
 | Codex、Antigravity CLI 和其他 MCP 客户端 | OAuth 或配对码 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | Factory（Droid CLI） | 通过 HTTP 的 MCP，带授权请求头 | `wait`、`inbox` 或通过兼容客户端接收 MCP 事件 |
 | 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
@@ -116,6 +116,6 @@ SwB 由哲涵发起。他正在寻找愿意使用、测试、参与贡献或 for
 
 ## 许可证与贡献
 
-SwB 是采用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE) 的免费开源软件。了解如何[参与贡献](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md)和[报告安全问题](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md)。
+SwB 是采用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 的免费开源软件。了解如何[参与贡献](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)和[报告安全问题](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)。
 
 欢迎发邮件到 [hello@swb.one](mailto:hello@swb.one)，告诉我们你如何使用 SwB。

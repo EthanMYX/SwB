@@ -55,7 +55,7 @@ agy plugin install /path/to/SwB/integrations/antigravity
 
 在 Herdr 窗格中打开终端智能体，窗格是终端中的一块区域。Companion 通过 Herdr 的套接字获取会话事件。套接字是同一台设备上的程序之间使用的连接。
 
-要使用命名会话或自定义套接字路径，参阅 [Herdr Companion 设置](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)。
+要使用命名会话或自定义套接字路径，参阅 [Herdr Companion 设置](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)。
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -109,7 +109,7 @@ Companion 从应用服务器读取会话事件。确认有 `local:session:<compa
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-在这个服务器上打开一个会话。把 `SWB_OPENCODE_URL` 设为服务器的本地地址。如果服务器设有密码保护，参阅 [OpenCode Companion 设置](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228)。
+在这个服务器上打开一个会话。把 `SWB_OPENCODE_URL` 设为服务器的本地地址。如果服务器设有密码保护，参阅 [OpenCode Companion 设置](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/opencode.py#L225-L228)。
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

@@ -14,7 +14,7 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 映像檔版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="主分支的持續整合狀態"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 授權條款"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 授權條款"></a>
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
@@ -81,7 +81,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Muse | 支援 OAuth 的自訂 MCP 連接器 | 用 `muse_hook_setup` 提供的 Muse 掛鉤即時喚醒，也可使用 `inbox` |
 | [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
 | **終端機代理** | | |
-| Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
+| Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
 | Codex、Antigravity CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | Factory（Droid CLI） | 透過 HTTP 的 MCP，附授權標頭 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
@@ -116,6 +116,6 @@ SwB 由 Zhehan 發起。他正在尋找願意使用、測試、參與貢獻或 f
 
 ## 授權與貢獻
 
-SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md)和[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md)。
+SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)和[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)。
 
 歡迎來信 [hello@swb.one](mailto:hello@swb.one)，和我們分享你如何使用 SwB。
