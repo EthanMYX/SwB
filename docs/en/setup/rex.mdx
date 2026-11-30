@@ -5,13 +5,13 @@ description: Connect agents in Rex panes to SwB.
 
 Rex is a terminal app from Superlogical. A Rex server keeps sessions running.
 
-SwB can send work to an agent in an open Rex pane. A pane is one terminal area in Rex.
+A pane is one terminal area in Rex. Use SwB to send work to an agent in an open pane.
 
 ## Copy the setup prompt [#setup-prompt]
 
 <SetupPrompt name="rex" lang="en" />
 
-Paste the prompt into a SwB owner agent. It calls `connect(what="rex")` to get the setup guide.
+Paste the prompt into an agent with SwB owner access. It calls `connect(what="rex")` to get the setup guide.
 
 The agent in the Rex pane connects with `connect(what="coding-agent")`. Follow [Terminal agents](/docs/setup/coding-agent) to add SwB and the [status hooks](/docs/local-sessions#status-hooks) to that agent. Keep the key in private settings.
 
@@ -23,7 +23,7 @@ swb companion connect https://swb.example.com --cap rex --cap hooks
 
 [Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
 
-Ask a SwB owner agent to call `targets(block="local")`. Find a target in the format `local:session:<companion>:rex:<block uuid>`. Send a test message to that target. Read the answer with `result`.
+Ask the agent with SwB owner access to call `targets(block="local")`. Find a target in the format `local:session:<companion>:rex:<block uuid>`. Send a test message to that target. Read the answer with `result`.
 
 ## Reference [#reference]
 

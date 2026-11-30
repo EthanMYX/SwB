@@ -37,7 +37,7 @@ The reserved name `captain` works only when SwB finds exactly one Capy Captain. 
 
 ## Routes
 
-A **route** is a rule that selects where to send a message. Leave `to` empty to use the route. A route can match the agent, the project, both or any message. SwB checks the agent and project together first. It next checks the project, then the agent and then the route for all messages. Every change to a route goes to the audit log.
+A **route** is a rule that selects where to send a message. Leave `to` empty to use the route. SwB looks for a route that matches the agent and project first. It checks the project next, then the agent. A route for all messages is the last choice. SwB records each route change in the audit log.
 
 A route target is an agent mailbox, such as `agent:<name>`, or a block address, such as `capy:captain:<name>`. Mailbox routes work on every instance. A block address needs its block, for example Capy, a Claude routine or a Grok routine.
 

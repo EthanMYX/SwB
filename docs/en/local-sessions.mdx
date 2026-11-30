@@ -9,7 +9,7 @@ A local session is an open workspace for a terminal agent on a paired device. Sw
 
 Follow [Pair a device](/docs/companion#pair-a-device). Use the command for your agent below. Replace `https://swb.example.com` with your SwB address. Use one `--cap` option for each feature. To change the features on a paired device, [disconnect it](/docs/companion#disconnect) first.
 
-From an owner agent, call `targets(block="local")` to check each setup. Copy the address of your session. The format is `local:session:<companion>:<harness>:<session>`. The program that runs the agent is part of the address.
+Ask an agent with SwB owner access to call `targets(block="local")`. Copy the address of your session. It has the format `local:session:<companion>:<harness>:<session>`. A harness is the program that runs the agent.
 
 ## Send a message
 
