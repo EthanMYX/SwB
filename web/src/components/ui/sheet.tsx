@@ -2,6 +2,7 @@ import { useRef, type ComponentProps, type ReactElement, type ReactNode } from "
 import { X } from "lucide-react"
 import { Dialog } from "radix-ui"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n"
 
 type SheetProps = Pick<ComponentProps<typeof Dialog.Root>, "open" | "onOpenChange" | "children"> & {
   title: ReactNode
@@ -10,6 +11,7 @@ type SheetProps = Pick<ComponentProps<typeof Dialog.Root>, "open" | "onOpenChang
 }
 
 export function Sheet({ open, onOpenChange, title, description, trigger, children }: SheetProps) {
+  const t = useT()
   const returnFocus = useRef<HTMLElement | SVGElement | null>(null)
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
@@ -32,11 +34,11 @@ export function Sheet({ open, onOpenChange, title, description, trigger, childre
         >
           <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
             <div className="min-w-0 self-center">
-            <Dialog.Title className="flex items-center gap-2 font-display text-heading-md break-words">{title}</Dialog.Title>
+              <Dialog.Title className="flex items-center gap-2 font-display text-heading-md break-words">{title}</Dialog.Title>
               {description && <Dialog.Description className="mt-1 text-body-sm text-muted-foreground">{description}</Dialog.Description>}
             </div>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close inspector">
+              <Button variant="ghost" size="icon" aria-label={t("common.closeInspector")}>
                 <X aria-hidden />
               </Button>
             </Dialog.Close>

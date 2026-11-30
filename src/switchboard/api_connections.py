@@ -115,8 +115,10 @@ async def connection(request: Request) -> JSONResponse:
         elif isinstance(block, TelegramBlock):
             connected = status["connected"]
             details = _telegram(block, status)
-            if (state := status.get("state")) == "in_use_elsewhere":
-                details["receiver_issue"] = status["missing"][0]
+            state = status.get("state")
+            if state == "in_use_elsewhere" and (issue := block.receiver_issue_display()):
+                key, args = issue
+                details.update(receiver_issue=status["missing"][0], receiver_issue_key=key, receiver_issue_args=args)
         elif isinstance(block, GitHubBlock):
             state = status["state"]
             details = {"repositories": sorted(block.registered_repositories()), "credential": status["credential"],

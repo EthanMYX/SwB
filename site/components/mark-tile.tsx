@@ -4,7 +4,7 @@ import wechat from '../../web/src/assets/wechat.svg';
 import tones from '@/lib/mark-tones.json';
 
 export type MarkKind =
-  | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
+  | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
   | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'matrix' | 'wechat' | 'imessage' | 'github' | 'webhook';
 
 const avatar: Partial<Record<MarkKind, string>> = {
@@ -13,6 +13,7 @@ const avatar: Partial<Record<MarkKind, string>> = {
   chatgpt: '/avatars/chatgpt.png',
   dots: '/avatars/dots.png',
   codex: '/avatars/codex.png',
+  antigravity: '/avatars/antigravity.png',
   gemini: '/avatars/gemini.png',
   grok: '/avatars/grok.png',
   'grok-bot': '/avatars/grok-bot.png',

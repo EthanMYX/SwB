@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Any
 
 from .. import Manifest, TargetKind
 from ...bot_identity import DEFAULT_ICON, DEFAULT_NAME
+from ...i18n import owner_locale
 from ...slack.config import parse_config
 from ...slack.engine import SlackEngine
 from ...slack.push import notice_label
@@ -69,8 +70,9 @@ class SlackBlock(SlackIntake, SlackActions):
             name = str(config.get("_name") or self.manifest.id)
             namespace = "slack" if name == "slack" else f"slack:{notice_label(name)}"
             self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
-                                      credential_observer=self._observe_credential, owner_notice=core.owner_notice,
-                                      owner_notice_clear=core.owner_notice_clear, notice_namespace=namespace, **core.slack_options)
+                                      credential_observer=self._observe_credential, locale_for_owner=partial(owner_locale, core),
+                                      owner_notice=core.owner_notice, owner_notice_clear=core.owner_notice_clear,
+                                      notice_namespace=namespace, **core.slack_options)
         super().__init__(core, config)
 
     def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:

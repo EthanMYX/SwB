@@ -53,11 +53,12 @@ test('shows one coding-agent section with commands for each selected app', () =>
   assert.equal(count(prompt, 'Call connect(what="coding-agent").'), 1);
   assert.equal(count(prompt, 'claude mcp add --transport http --scope user swb'), 1);
   assert.equal(count(prompt, 'codex mcp add swb'), 1);
-  assert.equal(count(prompt, 'gemini mcp add --scope user'), 0);
+  assert.equal(count(prompt, '~/.gemini/config/mcp_config.json'), 0);
 
-  const gemini = combineSetupPrompts(sources, ['gemini-cli']);
-  assert.equal(count(gemini, 'gemini mcp add --scope user --transport http swb'), 1);
-  assert.equal(count(gemini, '/mcp auth swb'), 1);
+  const antigravity = combineSetupPrompts(sources, ['antigravity-cli']);
+  assert.equal(count(antigravity, '"serverUrl": "https://swb.example.com/mcp"'), 1);
+  assert.equal(count(antigravity, '~/.gemini/config/mcp_config.json'), 1);
+  assert.equal(count(antigravity, 'codex mcp add swb'), 0);
 });
 
 test('uses the Muse OAuth connector, sets up the Muse hook and checks its guide access', () => {

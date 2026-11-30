@@ -40,13 +40,13 @@ Instala el comando `swb` con [pipx](/es/docs/install). Asegúrate de que `swb` e
 | Agente | Comando de evento | Configuración |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | Incorpora los `hooks` de `channel/hooks/hooks.json` a `~/.claude/settings.json` |
-| Gemini CLI | `swb hook gemini` | Instala la extensión de SwB desde la copia local como se muestra abajo |
+| Antigravity CLI | `swb hook antigravity <event>` | Instala el plugin de SwB desde la copia local como se muestra abajo |
 | Codex | `swb hook codex` | Incorpora los `hooks` de `integrations/codex/hooks.json` a `~/.codex/hooks.json` |
 
 Usa los archivos de la [copia local de la versión publicada de SwB](/es/docs/deploy#docker-compose). El plugin de SwB para Claude Code también incluye estos hooks. Para una carpeta de ajustes de Codex personalizada, usa el `hooks.json` de esa carpeta.
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 Abre una sesión nueva después de configurar el hook. Comprueba que su dirección aparece en `targets(block="local")`. Si solo activas los hooks, las sesiones reciben los mensajes a través de sus buzones.
@@ -73,7 +73,7 @@ Usa Rex 0.1.0-preview.25 o posterior. El companion muestra los paneles de termin
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-Cada panel se convierte en el destino `local:session:<companion>:rex:<block uuid>`. El UUID del bloque es la parte del ID de bloque que sigue a `block:`. SwB pega el mensaje en el panel y pulsa Intro. SwB entrega un mensaje a un panel que ejecuta un agente conocido, por ejemplo Claude Code, Codex o Gemini CLI. Para un panel con una shell u otro programa, SwB guarda el mensaje en un buzón.
+Cada panel se convierte en el destino `local:session:<companion>:rex:<block uuid>`. El UUID del bloque es la parte del ID de bloque que sigue a `block:`. SwB pega el mensaje en el panel y pulsa Intro. SwB entrega un mensaje a un panel que ejecuta un agente conocido, por ejemplo Claude Code, Codex o Antigravity CLI. Para un panel con una shell u otro programa, SwB guarda el mensaje en un buzón.
 
 Para recibir respuestas desde el panel, configura el [hook de estado](#hooks-de-estado) que corresponda. El hook lee `REX_BLOCK`, que Rex define en cada panel. El estado de una sesión aparece como `unknown` hasta que un hook de estado lo informa. Envía un mensaje corto de prueba al destino. Comprueba que aparece en el panel. Si configuraste un hook de estado, comprueba la respuesta con `result`.
 

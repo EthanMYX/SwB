@@ -1,5 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 import type { ConnectionPlatform } from "@/app/navigation"
+import type { ServerMessageFields } from "@/i18n/runtime"
 import { isObject, requestJson } from "@/lib/api"
 
 export type ConnectionState = "connected" | "disconnected" | "not_configured" | "in_use_elsewhere"
@@ -28,7 +29,7 @@ type TelegramChat = {
   space: string | null
   listen: "direct" | "listening" | "unlisted"
 }
-export type TelegramDetails = Bot & { chats: TelegramChat[]; receiver_issue?: string }
+export type TelegramDetails = Bot & { chats: TelegramChat[]; receiver_issue?: string } & ServerMessageFields<"receiver_issue">
 type SlackDetails = { workspaces: { name: string; intake: "socket" | "poll" | "none"; connected: boolean }[] }
 type GitHubDetails = { repositories: string[]; credential: "app" | "pat" | null; dropped: number; refused: number }
 const wechatLoginStates = ["idle", "waiting", "scanned", "pin_required", "confirmed", "refresh_failed", "reconnect", "error"] as const

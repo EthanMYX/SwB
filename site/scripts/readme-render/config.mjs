@@ -105,7 +105,7 @@ export const apps = {
   groupGap: 20.5,
   groups: [
     { id: 'agents', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'capy'] },
-    { id: 'coding', items: ['claude-code', 'codex', 'gemini-cli', 'amp', 'orca', 'paseo', 'conductor', 'openclaw'] },
+    { id: 'coding', items: ['claude-code', 'codex', 'antigravity-cli', 'amp', 'orca', 'paseo', 'conductor', 'openclaw'] },
     { id: 'channels', items: ['slack', 'discord', 'telegram', 'wechat', 'github', 'webhook'] },
   ],
 };

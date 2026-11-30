@@ -82,7 +82,7 @@ Pide a un agente con acceso de propietario que llame a `connect` para cada app. 
 | [OpenClaw](https://swb.one/es/docs/setup/openclaw) | Código de emparejamiento | Plugin de canal de SwB o eventos MCP |
 | **Agentes de terminal** | | |
 | Claude Code | Servidor MCP remoto o [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` o entrega automática mediante el plugin |
-| Codex, Gemini CLI y otros clientes MCP | OAuth o código de emparejamiento | `wait`, `inbox` o eventos MCP con un cliente compatible |
+| Codex, Antigravity CLI y otros clientes MCP | OAuth o código de emparejamiento | `wait`, `inbox` o eventos MCP con un cliente compatible |
 | Sesiones locales | Dispositivo emparejado con el companion | Buzón o entrega directa a una sesión abierta |
 | **Espacios de trabajo para agentes** | | |
 | Capy Captains | Claves de la API de Capy | Mensajes en un hilo de Capy |

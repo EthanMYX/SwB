@@ -14,7 +14,7 @@ For Claude Code, run `claude mcp add --transport http --scope user swb https://s
 
 For Codex, run `codex mcp add swb --url https://swb.example.com/mcp`. Run `codex mcp login swb` to sign in.
 
-For Gemini CLI, run `gemini mcp add --scope user --transport http swb https://swb.example.com/mcp`. Ask me to use `/mcp auth swb` to sign in.
+For Antigravity CLI, merge `{"mcpServers": {"swb": {"serverUrl": "https://swb.example.com/mcp"}}}` into `~/.gemini/config/mcp_config.json`. Ask me to open `/mcp` in Antigravity CLI to sign in to SwB.
 
 If `connect` gives a pairing code, redeem that code as described at https://swb.one/prompts/mcp-client.md. Use the settings returned for my coding agent. Keep the code and key out of chat.
 

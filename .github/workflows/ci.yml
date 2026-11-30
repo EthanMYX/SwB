@@ -74,6 +74,7 @@ jobs:
       - run: npm ci --prefix web
       - run: npm run typecheck --prefix web
       - run: npm run lint --prefix web
+      - run: npm run check:i18n --prefix web -- --skip-untranslated
       - run: npm run build --prefix web
       - run: uv run --no-sync pytest -q tests/test_console_metadata.py
       - run: bash web/tests/run-display-tests.sh
@@ -86,6 +87,14 @@ jobs:
       - run: npm run test:theme --prefix web
       - run: npm run test:modes --prefix web
       - run: npm run test:server-pages --prefix web
+      - run: npm run test:i18n --prefix web
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: console-i18n
+          path: web/test-results/i18n/
+      - run: npm run check:i18n --prefix web -- --untranslated-only
+        if: always()
 
   docker:
     runs-on: ubuntu-latest

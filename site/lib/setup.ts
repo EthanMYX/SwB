@@ -19,6 +19,7 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   'grok-bot': { open: ['grok'], docs: '/docs/setup/grok-bot' },
   codex: { open: [], docs: '/docs/setup/coding-agent' },
   'claude-code': { open: [], docs: '/docs/setup/coding-agent' },
+  antigravity: { open: [], docs: '/docs/setup/coding-agent' },
   gemini: { open: [], docs: '/docs/setup/coding-agent' },
   muse: { open: [], docs: '/docs/setup/muse' },
   openclaw: { open: [], docs: '/docs/setup/openclaw' },

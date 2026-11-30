@@ -29,7 +29,7 @@ Ask a SwB owner agent to call `targets(block="local")`. Find a target in the for
 
 Each terminal pane of the Rex server on the device becomes one target. A block ID is the stable ID that Rex gives to a pane. The target uses the part of the block ID after `block:`.
 
-SwB pastes the message into the pane and presses Enter. SwB delivers a message to a pane that runs a known agent, such as Claude Code, Codex, or Gemini CLI. For a pane with a shell or another program, SwB keeps the message in a mailbox.
+SwB pastes the message into the pane and presses Enter. SwB delivers a message to a pane that runs a known agent, such as Claude Code, Codex, or Antigravity CLI. For a pane with a shell or another program, SwB keeps the message in a mailbox.
 
 Replies use the status hooks from `channel/hooks/hooks.json` for Claude Code and `integrations/codex/hooks.json` for Codex. The hook reads `REX_BLOCK`, which Rex sets in each pane. The state of a session shows as `unknown` until a status hook reports it.
 

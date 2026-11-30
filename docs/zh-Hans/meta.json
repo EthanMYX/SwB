@@ -18,7 +18,7 @@
     "---终端智能体---",
     "setup/claude-code",
     "setup/codex",
-    "setup/gemini-cli",
+    "setup/antigravity-cli",
     "setup/amp",
     "setup/mcp-client",
     "---智能体工作台---",

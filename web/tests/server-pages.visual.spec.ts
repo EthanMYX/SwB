@@ -28,10 +28,12 @@ const pages = [
 const widths = [375, 768, 1024, 1440, 1920]
 const themes = ["light", "dark"] as const
 const auditDir = process.env.SWB_SERVER_PAGES_RENDER_DIR
+const locale = process.env.SWB_SERVER_PAGES_LOCALE ?? "en"
 
 for (const width of widths) {
   for (const theme of themes) {
-    test(`server pages at ${width}px in ${theme} mode`, async ({ page }, info) => {
+    test(`server pages at ${width}px in ${theme} mode`, async ({ page, context, baseURL }, info) => {
+      await context.addCookies([{ name: "swb-locale", value: locale, url: baseURL! }])
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 })
       await page.emulateMedia({ colorScheme: theme })
       for (const fixture of pages) {
@@ -52,6 +54,7 @@ for (const width of widths) {
               expect((await action.boundingBox())?.x).toBe((await heading.boundingBox())?.x)
             }
             await expect(page.locator("html")).toHaveAttribute("data-theme", theme)
+            await expect(page.locator("html")).toHaveAttribute("lang", locale)
             await expect(page.locator("html")).toHaveCSS("background-color",
               theme === "dark" ? "rgb(9, 9, 11)" : "rgb(255, 255, 255)")
             expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
@@ -60,7 +63,7 @@ for (const width of widths) {
                 "agent:northwind-procurement-assistant-staging-environment-" + "x".repeat(40))
             }
           }
-          const name = `${fixture.name}-${width}-${theme}-${before ? "before" : "after"}.png`
+          const name = `${fixture.name}-${width}-${theme}-${before ? "before" : "after"}${locale === "en" ? "" : `-${locale}`}.png`
           await page.screenshot({ path: auditDir ? join(auditDir, name) : info.outputPath(name), fullPage: true, animations: "disabled" })
         })
       }

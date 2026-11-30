@@ -182,7 +182,7 @@ def ping_pong(c, turns):
 
 
 def test_turn_cap_pauses_a_looping_conversation_only(make):
-    core, c = make(config={**base_config(), "turn_cap": 10})
+    core, c = make(config={**base_config(), "turn_cap": 10, "locale": "ja"})
     done, err = ping_pong(c, 30)
     assert done == 9 and "is paused" in err and "10 turns" in err
     assert core.audit.recent(action="turn_cap")[0]["outcome"] == "refused"

@@ -29,7 +29,7 @@ Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(
 
 Chaque volet de terminal du serveur Rex de l'appareil devient une cible. L'ID de bloc est l'ID stable que Rex attribue à un volet. La cible reprend la partie de l'ID de bloc qui suit `block:`.
 
-SwB colle le message dans le volet et appuie sur Entrée. SwB remet un message à un volet qui exécute un agent connu, par exemple Claude Code, Codex ou Gemini CLI. Pour un volet qui exécute un shell ou un autre programme, SwB garde le message dans une boîte aux lettres.
+SwB colle le message dans le volet et appuie sur Entrée. SwB remet un message à un volet qui exécute un agent connu, par exemple Claude Code, Codex ou Antigravity CLI. Pour un volet qui exécute un shell ou un autre programme, SwB garde le message dans une boîte aux lettres.
 
 Les réponses passent par les hooks d'état de `channel/hooks/hooks.json` pour Claude Code et de `integrations/codex/hooks.json` pour Codex. Le hook lit `REX_BLOCK`, que Rex définit dans chaque volet. L'état d'une session apparaît comme `unknown` jusqu'à ce qu'un hook d'état le signale.
 

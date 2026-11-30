@@ -40,13 +40,13 @@ swb companion connect https://swb.example.com --cap hooks
 | 代理 | 事件指令 | 設定方式 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | 把 `channel/hooks/hooks.json` 中的 `hooks` 合併到 `~/.claude/settings.json` |
-| Gemini CLI | `swb hook gemini` | 依照下方的指令，從本機副本安裝 SwB 擴充功能 |
+| Antigravity CLI | `swb hook antigravity <event>` | 依照下方的指令，從本機副本安裝 SwB 外掛程式 |
 | Codex | `swb hook codex` | 把 `integrations/codex/hooks.json` 中的 `hooks` 合併到 `~/.codex/hooks.json` |
 
 使用 [SwB 發行版本的本機副本](/zh-Hant/docs/deploy#docker-compose)中的檔案。SwB 的 Claude Code 外掛程式也包含這些掛鉤。如果 Codex 使用自訂的設定資料夾，就用這個資料夾中的 `hooks.json`。
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 設定掛鉤後，開啟一個新的工作階段，並在 `targets(block="local")` 中確認它的位址。只啟用 hooks 功能時，工作階段從各自的信箱接收訊息。
@@ -73,7 +73,7 @@ Rex 是 Superlogical 的終端機應用程式。Rex 伺服器讓工作階段持�
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-每個窗格對應目標 `local:session:<companion>:rex:<block uuid>`。區塊 UUID 是區塊 ID 中 `block:` 後面的部分。SwB 把訊息貼到窗格中，再按下 Enter 鍵。SwB 會把訊息交給執行已知代理的窗格，例如 Claude Code、Codex 或 Gemini CLI。對於執行 shell 或其他程式的窗格，SwB 會把訊息保存在信箱中。
+每個窗格對應目標 `local:session:<companion>:rex:<block uuid>`。區塊 UUID 是區塊 ID 中 `block:` 後面的部分。SwB 把訊息貼到窗格中，再按下 Enter 鍵。SwB 會把訊息交給執行已知代理的窗格，例如 Claude Code、Codex 或 Antigravity CLI。對於執行 shell 或其他程式的窗格，SwB 會把訊息保存在信箱中。
 
 如果要從窗格取得回覆，設定適用的[狀態掛鉤](#狀態掛鉤)。掛鉤會讀取 Rex 在每個窗格中設定的 `REX_BLOCK`。在狀態掛鉤回報之前，工作階段狀態顯示為 `unknown`。傳送一則簡短的測試訊息給這個目標，再確認訊息出現在窗格中。如果設定了狀態掛鉤，用 `result` 查看回覆。
 

@@ -34,11 +34,10 @@ EVENT_STATES = {
         "StopFailure": "idle",
         "SessionEnd": "ended",
     },
-    "gemini": {
+    "antigravity": {
         "SessionStart": "idle",
-        "BeforeAgent": "working",
-        "AfterAgent": "done",
-        "SessionEnd": "ended",
+        "PreInvocation": "working",
+        "Stop": "done",
     },
     "codex": {
         "SessionStart": "idle",
@@ -57,11 +56,10 @@ NOTIFICATION_STATES = {
         "agent_needs_input": "blocked",
         "idle_prompt": "idle",
     },
-    "gemini": {"ToolPermission": "blocked"},
 }
 FINAL_FIELDS = {
     "claude-code": ("Stop", "last_assistant_message"),
-    "gemini": ("AfterAgent", "prompt_response"),
+    "antigravity": ("Stop", "text"),
     "codex": ("Stop", "last_assistant_message"),
 }
 NEUTRAL_STATES = {state: state for state in ("working", "blocked", "idle", "done", "ended")} | {"start": "idle"}
@@ -226,6 +224,17 @@ def event_payload(
     return result
 
 
+def antigravity_event(event: str, value: object) -> dict[str, Any] | None:
+    """Antigravity CLI names the event in the hook command and the session in conversationId."""
+    if not isinstance(value, dict) or event not in EVENT_STATES["antigravity"]:
+        return None
+    if event == "Stop" and value.get("fullyIdle") is not True:
+        return None
+    paths = value.get("workspacePaths")
+    return {"session_id": value.get("conversationId"), "hook_event_name": event,
+            "cwd": paths[0] if isinstance(paths, list) and paths else None}
+
+
 def _read_stdin() -> dict[str, Any] | None:
     fd = sys.stdin.fileno()
     raw = bytearray()
@@ -269,7 +278,7 @@ def _install_amp_plugin() -> None:
 def run(args: list[str]) -> None:
     if args in (["-h"], ["--help"]):
         print("Usage\n  swb hook {" + ",".join(EVENT_STATES) + "}")
-        print("  swb hook <name>\n  swb hook <name> --wakes <session>")
+        print("  swb hook antigravity <event>\n  swb hook <name>\n  swb hook <name> --wakes <session>")
         print("  swb hook amp --install-plugin")
         print("Forward a local agent event from standard input or stream wakes for a session.")
         return
@@ -277,7 +286,8 @@ def run(args: list[str]) -> None:
         _install_amp_plugin()
         return
     stream = len(args) == 3 and args[1] == "--wakes" and wake_subscription(args[0], args[2])
-    if not supported() or not (stream or len(args) == 1 and AGENT_RE.fullmatch(args[0])):
+    antigravity = len(args) == 2 and args[0] == "antigravity"
+    if not supported() or not (stream or antigravity or len(args) == 1 and AGENT_RE.fullmatch(args[0])):
         return
     try:
         path = socket_path()
@@ -291,6 +301,8 @@ def run(args: list[str]) -> None:
             payload = {"harness": stream[0], "wakes": stream[1]}
         else:
             value = _read_stdin()
+            if antigravity:
+                value = antigravity_event(args[1], value)
             payload = event_payload(args[0], value, from_stdin=True, pane_id=os.environ.get("HERDR_PANE_ID"),
                                     rex_block=os.environ.get("REX_BLOCK"))
             if payload is None:

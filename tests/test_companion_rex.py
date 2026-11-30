@@ -249,3 +249,11 @@ async def test_reconcile_reports_panes_and_ends_closed_ones(stub, shared):
     assert emitted == [("rex.session", {"harness": "rex", "session": LOCAL, "agent": "claude", "name": "api agent",
                                         "dir": "api", "state": "ended", "detail": ""})]
     assert not shared.pending([f"rex:{LOCAL}"])
+
+
+@pytest.mark.parametrize(("process", "agent"), [
+    ({"name": "agy", "argv0": "agy"}, "antigravity"),
+    ({"name": "node", "argv0": "node", "script": "/opt/lib/node_modules/@google/gemini-cli/dist/index.js"}, "gemini"),
+])
+def test_agent_names_terminal_agents(process, agent):
+    assert rex._agent(process) == agent

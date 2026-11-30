@@ -27,8 +27,8 @@ GUIDES = {
                          "claude mcp add --transport http --scope user swb @url"),
     "codex": Guide("~/.codex/config.toml", "[mcp_servers.swb]\nurl = @url@auth",
                    "Run codex mcp login swb to sign in.", '\nhttp_headers = { Authorization = "Bearer <key>" }'),
-    "gemini-cli": Guide("~/.gemini/settings.json", MCP_JSON % '"httpUrl": @url',
-                        "Sign in when Gemini CLI prompts, or run /mcp auth swb.", JSON_BEARER),
+    "antigravity-cli": Guide("~/.gemini/config/mcp_config.json", MCP_JSON % '"serverUrl": @url',
+                             "Sign in when Antigravity CLI opens the browser, or open /mcp.", JSON_BEARER),
     "goose": Guide("~/.config/goose/config.yaml", 'extensions:\n  swb:\n    type: streamable_http\n'
                    '    name: swb\n    enabled: true\n    uri: @url\n    headers: {@auth}\n'
                    '    env_keys: []\n    envs: {}\n    timeout: 300',
@@ -45,6 +45,7 @@ GUIDES = {
                  "Sign in to SwB when Amp opens the browser.", JSON_BEARER, "amp mcp add swb @url"),
     "other": Guide("", "Transport: Streamable HTTP\nURL: @url@auth", None, "\nAuthorization: Bearer <key>"),
 }
+GUIDE_ALIASES = {"gemini-cli": "antigravity-cli"}
 AGENT_TOOLS = ("agent-tool", "amp", "conductor", "openclaw", "orca", "paseo")
 LOCAL_TOOLS = frozenset({"agent-tool", "amp", "orca", "paseo"})
 
@@ -87,6 +88,7 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
         return {"done": done, "next": [step]}
     agent = agent.strip().lower() if isinstance(agent, str) else ""
     if coding:
+        agent = GUIDE_ALIASES.get(agent, agent)
         if agent not in GUIDES:
             raise ToolError(f"Choose one of these coding agents: {', '.join(GUIDES)}.")
         guide_id = agent

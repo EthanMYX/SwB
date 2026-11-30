@@ -10,7 +10,7 @@ from pathlib import Path
 import httpx
 import pytest
 
-from switchboard.update_images import ImageUnavailable, ImageUpdateError, image_action, image_target, resolve_image
+from switchboard.update_images import ImageUnavailable, ImageUpdateError, image_action, image_action_details, image_target, resolve_image
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -96,6 +96,39 @@ def test_uses_fixed_owner_actions_and_only_pinned_images(platform, target, actio
         assert IMAGE not in text
     with pytest.raises(ImageUpdateError):
         image_action(platform, "1.2.3", image="ghcr.io/zhehanzhang/swb:latest")
+
+
+@pytest.mark.parametrize(("platform", "variant", "args", "text"), [
+    ("cloudflare", "cloudflare", {"product": "SwB"},
+     "Update SwB on the origin host. Cloudflare Tunnel only routes traffic."),
+    ("compose-runtime", "compose", {
+        "provider": "Docker Compose",
+        "command": "UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev "
+                   f"python deploy/compose/update.py --layout root --version 1.2.3 --image {IMAGE}",
+    }, f"On the Docker Compose host, run `UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev "
+       f"python deploy/compose/update.py --layout root --version 1.2.3 --image {IMAGE}`."),
+    ("docker", "docker", {"provider": "Docker", "product": "SwB", "image": IMAGE},
+     f"On the Docker host, recreate SwB with `{IMAGE}` and its existing data mount."),
+    ("fly", "fly", {"provider": "Fly.io", "command": f"fly deploy --app APP --image {IMAGE}"},
+     f"From your Fly.io app configuration, run `fly deploy --app APP --image {IMAGE}`."),
+    ("koyeb", "koyeb", {"product": "SwB", "version": "v1.2.3", "host": "GitHub",
+                       "command": "koyeb services update APP/SERVICE --git-sha COMMIT"},
+     "Run `koyeb services update APP/SERVICE --git-sha COMMIT` with the commit for SwB v1.2.3 on GitHub."),
+    ("railway", "railway", {"product": "SwB", "version": "v1.2.3", "host": "GitHub",
+                           "command": "railway up --service SERVICE"},
+     "Run `railway up --service SERVICE` from a clean checkout of SwB v1.2.3 on GitHub to update your existing service."),
+    ("render", "render", {"product": "SwB", "version": "v1.2.3", "host": "GitHub",
+                         "provider": "Render", "button": "Deploy a specific commit"},
+     "On Render, choose **Deploy a specific commit** and select the commit for SwB v1.2.3 on GitHub."),
+    ("unknown", "unknownPlatform", {"product": "SwB"},
+     "Ask the deployment owner to back up SwB and update it through its deployment system."),
+])
+def test_image_action_preserves_legacy_prose_and_exposes_literal_args(platform, variant, args, text):
+    action = image_action_details(platform, "1.2.3", image=IMAGE)
+    assert action.text == text
+    assert action.key == f"server.update.action.{variant}"
+    assert action.args == args
+    assert image_action_details(platform, "1.2.3", image=IMAGE, locale="es").args == args
 
 
 @pytest.fixture

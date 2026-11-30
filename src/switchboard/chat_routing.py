@@ -7,14 +7,20 @@ import json
 import logging
 import re
 from collections.abc import Callable, Iterator
-from sqlite3 import Connection
 from dataclasses import dataclass
+from sqlite3 import Connection
 from typing import Any
 
+from .i18n import t
+from .notice_title import NoticeTitle
 from .store import Store
 from .targets import NOT_TARGETS, parse as parse_address
 
-COMMAND_REFUSED_ANSWER = "Ask the owner to run this command here."
+COMMAND_DESCRIPTIONS = {
+    "use": "owner.chat.command.use",
+    "who": "owner.chat.command.who",
+    "agents": "owner.chat.command.agents",
+}
 CHAT_WAKE_TTL_S = 15 * 60
 TRANSPORT_FAILURE_S = 120
 WAKE_RETRY_S = 60
@@ -86,7 +92,7 @@ class TransportHealth:
             self.error_since = now
         if not self.degraded and now - self.error_since >= TRANSPORT_FAILURE_S:
             self.degraded = True
-            self.core.owner_notice(problem_key(self.block, self.space, self.operation), f"{self.block} {self.operation} delayed",
+            self.core.owner_notice(problem_key(self.block, self.space, self.operation), NoticeTitle("transportDelayed", f"{self.block} {self.operation} delayed", block=self.block, operation=self.operation),
                                    f"{self.block} {self.operation} has failed for {self.space}. Check the connection.")
 
     def status(self) -> dict[str, Any]:
@@ -365,7 +371,7 @@ class RoutingStore:
             self.drop_wake_retry(handle, cursor)
         elif result.get("fired") is False and not result.get("already_fired"):
             self._queue_wake(block, handle, cursor)
-            channel_notice(core, key, f"{block} agent wake pending",
+            channel_notice(core, key, NoticeTitle("wakePending", f"{block} agent wake pending", block=block),
                            f"Agent work in {block} space {space} waits for a wake. Handle {handle}.", ttl_s=WAKE_RETRY_TTL_S)
         elif result.get("fired") is True or result.get("woke") is True:
             self.store.x("DELETE FROM chat_wake_retries WHERE handle=? AND cursor<=?", (handle, cursor))
@@ -376,7 +382,7 @@ class RoutingStore:
         sender = item["from"]
         if space := sender.get("space") or sender.get("workspace"):
             block = record["meta"].get("chat_wake_block") or record["destination"]
-            channel_notice(core, problem_key(block, space, "wake_ambiguous"), f"{block} agent wake unconfirmed",
+            channel_notice(core, problem_key(block, space, "wake_ambiguous"), NoticeTitle("wakeUnconfirmed", f"{block} agent wake unconfirmed", block=block),
                            f"The wake for {block} space {space} and handle {record['handle']} could not be confirmed. Check the agent inbox.",
                            project=record["project"])
 
@@ -517,51 +523,54 @@ def resolve_target(core: Any, *, block: str, space: str, chat: str = "", candida
     return Selection(None, None)
 
 
-def joined(names: list[str] | tuple[str, ...], conjunction: str) -> str:
-    return f"{', '.join(names[:-1])} {conjunction} {names[-1]}" if len(names) > 1 else "".join(names)
+def joined(names: list[str] | tuple[str, ...], key: str, *, locale: str) -> str:
+    if len(names) < 2:
+        return "".join(names)
+    return t(key, locale=locale, first=t("owner.chat.listSeparator", locale=locale).join(names[:-1]), last=names[-1])
 
 
-def ambiguous_answer(names: tuple[str, ...]) -> str:
-    return f"Which one? {joined(names, 'or')}."
+def ambiguous_answer(names: tuple[str, ...], *, locale: str) -> str:
+    return t("owner.chat.ambiguous", locale=locale, names=joined(names, "owner.chat.listOr", locale=locale))
 
 
-def no_route_answer(native: str | None) -> str:
+def no_route_answer(native: str | None, *, locale: str) -> str:
     cmd = "/swb use" if native == "slack" else "/use"
-    return f"Send {cmd} and an agent name to choose who answers here."
+    return t("owner.chat.noRoute", locale=locale, command=cmd)
 
 
-def away_answer(name: str) -> str:
-    return f"{name} is away. Your message waits for {name}."
+def away_answer(name: str, *, locale: str) -> str:
+    return t("owner.chat.away", locale=locale, name=name)
 
 
 def answer_command(command: Use | Who | Agents, *, candidates: dict[str, dict[str, Any]], main: Selection,
-                   native: str | None, set_target: Any, name_for: Any) -> str:
+                   native: str | None, set_target: Any, name_for: Any, locale: str) -> str:
     if isinstance(command, Use):
         if command.name.casefold() == "default":
             main = set_target("")
             if not main.target:
-                return no_route_answer(native)
-            place = "in this thread" if command.scope else "here"
-            return f"{name_for(main.target)} answers {place} again."
+                return no_route_answer(native, locale=locale)
+            key = "owner.chat.restoredThread" if command.scope else "owner.chat.restoredHere"
+            return t(key, locale=locale, name=name_for(main.target))
         match resolve_name(command.name, candidates):
             case Hit(slug):
                 set_target(slug)
-                place = "in this thread" if command.scope else "here"
-                return f"{name_for(slug)} answers {place} now."
+                key = "owner.chat.selectedThread" if command.scope else "owner.chat.selectedHere"
+                return t(key, locale=locale, name=name_for(slug))
             case Ambiguous(names):
-                return ambiguous_answer(names)
+                return ambiguous_answer(names, locale=locale)
             case Miss():
                 cmd = "/swb agents" if native == "slack" else "/agents"
-                return f"Send {cmd} to see who can answer."
+                return t("owner.chat.sendAgents", locale=locale, command=cmd)
     if isinstance(command, Agents):
         names = sorted({str(t.get("name") or slug) for slug, t in candidates.items() if t.get("kind") != "project"}, key=str.casefold)
         if names:
-            suffix = f"{name_for(main.target)} answers now." if main.target else no_route_answer(native)
-            return f"Agents here are {joined(names, 'and')}. {suffix}"
+            suffix = (t("owner.chat.currentAgent", locale=locale, name=name_for(main.target)) if main.target
+                      else no_route_answer(native, locale=locale))
+            return t("owner.chat.agentList", locale=locale, names=joined(names, "owner.chat.listAnd", locale=locale), suffix=suffix)
     if not main.target:
-        return no_route_answer(native)
-    place = "in this thread" if main.level == "thread" else "here"
-    return f"{name_for(main.target)} answers {place}."
+        return no_route_answer(native, locale=locale)
+    key = "owner.chat.answersThread" if main.level == "thread" else "owner.chat.answersHere"
+    return t(key, locale=locale, name=name_for(main.target))
 
 
 async def continue_conversation(core: Any, principal: Any, handle: str | None, text: str) -> str | None:

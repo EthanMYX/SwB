@@ -25,18 +25,21 @@ import logging
 import re
 from collections.abc import AsyncIterator, Awaitable, Callable
 from dataclasses import asdict, dataclass, replace
+from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from ..auth import Principal
 from ..blocks import Action, Address, Block, BlockError, Call
-from ..chat_routing import (COMMAND_REFUSED_ANSWER, Agents, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, TransportHealth, Use, Who as WhoCommand,
+from ..chat_routing import (Agents, Ambiguous, ChannelCaps, Hit, Literal, Miss, OneOff, RoutingStore, Selection, TransportHealth, Use, Who as WhoCommand,
                             ambiguous_answer, answer_command, away_answer, channel_notice, continue_conversation, migrate as migrate_routing,
                             no_route_answer, parse_command, problem_key, relay_batch, relay_followup, relay_handle, resolve_name, resolve_target, target_for, wake_outcome)
 from ..claims import CLAIM_TTL_S
 from ..deployment import OWNER_KEY
 from ..env import env_value
+from ..i18n import owner_locale, t as translate
 from ..inbox import CONTEXT_NOTE
 from ..modes import PROVIDERS, ChatDrop, chat_target_drop
+from ..notice_title import NoticeTitle
 from ..slack.config import AVATAR_RE
 from ..subject import display_subject, subject, wake_text
 from ..targets import CAPTAIN_SLUG, captain_selection_error
@@ -152,7 +155,7 @@ class ChatBlock(Block):
         self.principal = Principal(source=self.platform, client_id=f"{self.platform}-block", kind=self.platform, origin=self.platform)
         self.claims = Claims(core, self.name)
         self.targets_by_slug: dict[str, dict[str, Any]] = {}
-        self.captain_error = "Connect a Captain or choose another target."
+        self.captain_error = partial(captain_selection_error, (), {})
         self.refresh_s = float(config.get("refresh_minutes", 30)) * 60
         self.refreshed_at: float | None = None
         self._senders: dict[str, list[float]] = {}
@@ -339,7 +342,7 @@ class ChatBlock(Block):
             aliases = {str(k).lower(): str(v).lower() for k, v in (self.config.get("target_aliases") or {}).items()}
             self.targets_by_slug = {s: t for s, t in self.core.slug_map(found, aliases).items() if t.get("block") != self.name}
             if CAPTAIN_SLUG not in self.targets_by_slug:
-                self.captain_error = captain_selection_error(found, self.targets_by_slug)
+                self.captain_error = partial(captain_selection_error, found, self.targets_by_slug)
             self.refreshed_at = self.core.clock()
 
     def persona_for(self, target: dict[str, Any] | None) -> Persona | None:
@@ -490,7 +493,7 @@ class ChatBlock(Block):
         key = self.name, msg.space, msg.channel, f"away:{target}"
         if offline:
             if self.routing.notice(*key):
-                await self._answer(msg, away_answer(name), root=root)
+                await self._answer(msg, away_answer(name, locale=owner_locale(self.core)), root=root)
         else:
             self.routing.clear_notice(*key)
 
@@ -545,7 +548,7 @@ class ChatBlock(Block):
                 self.core.audit.record(origin=self.platform, source=f"{self.platform}:{msg.user}", client=self.principal.client_id,
                                        destination=self.name, action="command_refused", outcome="refused", ref=event_id)
                 if control and respond:
-                    await self._answer(msg, COMMAND_REFUSED_ANSWER, root=root, respond=respond)
+                    await self._answer(msg, translate("owner.chat.command.refused", locale=owner_locale(self.core)), root=root, respond=respond)
                 return None
             who = self.who(space, msg.user, sender_class)
             if not self.core.visibility.allows(who, *self.channel_resources(msg.space, msg.channel, msg.channel_name)):
@@ -579,7 +582,7 @@ class ChatBlock(Block):
                 if sender_class != "owner" and isinstance(hit := resolve_name(command.name, self.targets_by_slug), Hit) and hit.slug not in candidates:
                     candidates = {}
             answer = answer_command(command, candidates=candidates, main=current(), native=native,
-                                    set_target=set_target, name_for=self._target_name)
+                                    set_target=set_target, name_for=self._target_name, locale=owner_locale(self.core))
             await self._answer(msg, answer, root=root, respond=respond)
             return None
         owner_work = sender_class == "owner" and addressed
@@ -629,7 +632,7 @@ class ChatBlock(Block):
                     case Hit(value):
                         slug, explicit, text = value, True, command.rest
                     case Ambiguous(names):
-                        await self._answer(msg, ambiguous_answer(names), root=root)
+                        await self._answer(msg, ambiguous_answer(names, locale=owner_locale(self.core)), root=root)
                         return None
             elif isinstance(command, Literal):
                 text = command.text
@@ -654,7 +657,7 @@ class ChatBlock(Block):
                         text = command.rest
                     channel_mode["target"] = slug
                 case Ambiguous(names):
-                    await self._answer(msg, ambiguous_answer(names), root=root)
+                    await self._answer(msg, ambiguous_answer(names, locale=owner_locale(self.core)), root=root)
                     return None
         elif not self.caps and addressed and channel_mode is None:
             m = SLUG_RE.match(text)
@@ -667,10 +670,10 @@ class ChatBlock(Block):
         if (slug or "").casefold() == CAPTAIN_SLUG and CAPTAIN_SLUG not in self.targets_by_slug:
             self._drop(msg, ChatDrop.CAPTAIN_TARGET)
             if owner_work and not msg.is_bot and self.routing.notice(self.name, msg.space, "", "captain", 3600):
-                if await self._tell_owner(msg, self.captain_error, respond=respond):
+                if await self._tell_owner(msg, self.captain_error(locale=owner_locale(self.core)), respond=respond):
                     self.core.owner_notice_clear(problem_key(self.name, msg.space, "captain"))
                 else:
-                    channel_notice(self.core, problem_key(self.name, msg.space, "captain"), f"{self.name} needs a Captain",
+                    channel_notice(self.core, problem_key(self.name, msg.space, "captain"), NoticeTitle("needsCaptain", f"{self.name} needs a Captain", block=self.name),
                                    f"{self.name} space {msg.space}. Choose a Captain by alias or full address.", project=project)
             return None
         if selection and selection.level in ("project", "instance") and slug:
@@ -738,7 +741,7 @@ class ChatBlock(Block):
             reason = chat_target_drop("work", bool(slug))
             setup = None
             if owner_work and not msg.is_bot:
-                hint = no_route_answer(native)
+                hint = no_route_answer(native, locale=owner_locale(self.core))
                 kind = reason.name.lower()
                 if self.routing.notice(self.name, msg.space, msg.channel, kind, 3600):
                     if await self._tell_owner(msg, hint, respond=respond):
@@ -880,16 +883,16 @@ class ChatBlock(Block):
 
     def _count_turn(self, key: str) -> bool:
         """One more turn on a chat thread for the core's turn_cap. False (and the owner told once) when it is paused."""
-        from ..core import CoreError
+        from ..core import ConversationPaused
 
         before = self.core.store.one("SELECT paused_at FROM conversation_turns WHERE root = ?", (key,))
         space = key.split(":", 2)[1]
         try:
             self.core.turn(key, self.principal)
             return True
-        except CoreError as exc:
+        except ConversationPaused as exc:
             if before is None or before["paused_at"] is None:
-                task = asyncio.ensure_future(self._tell_turn_cap(space, key, str(exc)))
+                task = asyncio.ensure_future(self._tell_turn_cap(space, key, exc.owner_message(owner_locale(self.core))))
                 task.add_done_callback(lambda t: t.exception())
             return False
 
@@ -897,7 +900,7 @@ class ChatBlock(Block):
         with contextlib.suppress(Exception):
             if await self.dm_owner(text):
                 return
-        channel_notice(self.core, problem_key(self.name, space, "turn_cap"), f"{self.name} conversation paused",
+        channel_notice(self.core, problem_key(self.name, space, "turn_cap"), NoticeTitle("conversationPaused", f"{self.name} conversation paused", block=self.name),
                        f"A conversation in {self.name} space {space} reached the turn limit. Start a new conversation.", paused_root=root)
 
     async def dm_owner(self, text: str) -> bool:
@@ -1008,7 +1011,7 @@ class ChatBlock(Block):
             log.warning("%s %s: routing %s to %s failed", self.name, msg.space, msg.message, event["target"])
             self._drop(msg, ChatDrop.DELIVERY_FAILED)
             if trust == "owner":
-                channel_notice(self.core, problem_key(self.name, msg.space, "dispatch"), f"{self.name} delivery pending",
+                channel_notice(self.core, problem_key(self.name, msg.space, "dispatch"), NoticeTitle("deliveryPending", f"{self.name} delivery pending", block=self.name),
                                f"Delivery to {event['target']} for {self.name} space {msg.space} failed. Handle {handle}.", project=project)
             if rolling and not retry:
                 self.routing.queue(self.name, msg.space, msg.channel, msg.message,
@@ -1181,7 +1184,7 @@ class ChatBlock(Block):
         row = self.core.inbox.handle(handle)
         self.core.audit.record(origin=self.platform, source=self.platform, client=self.principal.client_id, destination=self.name,
                                action=f"reply_{disposition}", outcome="refused", ref=handle, detail=reason)
-        channel_notice(self.core, problem_key(self.name, space, f"reply_{disposition}"), f"{self.name} reply {disposition}",
+        channel_notice(self.core, problem_key(self.name, space, f"reply_{disposition}"), NoticeTitle(f"reply{disposition.capitalize()}", f"{self.name} reply {disposition}", block=self.name),
                        f"Reply for {self.name} space {space} and handle {handle}. Reason {reason}.",
                        project=row["project"] if row else None)
         return disposition
@@ -1234,7 +1237,8 @@ class ChatBlock(Block):
         if mode and mode["mode"] == "assist":
             text = text[:self.core.modes.assist_max_chars]
         if to_dm:
-            text = f"Reply from {(target or {}).get('name') or r['target']} to a message in a shared channel:\n\n{text}"
+            text = translate("owner.chat.sharedChannelReply", locale=owner_locale(self.core),
+                             name=(target or {}).get("name") or r["target"], text=text)
         try:
             await self._send_answer(r["space"], channel, text, root=root, reply_to=None if to_dm else r["reply_to"],
                                     selector=r["target"], strict=bool(mode))

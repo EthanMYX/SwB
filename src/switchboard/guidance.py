@@ -19,8 +19,9 @@ if TYPE_CHECKING:
 GuideRole = Literal["routine", "coding-agent", "captain"]
 GuideTrigger = Literal["wake", "message", "handoff", "setup"]
 CAPTAIN_AGENTS = frozenset({"capy", "capy-captain", "coordinator"})
-SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "gemini-cli", "cursor", "goose", "opencode", "cline", "kiro-cli", "qwen-code", "amp"})
-CODING_AGENTS = SKILLS_CLI_AGENTS | {"coding-agent", "kiro", "dsh", "orca", "paseo", "conductor"}
+SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "antigravity-cli", "cursor", "goose", "opencode", "cline", "kiro-cli", "qwen-code", "amp"})
+SKILLS_CLI_ALIASES = {"kiro": "kiro-cli", "gemini-cli": "antigravity-cli"}
+CODING_AGENTS = SKILLS_CLI_AGENTS | set(SKILLS_CLI_ALIASES) | {"coding-agent", "dsh", "orca", "paseo", "conductor"}
 SKILLS_REPO = "ZhehanZhang/SwB"
 SKILLS_RELEASE_BRANCH = "release/1.0"
 FIRST_SKILLS_RELEASE = (1, 1, 0)
@@ -72,7 +73,7 @@ def skill_install(role: GuideRole, agent: str) -> dict[str, Any]:
     ref = f"v{version}" if released else SKILLS_RELEASE_BRANCH
     source = f"{SKILLS_REPO}@{ref}" if released else f"'{SKILLS_REPO}#{ref}'"
     name = f"swb-{role}"
-    cli_agent = "kiro-cli" if agent == "kiro" else agent if agent in SKILLS_CLI_AGENTS else None
+    cli_agent = SKILLS_CLI_ALIASES.get(agent) or (agent if agent in SKILLS_CLI_AGENTS else None)
     preferred = (
         "claude_code" if agent == "claude-code" else
         "claude_ai" if agent in {"claude", "claude-project"} else

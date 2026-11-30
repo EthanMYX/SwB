@@ -1,10 +1,12 @@
 import type { ReactElement } from "react"
 import { AlertDialog } from "radix-ui"
 import { Button } from "@/components/ui/button"
+import { useT } from "../../i18n"
 
 export function ConfirmAction({ title, action, subject, onConfirm, children }: {
   title: string; action: string; subject?: string; onConfirm: () => void; children: ReactElement
 }) {
+  const t = useT()
   return (
     <AlertDialog.Root>
       <AlertDialog.Trigger asChild>{children}</AlertDialog.Trigger>
@@ -16,7 +18,7 @@ export function ConfirmAction({ title, action, subject, onConfirm, children }: {
             {subject ?? title}
           </AlertDialog.Description>
           <div className="mt-5 flex justify-end gap-2">
-            <AlertDialog.Cancel asChild><Button variant="outline">Cancel</Button></AlertDialog.Cancel>
+            <AlertDialog.Cancel asChild><Button variant="outline">{t("console.cancel")}</Button></AlertDialog.Cancel>
             <AlertDialog.Action asChild><Button variant="destructive" onClick={onConfirm}>{action}</Button></AlertDialog.Action>
           </div>
         </AlertDialog.Content>

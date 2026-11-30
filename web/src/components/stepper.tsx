@@ -1,18 +1,21 @@
 import { Check } from "lucide-react"
+import { useFormat, useT } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 type StepProps = { number: number; title: string; detail?: string; state: "done" | "current" | "todo" }
 
 export function Step({ number, title, detail, state }: StepProps) {
+  const t = useT()
+  const format = useFormat()
   return (
     <li aria-current={state === "current" ? "step" : undefined} className="flex min-h-10 items-center gap-3">
       <span aria-hidden className={cn("grid size-6 shrink-0 place-items-center rounded-full bg-muted text-label-sm text-muted-foreground", state === "done" && "bg-primary text-primary-foreground", state === "current" && "bg-accent text-primary-foreground")}>
-        {state === "done" ? <Check className="size-4" /> : number}
+        {state === "done" ? <Check className="size-4" /> : format.number(number)}
       </span>
       <span>
         <span className={cn("block text-label-sm", state === "todo" && "text-muted-foreground")}>{title}</span>
         {detail && <span className="block text-body-sm text-muted-foreground">{detail}</span>}
-        {state === "done" && <span className="sr-only"> completed</span>}
+        {state === "done" && <span className="sr-only">{t("common.completedSuffix")}</span>}
       </span>
     </li>
   )

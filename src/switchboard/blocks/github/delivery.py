@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING
 
 import aiohttp
 
+from ...notice_title import NoticeTitle
 from ...signing import stripe_signature
 
 if TYPE_CHECKING:
@@ -142,7 +143,7 @@ class Sink:
                 "rejected": f"The GitHub sink {self.notice_name} rejected a delivery. Check the receiver configuration.",
                 "exhausted": f"The GitHub sink {self.notice_name} reached its retry limit. Check the receiver connection.",
             }[problem]
-            self.core.owner_notice(self.notice_key, "GitHub sink needs attention", text)
+            self.core.owner_notice(self.notice_key, NoticeTitle("githubSinkAttention", "GitHub sink needs attention"), text)
 
         def write(db: sqlite3.Connection) -> None:
             if not db.execute("UPDATE github_sink_jobs SET outcome = ?, attempts = ?, http_status = ?, body = NULL "

@@ -4,21 +4,25 @@ import { ChannelModeRow, ModeMenu, TargetMenu, modeOptions } from "@/components/
 import { Button } from "@/components/ui/button"
 import { ApiError, sessionQuery } from "@/lib/api"
 import { channelModesQuery, modeKey, modeTargetsQuery, saveChannelMode, type ModeChanges, type ModeRow, type ModesStatus } from "@/lib/channel-modes"
+import { useFormat, useT } from "../../i18n"
+import type { MessageKey } from "../../i18n/runtime"
 
 type Draft = Partial<ModeChanges>
 
-function saveError(error: unknown) {
+function saveError(error: unknown): MessageKey {
   if (error instanceof ApiError) {
-    if (error.code === "csrf") return "Refresh this page and try again."
-    if (error.code === "mode_not_saved") return "Check this channel’s mode and target, then try again."
+    if (error.code === "csrf") return "channelModes.refreshError"
+    if (error.code === "mode_not_saved") return "channelModes.modeNotSaved"
   }
-  return "Save failed. Try again."
+  return "channelModes.saveError"
 }
 
 export function ChannelModeTable({ label, rows, status }: { label: string; rows: ModeRow[]; status: ModesStatus }) {
+  const t = useT()
+  const format = useFormat()
   const [selection, setSelection] = useState<string[]>([])
   const [drafts, setDrafts] = useState<Record<string, Draft>>({})
-  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, MessageKey>>({})
   const [saving, setSaving] = useState(false)
   const client = useQueryClient()
   const { data: session } = useQuery(sessionQuery)
@@ -82,27 +86,31 @@ export function ChannelModeTable({ label, rows, status }: { label: string; rows:
   return (
     <div className="mt-2">
       {(selected.length > 0 || changed.length > 0) && (
-        <div role="group" aria-label="Channel mode editing"
+        <div role="group" aria-label={t("channelModes.editing")}
           className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y py-2 text-body-sm">
           <div className="flex flex-wrap items-center gap-2">
             {selected.length > 0 && (
               <>
-                <span className="text-muted-foreground" aria-live="polite">{selected.length} selected</span>
-                <ModeMenu label="Mode for selected channels" options={selectionOptions}
+                <span className="text-muted-foreground" aria-live="polite">
+                  {t("channelModes.selected", { count: format.number(selected.length, { useGrouping: false }) })}
+                </span>
+                <ModeMenu label={t("channelModes.modeForSelected")} options={selectionOptions}
                   reset={selected.some(row => row.override_channel != null || drafts[modeKey(row)])}
                   disabled={disabled} onChange={mode => stage(selected, { mode })} />
-                <TargetMenu label="Target for selected channels" targets={targetList} unavailable={targets.isError}
+                <TargetMenu label={t("channelModes.targetForSelected")} targets={targetList} unavailable={targets.isError}
                   busy={targets.isPending} bulk disabled={disabled || selected.every(row => drafts[modeKey(row)]?.mode === "inherit")}
                   onChange={target => stage(selected.filter(row => drafts[modeKey(row)]?.mode !== "inherit"), { target })} />
-                <Button variant="ghost" size="sm" disabled={saving} onClick={() => setSelection([])}>Clear selection</Button>
+                <Button variant="ghost" size="sm" disabled={saving} onClick={() => setSelection([])}>{t("channelModes.clearSelection")}</Button>
               </>
             )}
           </div>
           {changed.length > 0 && (
             <div className="ms-auto flex items-center gap-2">
-              <span className="text-muted-foreground" aria-live="polite">{changed.length} {changed.length === 1 ? "change" : "changes"}</span>
-              <Button variant="ghost" size="sm" disabled={saving} onClick={() => { setDrafts({}); setErrors({}) }}>Cancel</Button>
-              <Button size="sm" disabled={disabled} onClick={() => void save()}>{saving ? "Saving…" : "Save"}</Button>
+              <span className="text-muted-foreground" aria-live="polite">
+                {t.plural("channelModes.changes", changed.length, { count: format.number(changed.length, { useGrouping: false }) })}
+              </span>
+              <Button variant="ghost" size="sm" disabled={saving} onClick={() => { setDrafts({}); setErrors({}) }}>{t("console.cancel")}</Button>
+              <Button size="sm" disabled={disabled} onClick={() => void save()}>{t(saving ? "console.saving" : "console.save")}</Button>
             </div>
           )}
         </div>
@@ -111,16 +119,16 @@ export function ChannelModeTable({ label, rows, status }: { label: string; rows:
         <thead>
           <tr className="border-b text-caption text-muted-foreground max-md:block max-md:py-2">
             <th scope="col" className="w-8 py-2 font-normal">
-              <input type="checkbox" aria-label="Select all channels" checked={allSelected}
+              <input type="checkbox" aria-label={t("channelModes.selectAllChannels")} checked={allSelected}
                 ref={element => { if (element) element.indeterminate = selected.length > 0 && !allSelected }}
                 onChange={() => setSelection(allSelected ? [] : rows.map(modeKey))} disabled={disabled}
                 className="size-4 align-middle accent-primary" />
-              <span className="ms-2 md:sr-only">Select all</span>
+              <span className="ms-2 md:sr-only">{t("channelModes.selectAll")}</span>
             </th>
-            <th scope="col" className="py-2 font-normal max-md:hidden">Channel</th>
-            <th scope="col" className="w-23/100 py-2 font-normal max-md:hidden">Mode</th>
-            <th scope="col" className="w-1/4 py-2 font-normal max-md:hidden">Target</th>
-            <th scope="col" className="w-24 py-2 text-right font-normal max-md:hidden"><span className="sr-only">Details</span></th>
+            <th scope="col" className="py-2 font-normal max-md:hidden">{t("console.channel")}</th>
+            <th scope="col" className="w-23/100 py-2 font-normal max-md:hidden">{t("console.mode")}</th>
+            <th scope="col" className="w-1/4 py-2 font-normal max-md:hidden">{t("console.target")}</th>
+            <th scope="col" className="w-24 py-2 text-right font-normal max-md:hidden"><span className="sr-only">{t("channelModes.details")}</span></th>
           </tr>
         </thead>
         <tbody className="max-md:block">

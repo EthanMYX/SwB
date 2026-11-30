@@ -26,7 +26,7 @@ from cryptography.fernet import InvalidToken
 from .address_status import address_change, record_configured_routines
 from .audit import CONVERSATION_RE, Audit, iso
 from .bot_identity import BotIdentities
-from . import targets as tgt
+from . import i18n, targets as tgt
 from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockRefused, Call, on_demand_blocks
@@ -39,11 +39,13 @@ from .connect import AGENT_RE, Connections
 from .delivery_health import WAKE_REASONS, compact_pickups, stuck_handles as find_stuck_handles, uncollected_wake_failures
 from .env import env_value
 from .hook_wake import HookWake
+from .i18n import format_number, owner_locale
 from .inbox import PENDING_OWNER_ROUTE, Inbox
 from .memory import (GENERAL, MAX_TITLE, SYNC_SOURCE_LABELS, SYNC_SOURCES, Memory, MemoryError_, MemoryNotFound, MemoryPath,
                      MemoryRefused, frame_entry, missing_path)
 from .memory_git import MemoryGit
 from .modes import ChannelModes
+from .notice_title import NoticeTitle
 from .owner_delivery import OWNER_DELIVERY_PROBLEM, OwnerDelivery
 from .projects import Project, ProjectError, Projects
 from .refusals import (CONVERSATION_REQUIRED, MEMORY_WRITER_REQUIRED, MODE_REQUIRED, OWNER_NOTE_REQUIRED, OWNER_REQUIRED,
@@ -70,6 +72,17 @@ INACTIVE_NOTICE_RETENTION_S = 30 * 86400
 
 class CoreError(Exception):
     pass
+
+
+class ConversationPaused(CoreError):
+    def __init__(self, root: str, turns: int):
+        self.root = root
+        self.turns = turns
+        super().__init__(i18n.t("owner.chat.conversationPaused", locale="en", conversation=root, turns=turns))
+
+    def owner_message(self, locale: str) -> str:
+        turns = self.turns if locale == "en" else format_number(self.turns, locale=locale)
+        return i18n.t("owner.chat.conversationPaused", locale=locale, conversation=self.root, turns=turns)
 
 
 class CoreRefused(PolicyRefusal, CoreError):
@@ -286,7 +299,7 @@ class Switchboard:
 
     @staticmethod
     def _credential_step(block: str, name: str) -> str:
-        return f"Replace the {name} credential for {block}."
+        return i18n.t("owner.credential.subject", locale="en", name=name, block=block)
 
     def flush_credential_rejections(self) -> None:
         for row in self._credential_rejections(pending=True):
@@ -305,8 +318,10 @@ class Switchboard:
                                             replacement_tag=tag, connection=db)
                 subject = self._credential_step(block.name, name)
                 sender = {"kind": "system", "label": "SwB", "origin": "system"}
-                text = f"{subject}\n\nUse this link to save the new value.\n\n{link}"
-                handle, _ = self.inbox.store_owner_item(source="switchboard", project=None, title=subject, meta={"from": sender}, kind="message",
+                text = i18n.t("owner.credential.body", locale="en", subject=subject, link=link)
+                handle, _ = self.inbox.store_owner_item(source="switchboard", project=None, title=subject,
+                                                        meta={"from": sender, "display_title_key": "server.inbox.title.credential",
+                                                              "display_title_args": {"name": name, "block": block.name}}, kind="message",
                                                         data={"subject": subject, "text": text, "from": sender}, connection=db, resolution=resolution)
                 return handle
 
@@ -333,7 +348,10 @@ class Switchboard:
                 if cooldown_s > 0 and now - row["sent_at"] < cooldown_s:
                     db.execute("UPDATE owner_notices SET active = 1, subject = ?, at = ? WHERE key = ?", (subject, now, key))
                     return None
-            handle, _ = self.inbox.store_owner_item(source="switchboard", project=project, title=subject, meta={"from": sender, "notice": key},
+            meta = {"from": sender, "notice": key}
+            if isinstance(subject, NoticeTitle):
+                meta.update(display_title_key=subject.key, display_title_args=subject.args)
+            handle, _ = self.inbox.store_owner_item(source="switchboard", project=project, title=subject, meta=meta,
                                                     kind="message", data={"subject": subject, "text": text, "from": sender},
                                                     connection=db)
             db.execute("INSERT INTO owner_notices(key, subject, handle, at, active) VALUES (?,?,?,?,1) ON CONFLICT(key) DO UPDATE SET "
@@ -369,7 +387,7 @@ class Switchboard:
             if (key.startswith("stuck:") and key not in active) or (key.startswith("routine-wake:") and key not in failed):
                 self.owner_notice_clear(key)
         for agent, stuck in grouped.items():
-            self.owner_notice(f"stuck:{agent}", f"Mailbox delivery needs attention for {agent}.",
+            self.owner_notice(f"stuck:{agent}", NoticeTitle("mailboxStuck", f"Mailbox delivery needs attention for {agent}.", agent=agent),
                               f"{len(stuck)} stuck mailbox deliveries for {agent}. Oldest age is {stuck[0]['age']} seconds. "
                               "Run swb routine stuck to inspect and swb routine wake --stuck to wake routines.")
         self.store.n("DELETE FROM owner_notices WHERE active = 0 AND at < ?", (self.clock() - INACTIVE_NOTICE_RETENTION_S,))
@@ -400,7 +418,7 @@ class Switchboard:
                 return
             log.error("Background task %s failed (%s)", task.get_name(), type(error).__name__)
             if critical:
-                self.owner_notice(f"worker:{name}", f"{name} stopped.", f"Worker {name} stopped ({type(error).__name__}).")
+                self.owner_notice(f"worker:{name}", NoticeTitle("workerStopped", f"{name} stopped.", name=name), f"Worker {name} stopped ({type(error).__name__}).")
 
         task.add_done_callback(finished)
         return task
@@ -799,7 +817,7 @@ class Switchboard:
     def _wake_failure_notice(self, record: dict[str, Any], reason: str) -> None:
         if not record["meta"].get("notice") and reason != "credentials_rejected":
             agent = record["owner"]
-            self.owner_notice(f"routine-wake:{agent}", f"Routine wake failed for {agent}.",
+            self.owner_notice(f"routine-wake:{agent}", NoticeTitle("routineWakeFailed", f"Routine wake failed for {agent}.", agent=agent),
                               f"Routine wake for {agent} on {record['handle']} ended with {reason}.")
 
     async def fire_mailbox(self, call: Call, *, target: str, task: str | None = None, retry_failed: bool = False) -> dict[str, Any]:
@@ -909,19 +927,21 @@ class Switchboard:
             self.store.x("INSERT INTO conversation_turns(root, turns) VALUES (?, ?)", (root, turns))
             if turns <= cap:
                 return
-        stop = f"conversation {root} is paused: it reached {cap} turns, which looks like a loop. Start a new send if the work goes on."
         if row is not None and row["paused_at"] is not None:
-            raise CoreError(stop)
+            raise ConversationPaused(root, cap)
         self.store.x("UPDATE conversation_turns SET paused_at = ? WHERE root = ?", (self.clock(), root))
         self.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination="core", action="turn_cap",
                           outcome="refused", ref=root, detail=f"paused at {cap} turns")
         engine = self.slack
         if engine is not None:
-            task = asyncio.ensure_future(engine.dm_owner(f"SwB paused conversation {root} after {cap} turns. "
-                                                         f"The last turn came from {principal.source}. Other conversations continue."))
+            locale = owner_locale(self)
+            turns = cap if locale == "en" else format_number(cap, locale=locale)
+            message = i18n.t("owner.slack.conversationPaused", locale=locale, product="SwB", conversation=root,
+                             turns=turns, source=principal.source)
+            task = asyncio.ensure_future(engine.dm_owner(message))
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
-        raise CoreError(stop)
+        raise ConversationPaused(root, cap)
 
     def resume_conversation(self, principal: Principal, root: str) -> bool:
         if not principal.is_unrestricted_owner and not (principal.kind == "owner_session" and principal.trust == "owner"):
@@ -1462,7 +1482,8 @@ class Switchboard:
                     self.turn(meta.get("root") or h["handle"], principal)
                     thread = meta["slack_thread"]
                     channel = thread["channel_name"] or thread["channel"]
-                    note = f"Note from {meta['boundary']} about {meta['slack_sender']} in #{channel}: {text[:500]}"
+                    note = i18n.t("owner.slack.listenNote", locale="en", boundary=meta["boundary"], sender=meta["slack_sender"],
+                                  channel=f"#{channel}", text=text[:500])
                     if meta.get("permalink"):
                         note += f"\n{meta['permalink']}"
                     label = self.agents.label(principal.source)
@@ -1470,8 +1491,12 @@ class Switchboard:
                     sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
                               "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
                     data = {"text": display, "from": sender, "trust": trust, "in_reply_to": h["handle"], "final": final is not False}
-                    handle, recipient = self.inbox.store_owner_item(source=principal.source, project=h["project"], title="Listen note",
-                                                                   meta={"from": sender, "in_reply_to": h["handle"]}, kind="message", data=data)
+                    handle, recipient = self.inbox.store_owner_item(
+                        source=principal.source, project=h["project"], title=i18n.t("owner.slack.listenTitle", locale="en"),
+                        meta={"from": sender, "in_reply_to": h["handle"],
+                              "display_title_key": "server.inbox.title.listenNote", "display_title_args": {}},
+                        kind="message", data=data,
+                    )
                     if recipient:
                         for copy in self.inbox.record_reply(handle, "message", data):
                             self.owner_delivery.schedule(copy)
@@ -1537,10 +1562,12 @@ class Switchboard:
         trust, display = frame_sender(text, label, principal.source, owner=principal.trust == "owner")
         sender = {"kind": "agent", "agent": principal.source, "label": label, "auth": principal.kind,
                   "client_id": principal.client_id, "origin": principal.origin, "trust": trust}
+        subject = i18n.t("owner.triage.subject", locale="en")
         try:
-            note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title="Triage note",
-                                                         meta={"from": sender}, kind="triage_note", data={
-                "text": display, "trust": trust, "conversation": conversation, "subject": "Triage note", "from": sender,
+            note, recipient = self.inbox.store_owner_item(source=principal.source, project=meta["project"], title=subject,
+                                                         meta={"from": sender, "display_title_key": "server.inbox.title.triageNote",
+                                                               "display_title_args": {}}, kind="triage_note", data={
+                "text": display, "trust": trust, "conversation": conversation, "subject": subject, "from": sender,
                 **{key: meta[key] for key in ("permalink", "block", "space", "channel")},
             })
         except sqlite3.Error as exc:

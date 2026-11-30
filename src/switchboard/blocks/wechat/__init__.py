@@ -18,6 +18,8 @@ from mcp.server.mcpserver.exceptions import ToolError
 from ...auth import Principal
 from ...chat import ChatBlock, Incoming, Persona, Space
 from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
+from ...i18n import owner_locale, t
+from ...notice_title import NoticeTitle
 from .. import Action, BlockError, Call, Manifest
 from .api import DEFAULT_BASE_URL, Session, WeChatAPI, WeChatError, WeChatTimeout, valid_base_url
 
@@ -36,7 +38,7 @@ PIN_POLL_INTERVAL_S = 3
 MAX_REPLY_CONTEXTS = 512
 REPLY_CONTEXT_TTL_S = 24 * 60 * 60
 CONTEXT_SECRET_PREFIX = "reply-context:"
-TEXT_ONLY_HINT = "Send text to continue in WeChat."
+TEXT_ONLY_HINT = t("owner.wechat.textOnly", locale="en")
 MEDIA_ITEMS = {2: "image_item", 3: "voice_item", 4: "file_item", 5: "video_item"}
 CONTEXT_SCHEMA = """
 CREATE TABLE IF NOT EXISTS wechat_reply_contexts (
@@ -443,9 +445,10 @@ class WeChatBlock(ChatBlock):
         if unsupported and self._remember_context(root, None, unsupported=True):
             key = problem_key(self.name, SPACE, "unsupported_input")
             try:
-                await self.post(SPACE, bound.owner_id, TEXT_ONLY_HINT, root=root)
+                await self.post(SPACE, bound.owner_id, t("owner.wechat.textOnly", locale=owner_locale(self.core)), root=root)
             except BlockError:
-                channel_notice(self.core, key, "WeChat message format", TEXT_ONLY_HINT, project=self.spaces[SPACE].project)
+                channel_notice(self.core, key, NoticeTitle("wechatFormat", "WeChat message format"), TEXT_ONLY_HINT,
+                               project=self.spaces[SPACE].project)
             else:
                 self.core.owner_notice_clear(key)
 

@@ -29,7 +29,7 @@ swb companion connect https://swb.example.com --cap rex --cap hooks
 
 デバイス上の Rex サーバーの各ターミナルペインが、1 つの送信先になります。ブロック ID は、Rex が各ペインに付ける一定の ID です。送信先には、ブロック ID のうち `block:` の後ろの部分を使います。
 
-SwB はメッセージをペインに貼り付けて、Enter キーを押します。SwB がメッセージを届けるのは、既知のエージェントが動いているペインです。たとえば Claude Code、Codex、Gemini CLI です。シェルやほかのプログラムが動いているペインでは、SwB はメッセージをメールボックスに保管します。
+SwB はメッセージをペインに貼り付けて、Enter キーを押します。SwB がメッセージを届けるのは、既知のエージェントが動いているペインです。たとえば Claude Code、Codex、Antigravity CLI です。シェルやほかのプログラムが動いているペインでは、SwB はメッセージをメールボックスに保管します。
 
 返信にはステータスフックを使います。Claude Code は `channel/hooks/hooks.json`、Codex は `integrations/codex/hooks.json` です。フックは、Rex が各ペインに設定する `REX_BLOCK` を読み取ります。ステータスフックが報告するまで、セッションの状態は `unknown` と表示されます。
 

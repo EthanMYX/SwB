@@ -21,7 +21,8 @@ _TERMINAL = "com.superlogical.terminal"
 _BLOCK_ID = re.compile(rf"block:({_PANE_ID.pattern})")
 _SESSION_ID = re.compile(rf"session:{_PANE_ID.pattern}")
 _NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,63}")
-_AGENTS = ("claude", "codex", "gemini", "opencode", "amp", "goose", "qwen", "kiro", "cline", "dsh")
+_AGENTS = ("claude", "codex", "gemini", "opencode", "amp", "goose", "qwen", "kiro", "cline", "dsh", "antigravity", "agy")
+_AGENT_NAMES = {"agy": "antigravity"}
 _INTERPRETERS = frozenset({"node", "bun", "deno", "python", "python3"})
 _IO_TIMEOUT = 5
 _RECONCILE_S = 10
@@ -111,7 +112,7 @@ def _agent(process: object) -> str:
     for value in names:
         if isinstance(value, str) and (value := value.lstrip("-").lower()):
             if agent := next((agent for agent in _AGENTS if value == agent or value.startswith(f"{agent}-")), ""):
-                return agent
+                return _AGENT_NAMES.get(agent, agent)
     return name.lower() if isinstance(name, str) and _NAME.fullmatch(name) else ""
 
 

@@ -15,7 +15,7 @@ Pour une application sur l'ordinateur de SwB, choisissez [l'accès propriétaire
 | Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
 | Capy | Settings → MCP & plugins → Add a custom MCP server |
 | Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex, Gemini CLI et autres agents de code | `swb connect coding-agent --choose agent=codex` |
+| Codex, Antigravity CLI et autres agents de code | `swb connect coding-agent --choose agent=codex` |
 
 Pour un agent de code, lancez `swb connect coding-agent` pour lister les noms pris en charge. Remplacez `codex` par un nom de cette liste.
 
@@ -62,11 +62,11 @@ Dans Claude Code, ajoutez le plugin SwB pour charger les compétences.
 /plugin install swb@swb
 ```
 
-Pour Codex, Gemini CLI ou Cursor, exécutez la commande de votre application dans un terminal.
+Pour Codex, Antigravity CLI ou Cursor, exécutez la commande de votre application dans un terminal.
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 
