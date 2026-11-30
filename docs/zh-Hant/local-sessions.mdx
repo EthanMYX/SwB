@@ -7,7 +7,7 @@ description: 把訊息傳送給在已配對裝置上執行的終端機代理。
 
 ## 配對裝置
 
-依照[配對裝置](/zh-Hant/docs/companion#配對裝置)操作，並使用下方適用於你的代理的指令。把 `https://swb.example.com` 換成你的 SwB 網址。每項功能各用一個 `--cap` 選項。如果要變更已配對裝置上的功能，先[中斷連線](/zh-Hant/docs/companion#中斷連線)。
+參考[配對裝置](/zh-Hant/docs/companion#配對裝置)。選用適合你的代理的指令。將 `https://swb.example.com` 換成你的 SwB 網址。每項功能各用一個 `--cap` 選項。若要變更已配對裝置的功能，請先[中斷連線](/zh-Hant/docs/companion#中斷連線)。
 
 請以擁有者身分登入的代理呼叫 `targets(block="local")`，檢查每項設定。複製你的工作階段位址，格式為 `local:session:<companion>:<harness>:<session>`。 位址包含執行代理的程式名稱。
 
@@ -53,9 +53,9 @@ agy plugin install /path/to/SwB/integrations/antigravity
 
 ## Herdr
 
-在 Herdr 窗格中開啟終端機代理，窗格是終端機中的一塊區域。Companion 從 Herdr 的 socket 取得工作階段事件。socket 是同一台裝置上的程式之間使用的連線。
+窗格是終端機中的一塊區域。請在 Herdr 窗格中開啟終端機代理。Companion 會透過 Herdr 的通訊端取得工作階段事件。通訊端是同一台裝置上供程式互相連線的端點。
 
-如果要使用具名工作階段或自訂 socket 路徑，參閱 [Herdr Companion 設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)。
+若要使用具名工作階段或自訂通訊端路徑，請參閱 [Herdr Companion 設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)。
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -93,13 +93,13 @@ codex app-server --listen unix://
 codex --remote unix://
 ```
 
-另外用一個終端機執行 Companion。所有終端機都要使用同一個 Codex 設定資料夾。如果使用自訂 socket，在上面兩個指令中都改用 `unix://<path>`，並在 Companion 的終端機中把 `SWB_CODEX_SOCKET` 設為這個路徑。
+在另一個終端機執行 Companion。所有終端機都要使用同一個 Codex 設定資料夾。若使用自訂通訊端，請在上方兩個指令中改用 `unix://<path>`。在 Companion 的終端機將 `SWB_CODEX_SOCKET` 設為這個路徑。
 
 ```sh
 swb companion connect https://swb.example.com --cap codex
 ```
 
-Companion 從 app server 讀取工作階段事件。確認出現 `local:session:<companion>:codex:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。
+Companion 會從 app server 讀取工作階段事件。確認出現 `local:session:<companion>:codex:<session>` 目標。傳送測試訊息給該目標。用 `result` 查看回覆。
 
 ## OpenCode
 
@@ -115,7 +115,7 @@ opencode serve --hostname 127.0.0.1 --port 4096
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
 ```
 
-Companion 從 OpenCode 伺服器讀取工作階段事件。確認出現 `local:session:<companion>:opencode:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。
+Companion 會從 OpenCode 伺服器讀取工作階段事件。確認出現 `local:session:<companion>:opencode:<session>` 目標。傳送測試訊息給該目標。用 `result` 查看回覆。
 
 ## DeepSeek [#deepseek-harness]
 
@@ -133,7 +133,7 @@ dsh plugin --profile web add /path/to/SwB/integrations/dsh
 swb companion connect https://swb.example.com --cap dsh
 ```
 
-確認出現 `local:session:<companion>:dsh:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。
+確認出現 `local:session:<companion>:dsh:<session>` 目標。傳送測試訊息給該目標。用 `result` 查看回覆。
 
 ## 有開啟工作階段的應用程式 [#agent-tools]
 
