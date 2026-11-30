@@ -536,6 +536,14 @@ html:lang(zh) .prose :is(code, kbd) {
   .swb-hex { zoom: .86; }
   .swb-hero-sub { font-size: 1rem; }
 }
+.swb-cell-face { position: absolute; inset: 0; display: block; }
+.swb-cell-in { animation: swb-face-in var(--swb-fade, 700ms) cubic-bezier(.2, .7, .2, 1) both; }
+.swb-cell-out { animation: swb-face-out var(--swb-fade, 700ms) ease both; }
+@keyframes swb-face-in { from { opacity: 0; transform: scale(.82); } }
+@keyframes swb-face-out { to { opacity: 0; transform: scale(.82); } }
+.swb-headline-slot { position: relative; display: inline-flex; }
+.swb-ghost { position: absolute; z-index: 3; margin: 0; pointer-events: none; border-radius: 9999px; }
+@media (prefers-reduced-motion: reduce) { .swb-cell-in, .swb-cell-out { animation: none; } }
 .swb-hex > * { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
 
 .swb-hero-dither { position: absolute; z-index: -1; top: calc(-1 * var(--swb-header-height)); left: calc(50% - 50vw); width: 100vw; height: calc(100% + var(--swb-header-height)); image-rendering: pixelated; pointer-events: none; }
