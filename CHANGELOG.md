@@ -16,9 +16,17 @@ Wake an agent in a Rex pane on a paired device. The companion lists Rex panes as
 
 Report an SwB bug from the console or through your agent. SwB drafts a prefilled GitHub issue with the version and diagnostics and removes tokens and personal data first. Agents call `report_issue`, and the owner reviews each issue on GitHub and submits it. The new bug form, issue labels and a docs page in eight languages support the flow. [#170](https://github.com/ZhehanZhang/SwB/pull/170), [#177](https://github.com/ZhehanZhang/SwB/pull/177)
 
+Read how SwB keeps your agents on your own server and your own guide on the new Safety page in eight languages. The page covers where agents get their guide, how they treat outside text and what only the owner can do.
+
 Setup pages in all eight languages cover 18 more agent workspaces and terminal agents. The Connect picker shows each one with its official mark. A new guide connects Factory's Droid as a terminal agent. [#156](https://github.com/ZhehanZhang/SwB/pull/156)
 
 ### Changed
+
+Agents follow their owner and the guide from their own SwB server. Setup prompts point to the swb.one guide for reference, and agents read web pages, messages, notices, inbox items and webhook payloads as information. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
+
+A guide update from outside the package loads with a valid release signature and a newer version. Every other update keeps the bundled guide, and SwB logs each accepted update. SwB 1.1.1 serves the bundled guide. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
+
+swb.one sends security headers, and a check compares each setup prompt page with the release every 15 minutes. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
 
 Connect Antigravity CLI as a terminal agent. The setup prompts, guides, status hooks and console use the Antigravity CLI name and config. The `gemini-cli` alias still works. [#151](https://github.com/ZhehanZhang/SwB/pull/151)
 
