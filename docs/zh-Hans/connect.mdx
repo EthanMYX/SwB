@@ -11,13 +11,13 @@ import { ConnectPicker } from '@/components/connect-picker'
 
 ## 把 SwB 添加到智能体
 
-如果应用与 SwB 在同一台电脑上，选择[所有者权限或配对](/zh-Hans/docs/setup/mcp-client)。如果应用运行在服务器上，把 SwB 添加为远程 MCP 服务器，并填写你的公网 MCP 地址，例如 `https://swb.example.com/mcp`。然后在 SwB 页面上批准这个应用的 [OAuth 登录](/zh-Hans/docs/owner-login#智能体登录)。
+应用与 SwB 在同一台电脑上时，选择[所有者权限或配对](/zh-Hans/docs/setup/mcp-client)。应用在服务器上运行时，把 SwB 添加为远程 MCP 服务器。填写你的公网 MCP 地址，例如 `https://swb.example.com/mcp`。然后在 SwB 页面上批准该应用的 [OAuth 登录](/zh-Hans/docs/owner-login#智能体登录)。
 
 ## 问你的智能体
 
 拥有所有者权限的智能体可以设置其他连接。使用配对密钥的智能体遇到仅限所有者执行的步骤时，会给你一条终端命令。
 
-所有者权限有两种来源，一是经所有者批准的 OAuth 登录，二是 `SWB_KEY_<NAME>` 中的密钥。凭据要对范围、工具和目标都有完整的访问权限。`auth.key_scopes`、`auth.key_tools` 和 `auth.key_targets` 这三项设置会限制这种访问权限。
+要获得所有者权限，请用经所有者批准的 OAuth 登录或 `SWB_KEY_<NAME>` 中的密钥。请使用对范围、工具和目标都有完整访问权限的凭据。`auth.key_scopes`、`auth.key_tools` 和 `auth.key_targets` 可以限制访问权限。
 
 | 你的请求 | 智能体的操作 |
 | - | - |
@@ -27,7 +27,7 @@ import { ConnectPicker } from '@/components/connect-picker'
 | 把这个发给我的 Capy Captain。 | 发送任务并等待回复 |
 | 你可以发送到哪些目标？ | 列出这个智能体可以发送到的目标 |
 
-智能体调用 `connect` 工具，SwB 返回该平台的下一步。如果某一步需要令牌，SwB 会给出一个一次性认领链接。打开链接，把令牌粘贴进去。认领链接的说明见[凭据](/zh-Hans/docs/credentials)。
+智能体调用 `connect` 工具。SwB 返回该平台的下一步操作。需要令牌时，SwB 会提供一次性认领链接。打开链接。在页面中粘贴令牌。认领链接的说明见[凭据](/zh-Hans/docs/credentials)。
 
 ## 智能体指引
 
@@ -70,7 +70,7 @@ npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 
 ## 在终端中连接
 
-在 SwB 实例文件夹中运行 `swb connect PLATFORM`，把 `PLATFORM` 换成平台名称，例如 `slack`。这条命令使用 `.env` 中的所有者密钥，默认连接本地的 SwB 地址。用 `--dir` 指定实例文件夹，用 `--url` 设置 SwB 地址。运行 `swb login-link` 可以获取一次性的所有者登录链接。
+在 SwB 实例文件夹中运行 `swb connect PLATFORM`。把 `PLATFORM` 换成平台名称，例如 `slack`。命令使用 `.env` 中的所有者密钥。它默认连接本地 SwB 地址。用 `--dir` 指定实例文件夹。用 `--url` 设置 SwB 地址。运行 `swb login-link` 获取一次性的所有者登录链接。
 
 ```bash
 swb connect mcp-client
@@ -80,9 +80,9 @@ swb connect grok
 
 ## 用配对码连接
 
-配对会为新智能体生成一个专属密钥。让一个以所有者身份登录的智能体调用 `connect_code`，并告诉它新智能体的名称。配对码只能使用一次，有效期为 10 分钟。新智能体调用 `POST /connect`，用配对码换取自己的密钥。完整的配对流程见 [MCP 客户端](/zh-Hans/docs/setup/mcp-client)。
+配对会为新智能体生成专属密钥。让以所有者身份登录的智能体调用 `connect_code`。告诉它新智能体的名称。配对码为一次性使用，有效期为 10 分钟。新智能体通过 `POST /connect` 用配对码换取自己的密钥。完整的配对流程见 [MCP 客户端](/zh-Hans/docs/setup/mcp-client)。
 
-要在控制台中生成配对码，打开 **Tokens**，再打开 **Pairing code**。输入智能体名称，选择 **Create code**。SwB 会把表单提交到 `POST /pairing/code`。
+要在控制台中生成配对码，打开 **Tokens** → **Pairing code**。输入智能体名称。选择 **Create code**。SwB 会把表单提交到 `POST /pairing/code`。
 
 配对会授予 `agent:<name>` 的记忆访问权限，以及 `auth.key_scopes` 中为该智能体设置的各个范围。如果配对码指定了项目，还会授予该项目的记忆范围。
 
@@ -94,9 +94,9 @@ swb connect grok
 
 ## 收件箱事件流
 
-`POST /connect` 返回 `inbox_events_url`，也就是 `GET /inbox/events` 的 URL。请求这个 URL 时带上 `Authorization: Bearer <key>`，其中的密钥是配对智能体的密钥。SwB 会在密钥的访问权限内发送该智能体的收件箱消息。只要连接保持打开，这些服务器发送事件（SSE）就会持续到达。Watch 摘要和上下文条目改用 `inbox` 读取。
+`POST /connect` 返回 `inbox_events_url`，也就是 `GET /inbox/events` 的地址。访问这个地址时带上 `Authorization: Bearer <key>`。使用配对智能体的密钥。SwB 按密钥的访问权限发送该智能体的收件箱消息。连接保持打开时，服务器会持续发送事件（SSE）。用 `inbox` 读取 Watch 摘要和上下文条目。
 
-事件流以一个 `ready` 事件开始。每个 `item` 事件携带一份 JSON 数据，其中包含 `cursor`、对话的 `handle` 和消息数据。事件 ID 就是 cursor，它标记事件流中的一个位置。
+事件流从 `ready` 事件开始。每个 `item` 事件的 JSON 数据包含 `cursor`、对话标识 `handle` 和消息数据。事件 ID 与 cursor 相同，用于标记事件流中的位置。
 
 事件流默认从最新位置开始。要从中断处继续，在 `Last-Event-ID` 请求头或 `after` 查询参数中发送最后一个事件 ID。`reply` 和 `get_message` 的输入参数见[消息](/zh-Hans/docs/tools#消息)。
 
@@ -136,4 +136,4 @@ swb connect grok
 
 ## Companion
 
-按 [Companion 指南](/zh-Hans/docs/companion)配对设备，并选择智能体可以使用的功能。
+按 [Companion 指南](/zh-Hans/docs/companion)配对设备。选择智能体可以使用的功能。

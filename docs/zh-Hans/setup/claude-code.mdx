@@ -7,7 +7,7 @@ Claude Code 是在你电脑的终端中运行、可以修改代码的 AI 智能�
 
 应用可以通过 MCP 使用其他服务的工具。
 
-请具有 SwB 所有者权限的智能体执行下面的调用。 按 SwB 返回的方式连接。
+请具有 SwB 所有者权限的智能体执行下面的调用。选用 SwB 返回的授权方式。
 
 ```text
 connect(what="coding-agent", choose={"agent":"claude-code"})
@@ -17,13 +17,13 @@ connect(what="coding-agent", choose={"agent":"claude-code"})
 
 ## 登录 SwB [#sign-in]
 
-在终端中运行下面的命令。 将示例地址换成你的 SwB MCP 地址。
+在终端中运行下面的命令。将示例地址换成你的 SwB MCP 地址。
 
 ```bash
 claude mcp add --transport http --scope user swb https://swb.example.com/mcp
 ```
 
-启动 Claude Code。输入 `/mcp`。选择 **swb** 并按回车键。选择 **Authenticate**。 在授权页面确认客户端为 Claude Code。 在 **Connect to SwB** 页面点击 **Approve**。
+启动 Claude Code。输入 `/mcp`。选择 **swb** 并按回车键。选择 **Authenticate**。在授权页面确认客户端为 Claude Code。在 **Connect to SwB** 页面点击 **Approve**。
 
 ## 检查连接 [#check-connection]
 

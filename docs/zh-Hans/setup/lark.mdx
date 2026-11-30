@@ -3,11 +3,11 @@ title: Feishu / Lark
 description: 将单聊、群聊和话题接入 SwB。
 ---
 
-通过 SwB 在 Feishu / Lark 与智能体之间收发文字。支持单聊、群聊和话题。
+你可以在飞书或 Lark 中和智能体收发文字。SwB 支持单聊、群聊和话题。
 
 在群聊中提及机器人。也可以在 SwB 已回复的话题中继续对话。
 
-授予应用 `im:message.group_msg` 权限，接收群聊中的普通消息。
+授予应用 `im:message.group_msg` 权限，让机器人接收群聊中的所有消息。
 
 <SetupPrompt name="lark" lang="zh-Hans" />
 
@@ -23,7 +23,7 @@ description: 将单聊、群聊和话题接入 SwB。
 
 在开放平台保存请求地址。添加 `im.message.receive_v1` 事件。发布应用版本。
 
-给机器人发一条单聊消息。与智能体确认你的开放 ID。选择在此对话中答复的智能体。
+给机器人发一条单聊消息。向智能体确认你的开放 ID。选择在此对话中回复的智能体。
 
 ## 配置
 

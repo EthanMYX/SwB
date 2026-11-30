@@ -3,7 +3,7 @@ title: 频道模式
 description: 选择 SwB 在每个空间中处理消息的方式。
 ---
 
-**空间**是消息到达的地方，包括 Slack 频道、Discord 频道和子区、Telegram 群组以及 GitHub 仓库。
+**空间**是消息到达的地方。Slack 频道、Discord 频道和子区、Telegram 群组以及 GitHub 仓库都可以作为空间。
 
 | 模式 | SwB 的处理方式 |
 | - | - |
@@ -77,7 +77,7 @@ Watch 模式让智能体保持休眠。摘要在收件箱中阅读。[GitHub 事
 
 ## 分流操作
 
-分流智能体可以读取事件的相关信息。默认情况下，它唯一的操作是 `reply`，也就是在原消息下回复。在 GitHub 议题或 Pull Request 下回复时使用 `github_reply`，在 `handle` 中传入对话标识，在 `text` 中填写回复内容。
+分流智能体可以读取事件的相关信息。默认操作仅为 `reply`，也就是在原消息下回复。要在 GitHub 议题或 Pull Request 下回复，使用 `github_reply`。在 `handle` 中传入对话标识。在 `text` 中填写回复内容。
 
 要给智能体更多操作，在 `space_mode` 或 YAML 中设置 `actions`。列表中要包含 `reply`，回复才会保持启用。例如，使用 `actions=["reply", "notify_owner"]`。
 
