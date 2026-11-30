@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/copy-button"
 import { DataState } from "@/components/data-state"
 import { SwbIcon } from "@/components/swb-icon"
 import { Button } from "@/components/ui/button"
+import { useIssueReport } from "@/lib/issue-report"
 import { isObject, requestJson, sessionQuery, SignedOutError } from "@/lib/api"
 import { requestUpdate, updateQuery } from "@/lib/console-update"
 import { useFormat, useLocale, useT } from "../i18n"
@@ -135,6 +136,7 @@ export function AboutPage() {
   const { locale } = useLocale()
   const unknown = t("about.build.unknown")
   const { data: session } = useQuery(sessionQuery)
+  const reportIssue = useIssueReport()
   const about = useQuery({
     queryKey: aboutKey,
     queryFn: ({ signal }) => requestJson("/api/about", isAbout, { signal }),
@@ -233,6 +235,14 @@ export function AboutPage() {
                   <ChevronRight aria-hidden className="size-3.5" />
                 </Link>
               </li>
+              {reportIssue && (
+                <li>
+                  <button type="button" className={`${link} w-full text-left`} onClick={() => reportIssue()}>
+                    <span className={`${label} col-span-2 group-hover:underline`}>{t("issueReport.action")}</span>
+                    <ChevronRight aria-hidden className="size-3.5" />
+                  </button>
+                </li>
+              )}
             </ul>
           </section>
         </div>

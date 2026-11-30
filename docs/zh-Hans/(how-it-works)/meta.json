@@ -10,6 +10,7 @@
     "../companion",
     "../local-sessions",
     "../inbox-and-wakes",
-    "../notices-and-recovery"
+    "../notices-and-recovery",
+    "../report-an-issue"
   ]
 }

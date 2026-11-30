@@ -1,0 +1,32 @@
+---
+title: Signaler un problème
+description: Envoyez un rapport de bug clair à l’équipe SwB en quelques clics.
+---
+
+Merci de nous aider à améliorer SwB. Quand vous trouvez un bug, SwB rédige la plus grande partie du rapport pour vous. Vous le relisez et vous l’envoyez sur GitHub.
+
+## Signaler depuis la console [#report-from-the-console]
+
+Ouvrez **Paramètres** et sélectionnez **Signaler un problème**. Chaque avis a aussi un bouton **Signaler un problème**. Décrivez ce qui s’est passé et ce que vous attendiez.
+
+SwB ajoute les informations qui nous aident à trouver la cause. Elles comprennent la version de SwB, la méthode d’installation et le système d’exploitation. Elles comprennent aussi le type de déploiement, l’état de chaque bloc, les avis ouverts et les avertissements récents du journal.
+
+Sélectionnez **Ouvrir sur GitHub**. GitHub ouvre un rapport de bug avec chaque champ rempli. Relisez le rapport et envoyez-le.
+
+## Signaler avec votre agent [#report-with-your-agent]
+
+Demandez à votre agent de signaler le bug. L’agent appelle l’outil `report_issue` avec un titre, ce qui s’est passé, le résultat attendu et les étapes. SwB ajoute les mêmes informations et renvoie un lien vers une issue GitHub préremplie. L’agent vous donne le lien.
+
+Le brouillon vous attend aussi dans la console. Ouvrez **Signaler un problème** pour le lire, le modifier et l’ouvrir sur GitHub.
+
+Quand un bug de SwB bloque le travail d’un agent, l’agent appelle `report_issue` et vous envoie le lien.
+
+## Vos données restent privées [#your-data-stays-private]
+
+SwB retire du rapport les jetons, les clés, les codes de connexion, les adresses e-mail et les numéros de téléphone. SwB retire aussi le texte des messages et les chemins de votre dossier personnel. La console affiche le texte exact envoyé à GitHub. Vous envoyez chaque issue vous-même.
+
+Pour un problème de sécurité, suivez la [politique de sécurité](https://github.com/ZhehanZhang/SwB/security/policy) et signalez-le en privé.
+
+## Rapports longs [#long-reports]
+
+Un lien GitHub contient une quantité limitée de texte. Pour un rapport long, SwB raccourcit d’abord le journal. Sélectionnez **Copier le diagnostic** et collez le texte complet dans l’issue.

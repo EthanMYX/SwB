@@ -9,6 +9,7 @@ import { PageTitle } from "@/app/page-title"
 import { connectionName, isConnectionPlatform, isSection, primarySections, sections, utilitySections } from "@/app/navigation"
 import { NavigationLabel } from "@/app/navigation-label"
 import { preloadOnIdle, preloadOnTouch } from "@/app/route-pages"
+import { IssueReportProvider } from "@/components/issue-report"
 import { LanguagePicker } from "@/components/language-picker"
 import { SwbIcon } from "@/components/swb-icon"
 import { useT } from "@/i18n"
@@ -139,6 +140,7 @@ export function AppShell() {
 
   return (
     <PageTitle.Provider value={setTitle}>
+      <IssueReportProvider>
       <a className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-sm focus:bg-surface focus:px-3 focus:py-2" href="#main-content">{t("nav.skipToContent")}</a>
       <nav aria-label={t("nav.navigation")} data-console-nav className="fixed inset-y-0 left-0 z-20 hidden w-rail flex-col gap-0.5 px-2 pt-4 pb-4 pl-4 md:flex">
         <HomeNav active={home} />
@@ -173,6 +175,7 @@ export function AppShell() {
       <div aria-hidden data-home={home || undefined} className="console-overview-mark pointer-events-none fixed top-0 left-0">
         <SwbIcon className="block" />
       </div>
+      </IssueReportProvider>
     </PageTitle.Provider>
   )
 }

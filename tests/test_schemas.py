@@ -11,7 +11,7 @@ CORE = {"memory_write", "memory_search", "memory_read", "memory_list", "memory_d
         "modes_status", "space_mode", "memory_view", "memory_create", "memory_str_replace", "memory_insert", "memory_rename",
         "memory_history", "memory_restore", "memory_summary", "memory_sync", "memory_settings",
         "memory_export", "memory_import", "memory_backup_status", "memory_backup_configure",
-        "memory_backup_now", "memory_backup_restore", "swb_guide"}
+        "memory_backup_now", "memory_backup_restore", "swb_guide", "report_issue"}
 GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect",
            "connect_code", "connect_list", "connect_revoke", "agent_rename", "visibility_list", "visibility_set", "login_link"}
 COMPANION = {"companion_code", "companion_list", "companion_grant", "companion_invoke", "companion_revoke"}

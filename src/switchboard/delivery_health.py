@@ -155,6 +155,8 @@ _STEPS = {
     "inbox_listener_failed": ("SwB keeps the message until you read it.",),
 }
 NOTICE_REPLY_STEP = "To tell the owner, send a message to owner."
+NOTICE_REPORT_STEP = ("When the problem stays after these steps and looks like an SwB bug, call report_issue with the conversation "
+                      "as notice. Give the owner the issue_url from the result.")
 
 
 def _state(core: Switchboard, row: dict[str, Any]) -> dict[str, str]:
@@ -197,7 +199,7 @@ def delivery_notice_texts(core: Switchboard, reason: str, row: dict[str, Any], *
              if "{routine}" not in step or fields["routine"]]
     agent_steps = ["Call inbox to read your messages. Each message that you read is then complete.",
                    f"Call message_trace with conversation {fields['handle']} to see the route and each delivery result.",
-                   *steps, NOTICE_REPLY_STEP]
+                   *steps, NOTICE_REPORT_STEP, NOTICE_REPLY_STEP]
     agent_text = "\n".join([waiting, cause, *_facts(fields), "Do these steps:", *_numbered(agent_steps),
                             f"SwB tells the owner if the problem continues for {minutes} minutes."])
     paths = reader_paths(core, fields["agent"], row.get("project"))
