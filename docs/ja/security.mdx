@@ -20,7 +20,7 @@ SwB は、プラットフォームから届く送信者 ID を確認して、メ
 | `owner` | オーナー本人と、オーナーがサインインさせたエージェント |
 | `external` | ほかの送信者。`known` に登録した人やボットも含みます |
 
-Slack、Discord、Telegram では、`known` を使って、SwB が受け入れるメッセージの送信者を選びます。これらの外部の送信者からのメッセージは `external` のままです。SwB が GitHub の作成者をどう確認するかは、[GitHub のオーナーのアカウント](/ja/docs/setup/github#オーナーのアカウント)をご覧ください。
+Slack、Discord、Telegram では、`known` を使って、SwB が受け入れるメッセージの送信者を選びます。これらの外部の送信者からのメッセージは `external` のままです。SwB が GitHub の作成者をどう確認するかは、[GitHub のオーナーのアカウント](/ja/docs/setup/github#owner-accounts)をご覧ください。
 
 **信頼フレーム**とは、SwB が外部のテキストに付けるヘッダーとマーカーです。フレームを付ける前に、SwB は、テキスト内にある SwB のヘッダーやマーカーと同じ文字列を書き換えます。マーカーは `<<<swb-untrusted` と `swb-untrusted>>>` です。エージェントは、その間のテキストを情報としてだけ扱います。
 

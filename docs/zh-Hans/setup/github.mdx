@@ -71,7 +71,7 @@ GitHub 需要能访问你服务器上的 `https://swb.example.com/github/webhook
 
 在组织中，GitHub 可能把 **Install** 显示为 **Request**。这时由组织所有者批准请求。
 
-### 仓库权限 [#权限]
+### 仓库权限 [#permissions]
 
 | 仓库资源 | 访问权限 | 事件 |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ SwB 用私钥向 GitHub 获取安装令牌。每个安装令牌的有效期为�
 
 ## 参考
 
-### 路由事件 [#路由事件]
+### 路由事件 [#route-events]
 
 ```yaml
 blocks:
@@ -153,7 +153,7 @@ blocks:
 
 在 `watch` 模式下，SwB 按 `modes.digest_minutes` 指定的间隔发送摘要。同一空间的邮箱累计收到 50 条事件时也会触发发送。
 
-### 所有者账号 [#所有者账号]
+### 所有者账号 [#owner-accounts]
 
 在 `off` 模式下，SwB 丢弃空间的全部 GitHub 事件，包括所有者账号的事件。
 
@@ -179,7 +179,7 @@ SwB 会核对每个标题、正文或评论的作者。只有文本自己的作�
 
 执行 GitHub 对话操作时，在 `conversation` 或 `handle` 中传入 SwB 对话标识。
 
-### 配置 [#配置]
+### 配置 [#config]
 
 | 键 | 用途 |
 | - | - |

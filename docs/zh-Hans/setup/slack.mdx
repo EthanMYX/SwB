@@ -69,7 +69,7 @@ SwB 借助一个 Slack 应用在 Slack 中读取和发布消息。这个应用�
 
 ## 应用清单
 
-### 机器人和你的账号
+### 机器人和你的账号 [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -136,7 +136,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### 仅你的账号
+### 仅你的账号 [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.
@@ -231,7 +231,7 @@ blocks:
 
 ## 参考
 
-### 从 Slack 发送 [#从-slack-发送]
+### 从 Slack 发送 [#send-from-slack]
 
 提及机器人，并写上目标的简称。用 `targets` 查询名称。
 
@@ -241,13 +241,13 @@ blocks:
 
 SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复由 SwB 以目标的名称和头像发布在消息列中。在后续消息中，SwB 可以沿用消息列的目标。工作区的 `default_target` 作为后备。
 
-### 选择回复者 [#选择回复者]
+### 选择回复者 [#choose-who-answers]
 
 用 `/swb use name` 选择频道的主要智能体。要为消息列选择智能体，请在该消息列中发送 `@swb @name text`。
 
 [选择聊天中的回复者](/zh-Hans/docs/chat-answers)
 
-### 以智能体身份发布 [#以智能体身份发布]
+### 以智能体身份发布 [#post-as-an-agent]
 
 智能体用 `slack_post` 发布消息。用 `blocks.slack.agents.<agent>.workspaces` 指定智能体可以在哪些工作区、用哪些账号发布。每个账号有一项写入策略。
 
@@ -259,15 +259,15 @@ SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复�
 
 所有者在 Slack 私信或 SwB 页面中批准消息。MCP 工具只能发起审批请求。
 
-### 形象 [#形象]
+### 形象 [#personas]
 
 形象（persona）是机器人消息上显示的名称和头像。SwB 为每个 Capy Captain 分配一个形象。让智能体调用 `slack_personas` 查看可用的形象。智能体可以在 `slack_post` 中选用获准的形象。自定义头像文件放在 `<data>/avatars` 中。
 
-### 按频道指定项目 [#按频道指定项目]
+### 按频道指定项目 [#projects-per-channel]
 
 `workspace_projects` 把工作区映射到项目。`channel_projects` 把单个频道映射到项目。这项映射决定 `@swb claude` 使用的项目记忆和主 routine。
 
-### 设置 [#模块设置]
+### 设置 [#block-settings]
 
 | 键 | 用途 |
 | - | - |
@@ -284,7 +284,7 @@ SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复�
 
 要通过项目路由唤醒智能体，使用[频道模式](/zh-Hans/docs/channel-modes)。
 
-### 工作区和账号 [#工作区和账号]
+### 工作区和账号 [#workspaces-and-accounts]
 
 | 键 | 用途 |
 | - | - |
@@ -311,7 +311,7 @@ SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复�
 | `blocks.slack.workspaces.*.sender_rate.window_s` | 时间窗口的长度，单位为秒。默认为 `600` |
 | `blocks.slack.workspaces.*.bot_thread_posts_per_hour` | 机器人一小时内可在每个消息列中发布的消息数，超出后需要审批。默认为 `20` |
 
-### 智能体访问和审批 [#智能体访问和审批]
+### 智能体访问和审批 [#agent-access-and-approvals]
 
 | 键 | 用途 |
 | - | - |
@@ -325,7 +325,7 @@ SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复�
 | `blocks.slack.approvals.ttl_minutes` | 审批请求的有效期，单位为分钟。默认为 `60` |
 | `blocks.slack.workspaces.*.approver_user_id` | 接收并处理这个工作区审批请求的 Slack 用户 ID。它优先于默认值 |
 
-### 名称和头像 [#名称和头像]
+### 名称和头像 [#names-and-pictures]
 
 在 **Settings** 中打开 Slack，修改机器人发消息时显示的名称和头像。每个工作区可以使用自己的名称和头像。自定义名称和头像需要 Slack 的 `chat:write.customize` 权限范围。应用图标在 Slack 应用设置中修改。
 
@@ -341,7 +341,7 @@ SwB 去掉目标名称，发送消息的其余部分。普通的机器人回复�
 | `blocks.slack.public_base_url` | Slack 获取头像文件所用的公网 HTTPS 地址，例如 `https://swb.example.com` |
 | `blocks.slack.workspaces.*.default_persona` | 这个工作区中机器人消息的默认形象 ID |
 
-### 事件投递 [#事件投递]
+### 事件投递 [#event-delivery]
 
 | 键 | 用途 |
 | - | - |

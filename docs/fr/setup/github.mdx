@@ -132,7 +132,7 @@ Si `connect` demande l'accès en écriture à **Issues**, ouvrez les paramètres
 
 ## Référence
 
-### Router les événements [#router-les-événements]
+### Router les événements [#route-events]
 
 ```yaml
 blocks:
@@ -153,7 +153,7 @@ Si Cloudflare Access protège votre hôte, laissez passer `/github/webhook`. La 
 
 En mode `watch`, SwB envoie un récapitulatif après `modes.digest_minutes` ou à partir de 50 événements pour le même espace et la même boîte.
 
-### Comptes propriétaires [#comptes-propriétaires]
+### Comptes propriétaires [#owner-accounts]
 
 En mode `off`, SwB écarte tous les événements GitHub de l'espace, y compris ceux des comptes propriétaires.
 
@@ -179,7 +179,7 @@ Un `check_run` doté d'un nom de check porte une confiance `external`, même qua
 
 Pour les actions sur les conversations GitHub, passez l'ID de conversation SwB dans `conversation` ou `handle`.
 
-### Configuration [#configuration]
+### Configuration [#config]
 
 | Clé | Usage |
 | - | - |

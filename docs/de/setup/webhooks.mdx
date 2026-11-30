@@ -21,7 +21,7 @@ Bitten Sie den Agenten, `webhook_test` aufzurufen. Eine Beispielnachricht oder e
 
 ## Referenz
 
-### Ereignisse empfangen [#ereignisse-empfangen]
+### Ereignisse empfangen [#receive-events]
 
 Der Inhaber verwaltet Webhooks. Rufen Sie `webhook_create` mit einem Namen, einer Prüfmethode in `verify` und einem Ziel in `to` auf. Das Ziel ist der Agent, die Route oder die Sitzung, die das Ereignis empfängt.
 
@@ -54,7 +54,7 @@ SwB kennzeichnet den Inhalt als `external`. Das bedeutet, er stammt von außerha
 
 Mit `fields` behalten Sie nur die Teile des Ereignisses, die das Ziel braucht. Trennen Sie aufeinanderfolgende Feldnamen durch Punkte. Mit `template` erstellen Sie eine kurze Zusammenfassung. Setzen Sie jeden Feldpfad in geschweifte Klammern.
 
-### Webhooks verwalten [#webhooks-verwalten]
+### Webhooks verwalten [#manage-webhooks]
 
 Rufen Sie `webhook_list` auf, um Adresse, Zähler und Status des Secrets zu sehen. Setzen Sie `include_revoked` auf `true`, um auch widerrufene Webhooks anzuzeigen.
 
@@ -66,7 +66,7 @@ Bei einem ausgehenden Webhook ändern Sie seine Einstellungen mit `allow_private
 
 Rufen Sie `webhook_revoke` mit dem Namen des Webhooks auf, um den Webhook zu stoppen und seine gespeicherten Secrets zu löschen. Anfragen an eine widerrufene eingehende URL erhalten `410`.
 
-### Nachrichten senden [#nachrichten-senden]
+### Nachrichten senden [#send-messages]
 
 Rufen Sie `webhook_create` mit `direction` auf `out` auf, um einen ausgehenden Webhook einzurichten.
 
@@ -100,7 +100,7 @@ Prüfen Sie den exakten Body mit einer Bibliothek für Standard Webhooks. Überg
 
 Rufen Sie `webhook_test` mit dem Namen des ausgehenden Webhooks auf, um eine Nachricht `swb.test` zu senden.
 
-### Antworten auf eingehende Anfragen [#antworten-auf-eingehende-anfragen]
+### Antworten auf eingehende Anfragen [#inbound-responses]
 
 | HTTP-Status | Bedeutung |
 | - | - |
@@ -114,7 +114,7 @@ Rufen Sie `webhook_test` mit dem Namen des ausgehenden Webhooks auf, um eine Nac
 | `429` | Das Anfragelimit greift. `Retry-After` nennt die Wartezeit in Sekunden |
 | `503` | Der Webhook wartet auf sein Secret, oder das gespeicherte Secret hat ein falsches Format |
 
-### Einstellungen und Limits [#einstellungen-und-limits]
+### Einstellungen und Limits [#settings-and-limits]
 
 Webhooks sind standardmäßig aktiv. Setzen Sie `blocks.webhook.enabled` in der Konfigurationsdatei auf `false`, um ihn abzuschalten. Mit `blocks.webhook.daily_cap` begrenzen Sie ausgehende Nachrichten pro Tag. Mit `null` ist die Zahl der Nachrichten pro Tag unbegrenzt.
 
@@ -138,7 +138,7 @@ SwB prüft die Signatur oder das Secret, bevor das Limit für Fehlschläge greif
 
 Wenn ein vertrauenswürdiger Server Anfragen weiterleitet, ermittelt SwB die Client-IP-Adresse über `trusted_proxies`.
 
-### Einstellungen der Anbieter [#einstellungen-der-anbieter]
+### Einstellungen der Anbieter [#provider-settings]
 
 #### Stripe [#stripe]
 

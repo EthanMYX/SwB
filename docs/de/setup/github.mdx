@@ -71,7 +71,7 @@ Wählen Sie Ihre Repositories aus. Klicken Sie auf **Install**. Ihre Auswahl leg
 
 In einer Organisation zeigt GitHub eventuell **Request** statt **Install**. Ein Owner der Organisation gibt die Anfrage dann frei.
 
-### Repository-Berechtigungen [#berechtigungen]
+### Repository-Berechtigungen [#permissions]
 
 | Repository-Ressource | Zugriff | Ereignisse |
 | --- | --- | --- |
@@ -132,7 +132,7 @@ Wenn `connect` Schreibzugriff auf **Issues** verlangt, öffnen Sie die Einstellu
 
 ## Referenz
 
-### Ereignisse weiterleiten [#ereignisse-weiterleiten]
+### Ereignisse weiterleiten [#route-events]
 
 ```yaml
 blocks:
@@ -153,7 +153,7 @@ Wenn Cloudflare Access Ihren Host schützt, lassen Sie Anfragen an `/github/webh
 
 Im Modus `watch` sendet SwB eine Übersicht nach `modes.digest_minutes` oder sobald der Raum 50 Ereignisse für das Postfach gesammelt hat.
 
-### Inhaberkonten [#inhaberkonten]
+### Inhaberkonten [#owner-accounts]
 
 Im Modus `off` verwirft SwB alle GitHub-Ereignisse des Raums, auch Ereignisse von Inhaberkonten.
 
@@ -179,7 +179,7 @@ Ein `check_run` mit einem Check-Namen hat die Vertrauensstufe `external`, auch w
 
 Für Aktionen in GitHub-Unterhaltungen übergeben Sie die Unterhaltungs-ID von SwB in `conversation` oder `handle`.
 
-### Konfiguration [#konfiguration]
+### Konfiguration [#config]
 
 | Schlüssel | Zweck |
 | - | - |

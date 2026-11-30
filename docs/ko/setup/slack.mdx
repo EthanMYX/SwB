@@ -69,7 +69,7 @@ Slack이 승인을 요청하면 워크스페이스 관리자나 조직 관리자
 
 ## 앱 매니페스트
 
-### 봇과 내 계정
+### 봇과 내 계정 [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -136,7 +136,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### 내 계정만
+### 내 계정만 [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.
@@ -231,7 +231,7 @@ SwB가 Socket Mode 문제를 알리면 앱 설정에서 **Socket Mode**를 여�
 
 ## 참고
 
-### Slack에서 보내기 [#slack에서-보내기]
+### Slack에서 보내기 [#send-from-slack]
 
 봇을 멘션하고 대상의 짧은 이름을 적으세요. 이름은 `targets`로 찾아보세요.
 
@@ -241,13 +241,13 @@ SwB가 Socket Mode 문제를 알리면 앱 설정에서 **Socket Mode**를 여�
 
 SwB는 대상 이름을 떼어 내고 나머지 메시지를 보냅니다. 일반적인 봇 답장은 대상의 이름과 그림으로 스레드에 올라갑니다. 후속 메시지에서는 SwB가 스레드의 대상을 다시 쓸 수 있습니다. 워크스페이스의 `default_target`은 대체 대상입니다.
 
-### 답할 에이전트 선택하기 [#답할-에이전트-선택하기]
+### 답할 에이전트 선택하기 [#choose-who-answers]
 
 `/swb use name`으로 채널의 기본 에이전트를 선택합니다. 스레드의 에이전트를 선택하려면 해당 스레드에 `@swb @name text`를 보냅니다.
 
 [채팅에서 답할 에이전트 선택하기](/ko/docs/chat-answers)
 
-### 에이전트로 게시 [#에이전트로-게시]
+### 에이전트로 게시 [#post-as-an-agent]
 
 에이전트는 `slack_post`로 게시합니다. 에이전트가 어디에, 어떤 계정으로 게시할지 정하려면 `blocks.slack.agents.<agent>.workspaces`를 사용하세요. 계정마다 쓰기 정책이 있습니다.
 
@@ -259,15 +259,15 @@ SwB는 대상 이름을 떼어 내고 나머지 메시지를 보냅니다. 일�
 
 소유자는 Slack DM이나 SwB 페이지에서 게시물을 승인합니다. MCP 도구로는 승인을 요청하는 일만 할 수 있습니다.
 
-### 페르소나 [#페르소나]
+### 페르소나 [#personas]
 
 페르소나는 봇 게시물에 표시되는 이름과 그림입니다. SwB는 Capy Captain마다 페르소나를 하나씩 줍니다. 사용할 수 있는 페르소나를 보려면 에이전트에게 `slack_personas` 호출을 요청하세요. 에이전트는 `slack_post`에서 허용된 페르소나를 고를 수 있습니다. 직접 만든 그림 파일은 `<data>/avatars`에 넣으세요.
 
-### 채널별 프로젝트 [#채널별-프로젝트]
+### 채널별 프로젝트 [#projects-per-channel]
 
 `workspace_projects`는 워크스페이스를 프로젝트에 연결합니다. `channel_projects`는 채널 하나를 프로젝트에 연결합니다. 이 연결에 따라 `@swb claude`에 쓸 프로젝트 메모리와 기본 루틴이 정해집니다.
 
-### 설정 [#블록-설정]
+### 설정 [#block-settings]
 
 | 키 | 용도 |
 | - | - |
@@ -284,7 +284,7 @@ SwB는 대상 이름을 떼어 내고 나머지 메시지를 보냅니다. 일�
 
 프로젝트 라우트로 에이전트를 깨우려면 [채널 모드](/ko/docs/channel-modes)를 사용하세요.
 
-### 워크스페이스와 계정 [#워크스페이스와-계정]
+### 워크스페이스와 계정 [#workspaces-and-accounts]
 
 | 키 | 용도 |
 | - | - |
@@ -311,7 +311,7 @@ SwB는 대상 이름을 떼어 내고 나머지 메시지를 보냅니다. 일�
 | `blocks.slack.workspaces.*.sender_rate.window_s` | 시간 범위의 길이(초). 기본값은 `600`입니다 |
 | `blocks.slack.workspaces.*.bot_thread_posts_per_hour` | 스레드당 1시간에 허용하는 봇 게시물 수. 넘으면 승인이 필요합니다. 기본값은 `20`입니다 |
 
-### 에이전트 권한과 승인 [#에이전트-권한과-승인]
+### 에이전트 권한과 승인 [#agent-access-and-approvals]
 
 | 키 | 용도 |
 | - | - |
@@ -325,7 +325,7 @@ SwB는 대상 이름을 떼어 내고 나머지 메시지를 보냅니다. 일�
 | `blocks.slack.approvals.ttl_minutes` | 승인 요청이 만료되기까지의 시간(분). 기본값은 `60`입니다 |
 | `blocks.slack.workspaces.*.approver_user_id` | 이 워크스페이스의 요청을 받고 결정하는 Slack 사용자 ID. 기본값보다 우선합니다 |
 
-### 이름과 그림 [#이름과-그림]
+### 이름과 그림 [#names-and-pictures]
 
 게시물에 쓰는 봇 이름과 그림을 바꾸려면 Settings에서 Slack을 여세요. 워크스페이스마다 별도의 프로필을 쓸 수 있습니다. Slack은 `chat:write.customize`로 이 권한을 줍니다. 앱 아이콘은 Slack 앱 설정에서 바꾸세요.
 
@@ -341,7 +341,7 @@ SwB는 대상 이름을 떼어 내고 나머지 메시지를 보냅니다. 일�
 | `blocks.slack.public_base_url` | Slack이 아바타 파일을 가져갈 공개 HTTPS 주소. 예를 들면 `https://swb.example.com` |
 | `blocks.slack.workspaces.*.default_persona` | 이 워크스페이스에서 봇 게시물에 쓸 기본 페르소나 ID |
 
-### 이벤트 전달 [#이벤트-전달]
+### 이벤트 전달 [#event-delivery]
 
 | 키 | 용도 |
 | - | - |

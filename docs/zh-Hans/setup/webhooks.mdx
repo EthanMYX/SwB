@@ -21,7 +21,7 @@ Webhook 会把数据发送到指定地址。将设置提示词 `setup-webhook` �
 
 ## 参考
 
-### 接收事件 [#接收事件]
+### 接收事件 [#receive-events]
 
 Webhook 由所有者管理。调用 `webhook_create`，传入名称，在 `verify` 中指定验证方法，在 `to` 中指定目标。目标是接收事件的智能体、路由或会话。
 
@@ -54,7 +54,7 @@ SwB 把内容标记为 `external`，表示它来自 SwB 外部。框架标出这
 
 设置 `fields`，只保留事件中目标需要的部分。用点号分隔逐级的字段名。设置 `template`，可以生成一段简短的摘要。把每个字段路径放在花括号中。
 
-### 管理 Webhook [#管理-webhook]
+### 管理 Webhook [#manage-webhooks]
 
 调用 `webhook_list` 查看地址、计数和密钥状态。把 `include_revoked` 设为 `true`，可以列出已撤销的 Webhook。
 
@@ -66,7 +66,7 @@ SwB 把内容标记为 `external`，表示它来自 SwB 外部。框架标出这
 
 调用 `webhook_revoke` 并传入 Webhook 名称，可以停用这个 Webhook 并删除它保存的密钥。发往已撤销的入站 URL 的请求会收到 `410`。
 
-### 发送消息 [#发送消息]
+### 发送消息 [#send-messages]
 
 要设置出站 Webhook，请调用 `webhook_create`，将 `direction` 设为 `out`。
 
@@ -100,7 +100,7 @@ SwB 默认要求接收端使用公网 HTTPS 和 443 端口。SwB 会拦截发往
 
 调用 `webhook_test` 并传入出站 Webhook 的名称，可以发送一条 `swb.test` 消息。
 
-### 入站响应 [#入站响应]
+### 入站响应 [#inbound-responses]
 
 | HTTP 状态码 | 含义 |
 | - | - |
@@ -114,7 +114,7 @@ SwB 默认要求接收端使用公网 HTTPS 和 443 端口。SwB 会拦截发往
 | `429` | 触发了请求限制。等待的秒数见 `Retry-After` |
 | `503` | Webhook 正在等待密钥，或保存的密钥格式有误 |
 
-### 设置和限制 [#设置和限制]
+### 设置和限制 [#settings-and-limits]
 
 这个连接默认启用。在配置文件中把 `blocks.webhook.enabled` 设为 `false` 可以关闭它。用 `blocks.webhook.daily_cap` 限制每天的出站发送次数。设为 `null` 可取消每日上限。
 
@@ -138,7 +138,7 @@ SwB 先验证签名或密钥，再检查失败次数。同一个 Webhook 和客�
 
 请求由受信任的服务器转发时，SwB 用 `trusted_proxies` 确定客户端 IP 地址。
 
-### 提供方设置 [#提供方设置]
+### 提供方设置 [#provider-settings]
 
 #### Stripe [#stripe]
 

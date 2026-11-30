@@ -45,7 +45,7 @@ Définissez `data_dir` dans la configuration ou la surcouche pour changer le che
 
 Sous Linux et macOS, SwB met le dossier de données en mode privé `0700`. Il met les fichiers de la base de données en mode privé `0600`.
 
-## Connexions [#blocs]
+## Connexions [#blocks]
 
 Certains blocs peuvent démarrer avec les identifiants présents dans l'environnement. Pour la configuration, consultez [Connecter](/fr/docs/connect). L'[exemple d'environnement de la version publiée](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) montre les noms des identifiants pour les espaces de travail nommés et les routines.
 
@@ -199,7 +199,7 @@ Utilisez `private` pour le propriétaire et ses agents. Utilisez `shared` pour o
 | `blocks.github.owner_ids` | Liste par défaut des ID numériques d'utilisateurs GitHub reconnus comme propriétaires |
 | `blocks.github.spaces.*.owner_ids` | Liste d'ID numériques d'utilisateurs GitHub qui remplace la liste par défaut pour cet espace |
 
-GitHub utilise les niveaux de confiance `owner` et `external`. Sur Slack, Discord et Telegram, `known` aide SwB à choisir les expéditeurs dont il accepte les messages. Les messages des autres expéditeurs gardent la confiance `external`. Pour configurer le mode `work`, consultez [Comptes propriétaires](/fr/docs/setup/github#comptes-propriétaires).
+GitHub utilise les niveaux de confiance `owner` et `external`. Sur Slack, Discord et Telegram, `known` aide SwB à choisir les expéditeurs dont il accepte les messages. Les messages des autres expéditeurs gardent la confiance `external`. Pour configurer le mode `work`, consultez [Comptes propriétaires](/fr/docs/setup/github#owner-accounts).
 
 ## MCP
 

@@ -69,7 +69,7 @@ Slack に承認を求められたら、ワークスペースか組織の管理�
 
 ## アプリマニフェスト
 
-### ボットと自分のアカウント
+### ボットと自分のアカウント [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -136,7 +136,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### 自分のアカウントだけ
+### 自分のアカウントだけ [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.
@@ -231,7 +231,7 @@ SwB が Socket Mode の問題を報告したら、アプリの設定で **Socket
 
 ## リファレンス
 
-### Slack から送る [#slack-から送る]
+### Slack から送る [#send-from-slack]
 
 ボットをメンションし、送信先の短い名前を書いてください。名前は `targets` で調べられます。
 
@@ -241,13 +241,13 @@ SwB が Socket Mode の問題を報告したら、アプリの設定で **Socket
 
 SwB は送信先の名前を取り除き、残りのメッセージを送ります。通常のボットの返信では、SwB は送信先の名前と画像でスレッドに投稿します。続きのメッセージでは、SwB はスレッドの送信先を使い回せます。ワークスペースの `default_target` は予備の送信先です。
 
-### 応答するエージェントを選ぶ [#応答するエージェントを選ぶ]
+### 応答するエージェントを選ぶ [#choose-who-answers]
 
 `/swb use name` でチャンネルのメインエージェントを選びます。スレッドのエージェントを選ぶには、そのスレッドで `@swb @name text` を送信します。
 
 [チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
 
-### エージェントとして投稿する [#エージェントとして投稿する]
+### エージェントとして投稿する [#post-as-an-agent]
 
 エージェントは `slack_post` で投稿します。エージェントが投稿できる場所と使えるアカウントは、`blocks.slack.agents.<agent>.workspaces` で選びます。各アカウントには書き込みポリシーがあります。
 
@@ -259,15 +259,15 @@ SwB は送信先の名前を取り除き、残りのメッセージを送りま�
 
 オーナーは、Slack の DM か SwB のページで投稿を承認します。MCP ツールにできるのは、承認の依頼だけです。
 
-### ペルソナ [#ペルソナ]
+### ペルソナ [#personas]
 
 ペルソナとは、ボットの投稿に付く名前と画像です。SwB は、各 Capy Captain にペルソナを与えます。使えるペルソナを見るときは、`slack_personas` の呼び出しをエージェントに頼んでください。エージェントは `slack_post` で、許可されたペルソナを選べます。独自の画像ファイルは `<data>/avatars` に置いてください。
 
-### チャンネルごとのプロジェクト [#チャンネルごとのプロジェクト]
+### チャンネルごとのプロジェクト [#projects-per-channel]
 
 `workspace_projects` は、ワークスペースをプロジェクトに対応付けます。`channel_projects` は、1 つのチャンネルをプロジェクトに対応付けます。この対応付けで、プロジェクトのメモリと、`@swb claude` のメインのルーティンが決まります。
 
-### 設定 [#ブロックの設定]
+### 設定 [#block-settings]
 
 | キー | 用途 |
 | - | - |
@@ -284,7 +284,7 @@ SwB は送信先の名前を取り除き、残りのメッセージを送りま�
 
 プロジェクトのルートを通じてエージェントを起こすときは、[チャンネルモード](/ja/docs/channel-modes)を使ってください。
 
-### ワークスペースとアカウント [#ワークスペースとアカウント]
+### ワークスペースとアカウント [#workspaces-and-accounts]
 
 | キー | 用途 |
 | - | - |
@@ -311,7 +311,7 @@ SwB は送信先の名前を取り除き、残りのメッセージを送りま�
 | `blocks.slack.workspaces.*.sender_rate.window_s` | 時間枠の長さ（秒）。既定値は `600` です |
 | `blocks.slack.workspaces.*.bot_thread_posts_per_hour` | 1 時間に 1 つのスレッドでボットが自由に投稿できる数。超えた分の投稿には承認が必要です。既定値は `20` です |
 
-### エージェントのアクセスと承認 [#エージェントのアクセスと承認]
+### エージェントのアクセスと承認 [#agent-access-and-approvals]
 
 | キー | 用途 |
 | - | - |
@@ -325,7 +325,7 @@ SwB は送信先の名前を取り除き、残りのメッセージを送りま�
 | `blocks.slack.approvals.ttl_minutes` | 承認リクエストの期限が切れるまでの時間（分）。既定値は `60` です |
 | `blocks.slack.workspaces.*.approver_user_id` | このワークスペースからのリクエストを受け取って判断できる Slack のユーザー ID。既定の設定より優先されます |
 
-### 名前と画像 [#名前と画像]
+### 名前と画像 [#names-and-pictures]
 
 投稿に使うボットの名前と画像を変えるときは、Settings で Slack を開いてください。ワークスペースごとに専用のプロフィールを使えます。Slack は `chat:write.customize` でこのアクセスを許可します。アプリのアイコンは、Slack アプリの設定で変更してください。
 
@@ -341,7 +341,7 @@ SwB は送信先の名前を取り除き、残りのメッセージを送りま�
 | `blocks.slack.public_base_url` | Slack がアバターのファイルを取得する公開 HTTPS アドレス。例は `https://swb.example.com` |
 | `blocks.slack.workspaces.*.default_persona` | このワークスペースでのボットの投稿の既定のペルソナ ID |
 
-### イベントの配信 [#イベントの配信]
+### イベントの配信 [#event-delivery]
 
 | キー | 用途 |
 | - | - |

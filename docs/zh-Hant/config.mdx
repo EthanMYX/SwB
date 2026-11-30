@@ -45,7 +45,7 @@ SwB 只靠環境變數就能執行。MCP 模組預設會啟動，有些模組則
 
 在 Linux 和 macOS 上，SwB 會把資料目錄設為私有模式 `0700`，把資料庫檔案設為私有模式 `0600`。
 
-## 連線設定 [#模組]
+## 連線設定 [#blocks]
 
 有些模組只要環境中有憑證就能啟動，設定方式見[連接](/zh-Hant/docs/connect)。[發行版本的環境範例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)列出了具名工作空間和 routine 的憑證名稱。
 
@@ -199,7 +199,7 @@ routes:
 | `blocks.github.owner_ids` | 視為擁有者的 GitHub 使用者數字 ID 清單，作為預設值 |
 | `blocks.github.spaces.*.owner_ids` | GitHub 使用者數字 ID 清單，在這個空間中取代預設值 |
 
-GitHub 使用 `owner` 和 `external` 兩種信任等級。在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。其他傳送者的訊息，信任等級仍為 `external`。Work 模式的設定見[擁有者帳號](/zh-Hant/docs/setup/github#擁有者帳號)。
+GitHub 使用 `owner` 和 `external` 兩種信任等級。在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。其他傳送者的訊息，信任等級仍為 `external`。Work 模式的設定見[擁有者帳號](/zh-Hant/docs/setup/github#owner-accounts)。
 
 ## MCP
 

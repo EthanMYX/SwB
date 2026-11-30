@@ -69,7 +69,7 @@ SwB 透過 Slack 應用程式讀取訊息和發文。用資訊清單建立應用
 
 ## 應用程式資訊清單
 
-### 機器人和你的帳號
+### 機器人和你的帳號 [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -136,7 +136,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### 僅你的帳號
+### 僅你的帳號 [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.
@@ -231,7 +231,7 @@ blocks:
 
 ## 參考
 
-### 從 Slack 傳送 [#從-slack-傳送]
+### 從 Slack 傳送 [#send-from-slack]
 
 提及機器人，並加上目標的簡稱。用 `targets` 查詢名稱。
 
@@ -241,13 +241,13 @@ blocks:
 
 SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回覆，SwB 會用目標的名稱和頭像張貼在討論串中。在後續訊息中，SwB 可以沿用討論串的目標。工作空間的 `default_target` 是備用選項。
 
-### 選擇回覆者 [#選擇回覆者]
+### 選擇回覆者 [#choose-who-answers]
 
 用 `/swb use name` 選擇頻道的主要代理。若要為討論串選擇代理，請在該討論串傳送 `@swb @name text`。
 
 [選擇聊天中的回覆者](/zh-Hant/docs/chat-answers)
 
-### 以代理身分發文 [#以代理身分發文]
+### 以代理身分發文 [#post-as-an-agent]
 
 代理用 `slack_post` 發文。用 `blocks.slack.agents.<agent>.workspaces` 決定代理可以在哪裡發文、用哪些帳號發文。每個帳號都有一項寫入原則。
 
@@ -259,15 +259,15 @@ SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回�
 
 擁有者在 Slack 私訊或 SwB 頁面中核准貼文。MCP 工具只能提出核准請求。
 
-### 形象 [#形象]
+### 形象 [#personas]
 
 形象（persona）是機器人貼文上顯示的名稱和頭像。SwB 為每個 Capy Captain 提供一個形象。請代理呼叫 `slack_personas` 查看可用的形象。代理可以用 `slack_post` 選擇獲准使用的形象。把自訂頭像檔案放在 `<data>/avatars` 中。
 
-### 各頻道的專案 [#各頻道的專案]
+### 各頻道的專案 [#projects-per-channel]
 
 `workspace_projects` 把工作空間對應到專案，`channel_projects` 把單一頻道對應到專案。這項對應決定 `@swb claude` 使用的專案記憶和主要 routine。
 
-### 設定 [#模組設定]
+### 設定 [#block-settings]
 
 | 鍵 | 用途 |
 | - | - |
@@ -284,7 +284,7 @@ SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回�
 
 用[頻道模式](/zh-Hant/docs/channel-modes)經由專案路由喚醒代理。
 
-### 工作空間與帳號 [#工作空間與帳號]
+### 工作空間與帳號 [#workspaces-and-accounts]
 
 | 鍵 | 用途 |
 | - | - |
@@ -311,7 +311,7 @@ SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回�
 | `blocks.slack.workspaces.*.sender_rate.window_s` | 時間區間的長度，單位為秒。預設為 `600` |
 | `blocks.slack.workspaces.*.bot_thread_posts_per_hour` | 每個討論串 1 小時內允許的機器人貼文數，超過後的貼文需要核准。預設為 `20` |
 
-### 代理存取權與核准 [#代理存取權與核准]
+### 代理存取權與核准 [#agent-access-and-approvals]
 
 | 鍵 | 用途 |
 | - | - |
@@ -325,7 +325,7 @@ SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回�
 | `blocks.slack.approvals.ttl_minutes` | 核准請求過期前的分鐘數。預設為 `60` |
 | `blocks.slack.workspaces.*.approver_user_id` | 接收這個工作空間的請求並能做出決定的 Slack 使用者 ID。優先於預設值 |
 
-### 名稱與頭像 [#名稱與頭像]
+### 名稱與頭像 [#names-and-pictures]
 
 在 **Settings** 中開啟 Slack，即可修改機器人發文時顯示的名稱與頭像。每個工作空間可使用自己的名稱與頭像。Slack 透過 `chat:write.customize` 範圍授予這項權限。在 Slack 應用程式設定中更改應用程式圖示。
 
@@ -341,7 +341,7 @@ SwB 會移除目標名稱，傳送訊息的其餘部分。一般的機器人回�
 | `blocks.slack.public_base_url` | Slack 用來擷取頭像檔案的公開 HTTPS 網址，例如 `https://swb.example.com` |
 | `blocks.slack.workspaces.*.default_persona` | 這個工作空間中機器人貼文的預設形象 ID |
 
-### 事件傳遞 [#事件傳遞]
+### 事件傳遞 [#event-delivery]
 
 | 鍵 | 用途 |
 | - | - |
