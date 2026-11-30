@@ -40,7 +40,7 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
   const [expanded, setExpanded] = useState(false);
   const [full, setFull] = useState(false);
   const { address } = useSwbAddress();
-  const prompt = personalizeSwb(combineSetupPrompts(sources, selection, appChoices), address);
+  const prompt = personalizeSwb(combineSetupPrompts(sources, selection, appChoices, lang), address);
   const chosen = appChoices.filter(({ id }) => selection.includes(id));
 
   useEffect(() => {

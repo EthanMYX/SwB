@@ -3074,6 +3074,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-agent-of-empires",
+      "kind": "prompt",
+      "label": "Set up Agent of Empires",
+      "name": "setup-agent-of-empires"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-agent-tool",
       "kind": "prompt",
       "label": "Set up Agent Tool",
@@ -3085,6 +3092,27 @@
       "kind": "prompt",
       "label": "Set up Amp",
       "name": "setup-amp"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-antigravity-cli",
+      "kind": "prompt",
+      "label": "Set up Antigravity CLI",
+      "name": "setup-antigravity-cli"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-bb",
+      "kind": "prompt",
+      "label": "Set up bb",
+      "name": "setup-bb"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-boxes",
+      "kind": "prompt",
+      "label": "Set up boxes.dev",
+      "name": "setup-boxes"
     },
     {
       "icon": null,
@@ -3109,10 +3137,38 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-claude-code",
+      "kind": "prompt",
+      "label": "Set up Claude Code",
+      "name": "setup-claude-code"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-claude-project",
       "kind": "prompt",
       "label": "Set up Claude Project",
       "name": "setup-claude-project"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-claude-squad",
+      "kind": "prompt",
+      "label": "Set up Claude Squad",
+      "name": "setup-claude-squad"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-cmux",
+      "kind": "prompt",
+      "label": "Set up cmux",
+      "name": "setup-cmux"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-codex",
+      "kind": "prompt",
+      "label": "Set up Codex",
+      "name": "setup-codex"
     },
     {
       "icon": null,
@@ -3151,6 +3207,13 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-devin",
+      "kind": "prompt",
+      "label": "Set up Devin",
+      "name": "setup-devin"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-discord",
       "kind": "prompt",
       "label": "Set up Discord",
@@ -3162,6 +3225,20 @@
       "kind": "prompt",
       "label": "Set up Dots",
       "name": "setup-dots"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-emdash",
+      "kind": "prompt",
+      "label": "Set up Emdash",
+      "name": "setup-emdash"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-factory",
+      "kind": "prompt",
+      "label": "Set up Factory",
+      "name": "setup-factory"
     },
     {
       "icon": null,
@@ -3186,6 +3263,27 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-happy",
+      "kind": "prompt",
+      "label": "Set up Happy",
+      "name": "setup-happy"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-herdr",
+      "kind": "prompt",
+      "label": "Set up Herdr",
+      "name": "setup-herdr"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-hoplite",
+      "kind": "prompt",
+      "label": "Set up Hoplite",
+      "name": "setup-hoplite"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-imessage",
       "kind": "prompt",
       "label": "Set up iMessage",
@@ -3197,6 +3295,13 @@
       "kind": "prompt",
       "label": "Set up Feishu / Lark",
       "name": "setup-lark"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-maestro",
+      "kind": "prompt",
+      "label": "Set up Maestro",
+      "name": "setup-maestro"
     },
     {
       "icon": null,
@@ -3214,10 +3319,31 @@
     },
     {
       "icon": null,
+      "id": "prompt:setup-monocode",
+      "kind": "prompt",
+      "label": "Set up MonoCode",
+      "name": "setup-monocode"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-multica",
+      "kind": "prompt",
+      "label": "Set up Multica",
+      "name": "setup-multica"
+    },
+    {
+      "icon": null,
       "id": "prompt:setup-muse",
       "kind": "prompt",
       "label": "Set up Muse",
       "name": "setup-muse"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-openchamber",
+      "kind": "prompt",
+      "label": "Set up OpenChamber",
+      "name": "setup-openchamber"
     },
     {
       "icon": null,
@@ -3232,6 +3358,20 @@
       "kind": "prompt",
       "label": "Set up Orca",
       "name": "setup-orca"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-orchestrator",
+      "kind": "prompt",
+      "label": "Set up Orchestrator",
+      "name": "setup-orchestrator"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-paradev",
+      "kind": "prompt",
+      "label": "Set up Paradev",
+      "name": "setup-paradev"
     },
     {
       "icon": null,
@@ -3260,6 +3400,20 @@
       "kind": "prompt",
       "label": "Set up Telegram",
       "name": "setup-telegram"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-tembo",
+      "kind": "prompt",
+      "label": "Set up Tembo",
+      "name": "setup-tembo"
+    },
+    {
+      "icon": null,
+      "id": "prompt:setup-traycer",
+      "kind": "prompt",
+      "label": "Set up Traycer",
+      "name": "setup-traycer"
     },
     {
       "icon": null,

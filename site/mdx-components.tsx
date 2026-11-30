@@ -6,6 +6,7 @@ import { Tab as FumadocsTab, Tabs, type TabProps } from 'fumadocs-ui/components/
 import defaults from 'fumadocs-ui/mdx';
 import { AppCompat } from '@/components/app-compat';
 import { AppSetupPicker } from '@/components/app-setup-picker';
+import { CodingAgentSteps } from '@/components/coding-agent-steps';
 import { SetupPicker } from '@/components/setup-picker';
 import { SetupPrompt } from '@/components/setup-prompt';
 import { MdxCode, MdxPre } from '@/lib/mdx-address';
@@ -15,5 +16,5 @@ function Tab(props: TabProps) {
 }
 
 export function useMDXComponents(overrides?: MDXComponents): MDXComponents {
-  return { ...defaults, code: MdxCode, pre: MdxPre, Tabs, Tab, Steps, Step, Callout, Cards, Card, AppCompat, AppSetupPicker, SetupPicker, SetupPrompt, ...overrides };
+  return { ...defaults, code: MdxCode, pre: MdxPre, Tabs, Tab, Steps, Step, Callout, Cards, Card, AppCompat, AppSetupPicker, CodingAgentSteps, SetupPicker, SetupPrompt, ...overrides };
 }

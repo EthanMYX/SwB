@@ -54,7 +54,11 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "grok": "Open grok.com > Connectors > New Connector > Custom. Add {url} as a custom connector. Sign in with OAuth.",
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
-GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "imessage": "iMessage", "lark": "Feishu / Lark", "mcp": "MCP", "openclaw": "OpenClaw", "wechat": "WeChat ClawBot"}
+GUIDE_TITLE_WORDS = {
+    "bb": "bb", "boxes": "boxes.dev", "chatgpt": "ChatGPT", "cli": "CLI", "cmux": "cmux", "github": "GitHub", "imessage": "iMessage",
+    "lark": "Feishu / Lark", "mcp": "MCP", "monocode": "MonoCode", "of": "of", "openchamber": "OpenChamber", "openclaw": "OpenClaw",
+    "wechat": "WeChat ClawBot",
+}
 CHAT_BLOCKS = {"slack", "discord", "telegram", "lark", "matrix", "wechat", "imessage"}
 
 

@@ -44,9 +44,17 @@ test('SwB 1.1 source emits direct docs URLs with existing anchors', async ({ req
     expect(isLocale(lang), link).toBe(true);
     const path = pathname + search;
     if (!pages.has(path)) {
-      const response = await request.get(path, { maxRedirects: 0, headers: { 'Accept-Language': 'en' } });
+      const headers = { 'Accept-Language': 'en' };
+      let response = await request.get(path, { maxRedirects: 0, headers });
+      let served = pathname;
+      if (response.status() === 308) {
+        served = new URL(response.headers().location, 'https://swb.one').pathname;
+        expect(served, link).toBe(pathname.replace('/docs/v1.1/', '/docs/'));
+        expect(served, link).toMatch(/\/docs\/setup\/[^/]+$/);
+        response = await request.get(served, { maxRedirects: 0, headers });
+      }
       expect(response.status(), link).toBe(200);
-      expect(new URL(response.url()).pathname, link).toBe(pathname);
+      expect(new URL(response.url()).pathname, link).toBe(served);
       expect(response.headers()['content-type'], link).toContain(prompt ? 'text/markdown' : 'text/html');
       const tags = prompt ? [] : [...elements(parse(await response.text()))];
       if (!prompt) {
