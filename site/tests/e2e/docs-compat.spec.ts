@@ -95,3 +95,29 @@ test('the Set address control validates, stores and updates the page and its cop
   expect(copied).toContain(origin);
   expect(copied).not.toContain(example);
 });
+
+test('the copy button never covers an example address in a code block', async ({ page }) => {
+  for (const path of ['/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/openclaw']) {
+    await page.goto(path);
+    await expect(page.locator('.swb-mdx [data-swb-fill]').first()).toBeVisible();
+    const overlaps = await page.locator('.swb-mdx figure.shiki').evaluateAll((figures) => figures.flatMap((figure) => {
+      const button = figure.querySelector('button')!.getBoundingClientRect();
+      const scroller = figure.querySelector('.fd-scroll-container')!.getBoundingClientRect();
+      return [...figure.querySelectorAll('[data-swb-fill]')].flatMap((fill) => Array.from(fill.getClientRects()).map((box) => {
+        const right = Math.min(box.right, scroller.right);
+        return right > button.left && box.left < button.right && box.bottom > button.top && box.top < button.bottom;
+      }));
+    }));
+    expect(overlaps.length, path).toBeGreaterThan(0);
+    expect(overlaps.some(Boolean), path).toBe(false);
+  }
+});
+
+test('keeps the Connect headings that other pages link to', async ({ page }) => {
+  await page.goto('/docs/connect');
+  for (const id of ['add-swb-to-an-agent', 'agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream', 'setup-prompts']) {
+    await expect(page.locator(`#${id}`), id).toHaveCount(1);
+  }
+  await page.goto(`/docs/connect#inbox-event-stream&${fragment}`);
+  await expect(page.locator('#inbox-event-stream')).toBeInViewport();
+});

@@ -33,7 +33,7 @@ export function PersonalizedCodeBlock({ children, ...props }: ComponentProps<typ
     const plain = personalizeSwb(codeText(children), address);
     if (plain !== codeText(content)) content = <code>{plain}</code>;
   }
-  return <CodeBlock {...props}><Pre>{content}</Pre></CodeBlock>;
+  return <CodeBlock {...props} className="swb-address-block"><Pre>{content}</Pre></CodeBlock>;
 }
 
 function InlineText({ text, address, tabIndex }: { text: string; address: string | null; tabIndex?: number }) {
