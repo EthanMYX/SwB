@@ -372,7 +372,7 @@
   -webkit-backdrop-filter: var(--swb-chrome-filter);
   backdrop-filter: var(--swb-chrome-filter);
 }
-#nd-nav[data-top] { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#nd-nav[data-top] { background-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
 [data-radix-popper-content-wrapper] > [data-swb-language] { min-width: 0; width: max-content; }
 
 [data-state]:has(+ [role="dialog"] #fd-search-list) {
