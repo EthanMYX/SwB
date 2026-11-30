@@ -70,7 +70,7 @@ test('long docs headings and their copy links fit at 320px', async ({ page }) =>
   for (const [path, id] of [
     ['/ja/docs/install', 'インストールして起動する'],
     ['/ja/docs/setup/github', 'セットアップ用プロンプトをコピーする'],
-    ['/zh-Hans/docs', '每个智能体都在自己的应用里工作'],
+    ['/zh-Hans/docs/overview', '每个智能体都在自己的应用里工作'],
     ['/zh-Hant/docs/faq', '其他人可以使用我的代理嗎'],
     ['/de/docs/memory', 'gedächtnissynchronisierung'],
   ]) {

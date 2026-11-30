@@ -239,11 +239,11 @@ test('the mobile docs drawer opens, navigates and closes inside the shared grid'
   const drawer = page.locator('#nd-sidebar-mobile');
   await expect(drawer).toBeHidden();
   await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();
-  const overview = drawer.getByRole('link', { name: 'SwB', exact: true });
-  await overview.scrollIntoViewIfNeeded();
-  await expect(overview).toBeInViewport();
-  await overview.click();
-  await expect(page).toHaveURL(/\/docs$/);
+  const start = drawer.getByRole('link', { name: 'Get started', exact: true });
+  await start.scrollIntoViewIfNeeded();
+  await expect(start).toBeInViewport();
+  await start.click();
+  await expect(page).toHaveURL('/docs/get-started');
   await expect(drawer).toBeHidden();
 });
 

@@ -1,11 +1,14 @@
 import { Check } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { MarkTile, type MarkKind } from './mark-tile';
 import styles from './app-picker.module.css';
 
-type App<Id extends string> = { id: Id; name: string; mark: MarkKind };
+type App<Id extends string, Mark = MarkKind> = { id: Id; name: string; mark: Mark };
 
-type Props<Id extends string> = {
-  apps: readonly App<Id>[];
+type Props<Id extends string, Mark> = {
+  apps: readonly App<Id, Mark>[];
+  mark?: (mark: Mark) => ReactNode;
+  tileClassName?: string;
   selected: readonly Id[];
   onChange: (id: Id, selected: boolean) => void;
 } & (
@@ -13,12 +16,12 @@ type Props<Id extends string> = {
   | { mode: 'checkbox'; label: string }
 );
 
-export function AppPicker<Id extends string>(props: Props<Id>) {
+export function AppPicker<Id extends string, Mark = MarkKind>(props: Props<Id, Mark>) {
   const tiles = props.apps.map(({ id, name, mark }) => {
     const selected = props.selected.includes(id);
     const content = (
       <>
-        <MarkTile kind={mark} className={styles.mark} />
+        {props.mark ? props.mark(mark) : <MarkTile kind={mark as MarkKind} className={styles.mark} />}
         <span data-app-picker-name>{name}</span>
         <Check className={styles.check} size={14} aria-hidden="true" />
       </>
@@ -26,7 +29,7 @@ export function AppPicker<Id extends string>(props: Props<Id>) {
 
     if (props.mode === 'toggle') {
       return (
-        <button key={id} type="button" className={styles.tile} data-selected={selected}
+        <button key={id} type="button" className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}
           aria-pressed={selected} aria-controls={id} onClick={() => props.onChange(id, !selected)}>
           {content}
         </button>
@@ -34,7 +37,7 @@ export function AppPicker<Id extends string>(props: Props<Id>) {
     }
 
     return (
-      <label key={id} className={styles.tile} data-selected={selected}>
+      <label key={id} className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}>
         <input className={styles.checkbox} type="checkbox" checked={selected}
           onChange={({ currentTarget }) => props.onChange(id, currentTarget.checked)} />
         {content}

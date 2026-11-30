@@ -1,0 +1,8 @@
+{
+  "pagesIndex": "../get-started",
+  "pages": [
+    "../install",
+    "../first-run",
+    "../connect"
+  ]
+}

@@ -35,10 +35,10 @@ for (const [path, cardCount, edge] of [
 }
 
 test('a short docs page accounts for the header in its minimum height', async ({ page }) => {
-  await page.setViewportSize({ width: page.viewportSize()!.width, height: 1800 });
-  await page.goto('/docs/get-started');
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 3200 });
+  await page.goto('/docs/overview');
   await page.evaluate(() => document.fonts.ready);
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(1800);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(3200);
   await expect(page.locator('[data-docs-footer] [data-theme-toggle]')).toBeInViewport();
 });
 
@@ -47,7 +47,7 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
   const mobile = width < 768;
   await page.setViewportSize({ width, height: 600 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/docs/get-started');
+  await page.goto('/docs/setup/claude');
   await expect(page.locator('#nd-sidebar')).toHaveCount(mobile ? 0 : 1);
   await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
   await expect(page.locator('[data-docs-footer] [data-theme-toggle]')).toBeInViewport();
@@ -57,7 +57,7 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
   }
   const sidebar = page.locator(mobile ? '#nd-sidebar-mobile' : '#nd-sidebar');
   const viewport = sidebar.locator('[data-radix-scroll-area-viewport]');
-  await expect(sidebar.getByRole('link', { name: 'Connect', exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Connect another app', exact: true })).toBeVisible();
   const last = viewport.getByRole('link').last();
   await expect(last).toHaveText('About');
   await viewport.evaluate((node) => Promise.allSettled(node.getAnimations({ subtree: true }).map(({ finished }) => finished)));

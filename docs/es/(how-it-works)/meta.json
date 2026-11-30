@@ -1,0 +1,13 @@
+{
+  "pagesIndex": "../how-it-works",
+  "pages": [
+    "../overview",
+    "../chat-answers",
+    "../channel-modes",
+    "../memory",
+    "../security",
+    "../owner-login",
+    "../companion",
+    "../local-sessions"
+  ]
+}

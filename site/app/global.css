@@ -200,6 +200,7 @@
 :is(.swb-docs #nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport] {
   mask-image: none;
 }
+.swb-docs #nd-sidebar[data-collapsed='true']:not([data-hovered='true']) { visibility: hidden; }
 .swb-docs #nd-toc { padding-block-start: calc(var(--swb-docs-top) + var(--swb-docs-breadcrumb-offset, 0px)); }
 
 @media (min-width: 768px) {

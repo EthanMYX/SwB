@@ -10,6 +10,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: new URL(localize(lang, '/'), siteUrl).href,
       alternates: { languages: languageAlternates((lang) => localize(lang, '/')) },
     })),
+    ...locales.map((lang) => ({
+      url: new URL(localize(lang, '/docs'), siteUrl).href,
+      alternates: { languages: languageAlternates((lang) => localize(lang, '/docs')) },
+    })),
     ...[...docsLoaders].flatMap(([version, versionLoader]) => versionLoader.getPages().map((page) => ({
       url: new URL(page.url, siteUrl).href,
       alternates: { languages: languageAlternates(

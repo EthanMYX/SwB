@@ -1,0 +1,8 @@
+{
+  "pagesIndex": "../deploy",
+  "pages": [
+    "[自行託管](/zh-Hant/docs/deploy#docker-compose)",
+    "../cloudflare",
+    "../updating"
+  ]
+}
