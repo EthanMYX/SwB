@@ -8,7 +8,6 @@ type App<Id extends string, Mark = MarkKind> = { id: Id; name: string; mark: Mar
 type Props<Id extends string, Mark> = {
   apps: readonly App<Id, Mark>[];
   mark?: (mark: Mark) => ReactNode;
-  tileClassName?: string;
   selected: readonly Id[];
   onChange: (id: Id, selected: boolean) => void;
 } & (
@@ -29,7 +28,7 @@ export function AppPicker<Id extends string, Mark = MarkKind>(props: Props<Id, M
 
     if (props.mode === 'toggle') {
       return (
-        <button key={id} type="button" title={name} className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}
+        <button key={id} type="button" title={name} className={styles.tile} data-selected={selected}
           aria-pressed={selected} aria-controls={id} onClick={() => props.onChange(id, !selected)}>
           {content}
         </button>
@@ -37,7 +36,7 @@ export function AppPicker<Id extends string, Mark = MarkKind>(props: Props<Id, M
     }
 
     return (
-      <label key={id} title={name} className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}>
+      <label key={id} title={name} className={styles.tile} data-selected={selected}>
         <input className={styles.checkbox} type="checkbox" checked={selected}
           onChange={({ currentTarget }) => props.onChange(id, currentTarget.checked)} />
         {content}

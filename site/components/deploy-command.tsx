@@ -32,7 +32,7 @@ export function DeployCommandTabs({ tabs, labels }: { tabs: readonly { id: strin
       </div>
       <div className="grid" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tabs[active].id}`}>
         {tabs.map((tab, index) => (
-          <pre key={tab.id} className={`${codeClass} col-start-1 row-start-1 ${index === active ? '' : 'invisible'}`} aria-hidden={index !== active}><code>{tab.command}</code></pre>
+          <pre key={tab.id} className={`${codeClass} col-start-1 row-start-1 ${index === active ? '' : 'invisible min-[900px]:hidden'}`} aria-hidden={index !== active}><code>{tab.command}</code></pre>
         ))}
       </div>
       <CopyTextButton text={tabs[active].command} labels={labels} iconOnly className={copyClass} />

@@ -90,3 +90,21 @@ for (const width of [390, 320]) {
     }
   });
 }
+
+test('the computer column keeps the tabs and command centred in the block at 1440px', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  await page.evaluate(() => document.fonts.ready);
+  const block = page.locator(`${grid} [data-deploy-tabs]`);
+  for (const tab of ['uvx', 'pipx']) {
+    await block.getByRole('tab', { name: tab }).click();
+    const gaps = await block.evaluate((frame) => {
+      const box = frame.getBoundingClientRect();
+      const command = document.createRange();
+      command.selectNodeContents(frame.querySelector('pre:not(.invisible)')!);
+      return { top: frame.querySelector('[role="tablist"]')!.getBoundingClientRect().top - box.top, bottom: box.bottom - command.getBoundingClientRect().bottom };
+    });
+    expect(Math.abs(gaps.top - gaps.bottom), tab).toBeLessThanOrEqual(2);
+    expect(gaps.top, tab).toBeGreaterThan(8);
+  }
+});
