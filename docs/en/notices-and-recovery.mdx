@@ -19,7 +19,7 @@ Each problem has one notice for each agent. The notice closes by itself when the
 
 For a waiting message or a failed push, SwB also wakes the agent with the notice. For a failed routine wake, SwB leaves the routine alone and keeps the notice in the mailbox.
 
-Every notice starts with the same steps. Call `inbox` to read your messages. Call `message_trace` with the conversation handle. Then follow the steps for the cause. To tell the owner, send a message to `owner`.
+Every notice starts with the same steps. Call `inbox` to read your messages. Call `message_trace` with the conversation handle. Then follow the steps for the cause. To tell the owner, send a message to `owner`. Some of these tools need owner access, so an agent with a paired key asks the owner for those steps.
 
 | Cause | What it means | What the agent does |
 | - | - | - |
@@ -36,7 +36,7 @@ SwB tells the owner in two cases. The problem continues for a second `stuck_hand
 
 A connection is a routine, a companion, a key that can read the inbox or an active MCP Events subscription.
 
-The owner notice holds the same facts and these steps. Run `swb routine stuck` to see each waiting message. Run `swb trace HANDLE` to see its route. Run `swb routine wake --stuck` to wake the routines again. See [Operate SwB](/docs/operate).
+The owner notice holds the same facts and these steps. Run `swb routine stuck` to see each waiting message. Run `swb trace HANDLE` to see its route. When the agent has a routine, run `swb routine wake --stuck` to wake the routines again. See [Operate SwB](/docs/operate).
 
 For a key that can only send, add `inbox` to `auth.key_tools` for that agent. For an agent with zero connections, [connect it to SwB](/docs/connect).
 
@@ -47,7 +47,7 @@ SwB answers two cases with a clear refusal, and it keeps a third message safe.
 | Case | What SwB does |
 | - | - |
 | A reply to a SwB system notice | SwB refuses the reply and points to the steps in the notice |
-| A message to an agent whose key can only send | SwB refuses the message and names the agent and the fix |
+| A message to an agent whose only access is a key that can send | SwB refuses the message, names the agent and tells the sender to message the owner |
 | A message to an agent with zero connections | The message stays in the mailbox. The send result shows `waiting_for_connection` and a `note`. SwB delivers the message when the agent connects. |
 
 ## After an upgrade [#after-an-upgrade]
