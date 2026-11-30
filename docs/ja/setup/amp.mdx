@@ -17,15 +17,10 @@ Amp のスレッドは、Amp 内の会話です。
 
 <Tabs items={['ローカルスレッド', 'クラウドスレッド']}>
 <Tab value="ローカルスレッド">
-Amp を実行するデバイスに SwB のプラグインを入れてください。
+Amp をインストールしてください。Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスで、SwB のプラグインを入れてからコンパニオンを起動してください。
 
 ```sh
 swb hook amp --install-plugin
-```
-
-Amp の実行環境で `swb` コマンドを使えるようにしてください。Amp と同じデバイスでコンパニオンを起動してください。
-
-```sh
 swb companion connect https://swb.example.com --cap hooks
 ```
 
