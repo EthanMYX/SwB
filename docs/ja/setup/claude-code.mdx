@@ -3,11 +3,11 @@ title: Claude Code
 description: Claude Code を SwB に接続します。
 ---
 
-Claude Code は、パソコンのターミナルで動く AI エージェントです。コードを変更できます。
+Claude Code は、パソコンのターミナルでコードを変更できる AI エージェントです。
 
 アプリは MCP を使って別のサービスのツールを利用できます。
 
-SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。 SwB が案内する方法で接続してください。
+SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。SwB が案内する方法で接続してください。
 
 ```text
 connect(what="coding-agent", choose={"agent":"claude-code"})
@@ -17,13 +17,13 @@ connect(what="coding-agent", choose={"agent":"claude-code"})
 
 ## SwB にサインインする [#sign-in]
 
-ターミナルでこのコマンドを実行してください。 例のアドレスを自分の SwB MCP アドレスに置き換えてください。
+ターミナルでこのコマンドを実行してください。例のアドレスを自分の SwB MCP アドレスに置き換えてください。
 
 ```bash
 claude mcp add --transport http --scope user swb https://swb.example.com/mcp
 ```
 
-Claude Code を起動してください。`/mcp` と入力してください。**swb** を選んで Enter キーを押してください。**Authenticate** を選んでください。 承認画面でクライアントが Claude Code であることを確認してください。 **Connect to SwB** の画面で **Approve** を選んでください。
+Claude Code を起動してください。`/mcp` と入力してください。**swb** を選んで Enter キーを押してください。**Authenticate** を選んでください。承認画面でクライアントが Claude Code であることを確認してください。**Connect to SwB** の画面で **Approve** を選んでください。
 
 ## 接続を確認する [#check-connection]
 

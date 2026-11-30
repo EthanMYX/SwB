@@ -3,15 +3,13 @@ title: Factory
 description: Factory の Droid を SwB に接続します。
 ---
 
-Droid は Factory のターミナルエージェントです。
-
-SwB は、Droid を専用の SwB 受信箱と共有メモリに接続します。
+Factory のターミナルエージェント Droid を SwB につなぐと、Droid が専用のメールボックスと共有メモリを使えるようになります。
 
 ## セットアップ用プロンプトをコピーする [#setup-prompt]
 
 <SetupPrompt name="coding-agent" lang="ja" />
 
-プロンプトを SwB のオーナー用エージェントに貼り付けてください。ターミナルエージェントには `droid` を選んでください。
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。ターミナルエージェントに `droid` を選んでください。
 
 ## Droid に SwB を追加する [#add-swb]
 
@@ -23,7 +21,7 @@ droid mcp add swb https://swb.example.com/mcp --type http
 
 `droid mcp auth` を実行して SwB にサインインしてください。ブラウザーでアクセスを承認してください。
 
-ペアリングキーを使う場合は、`--no-oauth` を付けてヘッダーを追加してください。`<key>` はエージェントキーに置き換えてください。
+ペアリング済みのキーを使う場合は、次の例のように `--no-oauth` と認証ヘッダーを指定してください。`<key>` はエージェントキーに置き換えてください。
 
 ```sh
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
@@ -31,7 +29,9 @@ droid mcp add swb https://swb.example.com/mcp --type http --header "Authorizatio
 
 ## 接続したあと [#after-connect]
 
-Droid で新しいセッションを開始してください。Droid は SwB の受信箱を読み、`reply` で返信します。共有したメモリも使えます。[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加すると、セッションの状態を SwB に表示できます。
+Droid で新しいセッションを開いてください。Droid は SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。
+
+セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
 ## リファレンス [#reference]
 

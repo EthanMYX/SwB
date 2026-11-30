@@ -41,7 +41,7 @@ Telegram で https://t.me/BotFather を開いてください。BotFather と初�
 
 ### ボットをグループに追加する
 
-エージェントから届いたグループ用のリンクを開いてください。グループを選んでください。 エージェントに返信してほしいグループを選んでください。
+エージェントから届いたグループ用のリンクを開いてください。エージェントに返信してほしいグループを選んでください。
 
 ### セットアップ用のコマンドを送る
 
@@ -57,7 +57,7 @@ Telegram で https://t.me/BotFather を開いてください。BotFather と初�
 
 ## エージェントの動作
 
-エージェントは `connect(what="telegram")` を呼び出します。必要に応じて Telegramを有効にします。接続が有効になると、`connect` か `telegram_provision` がボットトークン用の受け取りリンクを返します。
+エージェントは `connect(what="telegram")` を呼び出します。必要に応じて Telegram を有効にします。接続が有効になると、`connect` か `telegram_provision` がボットトークン用の受け取りリンクを返します。
 
 トークンを保存すると、エージェントは `telegram_status` を呼び出します。ボットとプライバシーモードを確認します。グループへの招待は `setup.add_to_group_url` にあります。最近のチャット ID は `setup.seen_chats` にあります。
 
