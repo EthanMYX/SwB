@@ -8,6 +8,7 @@ import { MdxLink } from '@/lib/mdx-address';
 import type { Locale } from '@/lib/i18n';
 import { useMDXComponents } from '@/mdx-components';
 import footerStyles from './docs-footer.module.css';
+import { FooterWordmark } from './footer-wordmark';
 import { DocsNavigation } from './docs-navigation';
 import styles from './page-actions.module.css';
 import { PersonalizedMarkdownCopy } from './personalized-docs';
@@ -34,6 +35,7 @@ export function Document({ page, version = latestDocsKey }: { page: DocumentPage
             next: { name: startNext.data.title, description: startNext.data.description, url: startNext.url },
           } : undefined} />
           <div className={footerStyles.controls}><ThemeSwitch className="swb-theme-toggle" /></div>
+          <FooterWordmark />
         </footer>
       ) }}>
       <DocsTitle className="font-display font-extrabold tracking-tight">{title}</DocsTitle>

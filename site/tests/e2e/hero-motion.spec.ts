@@ -34,7 +34,7 @@ test('the headline pair flips in place to other agents', async ({ page }) => {
   const at = await slots(page);
   const headings = new Set([first.heading]);
   let properties: string[] = [];
-  for (let step = 0; step < 60; step++) {
+  for (let step = 0; step < 120; step++) {
     await page.clock.runFor(250);
     headings.add((await read(page)).heading);
     expect(await slots(page)).toEqual(at);

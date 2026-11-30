@@ -575,3 +575,25 @@ html:lang(zh) .prose :is(code, kbd) {
 
 .swb-hero-dither { position: absolute; z-index: -1; top: calc(-1 * var(--swb-header-height)); left: calc(50% - 50vw); width: 100vw; height: calc(100% + var(--swb-header-height)); image-rendering: pixelated; pointer-events: none; }
 .swb-hero-grid { padding-block-end: 3rem; }
+
+:root { --swb-www: #333338; --swb-footer-ink: color-mix(in oklab, var(--foreground) 7%, var(--background)); --swb-footer-lift: color-mix(in oklab, #333338 22%, var(--background)); }
+.dark { --swb-www: color-mix(in oklab, var(--foreground) 84%, var(--background)); --swb-footer-ink: color-mix(in oklab, var(--foreground) 8%, var(--background)); --swb-footer-lift: color-mix(in oklab, var(--foreground) 20%, var(--background)); }
+.swb-brand-word { display: block; width: 2.0532em; height: 1em; overflow: visible; fill: currentColor; }
+.swb-brand-word .swb-www, .swb-awwwb-ink { fill: var(--swb-www); }
+.swb-awwwb { position: relative; display: inline-flex; flex: none; height: var(--swb-headline-mark); }
+.swb-awwwb-sizer { display: inline-flex; align-items: center; gap: var(--swb-headline-gap); visibility: hidden; }
+.swb-awwwb-sizer > span:not(:nth-child(2)) { width: var(--swb-headline-mark); height: var(--swb-headline-mark); }
+.swb-awwwb:not([data-ready]) > :not(.swb-awwwb-sizer) { display: none; }
+.swb-awwwb-ink { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.swb-awwwb-card { position: absolute; left: 0; top: 0; transform-style: preserve-3d; will-change: transform; }
+.swb-awwwb-face { position: absolute; inset: 0; display: grid; place-items: center; backface-visibility: hidden; }
+.swb-awwwb-back { transform: rotateY(180deg); }
+.swb-awwwb-back .swb-mark-tile { width: 100%; height: 100%; border-radius: 9999px; }
+.swb-awwwb-letter { width: 100%; height: 100%; overflow: visible; fill: var(--color-fd-foreground); }
+.swb-awwwb-talks { position: absolute; left: 0; top: 50%; white-space: nowrap; line-height: 1; opacity: 0; will-change: transform, opacity; }
+.swb-footer-word { overflow: hidden; margin-block-start: 1.5rem; padding-inline: 1rem; }
+.swb-footer-word svg { display: block; width: 100%; height: auto; overflow: hidden; fill: var(--swb-footer-ink); }
+.swb-footer-word path { transition: fill .4s ease; }
+.swb-footer-word .swb-www { fill: var(--swb-footer-lift); }
+
+.swb-awwwb-ink path { transform-box: view-box; transform-origin: center; will-change: transform, opacity; }
