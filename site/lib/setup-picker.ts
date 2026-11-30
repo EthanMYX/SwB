@@ -35,23 +35,27 @@ const agentStep = /Do each step marked "you" yourself\. ?/;
 const personStep = /Give me each step marked "person" (?:one at a time with the exact click path(?: and links)?|one at a time\. Include the exact click path, config and links|separately\. Include its exact click path and links)\. Wait for me to say done after each step\. ?/;
 const genericEvents = 'Subscribe to switchboard.message.created if this app supports MCP events. Otherwise, call wait or inbox to collect new messages.';
 
-export function selectCodingAgents(text: string, selection: Iterable<SetupChoice>) {
+type PickerChoice = { id: string; name: string; prompt: string };
+
+export function selectCodingAgents(text: string, selection: Iterable<string>, choices: readonly PickerChoice[] = setupChoices) {
   const selected = new Set(selection);
-  const names = setupChoices.filter(({ id, prompt }) => selected.has(id) && prompt === 'coding-agent').map(({ name }) => name);
-  return text.split('\n\n').filter((paragraph) => !setupChoices.some(({ id, name, prompt }) =>
+  const names = choices.filter(({ id, prompt }) => selected.has(id) && prompt === 'coding-agent').map(({ name }) => name);
+  return text.split('\n\n').filter((paragraph) => !choices.some(({ id, name, prompt }) =>
     prompt === 'coding-agent' && !selected.has(id) && paragraph.startsWith(`For ${name}, `),
   )).join('\n\n')
     .replace('my terminal agent', names.join(', '))
     .replace('Ask me to name the agent I use.', 'Use the name of each selected terminal agent in turn.');
 }
 
-export function combineSetupPrompts(sources: SetupSources, selection: Iterable<SetupChoice>) {
+export function combineSetupPrompts(
+  sources: Readonly<Record<string, string>>, selection: Iterable<string>, available: readonly PickerChoice[] = setupChoices,
+) {
   const selected = new Set(selection);
-  const choices = setupChoices.filter(({ id }) => selected.has(id));
+  const choices = available.filter(({ id }) => selected.has(id));
   if (!choices.length) return '';
 
   const guides = new Set<string>();
-  function read(id: keyof SetupSources) {
+  function read(id: string) {
     return sources[id].trim().replace(guideLine, (_, url: string) => {
       guides.add(url);
       return '';
@@ -62,11 +66,11 @@ export function combineSetupPrompts(sources: SetupSources, selection: Iterable<S
   const shared = new Map<RegExp, string>();
   let events = false;
   const sections: string[] = [];
-  const coding = choices.filter(({ prompt }) => prompt === 'coding-agent');
 
   for (const choice of choices) {
     const { prompt } = choice;
-    if (prompt === 'coding-agent' && choice !== coding[0]) continue;
+    const sharing = choices.filter((other) => other.prompt === prompt);
+    if (choice !== sharing[0]) continue;
     let section = read(prompt);
     for (const pattern of [genericConnector, chatgptConnector, claimLine, agentStep, personStep]) {
       section = section.replace(pattern, (text) => {
@@ -79,8 +83,8 @@ export function combineSetupPrompts(sources: SetupSources, selection: Iterable<S
       section = section.replace(genericEvents, '');
     }
 
-    const names = prompt === 'coding-agent' ? coding.map(({ name }) => name).join(', ') : choice.name;
-    if (prompt === 'coding-agent') section = selectCodingAgents(section, selected);
+    const names = sharing.map(({ name }) => name).join(', ');
+    if (prompt === 'coding-agent') section = selectCodingAgents(section, selected, available);
     sections.push(`### ${names}\n\n${section.replace(/\n{3,}/g, '\n\n').trim()}`);
   }
 

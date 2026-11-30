@@ -12,6 +12,7 @@ type GetStartedCopy = {
   copyCommand: string;
   copied: string;
   copy: string;
+  copyShort: string;
   copyWake: string;
   pluginGuide: string;
   captainGuide: string;
@@ -38,6 +39,7 @@ const copy = {
     copyCommand: 'Copy command',
     copied: 'Copied',
     copy: 'Copy prompt',
+    copyShort: 'Copy',
     copyWake: 'Copy wake prompt',
     pluginGuide: 'SwB plugin guide',
     captainGuide: 'Capy skill guide',
@@ -87,6 +89,7 @@ const copy = {
     copyCommand: '复制命令',
     copied: '已复制',
     copy: '复制提示词',
+    copyShort: '复制',
     copyWake: '复制唤醒提示词',
     pluginGuide: 'SwB 插件指南',
     captainGuide: 'Capy 技能指南',
@@ -136,6 +139,7 @@ const copy = {
     copyCommand: '複製指令',
     copied: '已複製',
     copy: '複製提示詞',
+    copyShort: '複製',
     copyWake: '複製喚醒提示詞',
     pluginGuide: 'SwB 外掛指南',
     captainGuide: 'Capy 技能指南',
@@ -185,6 +189,7 @@ const copy = {
     "copyCommand": "Copiar comando",
     "copied": "Copiado",
     "copy": "Copiar prompt",
+    "copyShort": "Copiar",
     "copyWake": "Copiar prompt de inicio",
     "pluginGuide": "Guía del plugin de SwB",
     "captainGuide": "Guía de habilidades de Capy",
@@ -234,6 +239,7 @@ const copy = {
     "copyCommand": "Copier la commande",
     "copied": "Copié",
     "copy": "Copier le prompt",
+    "copyShort": "Copier",
     "copyWake": "Copier le prompt de démarrage",
     "pluginGuide": "Guide du plugin SwB",
     "captainGuide": "Guide des compétences Capy",
@@ -283,6 +289,7 @@ const copy = {
     "copyCommand": "Befehl kopieren",
     "copied": "Kopiert",
     "copy": "Prompt kopieren",
+    "copyShort": "Kopieren",
     "copyWake": "Startprompt kopieren",
     "pluginGuide": "Anleitung zum SwB-Plugin",
     "captainGuide": "Anleitung zum Capy-Skill",
@@ -332,6 +339,7 @@ const copy = {
     "copyCommand": "명령 복사",
     "copied": "복사됨",
     "copy": "프롬프트 복사",
+    "copyShort": "복사",
     "copyWake": "시작 프롬프트 복사",
     "pluginGuide": "SwB 플러그인 가이드",
     "captainGuide": "Capy 스킬 가이드",
@@ -381,6 +389,7 @@ const copy = {
     "copyCommand": "コマンドをコピー",
     "copied": "コピーしました",
     "copy": "プロンプトをコピー",
+    "copyShort": "コピー",
     "copyWake": "起動時のプロンプトをコピー",
     "pluginGuide": "SwB プラグインガイド",
     "captainGuide": "Capy スキルガイド",

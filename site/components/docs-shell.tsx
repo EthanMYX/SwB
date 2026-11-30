@@ -31,13 +31,18 @@ function DocsSidebar(props: SidebarProps) {
   const { full } = useTreeContext();
   const [, prefix] = usePathname().split('/');
   const lang = isLocale(prefix) ? prefix : 'en';
+  const pathname = usePathname();
   const overview = localize(lang, '/docs/v1.1/blocks');
+  const start = localize(lang, '/docs/get-started');
+  const root = localize(lang, '/docs');
   const tree = useMemo(() => ({
     ...full,
-    children: full.children.map((item) => item.type === 'page' && item.url === overview
-      ? { ...item, name: blocksOverview[lang] }
-      : item),
-  }), [full, lang, overview]);
+    children: full.children.map((item) => {
+      if (item.type === 'page' && item.url === overview) return { ...item, name: blocksOverview[lang] };
+      if (item.type === 'folder' && item.index?.url === start && pathname === root) return { ...item, index: { ...item.index, url: root } };
+      return item;
+    }),
+  }), [full, lang, overview, start, root, pathname]);
   return <TreeContextProvider tree={tree}><Sidebar {...props} /></TreeContextProvider>;
 }
 

@@ -239,11 +239,11 @@ test('the mobile docs drawer opens, navigates and closes inside the shared grid'
   const drawer = page.locator('#nd-sidebar-mobile');
   await expect(drawer).toBeHidden();
   await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();
-  const overview = drawer.getByRole('link', { name: 'SwB', exact: true });
-  await overview.scrollIntoViewIfNeeded();
-  await expect(overview).toBeInViewport();
-  await overview.click();
-  await expect(page).toHaveURL(/\/docs$/);
+  const start = drawer.getByRole('link', { name: 'Get started', exact: true });
+  await start.scrollIntoViewIfNeeded();
+  await expect(start).toBeInViewport();
+  await start.click();
+  await expect(page).toHaveURL('/docs/get-started');
   await expect(drawer).toBeHidden();
 });
 
@@ -375,8 +375,8 @@ test('shared actions use the correct leading icon size', async ({ page }) => {
     const assertIcons = async () => {
       if (!compact) expect(await actions.count()).toBeGreaterThan(0);
       for (const action of await actions.all()) {
-        const icon = action.locator(':scope > svg').first();
-        const size = '16px';
+        const icon = action.locator(':scope > svg, :scope > .swb-mark-tile').first();
+        const size = await icon.evaluate((node) => node.matches('.swb-mark-tile')) ? '18px' : '16px';
         await expect(icon, await action.innerText()).toHaveCSS('width', size);
         await expect(icon).toHaveCSS('height', size);
         if (await action.evaluate((node) => getComputedStyle(node).fontSize === '0px')) {
@@ -387,7 +387,7 @@ test('shared actions use the correct leading icon size', async ({ page }) => {
         }
         await expect(action).toHaveCSS('column-gap', '8px');
         expect(await action.evaluate((node) => {
-          const glyph = node.querySelector('svg')!;
+          const glyph = node.querySelector('svg, .swb-mark-tile')!;
           const label = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim());
           if (!label) return true;
           const range = document.createRange();

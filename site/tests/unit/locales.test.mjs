@@ -33,7 +33,7 @@ function target(lang, path) {
   const prefix = lang === 'en' ? '' : `/${lang}`;
   const page = path === `${prefix}/about` ? 'about' : path === `${prefix}/docs` || path.startsWith(`${prefix}/docs/`) ? path.slice(`${prefix}/docs`.length).replace(/^\//, '') : undefined;
   if (page === undefined) return undefined;
-  return [`${page || 'index'}.mdx`, `${page}/index.mdx`].find((file) => existsSync(join(docs, lang, file))) ?? null;
+  return [`${page || 'get-started'}.mdx`, `${page}/index.mdx`].find((file) => existsSync(join(docs, lang, file))) ?? null;
 }
 
 test('every locale has every English docs file', () => {

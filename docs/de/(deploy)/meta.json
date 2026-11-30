@@ -1,0 +1,8 @@
+{
+  "pagesIndex": "../deploy",
+  "pages": [
+    "[Selbsthosting](/de/docs/deploy#docker-compose)",
+    "../cloudflare",
+    "../updating"
+  ]
+}

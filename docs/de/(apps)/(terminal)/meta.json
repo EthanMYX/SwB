@@ -1,0 +1,11 @@
+{
+  "title": "Terminal-Agenten",
+  "pages": [
+    "../../setup/claude-code",
+    "../../setup/codex",
+    "../../setup/antigravity-cli",
+    "../../setup/amp",
+    "../../setup/factory",
+    "../../setup/mcp-client"
+  ]
+}

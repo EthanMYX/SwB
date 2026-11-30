@@ -1,0 +1,8 @@
+{
+  "pagesIndex": "../deploy",
+  "pages": [
+    "[직접 호스팅](/ko/docs/deploy#docker-compose)",
+    "../cloudflare",
+    "../updating"
+  ]
+}

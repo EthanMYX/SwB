@@ -90,7 +90,8 @@ test('switches run locations and copies the release install commands', async ({ 
 
 test('browser Back leaves the flow and Forward restores the replaced URL', async ({ page }) => {
   await page.goto('/docs');
-  await expect(page.locator(`.swb-mdx a.swb-button-primary[href="${latestStart}"]`)).toBeVisible();
+  await expect(page.locator('#nd-page h1')).toHaveText('Get started');
+  await expect(page.locator('[data-app-setup-picker]')).toBeVisible();
   await page.goto('/docs/v1.1');
   const mobile = page.viewportSize()!.width < 768;
   if (mobile) await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();

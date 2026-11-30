@@ -200,6 +200,7 @@
 :is(.swb-docs #nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport] {
   mask-image: none;
 }
+.swb-docs #nd-sidebar[data-collapsed='true']:not([data-hovered='true']) { visibility: hidden; }
 .swb-docs #nd-toc { padding-block-start: calc(var(--swb-docs-top) + var(--swb-docs-breadcrumb-offset, 0px)); }
 
 @media (min-width: 768px) {
@@ -264,6 +265,21 @@
 :root:not(.dark) img.mark-halo[data-tone='light'] {
   box-shadow: 0 0 0 1px var(--mark-ring);
 }
+
+:is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/'] > svg:first-child,
+:is([data-radix-popper-content-wrapper] a)[href^='https://claude.ai/'] > svg:first-child { display: none; }
+:is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/']::before,
+:is([data-radix-popper-content-wrapper] a)[href^='https://claude.ai/']::before {
+  content: '';
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background: center / cover no-repeat;
+}
+:is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/']::before { background-image: url('/avatars/chatgpt-96.webp'); }
+:is([data-radix-popper-content-wrapper] a)[href^='https://claude.ai/']::before { background-image: url('/avatars/claude.png'); }
+.dark :is([data-radix-popper-content-wrapper] a)[href^='https://chatgpt.com/']::before { box-shadow: 0 0 0 1px var(--mark-ring); }
 
 .swb-you { background: var(--surface-sunken); color: var(--foreground); }
 

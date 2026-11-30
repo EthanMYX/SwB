@@ -1,0 +1,7 @@
+{
+  "title": "이벤트",
+  "pages": [
+    "../../setup/github",
+    "../../setup/webhooks"
+  ]
+}

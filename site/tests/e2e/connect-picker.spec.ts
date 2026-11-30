@@ -50,7 +50,10 @@ const groups = [
     ['Slack', 'slack', 'marks/slack.svg'],
     ['Discord', 'discord', 'marks/discord.svg'],
     ['Telegram', 'telegram', 'public/avatars/telegram.png'],
+    ['Feishu / Lark', 'lark', 'assets/lark.svg'],
+    ['Matrix', 'matrix', 'public/marks/matrix.svg'],
     ['WeChat ClawBot', 'wechat', 'assets/wechat.svg'],
+    ['iMessage', 'imessage', 'public/avatars/imessage.png'],
   ],
   [
     ['GitHub', 'github', 'public/avatars/github.png'],
@@ -125,7 +128,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     const picker = article.locator('[data-connect-picker]');
     await expect(picker.getByRole('heading', { level: 2 })).toHaveText(copy.groups);
     await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
-    await expect(picker.getByRole('link')).toHaveCount(48);
+    await expect(picker.getByRole('link')).toHaveCount(51);
 
     const urls = [];
     for (const [index, entries] of groups.entries()) {
@@ -167,7 +170,7 @@ for (const [lang, copy] of Object.entries(locales)) {
     }));
 
     expect((await page.goto(`${docs}/get-started`))?.status()).toBe(200);
-    await expect(article.getByRole('link')).toHaveCount(3);
+    await expect(article.getByRole('link').filter({ has: page.locator('h3') })).toHaveCount(3);
     for (const slug of ['install', 'first-run', 'connect']) {
       await expect(article.locator(`a[href="${docs}/${slug}"]`)).toBeVisible();
     }
@@ -180,7 +183,7 @@ test('a shared Connect URL highlights its app aliases and slugs', async ({ page 
   const picker = page.locator('[data-connect-picker]');
   await expect(picker.locator('a[data-selected="true"]')).toHaveText(['Claude', 'ChatGPT dots', 'Antigravity CLI', 'Capy Captains']);
   await expect(picker.getByRole('link', { name: 'Antigravity CLI', exact: true })).toHaveAttribute('href', '/docs/setup/antigravity-cli');
-  await expect(picker.getByRole('link')).toHaveCount(48);
+  await expect(picker.getByRole('link')).toHaveCount(51);
 
   await page.goto('/docs/connect');
   await expect(picker.locator('a[data-selected="true"]')).toHaveCount(0);
