@@ -173,12 +173,10 @@ export function appsGrid(groups) {
     const a = config.apps;
     const cell = (config.canvas.width - a.columnGap * (a.columns - 1)) / a.columns;
     return '<div style="display:flex;flex-direction:column;gap:' + a.groupGap + 'px;padding:' + a.padding.map((v) => v + 'px').join(' ') + '">' + a.groups[groups].map(({ id, items }) => {
-      const [label, description] = copy.groups[locale][id];
       return '<div style="display:flex;flex-direction:column;gap:' + a.labelGap + 'px">' +
-        '<div style="display:flex;flex-direction:column;gap:' + a.descriptionGap + 'px"><div style="font-size:' + a.labelSize + 'px;line-height:18px;font-weight:600;color:var(--muted)">' + label + '</div>' +
-        '<div style="font-size:' + a.descriptionSize + 'px;line-height:18px;color:var(--muted)">' + description + '</div></div>' +
+        '<div style="font-size:' + a.labelSize + 'px;line-height:18px;font-weight:600;color:var(--muted)">' + copy.groups[locale][id] + '</div>' +
         '<div style="display:grid;grid-template-columns:repeat(' + a.columns + ',' + cell + 'px);column-gap:' + a.columnGap + 'px;row-gap:' + a.rowGap + 'px">' + items.map((kind) =>
-          '<span style="display:flex;flex-direction:column;align-items:center;gap:' + a.nameGap + 'px;font-size:' + a.nameSize + 'px;line-height:16px;font-weight:500;white-space:nowrap">' + tile(kind, a.mark, theme) + copy.names[kind] + '</span>').join('') +
+          '<span style="display:flex;flex-direction:column;align-items:center;gap:' + a.nameGap + 'px;font-size:' + a.nameSize + 'px;line-height:16px;font-weight:500;white-space:nowrap">' + tile(kind, a.mark, theme) + (a.names[kind] ?? copy.names[kind]) + '</span>').join('') +
         '</div></div>';
     }).join('') + '</div>';
   };
@@ -421,7 +419,7 @@ export function visibleCopy() {
     ...Object.values(copy.seeItWork).flatMap(Object.values),
     ...Object.values(copy.hostDetails).flatMap(Object.values),
     ...Object.values(copy.howItWorks).flatMap((h) => [h.agents, h.channels, h.in, h.out, ...h.features]),
-    ...Object.values(copy.groups).flatMap((g) => Object.values(g).flat()),
+    ...Object.values(copy.groups).flatMap(Object.values),
     ...Object.values(copy.hosting).flatMap(Object.values),
     ...Object.values(copy.names),
     ...exchangeScenes.flatMap((s) => s.messages.flatMap(([, text]) => Object.values(text))),

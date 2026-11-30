@@ -96,13 +96,12 @@ export const apps = {
   nameGap: 9,
   rowGap: 20,
   groupGap: 20.5,
-  descriptionSize: 13,
-  descriptionGap: 4,
+  names: { 'claude-project': 'Claude Project', capy: 'Capy Captain' },
   groups: {
     apps: [
       { id: 'assistants', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'openclaw'] },
       { id: 'terminalAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp'] },
-      { id: 'agentWorkspaces', items: ['capy', 'conductor', 'orca', 'paseo', 'rex'] },
+      { id: 'agentWorkspaces', items: ['capy', 'conductor', 'orca', 'paseo', 'herdr', 'rex'] },
     ],
     'apps-chat': [
       { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
