@@ -1,0 +1,91 @@
+import { expect, test, type Page } from '@playwright/test';
+import { locales, localize } from '../../lib/i18n';
+
+const picker = '[data-app-setup-picker]';
+
+async function tick(page: Page, count?: number) {
+  const labels = page.locator(`${picker} label`);
+  const total = count ?? (await labels.count());
+  for (let index = 0; index < total; index++) await labels.nth(index).click();
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`every ticked tile keeps its tick inside the border at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of ['en', 'de'] as const) {
+      await page.goto(localize(locale, '/docs/get-started'));
+      await page.evaluate(() => document.fonts.ready);
+      await tick(page);
+      const tiles = await page.locator(`${picker} label`).evaluateAll((nodes) => nodes.map((node) => {
+        const tile = node.getBoundingClientRect();
+        const tick = node.querySelector('svg.lucide-check')!.getBoundingClientRect();
+        const name = node.querySelector('[data-app-picker-name]')!;
+        return {
+          title: node.getAttribute('title'), text: name.textContent, selected: node.getAttribute('data-selected'),
+          inside: tick.left >= tile.left + 1 && tick.right <= tile.right - 1 && tick.top >= tile.top && tick.bottom <= tile.bottom,
+          clear: name.getBoundingClientRect().right <= tick.left + 0.5,
+          visible: getComputedStyle(node.querySelector('svg.lucide-check')!).visibility,
+        };
+      }));
+      expect(tiles.length).toBeGreaterThan(40);
+      for (const tile of tiles) {
+        expect(tile.selected, `${locale} ${tile.text}`).toBe('true');
+        expect(tile.visible, `${locale} ${tile.text}`).toBe('visible');
+        expect(tile.inside, `${locale} ${width}px ${tile.text} tick inside`).toBe(true);
+        expect(tile.clear, `${locale} ${width}px ${tile.text} name clear of tick`).toBe(true);
+        expect(tile.title, `${locale} ${tile.text}`).toBe(tile.text);
+      }
+    }
+  });
+}
+
+for (const width of [1440, 390, 320]) {
+  test(`the action row label links to the right page and stays on one line at ${width}px in every locale`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    for (const locale of locales) {
+      await page.goto(localize(locale, '/docs/get-started'));
+      await page.evaluate(() => document.fonts.ready);
+      await expect(page.locator('[data-app-view]')).toHaveCount(0);
+      for (const count of [1, 5]) {
+        await page.goto(localize(locale, '/docs/get-started'));
+        await page.evaluate(() => document.fonts.ready);
+        await tick(page, count);
+        const label = page.locator('[data-app-view]');
+        await expect(label).toHaveCount(1);
+        const firstId = await page.locator('[data-app-guides] a').first().getAttribute('href');
+        await expect(label).toHaveAttribute('href', count === 1 ? firstId! : localize(locale, '/docs/connect'));
+        const layout = await page.locator('[data-app-actions]').evaluate((row) => {
+          const link = row.querySelector('[data-app-view]')!;
+          const rowBox = row.getBoundingClientRect();
+          const box = link.getBoundingClientRect();
+          const range = document.createRange();
+          range.selectNodeContents(link);
+          return {
+            lines: range.getClientRects().length, text: link.textContent, rowHeight: rowBox.height,
+            inside: box.left >= rowBox.left && box.right <= rowBox.right + 0.5,
+            rightGap: rowBox.right - box.right,
+            marksRightGap: rowBox.right - row.querySelector('[data-app-guides]')!.getBoundingClientRect().right,
+            overflow: document.documentElement.scrollWidth > window.innerWidth,
+          };
+        });
+        const where = `${locale} ${width}px ${count} apps`;
+        expect(layout.lines, where).toBe(1);
+        expect(layout.inside, where).toBe(true);
+        expect(layout.overflow, where).toBe(false);
+        if (width >= 640) expect(layout.rowHeight, where).toBeLessThanOrEqual(54);
+        else expect(Math.abs(layout.rightGap - layout.marksRightGap), where).toBeLessThanOrEqual(1);
+      }
+    }
+  });
+}
+
+test('the label link opens the single app guide and the combined list', async ({ page }) => {
+  await page.goto('/docs/get-started?agents=slack');
+  await expect(page.locator('[data-app-view]')).toHaveText('Click to view full instructions');
+  await expect(page.locator('[data-app-view]')).toHaveAttribute('href', '/docs/setup/slack');
+  await page.locator('[data-app-view]').click();
+  await expect(page).toHaveURL('/docs/setup/slack');
+  await page.goto('/docs/get-started?agents=slack,discord');
+  await expect(page.locator('[data-app-view]')).toHaveAttribute('href', '/docs/connect');
+  await expect(page.getByRole('link', { name: 'Slack', exact: true }).first()).toHaveAttribute('href', '/docs/setup/slack');
+});

@@ -22,14 +22,14 @@ export function AppPicker<Id extends string, Mark = MarkKind>(props: Props<Id, M
     const content = (
       <>
         {props.mark ? props.mark(mark) : <MarkTile kind={mark as MarkKind} className={styles.mark} />}
-        <span data-app-picker-name>{name}</span>
+        <span className={styles.name} data-app-picker-name>{name}</span>
         <Check className={styles.check} size={14} aria-hidden="true" />
       </>
     );
 
     if (props.mode === 'toggle') {
       return (
-        <button key={id} type="button" className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}
+        <button key={id} type="button" title={name} className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}
           aria-pressed={selected} aria-controls={id} onClick={() => props.onChange(id, !selected)}>
           {content}
         </button>
@@ -37,7 +37,7 @@ export function AppPicker<Id extends string, Mark = MarkKind>(props: Props<Id, M
     }
 
     return (
-      <label key={id} className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}>
+      <label key={id} title={name} className={`${styles.tile} ${props.tileClassName ?? ''}`} data-selected={selected}>
         <input className={styles.checkbox} type="checkbox" checked={selected}
           onChange={({ currentTarget }) => props.onChange(id, currentTarget.checked)} />
         {content}

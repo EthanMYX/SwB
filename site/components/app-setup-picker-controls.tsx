@@ -12,15 +12,15 @@ import { AppPicker } from './app-picker';
 import { useSwbAddress } from './swb-address-provider';
 
 const appLabels = {
-  en: { guides: 'Setup guides', all: 'Show all {n} apps', fewer: 'Show fewer apps' },
-  de: { guides: 'Einrichtungsanleitungen', all: 'Alle {n} Apps anzeigen', fewer: 'Weniger Apps anzeigen' },
-  es: { guides: 'Guías de configuración', all: 'Mostrar las {n} apps', fewer: 'Mostrar menos apps' },
-  fr: { guides: 'Guides de configuration', all: 'Afficher les {n} applications', fewer: 'Afficher moins d’applications' },
-  ja: { guides: 'セットアップガイド', all: '{n} 個のアプリをすべて表示', fewer: '表示するアプリを減らす' },
-  ko: { guides: '설정 가이드', all: '앱 {n}개 모두 보기', fewer: '앱 줄여서 보기' },
-  'zh-Hans': { guides: '设置指南', all: '显示全部 {n} 个应用', fewer: '收起应用' },
-  'zh-Hant': { guides: '設定指南', all: '顯示全部 {n} 個應用程式', fewer: '收合應用程式' },
-} satisfies Record<Locale, Record<'guides' | 'all' | 'fewer', string>>;
+  en: { guides: 'Setup guides', view: 'Click to view full instructions', all: 'Show all {n} apps', fewer: 'Show fewer apps' },
+  de: { guides: 'Einrichtungsanleitungen', view: 'Klicken Sie für die vollständige Anleitung', all: 'Alle {n} Apps anzeigen', fewer: 'Weniger Apps anzeigen' },
+  es: { guides: 'Guías de configuración', view: 'Clic para ver las instrucciones completas', all: 'Mostrar las {n} apps', fewer: 'Mostrar menos apps' },
+  fr: { guides: 'Guides de configuration', view: 'Cliquez pour voir les instructions complètes', all: 'Afficher les {n} applications', fewer: 'Afficher moins d’applications' },
+  ja: { guides: 'セットアップガイド', view: 'クリックして詳しい手順を表示', all: '{n} 個のアプリをすべて表示', fewer: '表示するアプリを減らす' },
+  ko: { guides: '설정 가이드', view: '클릭하여 전체 안내 보기', all: '앱 {n}개 모두 보기', fewer: '앱 줄여서 보기' },
+  'zh-Hans': { guides: '设置指南', view: '点击查看完整说明', all: '显示全部 {n} 个应用', fewer: '收起应用' },
+  'zh-Hant': { guides: '設定指南', view: '點擊查看完整說明', all: '顯示全部 {n} 個應用程式', fewer: '收合應用程式' },
+} satisfies Record<Locale, Record<'guides' | 'view' | 'all' | 'fewer', string>>;
 
 const visibleMarks = 8;
 
@@ -74,7 +74,7 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
         <textarea ref={preview} aria-label={labels.prompt} lang={prompt ? 'en' : undefined}
           placeholder={labels.prompt} value={prompt} readOnly
           className="block h-52 w-full field-sizing-fixed resize-none overflow-y-auto bg-transparent p-0 font-mono text-[13px] leading-relaxed outline-none sm:h-60" />
-        <div className="mt-3 flex items-center justify-between gap-2 border-t pt-3" data-app-actions>
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t pt-3" data-app-actions>
           <button type="button" disabled={!prompt} aria-label={labels.copy} title={labels.copy}
             className="swb-button swb-button-outline shrink-0 disabled:opacity-50 max-[480px]:px-2.5"
             onClick={async () => {
@@ -93,8 +93,13 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
             {status === 'copied' ? labels.copied : status === 'error' ? labels.copyError : ''}
           </span>
           {chosen.length > 0 && (
-            <nav aria-label={appLabels[lang].guides} data-app-guides
-              className={`flex min-w-0 justify-end gap-1 sm:gap-1.5 ${expanded ? 'flex-wrap' : ''}`}>
+            <div className="flex min-w-0 items-center justify-end gap-3 max-sm:contents">
+              <a href={localize(lang, chosen.length === 1 ? `/docs/setup/${chosen[0].id}` : '/docs/connect')} data-app-view
+                className="swb-text-link order-first basis-full text-end text-xs whitespace-nowrap text-fd-muted-foreground sm:order-none sm:basis-auto">
+                {appLabels[lang].view}
+              </a>
+              <nav aria-label={appLabels[lang].guides} data-app-guides
+                className={`flex min-w-0 justify-end gap-1 sm:gap-1.5 ${expanded ? 'flex-wrap' : ''}`}>
               {(expanded ? chosen : chosen.slice(0, visibleMarks)).map(({ id, name, mark }) => (
                 <a key={id} href={localize(lang, `/docs/setup/${id}`)} aria-label={name} title={name}
                   className="flex size-6 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-ring">
@@ -110,7 +115,8 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
                   {expanded ? <X className="size-3" aria-hidden="true" /> : `+${chosen.length - visibleMarks}`}
                 </button>
               )}
-            </nav>
+              </nav>
+            </div>
           )}
         </div>
       </div>
