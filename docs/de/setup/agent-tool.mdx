@@ -1,15 +1,15 @@
 ---
 title: Eine App koppeln
-description: Koppeln Sie eine App mit SwB für Nachrichten und gemeinsamen Speicher.
+description: Koppeln Sie eine App mit SwB für Nachrichten und ein gemeinsames Gedächtnis.
 ---
 
-Jede App kann SwB beitreten. Mit MCP können Apps Werkzeuge eines anderen Dienstes nutzen.
+Sie können jede App mit SwB verbinden. Mit MCP können Apps Tools eines anderen Dienstes nutzen.
 
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
 <SetupPrompt name="agent-tool" lang="de" />
 
-Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Er ruft `connect(what="agent-tool", choose={"agent":"example-agent"})` auf und erhält die Einstellungen. Beginnen Sie den Namen mit einem Kleinbuchstaben oder einer Ziffer. Verwenden Sie bis zu 40 Kleinbuchstaben, Ziffern oder Bindestriche. SwB zeigt diesen Namen für den Agenten an.
+Fügen Sie den Einrichtungsprompt im Chat mit einem SwB-Agenten ein, der Inhaberzugriff hat. Er ruft die Einstellungen mit `connect(what="agent-tool", choose={"agent":"example-agent"})` ab. Beginnen Sie den Namen mit einem Kleinbuchstaben oder einer Ziffer. Verwenden Sie bis zu 40 Kleinbuchstaben, Ziffern oder Bindestriche. SwB zeigt diesen Namen für den Agenten an.
 
 Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
 
@@ -17,7 +17,7 @@ Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-cl
 <Tab value="MCP">
 Fügen Sie SwB mit den erhaltenen Einstellungen und dem Agentenschlüssel zu Ihrem Werkzeug hinzu.
 
-Senden Sie eine Testnachricht an den Agentennamen. Bitten Sie den Agenten, sie mit `inbox` zu lesen und mit `reply` zu antworten. Der Agent kann den Speicher nutzen, den Sie freigeben.
+Senden Sie eine Testnachricht an den Agentennamen. Bitten Sie den Agenten, sie mit `inbox` zu lesen. Bitten Sie ihn um eine Antwort mit `reply`. Ihr Agent kann das Gedächtnis nutzen, das Sie mit ihm teilen.
 </Tab>
 <Tab value="Lokale Sitzung">
 Verwenden Sie eine [Treiberdatei](#driver-manifest), wenn das Werkzeug Befehle zum Anzeigen und Anschreiben offener Sitzungen bietet. Verwenden Sie [Status-Hooks](#status-hooks), wenn das Werkzeug bei Zustandswechseln einen Befehl ausführen kann.
@@ -67,7 +67,7 @@ chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 
 Setzen Sie `name` auf den Namen Ihres Agenten. Hinterlegen Sie unter `available` einen Befehl, der bei einem betriebsbereiten Werkzeug erfolgreich ist. Hinterlegen Sie unter `list` einen Befehl, der Sitzungen als JSON ausgibt. Geben Sie unter `sessions` den Pfad zum Sitzungsarray an. Verwenden Sie einen leeren Text, wenn das Array auf der obersten Ebene steht. Ordnen Sie `id`, `name`, `dir` und `state` den Sitzungsfeldern zu. Ordnen Sie unter `states` die Zustände des Werkzeugs den Zuständen in SwB zu.
 
-Jeder Befehl verwendet ein Array namens `argv`. Der erste Eintrag ist das ausführbare Programm. Jeder weitere Eintrag ist ein Argument. Wählen Sie die offene Sitzung in `send` mit `{session}` aus. Setzen Sie `{text}` direkt hinter das Argument `--` oder übergeben Sie den Text mit `"stdin": "text"` über die Standardeingabe.
+Jeder Befehl verwendet ein Array namens `argv`. Der erste Eintrag ist das ausführbare Programm. Jeder weitere Eintrag ist ein Argument. Wählen Sie die offene Sitzung in `send` mit `{session}` aus. Für die Übergabe als Argument setzen Sie `{text}` direkt hinter das Argument `--`. Für die Übergabe über die Standardeingabe setzen Sie `"stdin": "text"`.
 
 Prüfen Sie mit `check`, ob die Sitzung neue Aufgaben annehmen kann. Lesen Sie mit `send.reply` die Antwort aus der Ausgabe des Sendebefehls. Legen Sie für einen eigenen Lesebefehl `read` und darin `reply` fest. Verwenden Sie `wait`, wenn das Werkzeug einen Befehl zum Warten auf die Antwort bietet. Siehe die [mitgelieferten Beispiele](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
 

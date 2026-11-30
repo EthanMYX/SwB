@@ -5,9 +5,9 @@ description: Verbinden Sie Claude Code mit SwB.
 
 Claude Code ist ein KI-Agent. Er läuft im Terminal auf Ihrem Computer und kann Code ändern.
 
-Mit MCP können Apps Werkzeuge eines anderen Dienstes nutzen.
+Mit MCP können Apps Tools eines anderen Dienstes nutzen.
 
-Bitten Sie einen Agenten mit SwB-Inhaberzugriff um diesen Aufruf. Verwenden Sie die von SwB angegebene Anmeldemethode.
+Bitten Sie einen SwB-Agenten mit Inhaberzugriff, diesen Aufruf auszuführen. Verwenden Sie die Anmeldemethode, die SwB zurückgibt.
 
 ```text
 connect(what="coding-agent", choose={"agent":"claude-code"})
@@ -33,7 +33,7 @@ Prüfen Sie mit diesem Befehl, ob die Liste `swb` enthält.
 claude mcp list
 ```
 
-Bitten Sie Claude Code um einen Aufruf von `inbox`. Senden Sie eine Testnachricht aus einer anderen SwB-App. Bitten Sie Claude Code um eine Antwort mit `reply`.
+Bitten Sie Claude Code, `inbox` aufzurufen. Senden Sie eine Testnachricht aus einer anderen SwB-App. Bitten Sie Claude Code um eine Antwort mit `reply`.
 
 ## Claude-Code-Kanal [#claude-code-channel]
 

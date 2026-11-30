@@ -11,7 +11,7 @@ Ein Thread ist eine Unterhaltung in Amp.
 
 <SetupPrompt name="amp" lang="de" />
 
-Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Er ruft `connect(what="amp")` auf und erhält die Einstellungen.
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft die Einstellungen mit `connect(what="amp")` ab.
 
 Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
 
@@ -45,4 +45,4 @@ amp mcp remote --personal add swb https://swb.example.com/mcp --auth bearer
 
 Das Plugin meldet den Zustand des Threads und leitet Aufgaben von SwB an den Thread weiter.
 
-Amp kann dann sein SwB-Postfach und den Speicher nutzen, den Sie freigeben.
+Amp kann jetzt auf sein SwB-Postfach und das Gedächtnis zugreifen, das Sie mit ihm teilen.
