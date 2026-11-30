@@ -17,6 +17,7 @@ import { connectionQuery, type DiscordDetails, type StatusPlatform, type Telegra
 import { cn } from "@/lib/utils"
 import { IMessageConnection } from "@/pages/connections/imessage"
 import { WeChatConnection } from "@/pages/connections/wechat"
+import { LarkConnection } from "@/pages/connections/lark"
 import { useFormat, useT } from "../i18n"
 import { formatServerMessage, type MessageKey } from "../i18n/runtime"
 
@@ -320,6 +321,7 @@ export function ConnectionsPage() {
         <ChevronLeft aria-hidden className="size-4" /> {t("nav.settings")}
       </Link>
       {platform === "wechat" ? <WeChatConnection /> : platform === "imessage" ? <IMessageConnection />
+        : platform === "lark" ? <LarkConnection />
         : platform === "github" ? <GitHubConnection /> : <ConnectionDetail platform={platform} />}
     </div>
   )

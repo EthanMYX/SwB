@@ -4,7 +4,7 @@ import type { ServerMessageFields } from "@/i18n/runtime"
 import { isObject, requestJson } from "@/lib/api"
 
 export type ConnectionState = "connected" | "disconnected" | "not_configured" | "in_use_elsewhere"
-export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "imessage" | "wechat">
+export type StatusPlatform = Exclude<ConnectionPlatform, "github" | "imessage" | "lark" | "wechat">
 
 export type BotAvatar = {
   file: string | null
@@ -31,6 +31,16 @@ type TelegramChat = {
 }
 export type TelegramDetails = Bot & { chats: TelegramChat[]; receiver_issue?: string } & ServerMessageFields<"receiver_issue">
 type SlackDetails = { workspaces: { name: string; intake: "socket" | "poll" | "none"; connected: boolean }[] }
+type LarkChat = { id: string; type: "p2p"; user_id: string } | { id: string; type: "group" }
+type LarkDetails = {
+  domain: "feishu" | "lark"
+  request_url: string
+  credentials_saved: boolean
+  request_verified: boolean
+  bot_name: string | null
+  owner_ids: string[]
+  seen_chats: LarkChat[]
+}
 type GitHubDetails = { repositories: string[]; credential: "app" | "pat" | null; dropped: number; refused: number }
 const wechatLoginStates = ["idle", "waiting", "scanned", "pin_required", "confirmed", "refresh_failed", "reconnect", "error"] as const
 export type WeChatLogin = {
@@ -61,6 +71,7 @@ type Connection = { state: ConnectionState; block: string | null } & (
   | { platform: "telegram"; details: TelegramDetails | null }
   | { platform: "slack"; details: SlackDetails | null }
   | { platform: "wechat"; details: { owner_id: string | null; login: WeChatLogin } | null }
+  | { platform: "lark"; details: LarkDetails | null }
   | { platform: "imessage"; details: IMessageDetails | null }
   | { platform: "github"; details: GitHubDetails | null }
   | { platform: "webhook"; details: { webhooks: Webhook[] } | null }
@@ -101,12 +112,20 @@ function isConnection(value: unknown): value is Connection {
       && typeof generation === "number" && Number.isSafeInteger(generation) && generation >= 0
       && typeof has_qr === "boolean" && typeof can_start === "boolean"
   }
-  if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook" && platform !== "imessage") return false
+  if (platform !== "discord" && platform !== "telegram" && platform !== "slack" && platform !== "github" && platform !== "webhook" && platform !== "imessage" && platform !== "lark") return false
   if (state === "not_configured") return details === null && block === null
   if (typeof block !== "string" || !isObject(details)) return false
   if (state === "in_use_elsewhere") {
     if (platform !== "telegram" || typeof details.receiver_issue !== "string") return false
   } else if (state !== "connected" && state !== "disconnected") return false
+  if (platform === "lark") {
+    return (details.domain === "feishu" || details.domain === "lark")
+      && typeof details.request_url === "string" && typeof details.credentials_saved === "boolean"
+      && typeof details.request_verified === "boolean" && nullableString(details.bot_name)
+      && Array.isArray(details.owner_ids) && details.owner_ids.every((id: unknown) => typeof id === "string")
+      && Array.isArray(details.seen_chats) && details.seen_chats.every((chat: unknown) => isObject(chat)
+        && typeof chat.id === "string" && (chat.type === "group" || (chat.type === "p2p" && typeof chat.user_id === "string")))
+  }
   if (platform === "imessage") {
     const { companion_name, handles, last_message_at } = details
     return nullableString(companion_name) && isHandleList(handles)
@@ -139,12 +158,32 @@ function isConnection(value: unknown): value is Connection {
     && (chat.listen === "direct" || chat.listen === "listening" || chat.listen === "unlisted"))
 }
 
-export function connectionQuery<T extends ConnectionPlatform>(platform: T) {
+function connectionOptions<T extends ConnectionPlatform>(platform: T, block?: string) {
   return queryOptions({
-    queryKey: ["connection", platform],
-    queryFn: ({ signal }) => requestJson(`/api/connections/${platform}`,
+    queryKey: block ? ["connection", platform, block] : ["connection", platform],
+    queryFn: ({ signal }) => requestJson(`/api/connections/${platform}${larkSelection(block)}`,
       (value): value is Extract<Connection, { platform: T }> => isConnection(value) && value.platform === platform, { signal }),
   })
+}
+
+export function connectionQuery<T extends ConnectionPlatform>(platform: T) {
+  return connectionOptions(platform)
+}
+
+function larkSelection(block?: string) {
+  return block ? `?${new URLSearchParams({ block })}` : ""
+}
+
+export function larkConnectionQuery(block?: string) {
+  return connectionOptions("lark", block)
+}
+
+export function writeLarkCredentials(csrf: string, block: string | undefined, fields: FormData) {
+  return requestJson(`/api/connections/lark/credentials${larkSelection(block)}`,
+    (value): value is { ok: true } => isObject(value) && value.ok === true, {
+      method: "POST", csrf, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(fields)),
+    })
 }
 
 export function writeWeChatLogin(csrf: string | null, challenge?: { pin: string; generation: number }) {

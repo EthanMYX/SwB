@@ -83,6 +83,15 @@ test('adds one WeChat ClawBot section with the owner setup and reply check', () 
   }
 });
 
+test('includes the Feishu / Lark app setup in the combined prompt', () => {
+  const prompt = combineSetupPrompts(sources, ['lark', 'telegram', 'lark']);
+  assert.equal(count(prompt, '### Feishu / Lark'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/lark'), 1);
+  for (const text of ['connect(what="lark"', '/connections/lark', 'im.message.receive_v1', 'Which agent answers here?']) {
+    assert.ok(prompt.includes(text), text);
+    }
+  });
+
 test('adds one iMessage section with the Mac setup and reply check', () => {
   const prompt = combineSetupPrompts(sources, ['imessage', 'wechat', 'imessage']);
   assert.equal(count(prompt, '### iMessage'), 1);

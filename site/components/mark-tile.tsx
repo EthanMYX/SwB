@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
 import { Webhook } from 'lucide-react';
 import wechat from '../../web/src/assets/wechat.svg';
+import lark from '../../web/src/assets/lark.svg';
 import tones from '@/lib/mark-tones.json';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
-  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'wechat' | 'imessage' | 'github' | 'webhook';
+  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'lark' | 'wechat' | 'imessage' | 'github' | 'webhook';
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -26,6 +27,7 @@ const platform: Partial<Record<MarkKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
   github: ['/marks/github.svg', 'var(--foreground)'],
   imessage: ['/marks/imessage.svg', 'var(--foreground)'],
+  lark: [lark.src, 'var(--foreground)'],
 };
 const platformColor: Partial<Record<MarkKind, string>> = {
   discord: '/marks/discord.svg',

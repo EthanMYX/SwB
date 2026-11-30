@@ -2,6 +2,7 @@ export const connectorBrands = {
   slack: "Slack",
   discord: "Discord",
   telegram: "Telegram",
+  lark: "Feishu / Lark",
   wechat: "WeChat ClawBot",
   imessage: "iMessage",
   github: "GitHub",
@@ -13,6 +14,7 @@ export function connectorKind(kind?: string | null) {
     case "slack": return "slack"
     case "discord": return "discord"
     case "telegram": return "telegram"
+    case "lark": return "lark"
     case "github": return "github"
     case "webhook": return "webhook"
     case "chatgpt":

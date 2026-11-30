@@ -3,7 +3,7 @@ import { locales, localize } from '../../lib/i18n';
 
 const compact = [[360, 2], [390, 2], [768, 2]];
 const wide = [[1024, 4], [1100, 4], [1200, 4], [1440, 4], [1920, 4]];
-const appCount = 19;
+const appCount = 20;
 
 async function measure(picker: Locator) {
   return picker.evaluate((grid) => {
@@ -65,6 +65,7 @@ for (const locale of locales) {
         expect(start.gap).toBe('8px');
         expect(start.tiles).toHaveLength(appCount);
         expect(start.tiles.map(({ name }) => name)).toContain('OpenClaw');
+        expect(start.tiles.map(({ name }) => name)).toContain('Feishu / Lark');
         expect(start.tiles.map(({ name }) => name)).toContain('WeChat ClawBot');
         expect(start.tiles.map(({ name }) => name)).toContain('iMessage');
         for (const { name, height, lineCount, fits } of start.tiles) {

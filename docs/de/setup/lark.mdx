@@ -1,0 +1,53 @@
+---
+title: Feishu / Lark
+description: Verbinden Sie Einzelchats, Gruppen und Threads mit SwB.
+---
+
+Tauschen Sie Text zwischen Feishu / Lark und Ihrem Agenten aus. Nutzen Sie einen Einzelchat, eine Gruppe oder einen Thread.
+
+Erwähnen Sie den Bot in einer Gruppe. Antworten Sie in einem Thread, in dem SwB bereits geantwortet hat.
+
+Erteilen Sie der App die Berechtigung `im:message.group_msg` für alle von Personen gesendeten Gruppennachrichten.
+
+<SetupPrompt name="lark" lang="de" />
+
+Fügen Sie den Einrichtungstext in einen Agenten mit SwB-Inhaberzugriff ein.
+
+Öffnen Sie die Entwicklerkonsole für [Feishu](https://open.feishu.cn/app) oder [Lark](https://open.larksuite.com/app).
+
+Erstellen Sie eine eigene App. Fügen Sie die Bot-Funktion hinzu. Erteilen Sie die Berechtigungen aus dem Einrichtungstext.
+
+Öffnen Sie `/connections/lark` auf Ihrem SwB-Server. Speichern Sie die vier Zugangsdaten im Formular.
+
+Kopieren Sie die Anfrage-URL auf dieser Seite. Wählen Sie unter **Events & Callbacks** die Option **Send events to the developer’s server**.
+
+Speichern Sie die Anfrage-URL auf der Plattform. Fügen Sie das Ereignis `im.message.receive_v1` hinzu. Veröffentlichen Sie eine App-Version.
+
+Senden Sie dem Bot eine private Nachricht. Bestätigen Sie Ihre Open ID mit Ihrem Agenten. Wählen Sie den antwortenden Agenten.
+
+## Konfiguration
+
+Eine Open ID bestimmt eine Person in dieser App. Tragen Sie die Open ID des Inhabers in `owner_ids` ein.
+
+Setzen Sie `domain` für Lark auf `lark` oder für Feishu auf `feishu`. Wählen Sie mit `default_target` den Standardagenten des Bereichs.
+
+Wählen Sie den Agenten unter **Answers here**. Siehe [Wer im Chat antwortet](/de/docs/chat-answers).
+
+Wählen Sie mit `project` ein SwB-Projekt. Ordnen Sie Chats mit `spaces` verschiedenen Projekten zu.
+
+Begrenzen Sie einen Bereich mit `chats` auf bestimmte Gruppen. Wählen Sie den Bereich für Einzelchats mit `dm_space`.
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+Sehen Sie mit `lark_status` aktuelle Chats. Senden Sie Text mit `lark_post`. Öffnen Sie das Formular mit `lark_provision`.
