@@ -20,20 +20,24 @@ import orca from "../../../src/switchboard/slack/avatars/orca.png?no-inline"
 import paseo from "../../../src/switchboard/slack/avatars/paseo.png?no-inline"
 import swb from "../../../src/switchboard/slack/avatars/swb.png?no-inline"
 import discord from "@/assets/discord.svg?no-inline"
-import github from "@/assets/github.png?no-inline"
+import github from "@/assets/github.svg?no-inline"
+import githubFull from "@/assets/github.png?no-inline"
 import goose from "@/assets/goose.svg?no-inline"
-import imessage from "@/assets/imessage.png?no-inline"
+import imessage from "@/assets/imessage.svg?no-inline"
+import imessageFull from "@/assets/imessage.png?no-inline"
 import lark from "@/assets/lark.svg?no-inline"
 import opencode from "@/assets/opencode.svg?no-inline"
 import opencodeDark from "@/assets/opencode-dark.svg?no-inline"
-import telegram from "@/assets/telegram.png?no-inline"
+import telegram from "@/assets/telegram.svg?no-inline"
+import telegramFull from "@/assets/telegram.png?no-inline"
 import wechat from "@/assets/wechat.svg?no-inline"
 import { agentToolKind } from "@/lib/agent-identity"
 import { connectorKind } from "@/lib/connector-kind"
 import { cn } from "@/lib/utils"
 
-const images: Record<string, string> = { discord, goose, lark, matrix, wechat }
-const fullBleed: Record<string, string> = { github, imessage, telegram }
+const images: Record<string, string> = { discord, github, goose, imessage, lark, matrix, telegram, wechat }
+const fullBleed: Record<string, string> = { github: githubFull, imessage: imessageFull, telegram: telegramFull }
+const darkFill = new Set(["github"])
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot,
   muse, openclaw, orca, paseo, swb,
@@ -68,11 +72,19 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
   const image = mark && images[mark]
   const full = mark && fullBleed[mark]
   return (
-    <span aria-hidden className={cn("inline-grid size-6 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-surface text-foreground [.dark_&]:border-border-strong [.dark_&]:bg-surface-sunken",
+    <span aria-hidden className={cn("@container inline-grid size-6 shrink-0 place-items-center overflow-hidden rounded-md border border-border bg-surface text-foreground [.dark_&]:border-border-strong [.dark_&]:bg-surface-sunken",
       captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy", className)}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
           fallback={bundled ?? defaultAvatar} />
-        : full ? <img alt="" src={full} className="size-full object-contain" />
+        : full ? (
+          <>
+            <img alt="" src={full} className={cn("hidden size-full rounded-full object-contain @min-[22px]:block",
+              darkFill.has(mark) && "[.dark_&]:outline [.dark_&]:-outline-offset-1 [.dark_&]:outline-white/28")} />
+            {mark === "github"
+              ? <span className="size-3/4 bg-current mask-contain mask-center mask-no-repeat @min-[22px]:hidden" style={{ maskImage: `url("${image}")` }} />
+              : <img alt="" src={image} className="size-3/4 object-contain @min-[22px]:hidden" />}
+          </>
+        )
         : image && (mark === "goose" || mark === "lark" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
         : mark === "opencode" ? (
           <>
