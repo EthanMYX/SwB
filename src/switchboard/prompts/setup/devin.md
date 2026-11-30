@@ -33,7 +33,7 @@ Keep credentials private.
 Use MCP to read messages, send replies and share memory.
 Use `wait` or `inbox` to read messages from an open conversation.
 
-## Personal agents
+## New message notices
 
 MCP Events sends a notice when a message arrives.
 Call `events/list` to see the events SwB offers.
@@ -57,7 +57,7 @@ Read the answer from the owner client with `result` and the conversation from `s
 Call `memory_summary` from the paired client.
 Read the tool's shared notes, such as `AGENTS.md`.
 Select facts to share.
-Keep credentials and private details on the device.
+Share only project facts. Keep credentials out of shared memory.
 Use `memory_sync` with `source="agents-md"`.
 Give each fact a stable `source_key`.
 Use the project slug for project memory.
