@@ -10,7 +10,7 @@ const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/Zheha
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'OpenClaw', 'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'iMessage', 'GitHub', 'Webhooks',
+  'OpenClaw', 'Claude Code', 'Codex', 'Antigravity CLI', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'iMessage', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');
@@ -200,7 +200,7 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
     ['Grok Bot', 'grok-bot'],
     ['Claude Code', 'coding-agent'],
     ['Codex', 'coding-agent'],
-    ['Gemini CLI', 'coding-agent'],
+    ['Antigravity CLI', 'coding-agent'],
     ['Capy Captain', 'capy-captain'],
   ];
   for (const [name, source] of cases) {
@@ -228,7 +228,7 @@ test('distributes skills through install commands and documentation', async ({ p
   for (const [name, commands] of [
     ['Claude Code', ['/plugin marketplace add ZhehanZhang/SwB', '/plugin install swb@swb']],
     ['Codex', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex']],
-    ['Gemini CLI', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli']],
+    ['Antigravity CLI', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli']],
   ] as const) {
     const install = agent(page, name).locator('[data-skill-install]');
     await expect(install.locator('pre')).toHaveText(commands);

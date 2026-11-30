@@ -82,7 +82,7 @@ SwB는 공개 MCP 주소를 출력합니다. 로컬 MCP 주소는 `http://localh
 | [OpenClaw](https://swb.one/ko/docs/setup/openclaw) | 페어링 코드 | SwB 채널 플러그인 또는 MCP 이벤트 |
 | **터미널 에이전트** | | |
 | Claude Code | 원격 MCP 서버 또는 [`swb@swb` 채널 플러그인](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` 또는 플러그인을 통한 푸시 |
-| Codex, Gemini CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
+| Codex, Antigravity CLI 및 기타 MCP 클라이언트 | OAuth 또는 페어링 코드 | `wait`, `inbox` 또는 호환 클라이언트에서 MCP 이벤트 수신 |
 | 로컬 세션 | 컴패니언이 실행 중인 페어링된 기기 | 메일함으로 전달하거나 열린 세션으로 직접 전달 |
 | **에이전트 워크스페이스** | | |
 | Capy Captains | Capy API 키 | Capy 스레드에서 메시지 수신 |

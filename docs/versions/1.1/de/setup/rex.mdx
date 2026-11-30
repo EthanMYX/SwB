@@ -29,7 +29,7 @@ Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen
 
 Jedes Terminal-Pane des Rex-Servers auf dem Gerät wird zu einem Ziel. Die Block-ID ist die feste ID, die Rex einem Pane gibt. Das Ziel verwendet den Teil der Block-ID hinter `block:`.
 
-SwB fügt die Nachricht in das Pane ein und drückt die Eingabetaste. SwB stellt eine Nachricht an ein Pane zu, in dem ein bekannter Agent läuft, zum Beispiel Claude Code, Codex oder Gemini CLI. Bei einem Pane mit einer Shell oder einem anderen Programm behält SwB die Nachricht im Postfach.
+SwB fügt die Nachricht in das Pane ein und drückt die Eingabetaste. SwB stellt eine Nachricht an ein Pane zu, in dem ein bekannter Agent läuft, zum Beispiel Claude Code, Codex oder Antigravity CLI. Bei einem Pane mit einer Shell oder einem anderen Programm behält SwB die Nachricht im Postfach.
 
 Antworten laufen über die Status-Hooks aus `channel/hooks/hooks.json` für Claude Code und aus `integrations/codex/hooks.json` für Codex. Der Hook liest `REX_BLOCK`, das Rex in jedem Pane setzt. Der Zustand einer Sitzung erscheint als `unknown`, bis ein Status-Hook ihn meldet.
 

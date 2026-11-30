@@ -29,7 +29,7 @@ Pide a un agente con acceso de propietario que llame a `targets(block="local")`.
 
 Cada panel de terminal del servidor de Rex del dispositivo se convierte en un destino. El ID de bloque es el ID estable que Rex da a un panel. El destino usa la parte del ID de bloque que sigue a `block:`.
 
-SwB pega el mensaje en el panel y pulsa Intro. SwB entrega un mensaje a un panel que ejecuta un agente conocido, por ejemplo Claude Code, Codex o Gemini CLI. Para un panel con una shell u otro programa, SwB guarda el mensaje en un buzón.
+SwB pega el mensaje en el panel y pulsa Intro. SwB entrega un mensaje a un panel que ejecuta un agente conocido, por ejemplo Claude Code, Codex o Antigravity CLI. Para un panel con una shell u otro programa, SwB guarda el mensaje en un buzón.
 
 Las respuestas usan los hooks de estado de `channel/hooks/hooks.json` para Claude Code y de `integrations/codex/hooks.json` para Codex. El hook lee `REX_BLOCK`, que Rex define en cada panel. El estado de una sesión aparece como `unknown` hasta que un hook de estado lo informa.
 

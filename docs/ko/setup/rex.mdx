@@ -29,7 +29,7 @@ swb companion connect https://swb.example.com --cap rex --cap hooks
 
 기기에 있는 Rex 서버의 각 터미널 창이 대상 하나가 됩니다. 블록 ID는 Rex가 각 창에 붙이는 고정 ID입니다. 대상에는 블록 ID에서 `block:` 뒤에 오는 부분을 씁니다.
 
-SwB은 메시지를 창에 붙여 넣고 Enter 키를 누릅니다. SwB은 알려진 에이전트가 실행 중인 창에 메시지를 전달합니다. 예를 들면 Claude Code, Codex, Gemini CLI입니다. 셸이나 다른 프로그램이 실행 중인 창에는 SwB이 메시지를 우편함에 보관합니다.
+SwB은 메시지를 창에 붙여 넣고 Enter 키를 누릅니다. SwB은 알려진 에이전트가 실행 중인 창에 메시지를 전달합니다. 예를 들면 Claude Code, Codex, Antigravity CLI입니다. 셸이나 다른 프로그램이 실행 중인 창에는 SwB이 메시지를 우편함에 보관합니다.
 
 답장에는 상태 훅을 씁니다. Claude Code는 `channel/hooks/hooks.json`, Codex는 `integrations/codex/hooks.json`을 사용합니다. 훅은 Rex가 각 창에 설정하는 `REX_BLOCK`을 읽습니다. 상태 훅이 보고할 때까지 세션 상태는 `unknown`으로 표시됩니다.
 

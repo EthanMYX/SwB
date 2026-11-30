@@ -62,7 +62,8 @@ def test_guide_for_each_role_and_trigger(guides, agent, role, heading, trigger):
 @pytest.mark.parametrize(("agent", "platform", "role", "cli_agent"), [
     ("claude-code", "claude_code", "coding-agent", "claude-code"),
     ("codex", "skills_cli", "coding-agent", "codex"),
-    ("gemini-cli", "skills_cli", "coding-agent", "gemini-cli"),
+    ("antigravity-cli", "skills_cli", "coding-agent", "antigravity-cli"),
+    ("gemini-cli", "skills_cli", "coding-agent", "antigravity-cli"),
     ("cursor", "skills_cli", "coding-agent", "cursor"),
     ("claude", "claude_ai", "routine", ""),
     ("claude-project", "claude_ai", "routine", ""),
@@ -94,7 +95,7 @@ def test_guide_returns_skill_install_for_the_platform(guides, monkeypatch, agent
 
 @pytest.mark.parametrize(("version", "agent"), [
     ("1.0.0", "codex"),
-    ("1.0.0-canary+abc123", "gemini-cli"),
+    ("1.0.0-canary+abc123", "antigravity-cli"),
     ("1.0.1", "cursor"),
     ("1.0.2+dev", "claude-code"),
     ("1.1.0.dev0", "cursor"),

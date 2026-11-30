@@ -234,7 +234,7 @@ test("dropped chat wakes show the reason in Messages", async ({ page }) => {
 
 test("agent tiles and claim pages display bundled avatars", async ({ page }) => {
   await page.goto("/agents")
-  for (const name of ["claude-code", "codex", "chatgpt", "gemini"]) {
+  for (const name of ["claude-code", "codex", "chatgpt", "antigravity"]) {
     const avatar = page.locator(`img[src="/avatars/${name}.png"]`).first()
     await expect(avatar).toBeVisible()
     await expect.poll(() => avatar.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)

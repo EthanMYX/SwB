@@ -71,7 +71,7 @@ Find the target `local:session:<companion>:rex:<block uuid>` for the pane that r
 The block uuid is the block ID without the `block:` part.
 Send a test message to that target.
 SwB pastes the message into the pane and presses Enter.
-SwB delivers it to a pane that runs a known agent, such as Claude Code, Codex, or Gemini CLI.
+SwB delivers it to a pane that runs a known agent, such as Claude Code, Codex, or Antigravity CLI.
 Read the answer with `result` and the conversation from `send`.
 
 Call `inbox` from the paired client.

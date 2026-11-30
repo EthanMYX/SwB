@@ -40,14 +40,9 @@ swb companion connect https://swb.example.com --cap hooks
 | エージェント | イベントのコマンド | 設定 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | `channel/hooks/hooks.json` の `hooks` を `~/.claude/settings.json` にマージします |
-| Gemini CLI | `swb hook gemini` | 下の例のように、チェックアウトから SwB の拡張機能をインストールします |
 | Codex | `swb hook codex` | `integrations/codex/hooks.json` の `hooks` を `~/.codex/hooks.json` にマージします |
 
 ファイルは [SwB のリリースのチェックアウト](/ja/docs/deploy#docker-compose)にあるものを使ってください。SwB の Claude Code プラグインにも、これらのフックが入っています。Codex の設定フォルダーを変えている場合は、そのフォルダーの `hooks.json` を使ってください。
-
-```sh
-gemini extensions install /path/to/SwB/integrations/gemini
-```
 
 フックを設定したら、新しいセッションを開いてください。`targets(block="local")` にそのアドレスが表示されることを確認してください。hooks の機能だけを使う場合、セッションはメールボックスでメッセージを受け取ります。
 

@@ -29,6 +29,7 @@ CAPS = ("hooks", "herdr", "rex", "codex", "opencode", "dsh", "ade")
 PANE_CAPS = ("herdr", "rex")
 AGENTS = {
     "claude": "claude-code", "claude-code": "claude-code", "codex": "codex", "gemini": "gemini", "opencode": "opencode",
+    "antigravity": "antigravity-cli",
     "dsh": "dsh",
 }
 SESSION_TTL_S = 86_400

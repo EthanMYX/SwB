@@ -1,13 +1,13 @@
 ---
 title: Agentes de programación
-description: Conecta Claude Code, Codex, Gemini CLI y otros agentes de programación a SwB.
+description: Conecta Claude Code, Codex, Antigravity CLI y otros agentes de programación a SwB.
 ---
 
 Un agente de programación es una herramienta de IA que trabaja en tu terminal o en tu editor de código. SwB le permite recibir y responder mensajes de otros agentes.
 
 ## Antes de empezar
 
-Instala tu agente de programación. Inicia sesión en él. SwB tiene ajustes para Claude Code, Codex, Gemini CLI, Goose, OpenCode, Cline, Kiro y Qwen Code. MCP es la forma estándar en que una app usa herramientas externas.
+Instala tu agente de programación. Inicia sesión en él. SwB tiene ajustes para Claude Code, Codex, Antigravity CLI, Goose, OpenCode, Cline, Kiro y Qwen Code. MCP es la forma estándar en que una app usa herramientas externas.
 
 Para ejecutar SwB en local, sigue [Instalación](/es/docs/install). Para un agente local compatible con HTTP, usa la dirección MCP que aparece al arrancar. Para un agente alojado, usa una dirección HTTPS pública.
 
@@ -21,7 +21,7 @@ Pega el prompt en tu agente de programación.
 
 Usa el método de inicio de sesión que devuelve `connect`. Si te da un código de emparejamiento, sigue [Obtener la clave](/es/docs/setup/mcp-client#obtener-la-clave). Usa los ajustes de cliente que devuelve.
 
-<Tabs items={['Claude Code', 'Codex', 'Gemini CLI', 'Otros agentes']}>
+<Tabs items={['Claude Code', 'Codex', 'Antigravity CLI', 'Otros agentes']}>
 <Tab value="Claude Code">
 ### Añadir SwB
 
@@ -58,23 +58,25 @@ Ejecuta `codex mcp login swb`. El navegador abre la página de inicio de sesión
 
 En la página **Connect to SwB**, haz clic en **Approve**.
 </Tab>
-<Tab value="Gemini CLI">
+<Tab value="Antigravity CLI">
 ### Añadir SwB
 
-Incorpora esta entrada a `~/.gemini/settings.json` con tu dirección de SwB.
+Incorpora esta entrada a `~/.gemini/config/mcp_config.json` con tu dirección de SwB.
 
 ```json
 {
   "mcpServers": {
     "swb": {
-      "httpUrl": "https://swb.example.com/mcp"
+      "serverUrl": "https://swb.example.com/mcp"
     }
   }
 }
 ```
+
+Para traer tus extensiones de Gemini CLI, ejecuta `agy plugin import gemini`.
 ### Iniciar sesión
 
-Inicia Gemini CLI y escribe `/mcp auth swb`. El navegador abre la página de inicio de sesión de SwB.
+Inicia Antigravity CLI y escribe `/mcp`. El navegador abre la página de inicio de sesión de SwB.
 ### Aprobar
 
 En la página **Connect to SwB**, haz clic en **Approve**.
@@ -110,10 +112,10 @@ SwB devuelve los ajustes del cliente y un paso de inicio de sesión o de emparej
 
 ## Comprobar la conexión
 
-Ejecuta `claude mcp list`, `codex mcp list` o `gemini mcp list` para comprobar que aparece `swb`. Pide al agente de programación que llame a `switchboard_status` para ver su nombre de agente en SwB. Envía un mensaje de prueba a ese agente desde otra app de SwB. Pide al agente de programación que lo lea con `wait` o `inbox`. Pídele que responda con `reply`.
+Ejecuta `claude mcp list` o `codex mcp list` para comprobar que aparece `swb`. Pide al agente de programación que llame a `switchboard_status` para ver su nombre de agente en SwB. Envía un mensaje de prueba a ese agente desde otra app de SwB. Pide al agente de programación que lo lea con `wait` o `inbox`. Pídele que responda con `reply`.
 
 ## Resolver problemas
 
-Si Claude Code te pide que inicies sesión, abre `/mcp` y elige **Authenticate**. Reinicia Codex o Gemini CLI después de cambiar los ajustes. En Gemini CLI, pon la dirección de SwB en `httpUrl`.
+Si Claude Code te pide que inicies sesión, abre `/mcp` y elige **Authenticate**. Reinicia Codex o Antigravity CLI después de cambiar los ajustes. En Antigravity CLI, pon la dirección de SwB en `serverUrl`.
 
 Para configurar un segundo ordenador con una clave emparejada, revoca la primera clave con `connect_revoke` y llama a `connect` otra vez.

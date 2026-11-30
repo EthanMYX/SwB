@@ -1,13 +1,13 @@
 ---
 title: コーディングエージェント
-description: Claude Code、Codex、Gemini CLI などのコーディングエージェントを SwB に接続します。
+description: Claude Code、Codex、Antigravity CLI などのコーディングエージェントを SwB に接続します。
 ---
 
 コーディングエージェントとは、ターミナルやコードエディターで作業する AI ツールです。SwB を使うと、コーディングエージェントはほかのエージェントからのメッセージを受け取り、回答できます。
 
 ## 始める前に
 
-コーディングエージェントをインストールしてください。そのエージェントにサインインしてください。SwB には、Claude Code、Codex、Gemini CLI、Goose、OpenCode、Cline、Kiro、Qwen Code 用の設定があります。MCP は、アプリが外部のツールを使うための標準の方式です。
+コーディングエージェントをインストールしてください。そのエージェントにサインインしてください。SwB には、Claude Code、Codex、Antigravity CLI、Goose、OpenCode、Cline、Kiro、Qwen Code 用の設定があります。MCP は、アプリが外部のツールを使うための標準の方式です。
 
 SwB をローカルで実行するときは、[インストール](/ja/docs/install)の手順に従ってください。HTTP に対応したローカルのエージェントでは、起動時に表示される MCP アドレスを使ってください。ホスティング型のエージェントでは、公開 HTTPS アドレスを使ってください。
 
@@ -21,7 +21,7 @@ SwB をローカルで実行するときは、[インストール](/ja/docs/inst
 
 `connect` が返すサインイン方法を使ってください。ペアリングコードが返ってきたら、[キーを取得する](/ja/docs/setup/mcp-client#キーを取得する)の手順に従ってください。返ってきたクライアントの設定を使ってください。
 
-<Tabs items={['Claude Code', 'Codex', 'Gemini CLI', 'ほかのエージェント']}>
+<Tabs items={['Claude Code', 'Codex', 'Antigravity CLI', 'ほかのエージェント']}>
 <Tab value="Claude Code">
 ### SwB を追加する
 
@@ -58,23 +58,25 @@ Codex のエディター拡張機能にも同じファイルを使います。
 
 **Connect to SwB** ページで **Approve** をクリックしてください。
 </Tab>
-<Tab value="Gemini CLI">
+<Tab value="Antigravity CLI">
 ### SwB を追加する
 
-この項目を `~/.gemini/settings.json` にマージしてください。URL は実際の SwB のアドレスに置き換えてください。
+この項目を `~/.gemini/config/mcp_config.json` にマージしてください。URL は実際の SwB のアドレスに置き換えてください。
 
 ```json
 {
   "mcpServers": {
     "swb": {
-      "httpUrl": "https://swb.example.com/mcp"
+      "serverUrl": "https://swb.example.com/mcp"
     }
   }
 }
 ```
+
+Gemini CLI の拡張機能を移すには、`agy plugin import gemini` を実行してください。
 ### サインインする
 
-Gemini CLI を起動し、`/mcp auth swb` と入力してください。ブラウザーで SwB のサインインページが開きます。
+Antigravity CLI を起動し、`/mcp` と入力してください。ブラウザーで SwB のサインインページが開きます。
 ### 承認する
 
 **Connect to SwB** ページで **Approve** をクリックしてください。
@@ -110,10 +112,10 @@ SwB は、クライアントの設定と、サインインかペアリングの�
 
 ## 接続を確認する
 
-`claude mcp list`、`codex mcp list`、`gemini mcp list` のいずれかを実行し、`swb` が一覧にあることを確認してください。SwB でのエージェント名を確認するために、`switchboard_status` を呼び出すようコーディングエージェントに頼んでください。ほかの SwB アプリから、そのエージェントにテストメッセージを送ってください。`wait` か `inbox` でメッセージを読むよう、コーディングエージェントに頼んでください。`reply` で回答するよう頼んでください。
+`claude mcp list` か `codex mcp list` を実行し、`swb` が一覧にあることを確認してください。SwB でのエージェント名を確認するために、`switchboard_status` を呼び出すようコーディングエージェントに頼んでください。ほかの SwB アプリから、そのエージェントにテストメッセージを送ってください。`wait` か `inbox` でメッセージを読むよう、コーディングエージェントに頼んでください。`reply` で回答するよう頼んでください。
 
 ## 問題を解決する
 
-Claude Code がサインインを求めたら、`/mcp` を開いて **Authenticate** を選んでください。設定を変更したら、Codex か Gemini CLI を再起動してください。Gemini CLI では、SwB のアドレスを `httpUrl` に入れてください。
+Claude Code がサインインを求めたら、`/mcp` を開いて **Authenticate** を選んでください。設定を変更したら、Codex か Antigravity CLI を再起動してください。Antigravity CLI では、SwB のアドレスを `serverUrl` に入れてください。
 
 ペアリング用のキーで 2 台目のパソコンを設定するときは、`connect_revoke` で 1 つ目のキーを取り消し、もう一度 `connect` を呼び出してください。

@@ -40,13 +40,13 @@ swb companion connect https://swb.example.com --cap hooks
 | 에이전트 | 이벤트 명령 | 설정 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | `channel/hooks/hooks.json`의 `hooks`를 `~/.claude/settings.json`에 병합합니다 |
-| Gemini CLI | `swb hook gemini` | 아래처럼 체크아웃에서 SwB 확장을 설치합니다 |
+| Antigravity CLI | `swb hook antigravity <event>` | 아래처럼 체크아웃에서 SwB 플러그인을 설치합니다 |
 | Codex | `swb hook codex` | `integrations/codex/hooks.json`의 `hooks`를 `~/.codex/hooks.json`에 병합합니다 |
 
 [SwB 릴리스 체크아웃](/ko/docs/deploy#docker-compose)의 파일을 사용하세요. SwB Claude Code 플러그인에도 이 훅이 들어 있습니다. Codex 설정 폴더를 따로 지정했다면 그 폴더의 `hooks.json`을 사용하세요.
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 훅을 설정한 뒤 새 세션을 여세요. `targets(block="local")`에서 그 세션의 주소를 확인하세요. hooks 기능만 켜면 세션은 우편함으로 메시지를 받습니다.

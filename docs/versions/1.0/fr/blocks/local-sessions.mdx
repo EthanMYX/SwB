@@ -40,14 +40,9 @@ Installez la commande `swb` avec [pipx](/fr/docs/install). Placez `swb` dans le 
 | Agent | Commande d'événement | Configuration |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | Fusionnez les `hooks` de `channel/hooks/hooks.json` dans `~/.claude/settings.json` |
-| Gemini CLI | `swb hook gemini` | Installez l'extension SwB depuis le clone local, comme indiqué ci-dessous |
 | Codex | `swb hook codex` | Fusionnez les `hooks` de `integrations/codex/hooks.json` dans `~/.codex/hooks.json` |
 
 Utilisez les fichiers du [clone local de la version publiée de SwB](/fr/docs/deploy#docker-compose). Le plugin SwB pour Claude Code inclut aussi ces hooks. Pour un dossier de paramètres Codex personnalisé, utilisez le `hooks.json` de ce dossier.
-
-```sh
-gemini extensions install /path/to/SwB/integrations/gemini
-```
 
 Ouvrez une nouvelle session après la configuration du hook. Cherchez son adresse dans `targets(block="local")`. Avec la seule fonction `hooks`, les sessions reçoivent les messages dans leur boîte aux lettres.
 

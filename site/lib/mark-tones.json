@@ -4,6 +4,11 @@
     "luminance": 0.02,
     "chroma": 0.069
   },
+  "avatars/antigravity.png": {
+    "tone": "light",
+    "luminance": 1,
+    "chroma": 0
+  },
   "avatars/capy-96.webp": {
     "tone": "none",
     "luminance": 0.103,

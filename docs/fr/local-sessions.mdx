@@ -40,13 +40,13 @@ Installez la commande `swb` avec [pipx](/fr/docs/install). Placez `swb` dans le 
 | Agent | Commande d'événement | Configuration |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | Fusionnez les `hooks` de `channel/hooks/hooks.json` dans `~/.claude/settings.json` |
-| Gemini CLI | `swb hook gemini` | Installez l'extension SwB depuis le clone local, comme indiqué ci-dessous |
+| Antigravity CLI | `swb hook antigravity <event>` | Installez le plugin SwB depuis le clone local, comme indiqué ci-dessous |
 | Codex | `swb hook codex` | Fusionnez les `hooks` de `integrations/codex/hooks.json` dans `~/.codex/hooks.json` |
 
 Utilisez les fichiers du [clone local de la version publiée de SwB](/fr/docs/deploy#docker-compose). Le plugin SwB pour Claude Code inclut aussi ces hooks. Pour un dossier de paramètres Codex personnalisé, utilisez le `hooks.json` de ce dossier.
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 Ouvrez une nouvelle session après la configuration du hook. Cherchez son adresse dans `targets(block="local")`. Avec la seule fonction `hooks`, les sessions reçoivent les messages dans leur boîte aux lettres.
@@ -73,7 +73,7 @@ Utilisez Rex 0.1.0-preview.25 ou une version plus récente. Le compagnon liste l
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-Chaque volet devient la cible `local:session:<companion>:rex:<block uuid>`. L'UUID du bloc est la partie de l'ID de bloc qui suit `block:`. SwB colle le message dans le volet et appuie sur Entrée. SwB remet un message à un volet qui exécute un agent connu, par exemple Claude Code, Codex ou Gemini CLI. Pour un volet qui exécute un shell ou un autre programme, SwB garde le message dans une boîte aux lettres.
+Chaque volet devient la cible `local:session:<companion>:rex:<block uuid>`. L'UUID du bloc est la partie de l'ID de bloc qui suit `block:`. SwB colle le message dans le volet et appuie sur Entrée. SwB remet un message à un volet qui exécute un agent connu, par exemple Claude Code, Codex ou Antigravity CLI. Pour un volet qui exécute un shell ou un autre programme, SwB garde le message dans une boîte aux lettres.
 
 Pour recevoir les réponses du volet, configurez le [hook d'état](#hooks-détat) adapté. Le hook lit `REX_BLOCK`, que Rex définit dans chaque volet. L'état d'une session apparaît comme `unknown` jusqu'à ce qu'un hook d'état le signale. Envoyez un court message de test à la cible. Vérifiez qu'il apparaît dans le volet. Si vous avez configuré un hook d'état, vérifiez la réponse avec `result`.
 
