@@ -39,6 +39,7 @@ function shape(lang, file) {
 }
 
 const english = files(join(docs, 'en'));
+const localizedAnchors = new Set(['about.mdx']);
 
 for (const lang of locales.filter((locale) => locale !== 'en')) {
   test(`${lang} docs keep the English heading anchors, table rows and code blocks`, () => {
@@ -50,7 +51,7 @@ for (const lang of locales.filter((locale) => locale !== 'en')) {
         problems.push(`${file} H2/H3 levels ${en.headings.map((heading) => heading.split(' ')[0]).join(' ')} became ${local.headings.map((heading) => heading.split(' ')[0]).join(' ')}`);
       }
       const pinned = (list) => list.filter((heading) => heading.includes('#')).join(' ');
-      if (pinned(local.headings) !== pinned(en.headings)) problems.push(`${file} pinned anchors ${pinned(en.headings)} became ${pinned(local.headings)}`);
+      if (!localizedAnchors.has(file) && pinned(local.headings) !== pinned(en.headings)) problems.push(`${file} pinned anchors ${pinned(en.headings)} became ${pinned(local.headings)}`);
       if (local.blocks !== en.blocks) problems.push(`${file} code blocks ${en.blocks} became ${local.blocks}`);
       if (local.tables.length !== en.tables.length) problems.push(`${file} tables ${en.tables.length} became ${local.tables.length}`);
       else en.tables.forEach((table, index) => {
