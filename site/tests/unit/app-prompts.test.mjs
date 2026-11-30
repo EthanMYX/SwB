@@ -118,3 +118,18 @@ test('keeps other chat channels out of every app prompt', () => {
     assert.doesNotMatch(text, channels, `${id} prompt mentions a chat channel`);
   }
 });
+
+test('keeps local device setup out of cloud app prompts and invented commands out of every prompt', () => {
+  const runs = Object.fromEntries([...read('site/lib/app-facts.ts').matchAll(/'?([a-z0-9-]+)'?: \['\w+', '\w+', '(cloud|computer|companion|both)'\]/g)].map(([, id, where]) => [id, where]));
+  const documented = {};
+  for (const { id, prompt } of apps) {
+    if (runs[id] === 'cloud') {
+      for (const local of ['companion connect', 'swb hook', '~/.config/swb/ade', 'Status hooks']) {
+        assert.ok(!sources[prompt].includes(local), `${id} prompt mentions ${local}`);
+      }
+    }
+    if (sources[prompt].includes(`"argv": ["${id}"`)) {
+      assert.ok(documented[id] && read(documented[id]).includes(`"argv": ["${id}"`), `${id} prompt invents the ${id} command`);
+    }
+  }
+});

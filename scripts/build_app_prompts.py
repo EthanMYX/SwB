@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 PROMPTS = ROOT / "docs/prompts"
 GROUPS = ROOT / "site/lib/app-groups.ts"
+FACTS = ROOT / "site/lib/app-facts.ts"
 CLI_AGENTS = {"claude-code": "Claude Code", "codex": "Codex", "antigravity-cli": "Antigravity CLI"}
 KINDS = {
     "coding-agent": (
@@ -17,6 +18,7 @@ KINDS = {
     "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
 }
 CHAT_CHANNELS = re.compile(r"^Ask me which chat apps already reach my agent\..*?^Use the Telegram setup guide at \S+\n", re.M | re.S)
+LOCAL_DEVICE = re.compile(r"\nFor a local webhook, pair the companion.*?(?=\n## Check the connection)", re.S)
 GUIDE = "Read the setup guide at https://swb.one/docs/setup/{id}.\n\n"
 
 
@@ -40,18 +42,34 @@ def coding_agent(base: str, app: str, name: str) -> str:
     return text
 
 
-def agent_tool(base: str, app: str, name: str) -> str:
+def agent_tool(base: str, app: str, name: str, runs_on: str) -> str:
     text = base.replace("Help me connect my app to SwB.", f"Help me connect {name} to SwB.")
-    text = CHAT_CHANNELS.sub(f"Pair {name} with SwB over MCP.\nUse MCP Events or a local webhook for notices about new messages.\n", text)
     text = text.replace("my agent name", "the agent name")
     text = text.replace("Ask me to choose a name for the agent.\nUse up to 40 lowercase letters, digits and dashes.\nStart with a letter or digit.\nUse my chosen name in place of `my-tool`.\n", f"Use `{app}` as the agent name.\n")
-    return text.replace("my-tool", app)
+    text = text.replace("Replace `my-tool` with my chosen name.\n", "")
+    events = "Use MCP Events for notices" if runs_on == "cloud" else "Use MCP Events or a local webhook for notices"
+    text = CHAT_CHANNELS.sub(f"Pair {name} with SwB over MCP.\n{events} about new messages.\n", text)
+    local = LOCAL_DEVICE.search(text)
+    head, block, tail = text[: local.start()], local[0], text[local.end():]
+    if runs_on == "cloud":
+        return (head + tail).replace("my-tool", app)
+    return head.replace("my-tool", app) + block + tail.replace("my-tool", app)
+
+
+def runs_on() -> dict[str, str]:
+    rows = re.findall(r"'?([a-z0-9-]+)'?: \['[A-Za-z]+', '[A-Za-z]+', '(cloud|computer|companion|both)'\]", FACTS.read_text())
+    return dict(rows)
 
 
 def build() -> dict[str, str]:
     bases = {kind: strip_guide((PROMPTS / f"{kind}.md").read_text()) for kind in ("coding-agent", "agent-tool")}
-    build_text = {"coding-agent": coding_agent, "agent-tool": agent_tool}
-    return {f"{app}.md": GUIDE.format(id=app) + build_text[kind](bases[kind], app, name) for app, (name, kind) in apps().items()}
+    runs = runs_on()
+    return {
+        f"{app}.md": GUIDE.format(id=app) + (
+            coding_agent(bases[kind], app, name) if kind == "coding-agent" else agent_tool(bases[kind], app, name, runs[app])
+        )
+        for app, (name, kind) in apps().items()
+    }
 
 
 def main() -> None:
