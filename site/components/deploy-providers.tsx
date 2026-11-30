@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { deployProviders } from '@/lib/flags';
 import { localize, type Locale } from '@/lib/i18n';
@@ -19,18 +19,18 @@ export function ProviderMark({ name }: { name: Mark }) {
 }
 
 export function DeployTile({ href, mark, name, plan, tunnel = false, grouped = false }: {
-  href: string; mark: Mark; name: string; plan: string; tunnel?: boolean; grouped?: boolean;
+  href: string; mark?: Mark; name: string; plan?: string; tunnel?: boolean; grouped?: boolean;
 }) {
   const Arrow = href.startsWith('/') ? ArrowRight : ArrowUpRight;
   return (
     <Link href={href} data-provider-tile={mark} data-deploy-tunnel={tunnel || undefined}
-      className={grouped ? `${deployRowClass} rounded-none border-0 not-last:border-b focus-visible:-outline-offset-2 min-[900px]:min-h-0 min-[900px]:py-0` : deployRowClass}>
-      {tunnel ? (
+      className={grouped ? `${deployRowClass} rounded-none border-0 not-last:border-b focus-visible:-outline-offset-2` : deployRowClass}>
+      {!mark ? <BookOpen aria-hidden="true" /> : tunnel ? (
         <svg aria-hidden="true" viewBox="0 0 16 16"><image href="/marks/cloudflare.svg" width="16" height="16" /></svg>
       ) : <ProviderMark name={mark} />}
       <span className="grid min-w-0 grid-cols-[auto_auto] items-baseline justify-start gap-x-2" data-provider-text>
         <strong className="whitespace-nowrap font-semibold">{name}</strong>{' '}
-        <span className="text-xs leading-4 font-normal whitespace-nowrap text-fd-muted-foreground" data-provider-plan>{plan}</span>
+        {plan && <span className="text-xs leading-4 font-normal whitespace-nowrap text-fd-muted-foreground" data-provider-plan>{plan}</span>}
       </span>
       <Arrow aria-hidden="true" className="text-fd-muted-foreground" data-provider-arrow />
     </Link>
@@ -40,7 +40,7 @@ export function DeployTile({ href, mark, name, plan, tunnel = false, grouped = f
 export function DeployProviders({ lang, landing = false }: { lang: Locale; landing?: boolean }) {
   return (
     <div className={landing
-      ? 'grid auto-rows-fr overflow-hidden rounded-md border border-(--border-strong) min-[900px]:[contain:size]'
+      ? 'grid auto-rows-fr overflow-hidden rounded-md border border-(--border-strong)'
       : 'not-prose grid gap-3'}
       data-deploy-providers>
       {Object.values(deployProviders).map((provider) => {

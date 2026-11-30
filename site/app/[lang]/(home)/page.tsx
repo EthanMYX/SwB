@@ -1,18 +1,17 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
 import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
-import { ArrowRight, BookOpen, Plug } from 'lucide-react';
+import { Plug } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AgentExchange } from '@/components/agent-exchange';
-import { BlockHeader, GuideLink } from '@/components/block-actions';
-import { deployRowClass, DeployProviders, DeployTile } from '@/components/deploy-providers';
+import { DeployCommand, DeployCommandTabs } from '@/components/deploy-command';
+import { DeployProviders, DeployTile } from '@/components/deploy-providers';
 import { GitHubMark } from '@/components/github-mark';
 import { HeroMotion } from '@/components/hero-motion';
 import { HeroTitle } from '@/components/hero-title';
 import { CopyInstall } from '@/components/landing-controls';
 import { MarkTile } from '@/components/mark-tile';
-import { CopyTextButton } from '@/components/prompt-actions';
 import { SiteContainer } from '@/components/site-container';
 import { HeroDither } from '@/components/hero-dither';
 import { SwitchboardHero } from '@/components/switchboard-hero';
@@ -26,9 +25,13 @@ import { releaseBranch, repository } from '@/lib/urls';
 export const dynamicParams = false;
 
 const sectionTitle = 'font-display text-3xl font-extrabold tracking-tight sm:text-4xl';
-const deployIntro = 'text-sm leading-5 text-fd-muted-foreground';
+const swbRelease = '1.1.0';
+const localCommands = [
+  { id: 'uvx', command: `uvx swb-one==${swbRelease} up` },
+  { id: 'pipx', command: `pipx install swb-one==${swbRelease}\nswb up` },
+] as const;
 const compose = `git clone -b ${releaseBranch} \\
-  ${repository}.git
+${repository}.git
 cd SwB
 mkdir -p data
 SWB_UID="$(id -u)" docker compose up`;
@@ -39,27 +42,12 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>) {
   return pageMetadata(lang, '/', 'SwB', tagline[lang]);
 }
 
-function DeployOption({ heading, intro, children, guide, secondary }: {
-  heading: string; intro: string; children: ReactNode; guide?: ReactNode; secondary: ReactNode;
-}) {
+function DeployOption({ heading, children, secondary }: { heading: string; children: ReactNode; secondary: ReactNode }) {
   return (
-    <div className="grid min-w-0 gap-2 min-[900px]:row-span-4 min-[900px]:grid-rows-subgrid" data-deploy-option>
-      <BlockHeader guides={guide}><h3 className="text-base font-semibold">{heading}</h3></BlockHeader>
-      <p className={deployIntro}>{intro}</p>
+    <div className="grid min-w-0 content-start gap-2 min-[900px]:row-span-3 min-[900px]:grid-rows-subgrid" data-deploy-option>
+      <h3 className="text-base font-semibold">{heading}</h3>
       <div className="grid min-w-0" data-deploy-primary>{children}</div>
-      <div className="grid min-w-0" data-deploy-secondary>{secondary}</div>
-    </div>
-  );
-}
-
-function DeployCommand({ children, labels }: {
-  children: string; labels: { copy: string; copied: string };
-}) {
-  return (
-    <div className="relative grid min-w-0" data-deploy-command>
-      <pre className={`overflow-x-auto whitespace-pre rounded-lg border bg-fd-muted py-2 ps-3 pe-9 font-mono text-[13px] leading-[18px] content-center`}><code>{children}</code></pre>
-      <CopyTextButton text={children} labels={labels} iconOnly
-        className="swb-button swb-button-icon absolute top-1 right-1 size-6 text-fd-muted-foreground hover:bg-fd-background hover:text-fd-foreground" />
+      <div className="grid min-w-0 content-start gap-2" data-deploy-secondary>{secondary}</div>
     </div>
   );
 }
@@ -106,28 +94,22 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-deploy">
             <h2 id="landing-deploy" className={sectionTitle}>{deploy.title}</h2>
-            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1fr)] min-[900px]:gap-x-4 min-[900px]:gap-y-2 lg:gap-x-6" data-deploy-grid>
-              <DeployOption heading={deploy.local} intro={deploy.localIntro}
-                guide={<GuideLink href={localize(lang, '/docs/install')}>{deploy.localGuide}</GuideLink>}
-                secondary={<DeployCommand labels={copyLabels}>{'pipx install swb.one && swb up'}</DeployCommand>}>
-                <DeployCommand labels={copyLabels}>{copy.install}</DeployCommand>
-              </DeployOption>
-              <DeployOption heading={deploy.server} intro={deploy.serverIntro}
-                guide={<GuideLink href={`${deployGuide}#docker-compose`}>{deploy.serverGuide}</GuideLink>}
+            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-3 min-[900px]:gap-x-4 min-[900px]:gap-y-2 lg:gap-x-6" data-deploy-grid>
+              <DeployOption heading={deploy.local}
                 secondary={
-                  <DeployTile href={`${deployGuide}#cloudflare-tunnel`} mark="cloudflare"
-                    name="Cloudflare Tunnel" plan={deploy.freePlan} tunnel />
+                  <>
+                    <DeployTile href={`${deployGuide}#cloudflare-tunnel`} mark="cloudflare" name="Cloudflare Tunnel" plan={deploy.freePlan} tunnel />
+                    <DeployTile href={localize(lang, '/docs/install')} name={deploy.localGuide} />
+                  </>
                 }>
+                <DeployCommandTabs tabs={localCommands} labels={copyLabels} />
+              </DeployOption>
+              <DeployOption heading={deploy.server}
+                secondary={<DeployTile href={`${deployGuide}#docker-compose`} name={deploy.serverGuide} />}>
                 <DeployCommand labels={copyLabels}>{compose}</DeployCommand>
               </DeployOption>
-              <DeployOption heading={deploy.cloud} intro={deploy.cloudIntro}
-                secondary={
-                  <Link href={deployGuide} className={deployRowClass}>
-                    <BookOpen aria-hidden="true" />
-                    <strong className="font-semibold">{deploy.cloudGuide}</strong>
-                    <ArrowRight aria-hidden="true" className="text-fd-muted-foreground" />
-                  </Link>
-                }>
+              <DeployOption heading={deploy.cloud}
+                secondary={<DeployTile href={deployGuide} name={deploy.cloudGuide} />}>
                 <DeployProviders lang={lang} landing />
               </DeployOption>
             </div>
