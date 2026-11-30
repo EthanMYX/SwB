@@ -31,7 +31,27 @@ type Copy = {
     freePlan: string;
   };
   usage: { title: string; examples: [string, string, string, string, string, string] };
-  hero: { stem: string; endingPrefix?: string; endings: string[]; between: [string, string, string] };
+};
+
+type HeroCopy = { lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
+
+export const heroCopy: Record<Locale, HeroCopy> = {
+  en: { lead: 'The one switchboard where…', talks: 'talks to', realtime: 'in real time', sub: 'First-party agents work together, each in its own app',
+    without: ['without copy and paste', 'without sharing session tokens', 'without scripting websites'], fit: 5.98 },
+  de: { lead: 'Die eine Schaltzentrale, in der…', talks: 'spricht mit', realtime: 'in Echtzeit', sub: 'Offizielle Agenten arbeiten zusammen, jeder in seiner eigenen App',
+    without: ['ohne Kopieren und Einfügen', 'ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern'], fit: 7.64 },
+  es: { lead: 'La única centralita donde…', talks: 'habla con', realtime: 'en tiempo real', sub: 'Agentes oficiales que trabajan juntos, cada uno en su propia app',
+    without: ['sin copiar y pegar', 'sin ceder tokens de sesión', 'sin automatizar webs'], fit: 7.17 },
+  fr: { lead: 'Le seul standard où…', talks: 'parle à', realtime: 'en temps réel', sub: 'Des agents officiels qui collaborent, chacun dans son application',
+    without: ['sans copier-coller', 'sans partager de jetons', 'sans automatiser le navigateur'], fit: 6.4 },
+  ja: { lead: 'ひとつのスイッチボードで…', talks: 'と', realtime: 'リアルタイムで会話', sub: '公式のエージェント同士が連携する。それぞれ自分のアプリで',
+    without: ['コピー＆ペーストは不要', 'セッションの共有は不要', 'Web の自動操作は不要'], fit: 9.6 },
+  ko: { lead: '하나의 스위치보드에서…', talks: '와', realtime: '실시간으로 대화', sub: '각 플랫폼의 자체 에이전트가 협업하며, 각자의 앱에서 그대로',
+    without: ['복사 붙여넣기 없이', '세션 토큰 공유 없이', '웹사이트 자동화 없이'], fit: 7.2 },
+  'zh-Hans': { lead: '用一台交换机实现……', talks: '与', realtime: '实时对话', sub: '第一方智能体协同工作，各自留在自己的应用里',
+    without: ['不必复制粘贴', '不必交出会话令牌', '不必模拟网页操作'], fit: 4.4 },
+  'zh-Hant': { lead: '用一台交換機實現……', talks: '與', realtime: '即時對話', sub: '第一方代理協同工作，各自留在自己的應用程式裡',
+    without: ['不必複製貼上', '不必交出工作階段權杖', '不必模擬網頁操作'], fit: 4.4 },
 };
 
 export const landingCopy: Record<Locale, Copy> = {
@@ -47,11 +67,6 @@ export const landingCopy: Record<Locale, Copy> = {
     openSource: 'Free and open source under Apache-2.0',
     boardAlt: 'SwB connects your apps',
     boardHint: 'Select an app to set it up.',
-    hero: {
-      stem: 'First-party agents working together, without',
-      endings: ['running CLIs', 'risking a ban', 'sharing session tokens', 'leaving their apps', 'moving them', 'scripting websites'],
-      between: ['Real-time conversations between ', ' and ', ''],
-    },
     positioning: {
       title: 'Every agent works in its own app',
       lead: 'SwB carries messages and replies between the apps you use.',
@@ -93,12 +108,6 @@ export const landingCopy: Record<Locale, Copy> = {
     openSource: '采用 Apache-2.0 许可证，免费开源',
     boardAlt: 'SwB 连接你的各个应用',
     boardHint: '选择一个应用，开始设置。',
-    hero: {
-      stem: '第一方智能体协同工作，',
-      endingPrefix: '不必',
-      endings: ['运行 CLI', '担心封号', '交出会话令牌', '离开自己的应用', '更换平台', '模拟网页操作'],
-      between: ['', ' 与 ', ' 实时对话'],
-    },
     positioning: {
       title: '每个智能体都在自己的应用里工作',
       lead: 'SwB 在你常用的应用之间传递消息和回复。',
@@ -140,12 +149,6 @@ export const landingCopy: Record<Locale, Copy> = {
     openSource: '採用 Apache-2.0 授權，免費開源',
     boardAlt: 'SwB 連接你的各個應用程式',
     boardHint: '選取一個應用程式，開始設定。',
-    hero: {
-      stem: '第一方代理協同工作，',
-      endingPrefix: '不必',
-      endings: ['執行 CLI', '擔心帳號遭停權', '交出工作階段權杖', '離開自己的應用程式', '更換平台', '模擬網頁操作'],
-      between: ['', ' 與 ', ' 即時對話'],
-    },
     positioning: {
       title: '每個代理都在自己的應用程式裡工作',
       lead: 'SwB 在你慣用的應用程式之間傳遞訊息和回覆。',
@@ -187,23 +190,6 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Gratis y de código abierto con licencia Apache-2.0",
     "boardAlt": "SwB conecta tus apps",
     "boardHint": "Selecciona una app para configurarla.",
-    "hero": {
-      "stem": "Agentes oficiales de cada plataforma que trabajan juntos,",
-      "endingPrefix": "sin ",
-      "endings": [
-        "ejecutar CLI",
-        "riesgo de bloqueo",
-        "ceder tokens de sesión",
-        "salir de sus apps",
-        "migrarlos",
-        "automatizar webs"
-      ],
-      "between": [
-        "Conversaciones en tiempo real entre ",
-        " y ",
-        ""
-      ]
-    },
     "positioning": {
       "title": "Cada agente trabaja en su propia app",
       "lead": "SwB lleva mensajes y respuestas entre las apps que usas."
@@ -245,23 +231,6 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Gratuit et open source sous licence Apache-2.0",
     "boardAlt": "SwB connecte vos applications",
     "boardHint": "Sélectionnez une application pour la configurer.",
-    "hero": {
-      "stem": "Des agents officiels qui collaborent,",
-      "endingPrefix": "sans ",
-      "endings": [
-        "lancer de CLI",
-        "risque de bannissement",
-        "partager de jetons",
-        "quitter leur application",
-        "les déplacer",
-        "automatiser le navigateur"
-      ],
-      "between": [
-        "Conversations en temps réel entre ",
-        " et ",
-        ""
-      ]
-    },
     "positioning": {
       "title": "Chaque agent travaille dans son application",
       "lead": "SwB transmet les messages et les réponses entre les applications que vous utilisez."
@@ -303,23 +272,6 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Kostenlos und Open Source unter Apache-2.0",
     "boardAlt": "SwB verbindet Ihre Apps",
     "boardHint": "Wählen Sie eine App zum Einrichten aus.",
-    "hero": {
-      "stem": "Offizielle Agenten arbeiten zusammen,",
-      "endingPrefix": "ohne ",
-      "endings": [
-        "CLIs zu starten",
-        "Kontosperren zu riskieren",
-        "Sitzungstokens zu teilen",
-        "ihre Apps zu verlassen",
-        "sie zu migrieren",
-        "Websites fernzusteuern"
-      ],
-      "between": [
-        "Echtzeit-Unterhaltungen zwischen ",
-        " und ",
-        ""
-      ]
-    },
     "positioning": {
       "title": "Jeder Agent arbeitet in seiner eigenen App",
       "lead": "SwB überträgt Nachrichten und Antworten zwischen den Apps, die Sie nutzen."
@@ -361,22 +313,6 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Apache-2.0 라이선스의 무료 오픈 소스",
     "boardAlt": "SwB이 내 앱들을 연결합니다",
     "boardHint": "설정할 앱을 선택하세요.",
-    "hero": {
-      "stem": "각 플랫폼의 자체 에이전트 협업,",
-      "endings": [
-        "CLI 실행 없이",
-        "계정 정지 걱정 없이",
-        "세션 토큰 공유 없이",
-        "각자의 앱에서 그대로",
-        "옮길 필요 없이",
-        "웹사이트 자동화 없이"
-      ],
-      "between": [
-        "",
-        " 및 ",
-        " 간 실시간 대화"
-      ]
-    },
     "positioning": {
       "title": "모든 에이전트는 자기 앱에서 일합니다",
       "lead": "SwB이 내가 쓰는 앱들 사이에서 메시지와 답장을 전달합니다."
@@ -418,22 +354,6 @@ export const landingCopy: Record<Locale, Copy> = {
     "openSource": "Apache-2.0 ライセンスの無料オープンソース",
     "boardAlt": "SwB がアプリをつなぎます",
     "boardHint": "アプリを選択してセットアップしてください。",
-    "hero": {
-      "stem": "公式のエージェント同士が連携。",
-      "endings": [
-        "CLI の実行は不要",
-        "BAN の心配は不要",
-        "セッションの共有は不要",
-        "アプリの乗り換えは不要",
-        "移行作業は不要",
-        "Web の自動操作は不要"
-      ],
-      "between": [
-        "",
-        " と ",
-        " がリアルタイムで会話"
-      ]
-    },
     "positioning": {
       "title": "エージェントはそれぞれのアプリで働きます",
       "lead": "SwB は、普段使うアプリの間でメッセージと返信を受け渡します。"

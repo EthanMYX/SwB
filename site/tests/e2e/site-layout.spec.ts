@@ -27,7 +27,7 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
     const compact = width < 768;
     const search = width < 1024 ? 'search-icon' : 'search';
     const items = compact
-      ? ['search-icon', 'menu']
+      ? ['menu']
       : ['docs', 'setup', 'about', search, 'version', 'address', 'language', 'github'];
     expect(Object.keys(home)).toEqual(['header', 'brand', ...items]);
 
@@ -80,9 +80,9 @@ test('landing, About and docs render matching header control gaps before hydrati
       };
     });
     expect(layout.order, path).toEqual(compact
-      ? ['search-icon', 'menu']
+      ? ['menu']
       : [width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github']);
-    expect(layout.gaps).toHaveLength(compact ? 1 : 4);
+    expect(layout.gaps).toHaveLength(compact ? 0 : 4);
     if (!compact) expect(layout.columns).toBe(layout.gaps.length + 1);
     for (const measured of layout.gaps) expect(Math.abs(measured - gap), path).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.last - layout.right), path).toBeLessThanOrEqual(1);
@@ -112,6 +112,7 @@ test('the brand slot keeps the docs navigation fixed while its font loads', asyn
 });
 
 test('a streamed header keeps the search control in its final position', async ({ page, request, baseURL }) => {
+  test.skip(page.viewportSize()!.width < 768, 'The compact header keeps search in its menu');
   const response = await request.get('/docs');
   expect(response.ok()).toBe(true);
   const html = await response.text();
@@ -253,8 +254,8 @@ test('the open-source statement is visible in all landing heroes', async ({ page
     ['/zh-Hant', '採用 Apache-2.0 授權，免費開源'],
   ]) {
     await page.goto(path);
-    const license = page.locator('.swb-hero-copy').getByRole('link', { name: text });
-    await expect(license).toBeInViewport();
+    const license = page.locator('.swb-hero-controls').getByRole('link', { name: text });
+    await expect(license).toBeVisible();
     await expect(license).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE');
   }
 });
@@ -284,7 +285,7 @@ test('landing header, hero, sections and footer share both grid edges', async ({
   }
 });
 
-test('hero actions share a baseline and keep mobile actions, license and command in order', async ({ page }) => {
+test('hero actions share a baseline and stack the actions, command and license in order', async ({ page }) => {
   for (const [path, label] of [
     ['/', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
@@ -292,48 +293,41 @@ test('hero actions share a baseline and keep mobile actions, license and command
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
+      const at = path + ' at ' + width + 'px';
       const actions = page.locator('[data-hero-actions]');
       await expect(actions.getByRole('link', { name: label, exact: true })).toBeVisible();
-      const { setup, github, chip, license, copy, hub, sameWeight, fits, inDomOrder } = await page.evaluate(() => {
+      const { setup, github, chip, license, sameWeight, fits, inDomOrder } = await page.evaluate(() => {
         const select = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-        const box = (selector: string) => select(selector).getBoundingClientRect().toJSON();
         const setupButton = select('[data-hero-actions] > a:first-child');
         const gitHubLink = select('[data-hero-actions] > a:last-child');
-        const license = select('.swb-hero-copy a[href$="/LICENSE"]').parentElement!;
+        const chip = select('[data-install-chip]');
+        const license = select('.swb-hero-controls a[href$="/LICENSE"]');
         const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
         return {
           setup: setupButton.getBoundingClientRect().toJSON(),
           github: gitHubLink.getBoundingClientRect().toJSON(),
-          chip: box('[data-install-chip]'),
+          chip: chip.getBoundingClientRect().toJSON(),
           license: license.getBoundingClientRect().toJSON(),
-          copy: box('.swb-hero-copy'),
-          hub: box('.swb-hero'),
           sameWeight: getComputedStyle(setupButton).fontWeight === getComputedStyle(gitHubLink).fontWeight,
           fits: [setupButton, gitHubLink].every((button) => button.scrollWidth <= button.clientWidth),
-          inDomOrder: follows(gitHubLink, license) && follows(license, select('[data-install-chip]')),
+          inDomOrder: follows(gitHubLink, chip) && follows(chip, license),
         };
       });
       expect(setup.height).toBe(40);
       expect(github.height).toBe(40);
-      expect(Math.abs(setup.top - github.top), `${path} at ${width}px`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(setup.top - github.top), at).toBeLessThanOrEqual(0.5);
       expect(sameWeight).toBe(true);
       expect(fits).toBe(true);
-      expect(github.right).toBeLessThanOrEqual(copy.right + 1);
       expect(chip.height).toBeLessThanOrEqual(28);
-      if (chip.top >= github.bottom) {
-        expect(inDomOrder).toBe(true);
-        expect(license.top).toBeGreaterThan(github.bottom);
-        expect(chip.top).toBeGreaterThan(license.bottom);
-        expect(Math.abs(setup.left - chip.left)).toBeLessThanOrEqual(1);
-        expect(license.top - github.bottom).toBeCloseTo(chip.top - license.bottom, 0);
+      expect(inDomOrder).toBe(true);
+      expect(chip.top, at).toBeGreaterThan(github.bottom);
+      expect(license.top, at).toBeGreaterThan(chip.bottom);
+      if (width >= 1024) {
+        for (const left of [chip.left, license.left]) expect(Math.abs(left - setup.left), at).toBeLessThanOrEqual(1);
       } else {
-        expect(width).not.toBe(390);
-        expect(chip.left).toBeGreaterThan(github.right);
-        expect(license.top).toBeGreaterThan(Math.max(chip.bottom, github.bottom));
-        expect(Math.abs((chip.top + chip.bottom) / 2 - (github.top + github.bottom) / 2)).toBeLessThanOrEqual(1);
+        const middle = (setup.left + github.right) / 2;
+        for (const box of [chip, license]) expect(Math.abs((box.left + box.right) / 2 - middle), at).toBeLessThanOrEqual(1);
       }
-      expect(Math.abs(setup.left - license.left)).toBeLessThanOrEqual(1);
-      if (width >= 1024) expect(Math.abs((copy.top + copy.bottom) / 2 - (hub.top + hub.bottom) / 2)).toBeLessThanOrEqual(1);
     }
   }
 });

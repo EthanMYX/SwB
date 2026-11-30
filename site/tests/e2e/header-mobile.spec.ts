@@ -47,7 +47,6 @@ for (const colorScheme of ['light', 'dark'] as const) {
               items: visible.map((item) => item.getAttribute('data-header-item')),
               boxes,
               brandHeight: brandBox.height,
-              gap: boxes[1].x - (boxes[0].x + boxes[0].width),
               fits: document.documentElement.scrollWidth <= window.innerWidth && [header, nav, brand, controls].every((element) =>
                 element.scrollWidth <= element.clientWidth && element.scrollHeight <= element.clientHeight),
               within: boxes.every(({ x, y, width, height }) =>
@@ -57,15 +56,14 @@ for (const colorScheme of ['light', 'dark'] as const) {
           });
 
           expect(layout.brandParts, path).toEqual({ mark: 1, wordmark: 'SwB' });
-          expect(layout.interactive, path).toEqual(['brand', 'search-icon', 'menu']);
-          expect(layout.items, path).toEqual(['search-icon', 'menu']);
+          expect(layout.interactive, path).toEqual(['brand', 'menu']);
+          expect(layout.items, path).toEqual(['menu']);
           expect(layout.tabs, path).toBe(0);
           for (const box of layout.boxes) {
             expect(box.width, path).toBeGreaterThanOrEqual(44);
             expect(box.height, path).toBeGreaterThanOrEqual(44);
           }
           expect(layout.brandHeight, path).toBeGreaterThanOrEqual(28);
-          expect(layout.gap, path).toBeGreaterThanOrEqual(8);
           expect(layout.fits, `${path} content fits its header boxes`).toBe(true);
           expect(layout.within, `${path} controls fit to the right of the brand`).toBe(true);
           reference ??= layout.boxes;

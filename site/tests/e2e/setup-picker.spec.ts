@@ -87,11 +87,12 @@ test('the docs picker combines and copies setup prompts without shifting', async
 });
 
 test('the hero CTA and all hub apps link to localized Get started and Connect routes', async ({ page }) => {
-  const apps = {
-    Slack: 'slack', Claude: 'claude', 'Capy Captain': 'capy', Dots: 'chatgpt-dots',
-    Discord: 'discord', ChatGPT: 'chatgpt-dots', Codex: 'codex', GitHub: 'github',
-    Gemini: 'gemini', 'Claude Code': 'claude-code', Grok: 'grok',
-    Telegram: 'telegram', 'Grok Bot': 'grok-bot', Muse: 'muse',
+  const apps: Record<string, string | null> = {
+    Slack: 'slack', Amp: null, Codex: 'codex', Discord: 'discord', Herdr: null, 'Antigravity CLI': 'antigravity',
+    Orca: null, Telegram: 'telegram', 'ChatGPT dots': 'chatgpt-dots', GitHub: 'github', Rex: null, Grok: 'grok',
+    Paseo: null, 'Claude Code': 'claude-code', 'WeChat ClawBot': 'wechat', Muse: 'muse', Conductor: null,
+    'Capy Captains': 'capy', Webhooks: 'webhook', 'Grok Bot': 'grok-bot', 'MCP client': null, OpenClaw: 'openclaw',
+    Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage',
   };
   for (const [prefix, title] of [
     ['', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
@@ -100,10 +101,10 @@ test('the hero CTA and all hub apps link to localized Get started and Connect ro
     const cta = page.getByRole('link', { name: title, exact: true });
     await expect(cta).toHaveAttribute('href', `${prefix}/docs/get-started`);
     await expect(cta.locator('svg.lucide-plug')).toHaveCount(1);
-    const board = page.locator('.swb-board:visible');
+    const board = page.locator('.swb-hex:visible');
     await expect(board.getByRole('link')).toHaveCount(Object.keys(apps).length);
     for (const [name, id] of Object.entries(apps)) {
-      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', `${prefix}/docs/connect?agents=${id}`);
+      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', id ? `${prefix}/docs/connect?agents=${id}` : `${prefix}/docs/get-started`);
     }
     await expect(page.locator('dialog')).toHaveCount(0);
   }

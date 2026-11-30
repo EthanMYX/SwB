@@ -6,7 +6,8 @@ import tones from '@/lib/mark-tones.json';
 
 export type MarkKind =
   | 'claude' | 'claude-code' | 'chatgpt' | 'dots' | 'codex' | 'antigravity' | 'gemini' | 'grok' | 'grok-bot' | 'muse' | 'swb' | 'capy'
-  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'lark' | 'matrix' | 'wechat' | 'imessage' | 'github' | 'webhook';
+  | 'openclaw' | 'slack' | 'discord' | 'telegram' | 'lark' | 'matrix' | 'wechat' | 'imessage' | 'github' | 'webhook'
+  | 'herdr' | 'rex' | 'conductor' | 'orca' | 'paseo' | 'amp';
 
 const avatar: Partial<Record<MarkKind, string>> = {
   claude: '/avatars/claude.png',
@@ -22,6 +23,12 @@ const avatar: Partial<Record<MarkKind, string>> = {
   openclaw: '/avatars/openclaw.png',
   swb: '/avatars/swb.png',
   capy: '/marks/captain.webp',
+  herdr: '/avatars/herdr.png',
+  rex: '/avatars/rex.png',
+  conductor: '/avatars/conductor.png',
+  orca: '/avatars/orca.png',
+  paseo: '/avatars/paseo.png',
+  amp: '/avatars/amp.png',
 };
 const platform: Partial<Record<MarkKind, [string, string]>> = {
   slack: ['/marks/slack.svg', 'var(--logo-slack)'],
