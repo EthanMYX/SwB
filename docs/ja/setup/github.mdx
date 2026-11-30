@@ -25,7 +25,7 @@ GitHub からサーバーの `https://swb.example.com/github/webhook` にアク�
 
 ### アプリに名前を付ける
 
-**GitHub App name** と **Homepage URL** を入力してください。ホームページには、リポジトリのアドレスを使うと便利です。
+**GitHub App name** と **Homepage URL** を入力してください。ホームページには、接続するリポジトリのアドレスを使えます。
 
 ### Webhook を設定する
 
@@ -147,7 +147,7 @@ blocks:
 
 サーバーの環境で、`SWB_EXAMPLE_GITHUB_SINK_URL` に受信側のアドレスを設定してください。
 
-**シンク**とは、イベントのコピーを受け取る URL です。SwB は `watch` モードで、一致する各シンクにコンパクトな JSON のイベントを送ります。シンクのルートがあるリポジトリは、既定で `watch` を使います。チャンネルとスペースのモードが優先されます。SwB は追加の詳細を `metadata` に引用して入れます。各リクエストでは、イベントの配信 ID を `Idempotency-Key` に使います。SwB は、接続の失敗、タイムアウト、HTTP 5xx の応答のときに再試行します。
+イベントのコピーを受け取る URL を**シンク**と呼びます。SwB は `watch` モードで、一致する各シンクにコンパクトな JSON のイベントを送ります。シンクのルートがあるリポジトリは、既定で `watch` を使います。チャンネルとスペースのモードが優先されます。SwB は追加の詳細を `metadata` に引用して入れます。各リクエストでは、イベントの配信 ID を `Idempotency-Key` に使います。SwB は、接続の失敗、タイムアウト、HTTP 5xx の応答のときに再試行します。
 
 Cloudflare Access でホストを保護している場合は、`/github/webhook` を通過させてください。このパスは GitHub の署名で保護されます。
 
