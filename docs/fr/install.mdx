@@ -5,9 +5,9 @@ description: Installez SwB avec uvx, pipx ou Docker.
 
 {/* prepublication */}
 
-SwB fonctionne sous Linux, macOS et Windows. Pour compiler SwB depuis le code source, suivez [Docker Compose](/fr/docs/deploy#docker-compose).
+Vous pouvez installer SwB sous Linux, macOS et Windows. Pour construire l’image à partir du code source, suivez le guide [Docker Compose](/fr/docs/deploy#docker-compose).
 
-Consultez le guide de [mise à jour de SwB](/fr/docs/updating).
+Pour une installation existante, suivez le guide de [mise à jour de SwB](/fr/docs/updating).
 
 ## Installer et démarrer
 
@@ -45,7 +45,7 @@ Utilisez un dossier vide pour vos fichiers SwB. La clé propriétaire permet à 
       ghcr.io/zhehanzhang/swb:1.1.0
     ```
 
-    Ces commandes créent un fichier `.env` privé et démarrent le conteneur. L'image garde ses données dans `/data`. Exécutez `docker exec swb swb login-link` pour obtenir un lien de connexion. Pour exécuter une autre commande SwB dans le conteneur, commencez-la par `docker exec -it swb swb`.
+    Ces commandes créent un fichier `.env` privé et démarrent le conteneur. Le conteneur exécute SwB de façon isolée. L’image garde ses données dans `/data`. Exécutez `docker exec swb swb login-link` pour obtenir un lien de connexion. Pour lancer une autre commande SwB dans le conteneur, faites-la précéder de `docker exec -it swb swb`.
   </Tab>
 </Tabs>
 
@@ -63,7 +63,7 @@ Utilisez `swb up --dir ./my-swb` pour choisir un dossier d'instance. Utilisez le
 curl -fsS http://127.0.0.1:8870/healthz
 ```
 
-Cette requête anonyme affiche `status` et `version`. Exécutez `swb status` ou appelez `/healthz` avec la clé propriétaire. Vous obtenez alors la liste des blocs, leur état et les variables manquantes.
+Cette requête affiche `status` et `version` avant la connexion. Exécutez `swb status` ou appelez `/healthz` avec la clé propriétaire. Vous obtenez la liste des blocs, leur état et les variables à renseigner.
 
 Pour un serveur SwB public, utilisez son adresse HTTPS.
 
@@ -98,4 +98,4 @@ Exécutez `swb --help` pour voir les groupes de commandes. Ajoutez `--help` à u
 
 {/* prepublication */}
 
-PyPI héberge le paquet `swb-one`. GitHub Container Registry héberge l'image `ghcr.io/zhehanzhang/swb`. Pour choisir une version précise, indiquez un numéro comme `1.1.0`. Le tag d'image `latest` suit la dernière version stable.
+PyPI héberge le paquet `swb-one`. GitHub Container Registry héberge l’image `ghcr.io/zhehanzhang/swb`. Pour choisir une version, indiquez un numéro comme `1.1.0`. L’étiquette `latest` désigne la dernière version stable de l’image.

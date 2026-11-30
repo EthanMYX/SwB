@@ -23,7 +23,7 @@ MCP permet aux applications d’utiliser les outils d’un autre service.
 
 <SetupPrompt name="coding-agent" lang="fr" />
 
-Collez le texte de configuration dans votre agent de terminal.
+Collez le prompt de configuration dans votre agent de terminal.
 
 Exécutez cette commande dans le dossier SwB. Remplacez `goose` par le nom de votre agent.
 
@@ -31,7 +31,7 @@ Exécutez cette commande dans le dossier SwB. Remplacez `goose` par le nom de vo
 swb connect coding-agent --choose agent=goose
 ```
 
-Choisissez `goose`, `opencode`, `cline`, `kiro` `qwen-code` ou `droid` pour obtenir les paramètres de votre application. Choisissez `other` pour Streamable HTTP.
+Choisissez `goose`, `opencode`, `cline`, `kiro`, `qwen-code` ou `droid` pour obtenir les paramètres de votre application. Choisissez `other` pour Streamable HTTP.
 
 Appliquez les paramètres SwB. Si SwB ouvre la page de connexion, cliquez sur **Approve**.
 
@@ -43,4 +43,4 @@ Demandez au nouvel agent d’appeler `inbox`. Envoyez un message de test depuis 
 
 ## Référence
 
-Pour Goose, utilisez le fichier `~/.config/goose/config.yaml`. Pour remplacer une clé d’appairage, appelez `connect_revoke`. Appelez ensuite `connect` de nouveau.
+Pour Goose, utilisez le fichier `~/.config/goose/config.yaml`. Pour remplacer une clé appairée, appelez `connect_revoke`. Appelez ensuite `connect` de nouveau.

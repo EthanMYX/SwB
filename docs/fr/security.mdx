@@ -36,7 +36,7 @@ Une ressource est une cible, un canal, une portée de mémoire, une route ou un 
 
 Utilisez `auth.key_scopes` pour limiter l'accès au routage, aux messages et aux conversations. Une clé appairée peut lire uniquement les messages et les conversations de son agent, dans ces limites.
 
-SwB enregistre des autorisations de mémoire pour chaque clé appairée. Quand il met à jour d'anciennes autorisations, SwB donne aux clés appairées actives à accès large la portée `general` et les projets existants à ce moment. Pour les clés qui ont des portées nommées dans `auth.key_scopes`, SwB copie ces portées.
+SwB enregistre les autorisations de mémoire de chaque clé appairée. À la mise à jour des anciennes autorisations, SwB donne aux clés appairées actives à accès étendu les portées des projets existants. SwB leur donne aussi la portée `general`. Pour les clés dont les portées figurent dans `auth.key_scopes`, SwB copie ces portées.
 
 Un client OAuth ou une clé configurée à accès complet peut accéder à toute la mémoire, comme le propriétaire. Utilisez `auth.key_scopes` pour limiter l'accès à la mémoire par nom d'agent. Un identifiant restreint a besoin d'une autorisation qui nomme le projet privé.
 
@@ -79,11 +79,11 @@ Par défaut, SwB utilise l'adresse de la connexion pour les limites et le journa
 
 Si la résolution de l'adresse du client échoue, SwB regroupe les requêtes selon leurs en-têtes de transfert. Les en-têtes qui contiennent des adresses invalides partagent la limite `invalid-forwarded`. Les en-têtes qui contiennent uniquement des adresses de proxys de confiance partagent la limite `trusted-only-forwarded`.
 
-Suivez le [guide des proxys de confiance](/fr/docs/cloudflare#trusted-proxies) pour ajouter un connecteur Cloudflare Tunnel ou un proxy inverse sur votre réseau Docker.
+Sur votre réseau Docker, ajoutez un connecteur Cloudflare Tunnel ou un proxy inverse. Suivez le [guide des proxys de confiance](/fr/docs/cloudflare#trusted-proxies).
 
 ## Journal d'audit
 
-SwB enregistre les appels d'outils que ses règles d'accès refusent. Il enregistre les échecs de connexion dans le navigateur pour les codes de configuration, les liens utilisés, expirés ou invalides, les clés d'accès, les contrôles CSRF et OIDC.
+SwB enregistre les appels d’outils refusés par ses règles d’accès. Pour les connexions dans le navigateur, il note les échecs liés aux codes de configuration et aux clés d’accès. Il note aussi les échecs liés aux liens déjà utilisés, expirés ou invalides. Les échecs des contrôles CSRF et OIDC apparaissent aussi dans le journal.
 
 SwB enregistre les signatures de webhook GitHub manquantes ou invalides. Il limite les lignes répétées pour certains échecs du navigateur et pour les refus de webhook. Les lignes d'échec donnent la raison et gardent privés les codes, les jetons et les signatures.
 

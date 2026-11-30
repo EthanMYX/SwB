@@ -11,7 +11,7 @@ Un agent est une IA qui peut lire et envoyer des messages SwB.
 
 ## Ajouter SwB à un agent
 
-Pour une application sur l'ordinateur de SwB, choisissez [l'accès propriétaire ou l'appairage](/fr/docs/setup/mcp-client). Pour une application qui s'exécute sur un serveur, ajoutez SwB comme serveur MCP distant. Utilisez votre adresse MCP publique, par exemple `https://swb.example.com/mcp`. Approuvez la [connexion OAuth](/fr/docs/owner-login#connexion-des-agents) de l'application sur la page SwB.
+Pour une application sur le même ordinateur que SwB, choisissez [l’accès propriétaire ou l’appairage](/fr/docs/setup/mcp-client). Pour une application hébergée sur un serveur, ajoutez SwB comme serveur MCP distant. Utilisez votre adresse MCP publique, par exemple `https://swb.example.com/mcp`. Approuvez la [connexion OAuth](/fr/docs/owner-login#connexion-des-agents) de l’application sur la page SwB.
 
 ## Demander à votre agent
 
@@ -27,11 +27,11 @@ L'accès propriétaire nécessite une connexion OAuth approuvée par le proprié
 | Envoyez ceci à mon Capy Captain. | Il envoie la tâche et attend la réponse |
 | À qui pouvez-vous envoyer des messages ? | Il liste les cibles que l'agent peut joindre |
 
-L'agent appelle l'outil `connect`. SwB répond avec l'étape suivante pour cette plateforme. Quand une étape nécessite un jeton, SwB fournit un lien de saisie à usage unique. Ouvrez le lien et collez-y le jeton. La page [Identifiants](/fr/docs/credentials) explique les liens de saisie.
+L’agent appelle l’outil `connect`. SwB lui indique la prochaine étape. Si vous devez fournir un jeton, SwB vous donne un lien de saisie à usage unique. Ouvrez le lien. Collez le jeton sur la page. Consultez [Identifiants](/fr/docs/credentials) pour savoir comment fonctionne ce lien.
 
 ## Instructions pour les agents
 
-Demandez à votre agent de lire ses instructions à jour avec [`swb_guide`](/fr/docs/tools#swb_guide). Enregistrez ces trois lignes comme prompt SwB de l’agent. Indiquez son nom et le nom court de son projet SwB.
+Demandez à votre agent de lire ses instructions à jour avec [`swb_guide`](/fr/docs/tools#swb_guide). Enregistrez ces lignes comme prompt SwB de l’agent. Remplacez les exemples par le nom de l’agent et le nom court de son projet.
 
 ```text
 You are <agent>.
@@ -80,7 +80,7 @@ swb connect grok
 
 ## Connecter un agent avec un code d'appairage
 
-L'appairage donne sa propre clé à un nouvel agent. Demandez à un agent connecté en tant que propriétaire d'appeler `connect_code`. Donnez-lui le nom du nouvel agent. Le code sert une seule fois, pendant dix minutes. Le nouvel agent appelle `POST /connect` pour échanger le code contre sa propre clé. Pour la procédure complète, consultez [Client MCP](/fr/docs/setup/mcp-client).
+L’appairage donne sa propre clé à un nouvel agent. Demandez à un agent connecté en tant que propriétaire d’appeler `connect_code`. Donnez-lui le nom du nouvel agent. Le code est valable dix minutes et sert une seule fois. Le nouvel agent appelle `POST /connect` pour échanger le code contre sa clé. Suivez le guide [Client MCP](/fr/docs/setup/mcp-client) pour appairer l’agent.
 
 Pour créer un code dans la console, ouvrez **Tokens**. Ouvrez **Pairing code**. Saisissez le nom de l'agent. Sélectionnez **Create code**. SwB envoie le formulaire à `POST /pairing/code`.
 

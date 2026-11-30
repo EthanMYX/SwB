@@ -3,19 +3,19 @@ title: Webhooks
 description: Recevez les événements d'autres services et envoyez des messages par webhook.
 ---
 
-Les Webhooks transmettent des événements entre des services et SwB. Un événement signale un changement, comme un paiement reçu.
+Un webhook envoie des données à une adresse web. Avec les webhooks, vous pouvez transmettre des événements entre vos services et SwB. Un événement signale un changement, comme un paiement reçu.
 
 ## Configurer un Webhook
 
-Un Webhook envoie des données à une adresse web. Donnez ce prompt `setup-webhook` à un agent qui a les droits du propriétaire SwB. Il vérifie la configuration avec `connect(what="webhook")`.
+Collez le prompt de configuration `setup-webhook` dans votre agent SwB avec accès propriétaire. L’agent vérifie la configuration avec `connect(what="webhook")`.
 
 <SetupPrompt name="webhook" lang="fr" />
 
-Pour recevoir des événements, indiquez à l’agent leur émetteur et leur cible. L’agent crée le Webhook avec la méthode de vérification de l’émetteur. SwB peut ainsi vérifier l’origine des événements.
+Pour recevoir des événements, indiquez à l’agent leur émetteur et leur cible. L’agent crée le webhook avec la méthode de vérification de l’émetteur. SwB peut ainsi vérifier l’origine des événements.
 
-Pour envoyer des messages, indiquez à l’agent l’adresse HTTPS du destinataire. L’agent crée un Webhook sortant. SwB signe les messages pour que le destinataire puisse les vérifier.
+Pour envoyer des messages, indiquez à l’agent l’adresse HTTPS du destinataire. L’agent crée un webhook sortant. SwB signe les messages pour que le destinataire puisse les vérifier.
 
-Connectez-vous en tant que propriétaire et ouvrez le lien fourni par l’agent. Enregistrez le secret. Pour recevoir des événements, collez l’URL de SwB dans les paramètres de l’émetteur. Pour envoyer des messages, enregistrez l’URL du destinataire depuis le lien.
+Connectez-vous en tant que propriétaire. Ouvrez le lien de saisie fourni par l’agent. Enregistrez le secret. Pour recevoir des événements, collez l’URL de SwB dans les paramètres de l’émetteur. Pour envoyer des messages, enregistrez l’URL du destinataire depuis le lien.
 
 Demandez à votre agent d’appeler `webhook_test`. Un événement ou un message de test vous permet de vérifier la livraison.
 
@@ -42,7 +42,7 @@ Si votre adresse SwB utilise Cloudflare Access, définissez la [stratégie Cloud
 
 #### Donner l'accès au webhook [#donner-laccès-au-webhook]
 
-À la création du webhook, SwB partage le canal du webhook `channel:webhook/payments`, sauf si ce canal a déjà une règle. La cible doit aussi autoriser `workspace:webhook-payments`. Ce nom d'espace de travail identifie le webhook auprès de la règle d'accès de la cible.
+À la création du webhook, SwB partage le canal `channel:webhook/payments` par défaut. Toute règle existante pour ce canal reste prioritaire. La cible doit aussi autoriser `workspace:webhook-payments`. Ce nom d’espace de travail identifie le webhook pour la règle d’accès de la cible.
 
 Si la réponse de `webhook_create` contient un appel `visibility_set`, exécutez-le. Jusqu'à ce que la cible accorde l'accès, les événements acceptés arrivent dans la boîte aux lettres en tant que `context`, une note passive. Avec l'accès, un événement peut réveiller la cible pour qu'elle agisse.
 
@@ -68,7 +68,7 @@ Appelez `webhook_revoke` avec le nom du webhook pour arrêter le webhook et supp
 
 ### Envoyer des messages [#envoyer-des-messages]
 
-Appelez `webhook_create` avec `direction` réglé sur `out` pour configurer un Webhook sortant.
+Appelez `webhook_create` avec `direction` réglé sur `out` pour configurer un webhook sortant.
 
 Par défaut, SwB exige un destinataire HTTPS public sur le port 443. Il bloque les adresses privées, de bouclage et de liaison locale, y compris celles qui donnent accès aux données des instances cloud. Les adresses de bouclage mènent à l'hôte SwB. Les adresses de liaison locale mènent uniquement au réseau local.
 
