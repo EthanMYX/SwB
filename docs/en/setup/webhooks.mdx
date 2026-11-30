@@ -42,7 +42,7 @@ Set the [Cloudflare Access policy](/docs/cloudflare#cloudflare-access) for `/hoo
 
 #### Give the webhook access [#give-the-webhook-access]
 
-SwB shares the webhook channel `channel:webhook/payments` when it creates the webhook, unless the channel already has a rule. The target also needs to admit `workspace:webhook-payments`. This workspace name identifies the webhook to the target’s access rule.
+SwB keeps any existing rule for the webhook channel `channel:webhook/payments`. Otherwise, it shares the channel when it creates the webhook. The target needs to grant access to `workspace:webhook-payments`. This workspace name identifies the webhook to the target’s access rule.
 
 Run the `visibility_set` call in the `webhook_create` response when the response includes one. Until the target grants access, accepted events go to the mailbox as `context`, a passive note. With access, an event can wake the target so it can act.
 

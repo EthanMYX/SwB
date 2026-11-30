@@ -45,7 +45,7 @@ Use an empty folder for your SwB files. The owner key lets the `swb` command sig
       ghcr.io/zhehanzhang/swb:1.1.0
     ```
 
-    These commands create a private `.env` file and start the container. The image keeps its data in `/data`. Run `docker exec swb swb login-link` to get a sign-in link. To run another SwB command inside the container, start it with `docker exec -it swb swb`.
+    These commands create a private `.env` file and start the container. SwB stores its data in `/data`. Run `docker exec swb swb login-link` to get a sign-in link. Start other SwB commands inside the container with `docker exec -it swb swb`.
   </Tab>
 </Tabs>
 

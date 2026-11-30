@@ -40,7 +40,7 @@ Run the backup in the container. Find the archive in `./data/backups` on the hos
 docker compose exec switchboard swb backup --out /data/backups/swb-backup.tar.gz
 ```
 
-Stop the service. Run the restore in a separate container, then start the service.
+Stop the service. Run the restore in a separate container. Start the service again.
 
 ```bash
 docker compose stop switchboard

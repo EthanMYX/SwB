@@ -71,7 +71,7 @@ Use [Claude Projects](/docs/setup/claude-project) to start a saved task from SwB
 
 The agent calls `connect(what="claude")`. SwB returns the MCP address and whether OAuth is available. With OAuth, you approve access in your browser. Claude signs in with OAuth as `claude`.
 
-The agent gives you the click path and the address. After you approve, it calls `connect` again. SwB answers that the client is signed in.
+The agent gives you the address and shows you where to enter it. After you approve, the agent calls `connect` again. SwB confirms the sign-in.
 
 ## Add the SwB skill
 
@@ -92,4 +92,4 @@ Open **Customize** → **Connectors** and look for `SwB` as connected. Ask Claud
 
 ## Fix problems
 
-Use the public HTTPS address that ends in `/mcp`. Let Claude reach `/mcp` directly. If the SwB address changes, remove the connector. Add it again with the new address.
+Use the public HTTPS address that ends in `/mcp`. Give Claude direct access to `/mcp`. If the SwB address changes, remove the connector. Add it again with the new address.
