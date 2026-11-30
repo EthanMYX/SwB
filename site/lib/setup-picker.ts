@@ -1,5 +1,3 @@
-import type { Locale } from './i18n';
-
 export const setupChoices = [
   { id: 'claude-project', prompt: 'claude-project', name: 'Claude Project', mark: 'claude' },
   { id: 'claude', prompt: 'claude', name: 'Claude', mark: 'claude' },
@@ -39,7 +37,9 @@ const genericEvents = 'Subscribe to switchboard.message.created if this app supp
 
 type PickerChoice = { id: string; name: string; prompt: string };
 
-const introCopy: Record<Locale, { intro: string; list: (names: string[]) => string }> = {
+type IntroCopy = { intro: string; list: (names: string[]) => string };
+
+const introCopy = {
   en: { intro: 'Help me run SwB and connect {list}.', list: (names) => joinNames(names, ', ', ' and ') },
   'zh-Hans': { intro: '请帮我运行 SwB，并连接 {list}。', list: (names) => joinNames(names, '、', ' 和 ') },
   'zh-Hant': { intro: '請幫我執行 SwB，並連接 {list}。', list: (names) => joinNames(names, '、', ' 和 ') },
@@ -48,7 +48,7 @@ const introCopy: Record<Locale, { intro: string; list: (names: string[]) => stri
   de: { intro: 'Helfen Sie mir, SwB zu starten und {list} zu verbinden.', list: (names) => joinNames(names, ', ', ' und ') },
   ko: { intro: 'SwB를 실행하고 {list} 앱을 연결하도록 도와주세요.', list: (names) => joinNames(names, ', ', ' 및 ') },
   ja: { intro: 'SwB を動かして {list} を接続するのを手伝ってください。', list: (names) => joinNames(names, '、', '、') },
-};
+} satisfies Record<string, IntroCopy>;
 
 function joinNames(names: string[], separator: string, last: string) {
   return names.length < 2 ? names.join('') : names.slice(0, -1).join(separator) + last + names[names.length - 1];
@@ -66,7 +66,7 @@ export function selectCodingAgents(text: string, selection: Iterable<string>, ch
 
 export function combineSetupPrompts(
   sources: Readonly<Record<string, string>>, selection: Iterable<string>, available: readonly PickerChoice[] = setupChoices,
-  lang?: Locale,
+  lang?: keyof typeof introCopy,
 ) {
   const selected = new Set(selection);
   const choices = available.filter(({ id }) => selected.has(id));
