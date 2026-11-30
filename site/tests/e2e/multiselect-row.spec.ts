@@ -52,8 +52,8 @@ for (const width of [1440, 390, 320]) {
         await tick(page, count);
         const label = page.locator('[data-app-view]');
         await expect(label).toHaveCount(1);
-        const firstId = await page.locator('[data-app-guides] a').first().getAttribute('href');
-        await expect(label).toHaveAttribute('href', count === 1 ? firstId! : localize(locale, '/docs/connect'));
+        if (count === 1) await expect(label).toHaveAttribute('href', (await page.locator('[data-app-guides] a').first().getAttribute('href'))!);
+        else await expect(label).toHaveAttribute('aria-expanded', 'false');
         const layout = await page.locator('[data-app-actions]').evaluate((row) => {
           const link = row.querySelector('[data-app-view]')!;
           const rowBox = row.getBoundingClientRect();
@@ -72,20 +72,30 @@ for (const width of [1440, 390, 320]) {
         expect(layout.lines, where).toBe(1);
         expect(layout.inside, where).toBe(true);
         expect(layout.overflow, where).toBe(false);
-        if (width >= 640) expect(layout.rowHeight, where).toBeLessThanOrEqual(54);
+        if (width >= 1024) expect(layout.rowHeight, where).toBeLessThanOrEqual(54);
         else expect(Math.abs(layout.rightGap - layout.marksRightGap), where).toBeLessThanOrEqual(1);
       }
     }
   });
 }
 
-test('the label link opens the single app guide and the combined list', async ({ page }) => {
+test('the label opens the single app guide and shows the full combined prompt', async ({ page }) => {
   await page.goto('/docs/get-started?agents=slack');
   await expect(page.locator('[data-app-view]')).toHaveText('Click to view full instructions');
   await expect(page.locator('[data-app-view]')).toHaveAttribute('href', '/docs/setup/slack');
   await page.locator('[data-app-view]').click();
   await expect(page).toHaveURL('/docs/setup/slack');
-  await page.goto('/docs/get-started?agents=slack,discord');
-  await expect(page.locator('[data-app-view]')).toHaveAttribute('href', '/docs/connect');
-  await expect(page.getByRole('link', { name: 'Slack', exact: true }).first()).toHaveAttribute('href', '/docs/setup/slack');
+  await page.goto('/docs/get-started?agents=slack,discord,telegram,matrix,github');
+  const prompt = page.getByRole('textbox', { name: 'Setup prompt' });
+  const before = (await prompt.boundingBox())!.height;
+  const label = page.locator('[data-app-view]');
+  await label.click();
+  await expect(label).toHaveAttribute('aria-expanded', 'true');
+  const after = (await prompt.boundingBox())!.height;
+  expect(after).toBeGreaterThan(before);
+  expect(await prompt.evaluate((node) => node.scrollHeight <= node.clientHeight + 1)).toBe(true);
+  await label.click();
+  await expect(label).toHaveAttribute('aria-expanded', 'false');
+  expect((await prompt.boundingBox())!.height).toBe(before);
+  await expect(page.locator('[data-app-guides] a[href="/docs/setup/slack"]')).toHaveCount(1);
 });

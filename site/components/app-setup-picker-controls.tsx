@@ -23,6 +23,7 @@ const appLabels = {
 } satisfies Record<Locale, Record<'guides' | 'view' | 'all' | 'fewer', string>>;
 
 const visibleMarks = 8;
+const viewClass = 'swb-text-link order-first basis-full text-end text-xs whitespace-nowrap text-fd-muted-foreground min-[1024px]:order-none min-[1024px]:basis-auto';
 
 const aliases = new Map([
   ['chatgpt-dots', 'dots'],
@@ -44,6 +45,7 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
   const [selection, setSelection] = useState<string[]>([]);
   const [status, setStatus] = useState<'idle' | 'copied' | 'error'>('idle');
   const [expanded, setExpanded] = useState(false);
+  const [full, setFull] = useState(false);
   const { address } = useSwbAddress();
   const prompt = personalizeSwb(combineSetupPrompts(sources, selection, appChoices), address);
   const chosen = appChoices.filter(({ id }) => selection.includes(id));
@@ -73,7 +75,7 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
       <div className="rounded-lg border bg-fd-background p-3 focus-within:outline-2 focus-within:outline-fd-ring">
         <textarea ref={preview} aria-label={labels.prompt} lang={prompt ? 'en' : undefined}
           placeholder={labels.prompt} value={prompt} readOnly
-          className="block h-52 w-full field-sizing-fixed resize-none overflow-y-auto bg-transparent p-0 font-mono text-[13px] leading-relaxed outline-none sm:h-60" />
+          className={`block w-full resize-none overflow-y-auto bg-transparent p-0 font-mono text-[13px] leading-relaxed outline-none ${full ? 'field-sizing-content h-auto' : 'h-52 field-sizing-fixed sm:h-60'}`} />
         <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 border-t pt-3" data-app-actions>
           <button type="button" disabled={!prompt} aria-label={labels.copy} title={labels.copy}
             className="swb-button swb-button-outline shrink-0 disabled:opacity-50 max-[480px]:px-2.5"
@@ -93,13 +95,16 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
             {status === 'copied' ? labels.copied : status === 'error' ? labels.copyError : ''}
           </span>
           {chosen.length > 0 && (
-            <div className="flex min-w-0 items-center justify-end gap-3 max-sm:contents">
-              <a href={localize(lang, chosen.length === 1 ? `/docs/setup/${chosen[0].id}` : '/docs/connect')} data-app-view
-                className="swb-text-link order-first basis-full text-end text-xs whitespace-nowrap text-fd-muted-foreground sm:order-none sm:basis-auto">
-                {appLabels[lang].view}
-              </a>
+            <div className="flex min-w-0 items-center justify-end gap-3 max-[1023px]:contents">
+              {chosen.length === 1 ? (
+                <a href={localize(lang, `/docs/setup/${chosen[0].id}`)} data-app-view className={viewClass}>{appLabels[lang].view}</a>
+              ) : (
+                <button type="button" data-app-view aria-expanded={full} className={viewClass} onClick={() => setFull((value) => !value)}>
+                  {appLabels[lang].view}
+                </button>
+              )}
               <nav aria-label={appLabels[lang].guides} data-app-guides
-                className={`flex min-w-0 justify-end gap-1 sm:gap-1.5 ${expanded ? 'flex-wrap' : ''}`}>
+                className={`flex min-w-0 justify-end gap-1 ${expanded ? 'flex-wrap' : ''}`}>
               {(expanded ? chosen : chosen.slice(0, visibleMarks)).map(({ id, name, mark }) => (
                 <a key={id} href={localize(lang, `/docs/setup/${id}`)} aria-label={name} title={name}
                   className="flex size-6 shrink-0 rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-fd-ring">
