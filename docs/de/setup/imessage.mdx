@@ -3,19 +3,19 @@ title: iMessage
 description: Verbinden Sie die App Nachrichten auf Ihrem Mac mit SwB.
 ---
 
-SwB Companion nutzt Nachrichten auf Ihrem Mac. Die App empfängt Ihre Nachrichten und sendet die Antworten des Agenten. Nur die hinterlegten Telefonnummern und Apple-ID-E-Mail-Adressen des Inhabers können Nachrichten an SwB senden.
+SwB Companion empfängt Ihre Texte und sendet die Antworten Ihres Agenten über die App **Nachrichten** auf Ihrem Mac. SwB nimmt Nachrichten von den hinterlegten Telefonnummern und Apple-ID-E-Mail-Adressen des Inhabers an.
 
 Melden Sie sich auf Ihrem Mac mit einer separaten Apple-ID bei Nachrichten an. Schreiben Sie diesem Konto von Ihrem iPhone aus. Wenn Sie Ihre eigene Apple-ID auf dem Mac verwenden, senden Sie vom iPhone eine Nachricht an Ihre eigene Nummer.
 
-Geben Sie diesen Prompt einem Agenten mit Inhaberzugriff auf SwB. Der Prompt bittet den Agenten, den Mac zu verbinden und das Ziel für Ihre Nachrichten festzulegen.
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Der Agent verbindet Ihren Mac und legt das Ziel für Ihre Nachrichten fest.
 
 <SetupPrompt name="imessage" lang="de" />
 
-In SwB ist der Prompt auch als `setup-imessage` verfügbar. Ergänzen Sie auf dem Mac `swb companion connect` um `--cap imessage --no-run`. Führen Sie `swb companion service install` aus. Die Befehle und den Kopplungscode finden Sie in der [Companion-Anleitung](/de/docs/companion).
+In SwB ist der Einrichtungsprompt auch als `setup-imessage` verfügbar. Ergänzen Sie auf dem Mac `swb companion connect` um `--cap imessage --no-run`. Führen Sie `swb companion service install` aus. Die Befehle und den Kopplungscode finden Sie in der [Companion-Anleitung](/de/docs/companion).
 
 Öffnen Sie die **Systemeinstellungen** auf dem Mac. Öffnen Sie unter **Datenschutz & Sicherheit** den **Festplattenvollzugriff**. Fügen Sie `~/Applications/SwB Companion.app` hinzu oder aktivieren Sie den Eintrag. So kann die App eingehende Nachrichten lesen. Führen Sie `swb companion service stop` aus. Führen Sie `swb companion service start` aus.
 
-Senden Sie eine Textnachricht vom iPhone aus. Erlauben Sie SwB Companion bei der ersten Antwort in der Automatisierungsabfrage von macOS, Nachrichten zu steuern. Prüfen Sie die Antwort im selben Chat. Lassen Sie Ihren Mac aktiv und bleiben Sie angemeldet, damit Sie Nachrichten und Antworten austauschen können.
+Senden Sie eine Textnachricht vom iPhone aus. Erlauben Sie SwB Companion bei der ersten Antwort, die App **Nachrichten** zu steuern. macOS fragt Sie dann nach der Berechtigung. Prüfen Sie die Antwort im selben Chat. Lassen Sie Ihren Mac aktiv. Bleiben Sie angemeldet, um weitere Nachrichten zu empfangen und Antworten zu senden.
 
 ## Referenz
 

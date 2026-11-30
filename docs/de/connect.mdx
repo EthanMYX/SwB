@@ -15,9 +15,9 @@ Für eine App auf dem SwB-Computer wählen Sie [Inhaberzugriff oder Kopplung](/d
 
 ## Agenten fragen
 
-Ein Agent mit Inhaberzugriff kann die anderen Verbindungen einrichten. Mit einem gekoppelten Schlüssel gibt Ihnen der Agent für jeden Schritt, der dem Inhaber vorbehalten ist, einen Terminalbefehl.
+Ihr Agent kann mit Inhaberzugriff weitere Verbindungen einrichten. Mit einem gekoppelten Schlüssel gibt er Ihnen einen Terminalbefehl für jeden Schritt, der Inhaberzugriff erfordert.
 
-Inhaberzugriff setzt eine vom Inhaber freigegebene OAuth-Anmeldung oder einen Schlüssel aus `SWB_KEY_<NAME>` voraus. Verwenden Sie Zugangsdaten mit vollem Zugriff auf Bereiche, Tools und Ziele. Die Einstellungen `auth.key_scopes`, `auth.key_tools` und `auth.key_targets` begrenzen diesen Zugriff.
+Inhaberzugriff erfordert eine vom Inhaber freigegebene OAuth-Anmeldung oder einen Schlüssel aus `SWB_KEY_<NAME>`. Verwenden Sie Zugangsdaten mit vollem Zugriff auf Bereiche, Tools und Ziele. Die Einstellungen `auth.key_scopes`, `auth.key_tools` und `auth.key_targets` begrenzen diesen Zugriff.
 
 | Frage | Das macht der Agent |
 | - | - |
@@ -31,7 +31,7 @@ Der Agent ruft das Tool `connect` auf. SwB antwortet mit dem nächsten Schritt f
 
 ## Anleitung für Agenten
 
-Über [`swb_guide`](/de/docs/tools#swb_guide) liest Ihr Agent die aktuelle Anleitung von SwB. Speichern Sie diese drei Zeilen als SwB-Prompt des Agenten. Setzen Sie seinen Namen und den Kurznamen seines SwB-Projekts ein.
+Bitten Sie Ihren Agenten, die aktuelle Anleitung mit [`swb_guide`](/de/docs/tools#swb_guide) abzurufen. Speichern Sie diese drei Zeilen als SwB-Prompt des Agenten. Setzen Sie seinen Namen und den Kurznamen seines SwB-Projekts ein.
 
 ```text
 You are <agent>.
@@ -102,7 +102,7 @@ Der Strom beginnt standardmäßig an der neuesten Position. Zum Fortsetzen sende
 
 ## Einrichtungsprompts
 
-Agenten können Einrichtungstexte als MCP-Prompt oder als Ressource lesen. Ein Prompt ist ein Text, den Sie dem Agenten geben. Eine Ressource ist ein Text, den der Agent unter einer Adresse liest. Das Tool `connect` nennt beide Namen in `guide`, wenn eine Plattform einen Einrichtungsprompt hat.
+Agenten können Einrichtungsprompts über MCP direkt oder als Ressource lesen. Ein Prompt ist ein Text, den Sie dem Agenten geben. Eine Ressource ist ein Text, den der Agent unter einer Adresse abruft. Das Tool `connect` nennt beide Namen in `guide`, wenn eine Plattform einen Einrichtungsprompt hat.
 
 | Prompt | Ressource | Anleitung |
 | - | - | - |

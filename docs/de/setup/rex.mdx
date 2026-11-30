@@ -3,15 +3,15 @@ title: Rex
 description: Verbinden Sie Agenten in Rex-Panes mit SwB.
 ---
 
-Rex ist eine Terminal-App von Superlogical. Ein Rex-Server hält Sitzungen am Laufen.
+Rex ist eine Terminal-App von Superlogical. Der Rex-Server hält Ihre Sitzungen aktiv.
 
-SwB kann Aufgaben an einen Agenten in einem offenen Rex-Pane senden. Ein Pane ist ein Bereich im Terminal von Rex.
+Ein Pane ist ein Bereich im Terminal von Rex. Mit SwB senden Sie Aufgaben an einen Agenten in einem offenen Rex-Pane.
 
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
 <SetupPrompt name="rex" lang="de" />
 
-Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Er ruft `connect(what="rex")` auf und erhält die Einrichtungsanleitung.
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Er ruft mit `connect(what="rex")` die Anleitung ab.
 
 Der Agent im Rex-Pane verbindet sich mit `connect(what="coding-agent")`. Folgen Sie der Anleitung für [Terminal-Agenten](/de/docs/setup/coding-agent), um SwB und die [Status-Hooks](/de/docs/local-sessions#status-hooks) zu diesem Agenten hinzuzufügen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
 
@@ -23,7 +23,7 @@ swb companion connect https://swb.example.com --cap rex --cap hooks
 
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln). Geben Sie seinen Einmalcode bei der Abfrage ein.
 
-Bitten Sie einen Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Suchen Sie ein Ziel im Format `local:session:<companion>:rex:<block uuid>`. Senden Sie eine Testnachricht an dieses Ziel. Lesen Sie die Antwort mit `result`.
+Bitten Sie einen SwB-Agenten mit Inhaberzugriff, `targets(block="local")` aufzurufen. Suchen Sie ein Ziel im Format `local:session:<companion>:rex:<block uuid>`. Senden Sie eine Testnachricht an dieses Ziel. Lesen Sie die Antwort mit `result`.
 
 ## Referenz [#reference]
 
@@ -31,8 +31,8 @@ Jedes Terminal-Pane des Rex-Servers auf dem Gerät wird zu einem Ziel. Die Block
 
 SwB fügt die Nachricht in das Pane ein und drückt die Eingabetaste. SwB stellt eine Nachricht an ein Pane zu, in dem ein bekannter Agent läuft, zum Beispiel Claude Code, Codex oder Antigravity CLI. Bei einem Pane mit einer Shell oder einem anderen Programm behält SwB die Nachricht im Postfach.
 
-Antworten laufen über die Status-Hooks aus `channel/hooks/hooks.json` für Claude Code und aus `integrations/codex/hooks.json` für Codex. Der Hook liest `REX_BLOCK`, das Rex in jedem Pane setzt. Der Zustand einer Sitzung erscheint als `unknown`, bis ein Status-Hook ihn meldet.
+Die Status-Hooks übermitteln Antworten. Claude Code nutzt dafür `channel/hooks/hooks.json` und Codex nutzt `integrations/codex/hooks.json`. Der Hook liest `REX_BLOCK`, das Rex in jedem Pane setzt. SwB zeigt den Sitzungsstatus als `unknown` an, bis ein Status-Hook ihn meldet.
 
 Der Companion findet `rex` im Suchpfad für Befehle oder in `REX_BIN_DIR`, das Rex in seinen eigenen Terminals setzt. Der Befehl `rex version --json` muss API-Revision 24 oder höher melden. Fehlt `rex`, gibt `swb companion status` `Rex is unavailable on this device.` aus. Bei einem älteren Rex gibt es `Update Rex to API revision 24 or later to use it with SwB.` aus.
 
-Um Panes auf weiteren Rex-Hosts aufzulisten, setzen Sie `SWB_REX_HOSTS` auf Host-Bezeichnungen aus `rex hosts`, getrennt durch Kommas. Ein Host ist ein Computer, auf dem ein Rex-Server läuft. Status-Hooks laufen dort, wo der Agent läuft. Antworten kommen von Panes auf dem Gerät des Companions. Führen Sie für Antworten auf dem anderen Host einen Companion auf diesem Host aus.
+Ein Rex-Host ist ein Computer, auf dem ein Rex-Server läuft. Für Panes auf weiteren Hosts verwenden Sie in `SWB_REX_HOSTS` die Namen aus `rex hosts`. Trennen Sie die Namen mit Kommas. Status-Hooks laufen auf demselben Gerät wie der Agent. Der Companion übermittelt Antworten von Panes auf seinem Gerät. Starten Sie auf einem weiteren Host einen Companion, um auch von dort Antworten zu erhalten.

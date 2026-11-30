@@ -28,11 +28,11 @@ Prüfen Sie mit `swb --version` die Version des installierten Befehls.
 
 Folgen Sie für das erste Upgrade von SwB 1.0.0 der Anleitung zur manuellen Aktualisierung auf dieser Seite.
 
-SwB sucht alle sechs Stunden nach neuen Versionen. Standardmäßig installiert es stabile Versionen mit derselben ersten Versionszahl. Ändert sich diese Zahl, bittet SwB den Eigentümer um Zustimmung.
+SwB sucht alle sechs Stunden nach neuen Versionen. Standardmäßig installiert es stabile Versionen mit derselben ersten Versionszahl. Ändert sich diese Zahl, bittet SwB den Inhaber um Zustimmung.
 
 Sobald der Server 60 Sekunden inaktiv ist, startet SwB das Update. Scheitert die lokale Funktionsprüfung, stellt SwB die vorige Version wieder her.
 
-Melden Sie sich als Eigentümer an, um sofort nach Updates zu suchen. Öffnen Sie **Settings** und dann **About**. Unter **Version** finden Sie die Zeile **Update**. Wählen Sie dort **Check and update** oder **Update**.
+Melden Sie sich als Inhaber an, um sofort nach Updates zu suchen. Öffnen Sie **Settings** und dann **About**. Unter **Version** finden Sie die Zeile **Update**. Wählen Sie dort **Check and update** oder **Update**.
 
 ### Lokale Pakete
 
@@ -55,7 +55,7 @@ Verwenden Sie `--layout caddy` für die offizielle Caddy-Variante statt der Vari
 
 ### Hinweise an den Eigentümer
 
-Bei eigenständigem Docker, Fly.io, Render, Railway, Koyeb und eigenen Cloudflare-Umgebungen übernimmt die jeweilige Plattform die Bereitstellung. Wenn ein Update einen Eingriff erfordert, sendet SwB dem Eigentümer eine Anleitung über den aktiven Agenten oder die Hauptroute des Projekts.
+Bei eigenständigem Docker, Fly.io, Render, Railway, Koyeb und eigenen Cloudflare-Umgebungen übernimmt die jeweilige Plattform die Bereitstellung. Wenn Sie bei einem Update selbst handeln müssen, sendet SwB Ihnen eine Anleitung. Sie erhalten die Anleitung über den aktiven Agenten oder die Hauptroute des Projekts.
 
 Aktualisieren Sie SwB bei Cloudflare Tunnel auf dem Rechner, auf dem SwB läuft. Der Tunnel bleibt bestehen.
 
@@ -70,11 +70,11 @@ updates:
   owner_project: my-project
 ```
 
-Setzen Sie `updates.automatic` auf `false`, damit SwB weiter sucht und Sie Updates selbst starten. Setzen Sie `updates.channel` auf `'1.1'`, um automatische Updates auf Versionen aus der Reihe 1.1 zu beschränken. Der Standardkanal ist `stable`. Mit `updates.owner_project` können Sie den Kurznamen des Projekts für Hinweise an den Eigentümer angeben.
+Setzen Sie `updates.automatic` auf `false`, wenn Sie Updates selbst starten möchten. SwB sucht weiter nach neuen Versionen. Setzen Sie `updates.channel` auf `'1.1'`, um automatische Updates auf Versionen aus der Reihe 1.1 zu beschränken. Der Standardkanal ist `stable`. Wählen Sie mit `updates.owner_project` bei Bedarf das Projekt für Hinweise an den Inhaber. Geben Sie dafür den Kurznamen des Projekts an.
 
 ### SwB Companion unter macOS
 
-Die Companion-App für macOS aktualisiert sich getrennt vom Server. SwB prüft die Signatur des Downloads und die Beglaubigung durch Apple. Die Beglaubigung bestätigt Apples Sicherheitsprüfung. Scheitert ein App-Update, meldet SwB das dem Eigentümer.
+Die Companion-App für macOS aktualisiert sich getrennt vom Server. SwB prüft die Signatur des Downloads und die Beglaubigung durch Apple. Die Beglaubigung bestätigt Apples Sicherheitsprüfung. Scheitert ein App-Update, meldet SwB das dem Inhaber.
 
 ## uvx [#uvx]
 

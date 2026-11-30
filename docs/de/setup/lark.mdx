@@ -7,15 +7,15 @@ Tauschen Sie Text zwischen Feishu / Lark und Ihrem Agenten aus. Nutzen Sie einen
 
 Erwähnen Sie den Bot in einer Gruppe. Antworten Sie in einem Thread, in dem SwB bereits geantwortet hat.
 
-Erteilen Sie der App die Berechtigung `im:message.group_msg` für alle von Personen gesendeten Gruppennachrichten.
+Erteilen Sie der App die Berechtigung `im:message.group_msg`. So empfängt die App alle Nachrichten, die Personen in der Gruppe senden.
 
 <SetupPrompt name="lark" lang="de" />
 
-Fügen Sie den Einrichtungstext in einen Agenten mit SwB-Inhaberzugriff ein.
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein.
 
 Öffnen Sie die Entwicklerkonsole für [Feishu](https://open.feishu.cn/app) oder [Lark](https://open.larksuite.com/app).
 
-Erstellen Sie eine eigene App. Fügen Sie die Bot-Funktion hinzu. Erteilen Sie die Berechtigungen aus dem Einrichtungstext.
+Erstellen Sie eine eigene App. Fügen Sie die Bot-Funktion hinzu. Erteilen Sie die Berechtigungen aus dem Einrichtungsprompt.
 
 Öffnen Sie `/connections/lark` auf Ihrem SwB-Server. Speichern Sie die vier Zugangsdaten im Formular.
 
@@ -23,11 +23,11 @@ Kopieren Sie die Anfrage-URL auf dieser Seite. Wählen Sie unter **Events & Call
 
 Speichern Sie die Anfrage-URL auf der Plattform. Fügen Sie das Ereignis `im.message.receive_v1` hinzu. Veröffentlichen Sie eine App-Version.
 
-Senden Sie dem Bot eine private Nachricht. Bestätigen Sie Ihre Open ID mit Ihrem Agenten. Wählen Sie den antwortenden Agenten.
+Senden Sie dem Bot eine private Nachricht. Bestätigen Sie Ihre Open ID mit Ihrem Agenten. Wählen Sie den Agenten, der in diesem Chat antworten soll.
 
 ## Konfiguration
 
-Eine Open ID bestimmt eine Person in dieser App. Tragen Sie die Open ID des Inhabers in `owner_ids` ein.
+Die Open ID ist die Kennung einer Person in dieser App. Tragen Sie die Open ID des Inhabers in `owner_ids` ein.
 
 Setzen Sie `domain` für Lark auf `lark` oder für Feishu auf `feishu`. Wählen Sie mit `default_target` den Standardagenten des Bereichs.
 
@@ -50,4 +50,4 @@ blocks:
         chats: [oc_example]
 ```
 
-Sehen Sie mit `lark_status` aktuelle Chats. Senden Sie Text mit `lark_post`. Öffnen Sie das Formular mit `lark_provision`.
+Rufen Sie mit `lark_status` die IDs der letzten Chats ab. Senden Sie Text mit `lark_post`. Finden Sie das Formular für die Zugangsdaten mit `lark_provision`.
