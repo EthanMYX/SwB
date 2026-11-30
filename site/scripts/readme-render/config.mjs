@@ -86,7 +86,7 @@ export const banner = {
 };
 
 export const apps = {
-  padding: [8, 0, 0, 0],
+  padding: [8, 0, 8, 0],
   mark: 40,
   columns: 8,
   columnGap: 8,
