@@ -188,10 +188,10 @@ test('SwB 1.0 keeps its install content and links scoped to the archive', async 
   await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
   await (await headerControl(page, 'version')).click();
   await expect(versions(page).getByRole('button', { name: '1.1 latest' })).toHaveAttribute('aria-current', 'true');
-  await versions(page).getByRole('link', { name: '1.1', exact: true }).click();
-  await expect(page).toHaveURL('/docs/v1.1/install');
+  await page.keyboard.press('Escape');
+  await page.goto('/docs/v1.1/install');
   await (await headerControl(page, 'version')).click();
-  await expect(versions(page).getByRole('button', { name: '1.1', exact: true })).toHaveAttribute('aria-current', 'true');
+  await expect(versions(page).getByRole('link', { name: '1.1 latest' })).toHaveAttribute('aria-current', 'true');
   const archived = versions(page).getByRole('link', { name: '1.0', exact: true });
   await expect(archived).toHaveAttribute('href', frozen);
   await archived.click();
@@ -208,4 +208,37 @@ test('SwB 1.0 keeps its install content and links scoped to the archive', async 
   await current.click();
   await expect(page).toHaveURL('/docs/install');
   await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
+});
+
+const versionLabels = {
+  en: 'Docs version', 'zh-Hans': '文档版本', 'zh-Hant': '文件版本', es: 'Versión de la documentación',
+  fr: 'Version de la documentation', de: 'Dokumentationsversion', ko: '문서 버전', ja: 'ドキュメントのバージョン',
+} as const;
+
+test('the version menu lists each label once and highlights latest on the pinned 1.1 pages', async ({ page }) => {
+  for (const path of ['/docs/install', '/docs/v1.1/install', '/docs/v1.0/install']) {
+    expect((await page.goto(path))?.status(), path).toBe(200);
+    await (await headerControl(page, 'version')).click();
+    const labels = (await versions(page).locator('button, a').allTextContents()).map((text) => text.trim()).filter((text) => text !== fixture);
+    expect(labels, path).toEqual([`${latestDocsVersion}latest`, '1.0']);
+    const active = versions(page).locator('[aria-current="true"]');
+    await expect(active, path).toHaveCount(1);
+    await expect(active, path).toHaveText(path === '/docs/v1.0/install' ? '1.0' : `${latestDocsVersion}latest`);
+  }
+});
+
+test('every locale lists each docs version once and highlights latest on /docs/v1.1', async ({ page }) => {
+  for (const [locale, name] of Object.entries(versionLabels)) {
+    const prefix = locale === 'en' ? '' : `/${locale}`;
+    expect((await page.goto(`${prefix}/docs/v1.1/install`))?.status(), locale).toBe(200);
+    await (await headerControl(page, 'version')).click();
+    const menu = page.getByRole('dialog', { name, exact: true });
+    const labels = (await menu.locator('button, a').allTextContents()).map((text) => text.trim()).filter((text) => text !== fixture);
+    expect(labels.length, locale).toBe(2);
+    expect(new Set(labels).size, locale).toBe(2);
+    expect(labels.filter((text) => text.startsWith(latestDocsVersion)), locale).toHaveLength(1);
+    await expect(menu.locator('[aria-current="true"]'), locale).toHaveCount(1);
+    await expect(menu.locator('[aria-current="true"]'), locale).toContainText(latestDocsVersion);
+    await expect(menu.locator('[aria-current="true"]'), locale).toHaveAttribute('href', `${prefix}/docs/install`);
+  }
 });

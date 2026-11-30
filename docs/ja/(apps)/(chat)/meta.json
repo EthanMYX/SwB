@@ -1,0 +1,12 @@
+{
+  "title": "チャットサービス",
+  "pages": [
+    "../../setup/slack",
+    "../../setup/discord",
+    "../../setup/telegram",
+    "../../setup/lark",
+    "../../setup/matrix",
+    "../../setup/wechat",
+    "../../setup/imessage"
+  ]
+}

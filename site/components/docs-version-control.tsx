@@ -55,6 +55,9 @@ export function DocsVersionControl({ lang, version, options, sheet = false }: {
   sheet?: boolean;
 }) {
   const label = labels[lang];
+  const latestLabel = docsVersionLabel(latestDocsKey);
+  const rows = options.filter(({ version: option }) => option === latestDocsKey || docsVersionLabel(option) !== latestLabel);
+  const active = docsVersionLabel(version) === latestLabel ? latestDocsKey : version;
   const row = 'flex w-full items-center justify-between gap-6 rounded-md px-2 py-1.5 text-start tabular-nums hover:bg-fd-muted focus-visible:bg-fd-muted';
 
   return (
@@ -72,13 +75,13 @@ export function DocsVersionControl({ lang, version, options, sheet = false }: {
         </HeaderControl>
       )}
       <HeaderPopover aria-label={label.version} className="grid w-36 min-w-0 p-1 text-sm">
-        {options.map(({ version: option, href }) => {
+        {rows.map(({ version: option, href }) => {
           const content = <><span>{docsVersionLabel(option)}</span>{option === latestDocsKey && <span className="text-xs text-fd-muted-foreground">{label.latest}</span>}</>;
           return (
             <PopoverClose key={option} asChild>
               {option === version
                 ? <button type="button" className={`${row} font-medium`} aria-current="true">{content}</button>
-                : <Link href={href} className={row}>{content}</Link>}
+                : <Link href={href} className={option === active ? `${row} font-medium` : row} aria-current={option === active || undefined}>{content}</Link>}
             </PopoverClose>
           );
         })}

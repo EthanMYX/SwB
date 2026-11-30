@@ -1,0 +1,11 @@
+{
+  "title": "Applications",
+  "pages": [
+    "(assistants)",
+    "(terminal)",
+    "(workspaces)",
+    "(chat)",
+    "(events)",
+    "../setup/connect-another-app"
+  ]
+}

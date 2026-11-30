@@ -1,0 +1,13 @@
+{
+  "title": "Assistants",
+  "pages": [
+    "../../setup/claude-project",
+    "../../setup/claude",
+    "../../setup/chatgpt",
+    "../../setup/dots",
+    "../../setup/muse",
+    "../../setup/grok",
+    "../../setup/grok-bot",
+    "../../setup/openclaw"
+  ]
+}

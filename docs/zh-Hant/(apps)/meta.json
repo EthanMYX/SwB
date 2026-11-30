@@ -1,0 +1,11 @@
+{
+  "title": "應用程式",
+  "pages": [
+    "(assistants)",
+    "(terminal)",
+    "(workspaces)",
+    "(chat)",
+    "(events)",
+    "../setup/connect-another-app"
+  ]
+}
