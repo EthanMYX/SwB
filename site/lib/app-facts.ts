@@ -9,7 +9,7 @@ export const appFacts = {
   claude: ['oauth', 'inbox', 'cloud'],
   chatgpt: ['oauth', 'inbox', 'cloud'],
   dots: ['oauth', 'wake', 'cloud'],
-  muse: ['oauth', 'wake', 'computer'],
+  muse: ['oauth', 'wake', 'cloud'],
   grok: ['oauth', 'inbox', 'cloud'],
   'grok-bot': ['oauth', 'wake', 'computer'],
   openclaw: ['key', 'channel', 'computer'],
