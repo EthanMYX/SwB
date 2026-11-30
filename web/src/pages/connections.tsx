@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils"
 import { IMessageConnection } from "@/pages/connections/imessage"
 import { MatrixConnection } from "@/pages/connections/matrix"
 import { WeChatConnection } from "@/pages/connections/wechat"
+import { LarkConnection } from "@/pages/connections/lark"
 import { useFormat, useT } from "../i18n"
 import { formatServerMessage, type MessageKey } from "../i18n/runtime"
 
@@ -321,6 +322,7 @@ export function ConnectionsPage() {
         <ChevronLeft aria-hidden className="size-4" /> {t("nav.settings")}
       </Link>
       {platform === "wechat" ? <WeChatConnection /> : platform === "imessage" ? <IMessageConnection />
+        : platform === "lark" ? <LarkConnection />
         : platform === "github" ? <GitHubConnection />
         : platform === "matrix" ? <MatrixConnection />
         : <ConnectionDetail platform={platform} />}

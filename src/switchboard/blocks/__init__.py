@@ -34,6 +34,7 @@ BLOCKS = {
     "slack": "switchboard.blocks.slack:SlackBlock",
     "discord": "switchboard.blocks.discord:DiscordBlock",
     "telegram": "switchboard.blocks.telegram:TelegramBlock",
+    "lark": "switchboard.blocks.lark:LarkBlock",
     "matrix": "switchboard.blocks.matrix:MatrixBlock",
     "wechat": "switchboard.blocks.wechat:WeChatBlock",
     "imessage": "switchboard.blocks.imessage:IMessageBlock",

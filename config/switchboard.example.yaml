@@ -189,6 +189,17 @@ blocks:
     #     channel_projects: {-1001111111111: null}  # override or opt out of the project by chat id
     #     bot_posts_per_hour: 20                # limit in each conversation thread
 
+  lark:
+    use: lark
+    enabled: false
+    domain: lark
+    # project: home
+    # default_target: agent:claude
+    # dm_space: default
+    # spaces:
+    #   default:
+    #     owner_ids: [ou_example]
+    #     chats: [oc_example]
   matrix:
     use: matrix
     enabled: false

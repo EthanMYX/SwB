@@ -50,10 +50,10 @@ _PROMPT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _PROJECT = r"[a-z0-9][a-z0-9-]{0,47}"
 _SCOPE = rf"(?:general|project:{_PROJECT})"
 _CAPY_SENDERS = ("capy_thread", "capy", "captain")
-_RELAY_SENDERS = ("discord", "telegram", "wechat", "imessage", "matrix")
+_RELAY_SENDERS = ("discord", "telegram", "wechat", "imessage", "lark", "matrix")
 _CHAT_SENDERS = ("slack", *_RELAY_SENDERS)
 _SOURCE_NAMES = {"github": "GitHub", "slack": "Slack", "discord": "Discord", "telegram": "Telegram",
-                 "webhook": "Webhook", "wechat": "WeChat ClawBot", "imessage": "iMessage", "matrix": "Matrix"}
+                 "webhook": "Webhook", "wechat": "WeChat ClawBot", "imessage": "iMessage", "lark": "Feishu / Lark", "matrix": "Matrix"}
 _AGENT_NAMES = {"grok-bot": "Grok Bot", "grok-routine": "Grok Bot", "dots": "ChatGPT dots", "dot": "ChatGPT dots"}
 _WEBHOOK_DETAILS = {
     "webhook secret unavailable": "server.audit.detail.webhookSecret",

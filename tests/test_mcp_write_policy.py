@@ -13,7 +13,7 @@ from switchboard.blocks.mcp.policy import (
     TARGET_REQUIRED,
 )
 
-PROVIDER_ROLES = {f"{block}_{tool}": role for block, tools in {**BLOCK_ROLES, **dict.fromkeys(("discord", "telegram", "matrix"), CHAT_ROLES)}.items()
+PROVIDER_ROLES = {f"{block}_{tool}": role for block, tools in {**BLOCK_ROLES, **dict.fromkeys(("discord", "telegram", "lark", "matrix"), CHAT_ROLES)}.items()
                   for tool, role in tools.items()}
 CURSOR_TOOLS = {"wait", "inbox", "capy_wait", "capy_inbox", "slack_wait"}
 SECRET = "fixture-argument-that-must-stay-out-of-audit"

@@ -14,6 +14,7 @@ export const setupChoices = [
   { id: 'slack', prompt: 'slack', name: 'Slack', mark: 'slack' },
   { id: 'discord', prompt: 'discord', name: 'Discord', mark: 'discord' },
   { id: 'telegram', prompt: 'telegram', name: 'Telegram', mark: 'telegram' },
+  { id: 'lark', prompt: 'lark', name: 'Feishu / Lark', mark: 'lark' },
   { id: 'matrix', prompt: 'matrix', name: 'Matrix', mark: 'matrix' },
   { id: 'wechat', prompt: 'wechat', name: 'WeChat ClawBot', mark: 'wechat' },
   { id: 'imessage', prompt: 'imessage', name: 'iMessage', mark: 'imessage' },
