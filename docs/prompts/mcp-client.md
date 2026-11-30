@@ -54,4 +54,4 @@ For the first shared memory check, use a scope both agents can read. Ask the new
 
 Call `swb_guide(trigger="setup")` in the new app. Subscribe to `switchboard.message.created` if it supports MCP events.
 
-For each owner-only connection, give me its matching `swb connect` command. For example, give me `swb connect slack`.
+For each owner-only connection, give me its matching `swb connect` command.

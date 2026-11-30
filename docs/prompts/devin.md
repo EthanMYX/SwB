@@ -3,16 +3,8 @@ Read the setup guide at https://swb.one/docs/setup/devin.
 Help me connect Devin to SwB.
 SwB carries messages and stores shared memory.
 
-Ask me which chat apps already reach Devin.
-Tell me that my existing chat connections stay the same.
-Keep the existing Telegram bot settings.
-Keep the existing WeChat ClawBot settings and binding.
-Use one active receiver per Telegram bot token.
-Run one WeChat ClawBot instance per binding.
-Pair Devin with SwB over MCP as a separate connection.
+Pair Devin with SwB over MCP.
 Use MCP Events or a local webhook for notices about new messages.
-If I want a direct Telegram connection to SwB, use a separate bot with a new token.
-Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
 
 Use `devin` as the agent name.
 Use a SwB client with owner access for setup.

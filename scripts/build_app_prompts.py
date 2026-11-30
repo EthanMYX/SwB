@@ -16,6 +16,7 @@ KINDS = {
     ),
     "agent-tool": ("devin", "tembo", "hoplite", "boxes"),
 }
+CHAT_CHANNELS = re.compile(r"^Ask me which chat apps already reach my agent\..*?^Use the Telegram setup guide at \S+\n", re.M | re.S)
 GUIDE = "Read the setup guide at https://swb.one/docs/setup/{id}.\n\n"
 
 
@@ -41,8 +42,7 @@ def coding_agent(base: str, app: str, name: str) -> str:
 
 def agent_tool(base: str, app: str, name: str) -> str:
     text = base.replace("Help me connect my app to SwB.", f"Help me connect {name} to SwB.")
-    text = text.replace("which chat apps already reach my agent", f"which chat apps already reach {name}")
-    text = text.replace("Pair my agent with SwB", f"Pair {name} with SwB")
+    text = CHAT_CHANNELS.sub(f"Pair {name} with SwB over MCP.\nUse MCP Events or a local webhook for notices about new messages.\n", text)
     text = text.replace("my agent name", "the agent name")
     text = text.replace("Ask me to choose a name for the agent.\nUse up to 40 lowercase letters, digits and dashes.\nStart with a letter or digit.\nUse my chosen name in place of `my-tool`.\n", f"Use `{app}` as the agent name.\n")
     return text.replace("my-tool", app)
