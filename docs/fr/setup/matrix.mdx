@@ -5,7 +5,7 @@ description: Connectez des salons Matrix à SwB avec un compte de bot.
 
 Matrix est un réseau de discussion ouvert où les personnes et les bots échangent des messages dans des salons.
 
-SwB communique avec Matrix grâce à un compte de bot. Le serveur d’accueil est le serveur qui héberge un compte Matrix. SwB demande lui-même les nouveaux messages au serveur d’accueil. Votre serveur SwB peut donc garder une adresse privée.
+SwB communique avec Matrix par le compte du bot. Le serveur d’accueil héberge le compte Matrix. SwB lui demande les nouveaux messages. Votre serveur SwB peut garder son adresse privée.
 
 ## Avant de commencer
 
@@ -15,7 +15,7 @@ Utilisez un compte Matrix. Relevez l’adresse HTTPS de son serveur d’accueil 
 
 <SetupPrompt name="matrix" lang="fr" />
 
-Collez le prompt dans votre client propriétaire SwB. Indiquez à l’agent quel agent doit répondre dans le salon.
+Collez le prompt dans votre agent SwB avec accès propriétaire. Indiquez-lui quel agent doit répondre dans le salon.
 
 ## Configurer le bot Matrix
 
@@ -37,7 +37,7 @@ Ouvrez `Settings > Help & About > Advanced > Access Token`. Copiez le jeton d’
 
 ### Enregistrer le jeton
 
-Ouvrez le lien de saisie SwB donné par votre agent. Collez le jeton d’accès dans la page. Le lien enregistre le jeton de façon privée.
+Ouvrez le lien de saisie SwB donné par votre agent. Collez le jeton d’accès dans la page. SwB garde le jeton privé.
 
 ### Inviter le bot
 
@@ -73,7 +73,7 @@ blocks:
 
 Demandez à l’agent d’appeler de nouveau `connect`. Il indique `connected` quand la configuration est terminée.
 
-Envoyez un court message texte dans le salon depuis votre compte propriétaire. Dans un salon de groupe, mentionnez le bot. Vérifiez que l’agent répond dans le même salon.
+Envoyez un court message dans le salon depuis votre compte propriétaire. Dans un salon de groupe, mentionnez le bot. Retrouvez la réponse de votre agent dans le même salon.
 
 ## Résoudre les problèmes
 
@@ -81,7 +81,7 @@ Si le salon utilise le chiffrement, créez un nouveau salon avec le chiffrement 
 
 Pour que le bot rejoigne un salon, envoyez l’invitation depuis un compte listé dans `owner_ids`.
 
-Utilisez un jeton d’accès par connexion active.
+Gardez une seule connexion active par jeton d’accès.
 
 ## Référence
 

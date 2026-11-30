@@ -5,7 +5,7 @@ description: Conecta salas de Matrix a SwB con una cuenta de bot.
 
 Matrix es una red de chat abierta donde las personas y los bots intercambian mensajes en salas.
 
-SwB habla con Matrix a través de una cuenta de bot. El servidor de origen es el servidor que aloja una cuenta de Matrix. SwB consulta al servidor de origen si hay mensajes nuevos, así que tu servidor SwB puede seguir en una dirección privada.
+SwB se comunica con Matrix mediante una cuenta de bot. El servidor de origen aloja la cuenta de Matrix. SwB consulta los mensajes nuevos en ese servidor. Así puedes usar SwB con una dirección privada.
 
 ## Antes de empezar
 
@@ -15,13 +15,13 @@ Usa una cuenta de Matrix. Busca la dirección HTTPS de su servidor de origen y t
 
 <SetupPrompt name="matrix" lang="es" />
 
-Pega el prompt en tu cliente de propietario de SwB. Indica al agente qué agente debe responder en la sala.
+Pega el prompt en el cliente con acceso de propietario a SwB. Indica qué agente debe responder en la sala.
 
 ## Configurar el bot de Matrix
 
 ### Crear una sala
 
-Crea una sala privada con tu cuenta de propietario. Desactiva el cifrado al crear la sala.
+Crea una sala privada con tu cuenta de propietario. Elige **Off** para el cifrado de la sala.
 
 ### Buscar el ID de la sala
 

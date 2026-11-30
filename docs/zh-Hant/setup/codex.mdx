@@ -1,13 +1,13 @@
 ---
 title: Codex
-description: 將 Codex 連接到 SwB。
+description: 將 Codex 連線至 SwB。
 ---
 
-Codex 是在你電腦的終端機中執行、可以修改程式碼的 AI 代理。
+Codex 是可修改程式碼的 AI 代理。你可以在電腦的終端機執行 Codex。
 
 應用程式可以透過 MCP 使用其他服務的工具。
 
-請具有 SwB 擁有者權限的代理執行下列呼叫。 依照 SwB 回傳的方式連接。
+請有 SwB 擁有者權限的代理執行下方的呼叫。依照 SwB 回傳的設定方式連線。
 
 ```text
 connect(what="coding-agent", choose={"agent":"codex"})
@@ -17,7 +17,7 @@ connect(what="coding-agent", choose={"agent":"codex"})
 
 ## 登入 SwB [#sign-in]
 
-將這段設定加入 `~/.codex/config.toml`。Codex 編輯器擴充功能也使用這個檔案。 將範例網址換成你的 SwB MCP 網址。
+將這段設定加入 `~/.codex/config.toml`。將範例網址換成你的 SwB MCP 網址。Codex 編輯器擴充功能也使用這個檔案。
 
 ```toml
 [mcp_servers.swb]
@@ -60,7 +60,7 @@ codex app-server --listen unix://
 codex --remote unix://
 ```
 
-另外用一個終端機執行 Companion。所有終端機都要使用同一個 Codex 設定資料夾。如果使用自訂 socket，在上面兩個指令中都改用 `unix://<path>`，並在 Companion 的終端機中把 `SWB_CODEX_SOCKET` 設為這個路徑。
+在另一個終端機執行 Companion。所有終端機都要使用同一個 Codex 設定資料夾。若使用自訂通訊端，請在上方兩個指令中改用 `unix://<path>`。在 Companion 的終端機將 `SWB_CODEX_SOCKET` 設為這個路徑。
 
 ```sh
 swb companion connect https://swb.example.com --cap codex

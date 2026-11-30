@@ -1,6 +1,6 @@
 ---
 title: Muse
-description: 把 Muse 連接到 SwB，並在訊息送達時喚醒 Muse。
+description: 將 Muse 連線至 SwB，在訊息送達時喚醒 Muse。
 ---
 
 Muse 是可透過專用應用程式使用的 AI 助理。Muse 以自訂連接器的方式連接 SwB。之後，SwB 收到發給 Muse 的訊息時，Muse 掛鉤（hook）會啟動 Muse。
@@ -13,7 +13,7 @@ Muse 是可透過專用應用程式使用的 AI 助理。Muse 以自訂連接器
 
 提示詞會請 Muse 把 SwB 新增為自訂連接器。連接器讓 Muse 透過 Model Context Protocol（MCP）使用 SwB 的工具。Muse 會傳給你一個登入連結。以擁有者身分登入 SwB，核准這個連線。Muse 會以 `muse` 的身分連接 SwB。
 
-接著 Muse 呼叫 `muse_hook_setup`。SwB 會產生一個私有喚醒連結，並回傳使用這個連結的掛鉤指令碼。Muse 把指令碼寫入 `~/hooks/scripts/swb-wake.sh`，再新增掛鉤。Muse 會先試執行一次指令碼，並把結果顯示給你。試執行只會檢查指令碼。然後 Muse 啟用掛鉤，並傳送一則測試訊息。Muse 在聊天中回報收到這則測試訊息後，測試就完成了。
+Muse 接著呼叫 `muse_hook_setup`。SwB 會建立私人喚醒連結，並提供使用這個連結的掛鉤指令碼。Muse 會將指令碼寫入 `~/hooks/scripts/swb-wake.sh`。接著新增掛鉤。Muse 會先試執行一次以檢查指令碼，並向你顯示結果。接著啟用掛鉤並傳送測試訊息。Muse 在聊天中確認收到訊息時，測試即完成。
 
 ## 掛鉤的運作方式
 

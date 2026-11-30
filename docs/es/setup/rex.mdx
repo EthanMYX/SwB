@@ -15,7 +15,7 @@ Pega el prompt en un agente de SwB con acceso de propietario. El agente llama a 
 
 El agente del panel de Rex se conecta con `connect(what="coding-agent")`. Sigue la guía de [agentes de terminal](/es/docs/setup/coding-agent) para añadir SwB y los [hooks de estado](/es/docs/local-sessions#hooks-de-estado) a ese agente. Guarda la clave en los ajustes privados.
 
-Ejecuta el companion en el dispositivo donde se ejecuta Rex. Usa Rex 0.1.0-preview.25 o posterior.
+Ejecuta Companion en el dispositivo donde usas Rex. Usa Rex 0.1.0-preview.25 o posterior.
 
 ```sh
 swb companion connect https://swb.example.com --cap rex --cap hooks
@@ -27,12 +27,12 @@ Pide a un agente con acceso de propietario que llame a `targets(block="local")`.
 
 ## Referencia [#reference]
 
-Cada panel de terminal del servidor de Rex del dispositivo se convierte en un destino. El ID de bloque es el ID estable que Rex da a un panel. El destino usa la parte del ID de bloque que sigue a `block:`.
+Cada panel de terminal del servidor de Rex de tu dispositivo tiene su propio destino. El ID de bloque es el identificador fijo que Rex asigna al panel. El destino usa la parte del ID de bloque que sigue a `block:`.
 
 SwB pega el mensaje en el panel y pulsa Intro. SwB entrega un mensaje a un panel que ejecuta un agente conocido, por ejemplo Claude Code, Codex o Antigravity CLI. Para un panel con una shell u otro programa, SwB guarda el mensaje en un buzón.
 
 Las respuestas usan los hooks de estado de `channel/hooks/hooks.json` para Claude Code y de `integrations/codex/hooks.json` para Codex. El hook lee `REX_BLOCK`, que Rex define en cada panel. El estado de una sesión aparece como `unknown` hasta que un hook de estado lo informa.
 
-El companion encuentra `rex` en la ruta de búsqueda de comandos o en `REX_BIN_DIR`, que Rex define en sus propias terminales. El comando `rex version --json` debe indicar la revisión 24 de la API o una posterior. Si falta `rex`, `swb companion status` muestra `Rex is unavailable on this device.` Con un Rex más antiguo, muestra `Update Rex to API revision 24 or later to use it with SwB.`
+Companion busca `rex` en la ruta de comandos o en `REX_BIN_DIR`. Rex define esa variable en sus terminales. El comando `rex version --json` debe indicar la revisión 24 de la API o una posterior. Si falta `rex`, `swb companion status` muestra `Rex is unavailable on this device.` Con un Rex más antiguo, muestra `Update Rex to API revision 24 or later to use it with SwB.`
 
-Para mostrar los paneles de otros hosts de Rex, define `SWB_REX_HOSTS` con las etiquetas de host de `rex hosts`, separadas por comas. Un host es un equipo que ejecuta un servidor de Rex. Los hooks de estado se ejecutan donde se ejecuta el agente. Las respuestas llegan desde los paneles del propio dispositivo del companion. Ejecuta un companion en el otro host para recibir respuestas allí.
+Un host es un equipo que ejecuta un servidor de Rex. Para mostrar los paneles de otros hosts, configura `SWB_REX_HOSTS`. Usa las etiquetas de `rex hosts`. Sepáralas con comas. Los hooks de estado funcionan en el mismo dispositivo que el agente. Companion recibe las respuestas de los paneles de su dispositivo. Ejecuta Companion en el otro host para recibir respuestas allí.

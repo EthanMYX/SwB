@@ -7,7 +7,7 @@ Codex 是在你电脑的终端中运行、可以修改代码的 AI 智能体。
 
 应用可以通过 MCP 使用其他服务的工具。
 
-请具有 SwB 所有者权限的智能体执行下面的调用。 按 SwB 返回的方式连接。
+请具有 SwB 所有者权限的智能体执行下面的调用。选用 SwB 返回的授权方式。
 
 ```text
 connect(what="coding-agent", choose={"agent":"codex"})
@@ -17,14 +17,14 @@ connect(what="coding-agent", choose={"agent":"codex"})
 
 ## 登录 SwB [#sign-in]
 
-将下面的设置加入 `~/.codex/config.toml`。Codex 编辑器扩展也使用这个文件。 将示例地址换成你的 SwB MCP 地址。
+将下面的设置加入 `~/.codex/config.toml`。Codex 编辑器扩展也使用这个文件。将示例地址换成你的 SwB MCP 地址。
 
 ```toml
 [mcp_servers.swb]
 url = "https://swb.example.com/mcp"
 ```
 
-运行 `codex mcp login swb`。 在 **Connect to SwB** 页面点击 **Approve**。
+运行 `codex mcp login swb`。在 **Connect to SwB** 页面点击 **Approve**。
 
 ## 检查连接 [#check-connection]
 

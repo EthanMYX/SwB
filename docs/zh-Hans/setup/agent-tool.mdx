@@ -25,7 +25,7 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 <Tab value="MCP">
 把 SwB 返回的设置添加到应用。将密钥保存在应用的私有设置中。SwB 用你选的名称显示这个智能体。
 
-从另一个 SwB 应用发送一条测试消息。在已连接的应用中调用 `inbox`。用收到的 `handle` 调用 `reply` 回复。
+从另一个 SwB 应用向该智能体发送测试消息。让智能体调用 `inbox` 读取消息。用收到的 `handle` 调用 `reply` 回复。智能体可以使用你共享的记忆。
 
 应用也可以通过[收件箱事件流](/zh-Hans/docs/connect#收件箱事件流)接收消息。
 </Tab>
@@ -86,9 +86,9 @@ chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 | `send` | 把消息交给会话的命令 |
 | `wait`, `read` | 等待会话处理完成和读取回复的命令 |
 
-用 `sessions` 指定数组的位置。如果输出本身就是数组，填写空字符串。用 `id`、`name`、`dir` 和 `state` 指定各个字段的位置。在 `states` 中把工具的状态对应到 SwB 的状态。
+用 `sessions` 指定数组的位置。如果输出本身就是数组，填写空字符串。用 `id`、`name`、`dir` 和 `state` 指定会话字段的位置。用 `states` 把工具的状态对应到 SwB 的状态。
 
-在 `argv` 数组中填写命令及其参数。在 `send` 中把 `{session}` 作为单独的参数填写。把 `{text}` 放在参数 `--` 紧接的位置，或设置 `"stdin": "text"`，通过标准输入传入消息。
+在 `argv` 数组中填写命令及其参数。首项为可执行文件。此后每一项都是一个参数。在 `send` 中把 `{session}` 作为单独的参数填写。要用参数传入消息，把 `{text}` 紧接在参数 `--` 后面。要通过标准输入传入消息，设置 `"stdin": "text"`。
 
 下面是 Paseo 的发送命令示例。
 

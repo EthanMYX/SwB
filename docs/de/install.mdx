@@ -5,7 +5,7 @@ description: Installieren Sie SwB mit uvx, pipx oder Docker.
 
 {/* prepublication */}
 
-SwB läuft unter Linux, macOS und Windows. Um SwB aus dem Quellcode zu bauen, folgen Sie [Docker Compose](/de/docs/deploy#docker-compose).
+Sie können SwB unter Linux, macOS und Windows installieren. Nutzen Sie [Docker Compose](/de/docs/deploy#docker-compose), um SwB aus dem Quellcode zu bauen.
 
 Lesen Sie, wie Sie [SwB aktualisieren](/de/docs/updating).
 
@@ -63,7 +63,7 @@ Mit `swb up --dir ./my-swb` wählen Sie einen Instanzordner. Verwenden Sie dasse
 curl -fsS http://127.0.0.1:8870/healthz
 ```
 
-Diese Anfrage ohne Anmeldung zeigt `status` und `version`. Führen Sie `swb status` aus oder rufen Sie `/healthz` mit dem Inhaberschlüssel auf. So sehen Sie die Blöcke, ihren Zustand und fehlende Variablen.
+SwB zeigt allen Anfragenden `status` und `version`. Führen Sie `swb status` aus oder rufen Sie `/healthz` mit dem Inhaberschlüssel auf. So sehen Sie die Blöcke, ihren Zustand und fehlende Variablen.
 
 Für einen öffentlichen SwB-Server verwenden Sie seine HTTPS-Adresse.
 

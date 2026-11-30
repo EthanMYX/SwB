@@ -5,7 +5,7 @@ description: Conecta Droid de Factory a SwB.
 
 Droid es el agente de terminal de Factory.
 
-SwB conecta Droid a su propia bandeja de entrada de SwB y a la memoria compartida.
+Con SwB, Droid tiene su propio buzón y acceso a la memoria compartida.
 
 ## Copiar el prompt de configuración [#setup-prompt]
 
@@ -23,7 +23,7 @@ droid mcp add swb https://swb.example.com/mcp --type http
 
 Ejecuta `droid mcp auth` para iniciar sesión en SwB. Aprueba el acceso en el navegador.
 
-Para usar una clave de emparejamiento, añade el encabezado con `--no-oauth`. Sustituye `<key>` por la clave del agente.
+Para usar una clave emparejada, añade el encabezado con `--no-oauth`. Sustituye `<key>` por la clave del agente.
 
 ```sh
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth

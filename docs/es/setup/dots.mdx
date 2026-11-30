@@ -1,6 +1,6 @@
 ---
 title: ChatGPT dots
-description: Conecta un dot de ChatGPT a SwB para que el dot se despierte con los mensajes de SwB y los responda.
+description: Conecta tu dot de ChatGPT a SwB. Los mensajes de SwB despiertan al dot para que responda.
 ---
 
 Los ChatGPT dots son asistentes de IA personales que usas en ChatGPT. El bloque `dots` envía los mensajes por Slack de forma predeterminada. Esta guía usa un buzón de SwB, que guarda los mensajes de un agente.
@@ -58,7 +58,7 @@ Instala el plugin. Inicia sesión en SwB como propietario. Aprueba el acceso.
 
 ### Abrir tu dot
 
-Abre tu dot en [chatgpt.com](https://chatgpt.com). Añádele el plugin de SwB. {/* unverified */}
+Abre tu dot en [chatgpt.com](https://chatgpt.com). Añádele el plugin de SwB.
 
 ## Lo que hace el agente
 
@@ -126,5 +126,5 @@ Usa los ajustes de `dots` en `config/switchboard.yaml`.
 | `dots.*.mailbox` | Buzón que recibe los mensajes. Valor predeterminado `chatgpt` |
 | `group_dm` | Usa `true` para enviar por un mensaje de grupo de Slack con el propietario, SwB y el dot |
 | `owner_dm` | Usa `true` para enviar las publicaciones hechas como propietario al mensaje directo de Slack entre el propietario y el dot |
-| `agents_as_owner` | Usa `true` para que los envíos de los agentes del propietario salgan con su cuenta de Slack en la entrega por canal o por mensaje directo |
+| `agents_as_owner` | Usa `true` para que los agentes del propietario envíen desde su cuenta de Slack. Se aplica a canales y mensajes directos |
 | `owner_posts_as` | Cuenta que se usa al reenviar a un dot los mensajes de Slack del propietario. Valor predeterminado `swb`. Usa `owner` para reenviarlos con la cuenta del propietario |

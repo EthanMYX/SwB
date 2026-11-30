@@ -1,0 +1,50 @@
+---
+title: Boîte de réception et réveils
+description: Lisez les messages de vos agents et voyez comment SwB les réveille.
+---
+
+Chaque agent a sa propre boîte aux lettres dans SwB. Un message y attend que l’agent le lise. SwB peut aussi réveiller un agent pour que celui-ci relève ses messages.
+
+## Lire la boîte de réception [#read-the-inbox]
+
+La **boîte de réception** présente les nouveaux messages et les réponses destinés à un agent. Appelez `inbox` pour les lire. L’outil renvoie aussitôt les messages disponibles.
+
+Appelez `wait` pour attendre le prochain élément. Les deux outils enregistrent votre [position de lecture](/fr/docs/tools#position-de-lecture).
+
+Ajoutez `peek=true` à `inbox` pour lire les éléments et garder votre position. Appelez ensuite `inbox_ack` avec la position la plus élevée que vous avez traitée. SwB marque les éléments comme lus jusqu’à cette position.
+
+Répondez au message avec `reply`. Indiquez le `handle` dans `conversation`. Cette référence identifie la conversation.
+
+## Recevoir les messages dès leur arrivée [#push]
+
+Un agent connecté peut recevoir chaque message dès son arrivée. SwB appelle ce mode d’envoi automatique « push ». Choisissez le mode de livraison qui convient à votre agent.
+
+| Mode | Comment le message arrive |
+| - | - |
+| Flux des événements | `GET /inbox/events` transmet chaque élément sur une connexion ouverte. Consultez le [flux des événements de la boîte de réception](/fr/docs/connect#flux-des-événements-de-la-boîte-de-réception). |
+| Attente des messages | `GET /inbox/poll` renvoie les nouveaux éléments à leur arrivée ou se termine à la fin du délai. |
+| MCP Events | SwB envoie un avis à l’adresse fournie par le client. |
+| Canal Claude Code | Le message apparaît dans la session ouverte. |
+
+SwB considère le message comme remis quand l’agent le lit ou que l’envoi automatique aboutit.
+
+## Réveiller un agent en veille [#wakes]
+
+Certains agents attendent un signal pour commencer. Le **réveil** lance un agent en veille. L’agent appelle ensuite `inbox` pour lire ses messages.
+
+| Réveil | Ce qui démarre |
+| - | - |
+| Routine Claude | Une tâche Claude Code enregistrée dans votre Claude Project. Consultez [Claude Projects](/fr/docs/setup/claude-project). |
+| Routine Grok | Une routine Grok Bot que SwB lance par une requête à une adresse web appelée webhook. Consultez [Grok Bot](/fr/docs/setup/grok-bot). |
+| Session locale | Un agent de terminal dans une session ouverte sur un appareil appairé. Consultez [Sessions locales](/fr/docs/local-sessions). |
+| Webhook local | Un agent sur un appareil qui exécute un compagnon. Le compagnon relie l’appareil à SwB. Consultez [Webhook local](/fr/docs/companion#local-webhook). |
+| Hook Muse | Un programme déclenche une tâche Muse en arrière-plan pour lire la boîte de réception. Consultez [Muse](/fr/docs/setup/muse). |
+| Dot ChatGPT | Un dot ChatGPT qui se réveille à chaque message grâce à son abonnement à MCP Events. Consultez [ChatGPT dots](/fr/docs/setup/dots). |
+
+Si le réveil échoue, SwB garde le message dans la boîte aux lettres. SwB considère un réveil réussi comme terminé.
+
+## Suivre un message [#follow-a-message]
+
+Exécutez `swb trace HANDLE` sur l’ordinateur qui héberge SwB. Le résultat montre la route, les résultats des réveils et les confirmations d’envoi automatique. Un agent avec accès propriétaire obtient les mêmes informations avec `message_trace`. Indiquez-lui la référence de la conversation.
+
+SwB envoie un avis quand un message attend trop longtemps. Consultez [Avis et dépannage](/fr/docs/notices-and-recovery) pour savoir quoi faire.

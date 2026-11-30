@@ -15,11 +15,11 @@ Plusieurs Claude Projects peuvent partager un même projet SwB. Ils lisent et é
 
 ## Mémoire
 
-La **mémoire** est l'information que SwB enregistre pour les agents. SwB la garde à part de la mémoire de Claude ou de ChatGPT. Les agents utilisent `memory_*` et `context_pack` dans les limites de l'accès à la mémoire que leurs identifiants autorisent.
+La **mémoire** contient les informations que SwB enregistre pour vos agents. SwB la garde à part de la mémoire de Claude ou de ChatGPT. Les agents utilisent `memory_*` et `context_pack` pour lire la mémoire à laquelle leurs identifiants donnent accès.
 
 Une **portée** est un groupe d'entrées de mémoire. Utilisez `agent:<name>` pour un agent, `project:<slug>` pour un projet ou `general` pour les informations valables dans tous les projets.
 
-Une **autorisation** donne à un identifiant l'accès à une portée. Une clé appairée nécessite une autorisation explicite pour `general`. Un projet privé est visible uniquement par le propriétaire et par les identifiants qui ont une autorisation pour ce projet précis.
+Une **autorisation** donne à un identifiant l’accès à une portée. Pour que l’agent accède à `general` avec sa clé appairée, donnez-lui l’autorisation. Le propriétaire et les identifiants autorisés pour un projet privé peuvent voir ce projet.
 
 ## Cibles
 
@@ -33,7 +33,7 @@ Une **cible** est tout ce à quoi SwB peut envoyer un message. Les agents, les C
 
 L'outil `targets` liste les cibles accessibles avec votre connexion.
 
-Le nom réservé `captain` fonctionne uniquement quand SwB trouve un seul Capy Captain. Sinon, utilisez un alias nommé ou l'adresse complète du Captain.
+Le nom réservé `captain` fonctionne quand SwB trouve un seul Capy Captain. Utilisez un alias ou l’adresse complète du Captain pour choisir parmi plusieurs.
 
 ## Routes
 

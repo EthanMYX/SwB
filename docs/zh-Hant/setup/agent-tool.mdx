@@ -19,7 +19,7 @@ connect(what="agent-tool", choose={"agent":"example-agent"})
 
 名稱最多 40 個字元，可用小寫英文字母、數字和連字號。開頭請用小寫英文字母或數字。
 
-收到配對碼後，換取[代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。這樣 SwB 就能向同名的本機工作階段傳送訊息。
+用配對碼換取[代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。SwB 就能將訊息傳給同名的本機工作階段。
 
 <Tabs items={['MCP', '本機工作階段']}>
 <Tab value="MCP">
@@ -62,7 +62,7 @@ swb companion connect https://swb.example.com --cap webhook
 
 告訴負責設定的代理，哪些聊天應用程式已連到你的代理。
 
-保留現有 Telegram 機器人的設定。保留現有 微信 ClawBot 的設定和綁定。每個 Telegram 機器人權杖只由一個程式接收訊息。每個綁定只執行一個 微信 ClawBot 執行個體。
+保留現有 Telegram 機器人的設定。保留現有 WeChat ClawBot 的設定和綁定。每個 Telegram 機器人權杖使用一個接收程式。每個綁定使用一個 WeChat ClawBot 執行個體。
 
 透過 MCP 將代理另外配對到 SwB。用 MCP Events 或本機 Webhook 接收新訊息通知。若要將 Telegram 直接連到 SwB，請用新權杖[另設一個機器人](/zh-Hant/docs/setup/telegram)。
 
@@ -88,7 +88,7 @@ chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 
 在 `sessions` 填入陣列的位置。如果輸出本身就是陣列，請填空字串。在 `id`、`name`、`dir` 和 `state` 填入各欄位的位置。在 `states` 將工具的狀態對應至 SwB 的狀態。
 
-在 `argv` 陣列中填入指令與參數。在 `send` 中把 `{session}` 當成單一參數。把 `{text}` 放在參數 `--` 的正後方，或設定 `"stdin": "text"`，透過標準輸入傳送訊息。
+在 `argv` 陣列中填入指令和參數。在 `send` 中將 `{session}` 作為單一參數。若要用參數傳送訊息，請將 `{text}` 緊接在 `--` 後面。若要透過標準輸入傳送訊息，請設定 `"stdin": "text"`。
 
 以下是 Paseo 的傳送指令範例。
 

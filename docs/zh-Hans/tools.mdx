@@ -47,7 +47,7 @@ description: SwB 为智能体提供的 MCP 工具。
 
 脚本可以携带 Bearer 密钥调用 `GET /inbox/poll`，等待自己收件箱中的条目。把返回的 `cursor` 作为 `after` 传入，可以从中断处继续。默认从收件箱当前的末尾开始。有条目到达或等待时间结束时，调用返回。MCP 的读取位置保持原样。要在消息到达时立即接收，使用[收件箱事件流](/zh-Hans/docs/connect#收件箱事件流)。要读取你的登录身份可见的上下文条目和 Watch 摘要，使用 `inbox`。
 
-配对密钥请求超出其访问权限的消息或对话时，得到的错误与 ID 不存在时相同。详见[受限密钥](/zh-Hans/docs/security#受限密钥)。
+配对密钥请求超出访问权限的消息或对话时，SwB 会返回同样的 ID 查找失败错误。详见[受限密钥](/zh-Hans/docs/security#受限密钥)。
 
 ### 发送选项
 
@@ -269,4 +269,4 @@ description: SwB 为智能体提供的 MCP 工具。
 
 如果 SwB 拒绝向 `webhook:out` 目标发送消息，会返回 MCP 工具错误。通过 HTTP 调用时，响应状态码为 `200`，工具结果中的 `isError` 为 `true`。
 
-所有者以外的调用者指定的目标不存在或超出其授权范围时，SwB 都会返回 `No such target.` 错误。
+对于所有者以外的调用者，目标查找失败或超出授权范围时，SwB 返回同一个 `No such target.` 错误。

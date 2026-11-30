@@ -25,7 +25,7 @@ Usa la interfaz pública de tu app. Deja que el usuario abra y gestione sus sesi
 
 Usa un [hook de estado](/es/docs/setup/agent-tool#status-hooks) si la app puede ejecutar un comando al cambiar el estado de una sesión.
 
-Inicia el companion con `--cap hooks`. Pasa un objeto JSON a `swb hook <name>` por la entrada estándar.
+Inicia Companion con `--cap hooks`. Pasa un objeto JSON a `swb hook <name>` por la entrada estándar.
 
 ```json
 {"event":"working","session":"example-session","name":"Example session","dir":"/path/to/workspace"}
@@ -37,7 +37,7 @@ Usa `start`, `working`, `blocked`, `idle`, `done` o `ended` como evento.
 
 Ejecuta `swb hook <name> --wakes <session>` para cada sesión abierta. Lee cada línea JSON. Pasa su `text` a la sesión de tu app.
 
-Usa un [archivo de controlador](/es/docs/setup/agent-tool#driver-manifest) si la app ofrece comandos para listar sesiones y enviar tareas. Inicia el companion con `--cap ade`.
+Usa un [archivo de controlador](/es/docs/setup/agent-tool#driver-manifest) si la app ofrece comandos para listar sesiones y enviar tareas. Inicia Companion con `--cap ade`.
 
 ## Flujo de mensajes [#message-stream]
 
@@ -51,4 +51,4 @@ Envía un mensaje de prueba desde otra app de SwB. Comprueba que la respuesta ap
 
 ## Proponer tu app [#list-your-app]
 
-Propón la inclusión en una [incidencia de GitHub](https://github.com/ZhehanZhang/SwB/issues) o abre una pull request en `ZhehanZhang/SwB`. Describe la configuración y la prueba de entrega.
+Propón la inclusión en una [issue de GitHub](https://github.com/ZhehanZhang/SwB/issues) o abre una pull request en `ZhehanZhang/SwB`. Describe la configuración y la prueba de entrega.

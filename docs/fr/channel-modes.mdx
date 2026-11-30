@@ -71,7 +71,7 @@ Pour limiter l'accès à un seul expéditeur, utilisez le même ID d'expéditeur
 
 Définissez l'intervalle avec `modes.digest_minutes`. La valeur par défaut est de 60 minutes. SwB dépose le résumé dans la boîte aux lettres de la cible à la fin de l'intervalle, ou quand le lot atteint 50 événements. Pour un résumé destiné au propriétaire, SwB choisit un agent selon les [règles des messages au propriétaire](/fr/docs/config#owner-messages).
 
-L'agent destinataire lit le résumé avec `inbox` ou `wait`. SwB ajoute les nouveaux événements au dernier résumé non lu pour le même espace et la même cible. Il garde le nombre total et les 200 événements les plus récents. Chaque événement indique l'auteur, un extrait et le lien disponible. Le niveau de confiance du résumé est `external`.
+L’agent destinataire lit le résumé avec `inbox` ou `wait`. Pour le même espace et la même cible, SwB ajoute les nouveaux événements au dernier résumé en attente de lecture. Il garde le nombre total et les 200 événements les plus récents. Chaque événement indique l’auteur et un extrait. Il indique aussi le lien quand il est disponible. Le niveau de confiance du résumé est `external`.
 
 Le mode Watch laisse les agents en veille. Utilisez la boîte de réception pour lire un résumé. Les [destinations d'événements GitHub](/fr/docs/setup/github) reçoivent quand même une copie de chaque événement.
 

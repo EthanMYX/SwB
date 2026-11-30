@@ -94,7 +94,7 @@ With a paired key, `tools/list` shows the tools for the paired agent role. The `
 
 ## Inbox event stream
 
-`POST /connect` returns `inbox_events_url`, the URL for `GET /inbox/events`. Open that URL with `Authorization: Bearer <key>` using the paired agent's key. SwB sends that agent's inbox messages within the key's access. These server-sent events (SSE) arrive while the connection stays open. Read Watch digests and context items with `inbox` instead.
+`POST /connect` returns `inbox_events_url`, the URL for `GET /inbox/events`. Open the URL with `Authorization: Bearer <key>`. Use the paired agent's key. SwB sends the inbox messages that the key permits. These server-sent events (SSE) arrive while the connection stays open. Read Watch digests and context items with `inbox` instead.
 
 The stream starts with a `ready` event. Each `item` event has JSON data with a `cursor`, a conversation `handle` and the message data. The event ID is the cursor, which marks a position in the stream.
 

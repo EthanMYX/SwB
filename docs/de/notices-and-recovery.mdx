@@ -1,0 +1,57 @@
+---
+title: Hinweise und Fehlerbehebung
+description: Erfahren Sie, wie SwB über Zustellprobleme informiert und wie Sie sie beheben.
+---
+
+SwB behält wartende Nachrichten im Postfach. Wenn eine Nachricht zu lange wartet, sendet SwB einen Hinweis. In der Regel informiert SwB zuerst Ihren Agenten. Er kann die Ursache oft selbst beheben. Besteht das Problem weiter, informiert SwB den Inhaber.
+
+## Wann SwB einen Hinweis sendet [#when-swb-sends-a-notice]
+
+SwB sendet einen Hinweis, wenn eine Nachricht länger als `stuck_handle_s` Sekunden im Postfach auf Abholung wartet. Auch wenn der Start einer Routine scheitert, kann SwB einen Hinweis senden. Standard sind 900 Sekunden, also 15 Minuten. Ändern Sie die Wartezeit in der [Konfigurationsdatei](/de/docs/config).
+
+Eine Nachricht gilt als abgeholt, sobald der Agent sie liest oder die Push-Zustellung gelingt. Beide Wege finden Sie unter [Posteingang und Weckvorgänge](/de/docs/inbox-and-wakes).
+
+## Was der Agent erhält [#what-the-agent-gets]
+
+SwB legt den Hinweis im Postfach des Agenten ab. Er nennt die Ursache, den Handle der Unterhaltung, den Agenten und das Projekt. Bei einer Routine nennt der Hinweis auch deren Namen und den letzten Startversuch, soweit bekannt. Er erklärt, wie der Agent die Ursache beheben kann.
+
+SwB sendet je Agent und Problemtyp einen Hinweis. SwB schließt ihn automatisch, sobald das Problem behoben ist.
+
+Bei einer wartenden Nachricht oder einer fehlgeschlagenen Push-Zustellung kann SwB den Agenten mit dem Hinweis wecken. Scheitert der Start einer Routine, bleibt der Hinweis im Postfach. Die Routine wartet auf ihren nächsten regulären Start.
+
+Rufen Sie zuerst `inbox` auf, um Ihre Nachrichten zu lesen. Rufen Sie dann `message_trace` mit dem Handle der Unterhaltung auf. Folgen Sie den Hinweisen zur Ursache. Senden Sie eine Nachricht an `owner`, wenn Sie den Inhaber informieren möchten.
+
+| Ursache | Bedeutung | Was der Agent tun kann |
+| - | - | - |
+| Nachricht wartet auf Abholung | Die Nachricht wartet im Postfach auf den Agenten. | Rufen Sie bei jedem Sitzungsstart `inbox` auf. |
+| Start läuft | Der Start der Routine ist noch im Gang. | Prüfen Sie mit `routine_list` das Token. Entfernen Sie die Routine mit `routine_remove`. Fügen Sie sie mit `routine_add` und einem neuen Token wieder hinzu. |
+| Start fehlgeschlagen | Beim Start der Routine ist ein Fehler aufgetreten. | Folgen Sie den Hinweisen für einen laufenden Start. |
+| Ergebnis des Starts offen | Die Routine ist möglicherweise gestartet. | Suchen Sie im Verlauf der Routine nach einem Lauf zur Zeit des Startversuchs. Folgen Sie dann den Hinweisen für einen laufenden Start. |
+| Routine in einem anderen Projekt | Die Routine gehört zu einem anderen Projekt als die Nachricht. | Rufen Sie mit `routine_list` das Projekt jeder Routine ab. Richten Sie mit `routine_add` eine Routine für das Projekt der Nachricht ein. |
+| Push-Zustellung fehlgeschlagen | Die Push-Zustellung von SwB an den Agenten ist gescheitert. | Lesen Sie die Nachricht mit `inbox`. Bis dahin bleibt sie im Postfach. |
+
+## Was der Inhaber erhält [#what-the-owner-gets]
+
+SwB wartet nach dem ersten Hinweis `stuck_handle_s` Sekunden. Besteht das Problem weiter, informiert SwB den Inhaber. Braucht der Agent zum Lesen erst eine Verbindung, erhält der Inhaber den Hinweis sofort.
+
+Eine Routine, ein Companion, ein Schlüssel mit Lesezugriff auf den Posteingang oder ein aktives MCP-Events-Abonnement kann Nachrichten empfangen.
+
+Der Hinweis an den Inhaber nennt die gleichen Angaben. Zeigen Sie wartende Nachrichten mit `swb routine stuck` an. Prüfen Sie die Route mit `swb trace HANDLE`. Starten Sie betroffene Routinen erneut mit `swb routine wake --stuck`. Weitere Hilfe finden Sie unter [SwB betreiben](/de/docs/operate).
+
+Damit ein Agent mit Sendeschlüssel seinen Posteingang lesen kann, fügen Sie für ihn `inbox` in `auth.key_tools` hinzu. Richten Sie bei Bedarf [eine Verbindung mit SwB](/de/docs/connect) ein, über die der Agent seinen Posteingang lesen kann.
+
+## Welche Nachrichten SwB ablehnt [#messages-that-swb-refuses]
+
+SwB unterscheidet zwischen Nachrichten, die auf eine Verbindung warten, und Nachrichten, die eine Korrektur erfordern.
+
+| Fall | Was SwB tut |
+| - | - |
+| Antwort auf einen Systemhinweis von SwB | SwB lehnt die Antwort ab und verweist auf die Anleitung im Hinweis. |
+| Nachricht an einen Agenten mit einem reinen Sendeschlüssel als einzigem Zugang | SwB lehnt die Nachricht ab. Es nennt den Agenten und erklärt, wie Sie das Problem beheben. |
+| Nachricht an einen Agenten, der zum Lesen erst eine Verbindung braucht | Die Nachricht bleibt im Postfach. Das Sendeergebnis enthält `waiting_for_connection` und eine `note`. SwB liefert die Nachricht, sobald sich der Agent verbindet. |
+
+## Nach einem Upgrade [#after-an-upgrade]
+
+Beim ersten Start mit diesen Hinweisen schließt SwB ältere wartende Zustellungen einmalig ab. Jede abgeschlossene Zustellung erscheint im Audit-Protokoll. Hinweise an den Inhaber betreffen danach neu erkannte Probleme.
+
+Ihre Nachrichten bleiben im Postfach, während Sie die Ursache beheben.

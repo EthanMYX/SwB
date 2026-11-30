@@ -5,7 +5,7 @@ description: Connectez des discussions et des groupes Telegram à SwB avec un bo
 
 Telegram est une plateforme de discussion où les personnes échangent des messages.
 
-SwB communique avec Telegram grâce à un bot que vous créez dans BotFather. SwB demande lui-même les nouveaux messages à Telegram. Votre serveur SwB peut donc garder une adresse privée.
+SwB communique avec Telegram par un bot que vous créez dans BotFather. SwB demande les nouveaux messages à Telegram. Votre serveur SwB peut garder son adresse privée.
 
 ## Avant de commencer
 
@@ -41,7 +41,7 @@ Touchez **Start** dans la discussion privée avec votre bot. Envoyez un message 
 
 ### Ajouter le bot à un groupe
 
-Ouvrez le lien de groupe fourni par votre agent. Sélectionnez le groupe. Choisissez le groupe où les agents doivent répondre.
+Ouvrez le lien de groupe fourni par votre agent. Choisissez le groupe où vos agents doivent répondre.
 
 ### Envoyer la commande de configuration
 
@@ -53,11 +53,11 @@ Pour les groupes où le bot doit recevoir chaque message, envoyez `/setprivacy` 
 
 ### Ajouter de nouveau le bot
 
-Retirez le bot de chaque groupe. Ajoutez-le ensuite de nouveau au groupe. Telegram applique le nouveau réglage quand vous ajoutez de nouveau le bot.
+Retirez le bot de chaque groupe. Ajoutez-le de nouveau à chaque groupe. Telegram applique alors le nouveau réglage de confidentialité.
 
 ## Ce que fait l'agent
 
-L'agent appelle `connect(what="telegram")`. Au besoin, il active Telegram. Une fois la connexion activé, `connect` ou `telegram_provision` renvoie un lien de saisie pour le jeton du bot.
+L’agent appelle `connect(what="telegram")`. Au besoin, il active Telegram. Quand la connexion est active, `connect` ou `telegram_provision` renvoie un lien de saisie pour le jeton du bot.
 
 Une fois le jeton enregistré, l'agent appelle `telegram_status`. Cet appel vérifie le bot et le mode de confidentialité. Le lien d'invitation au groupe se trouve dans `setup.add_to_group_url`. Les ID des discussions récentes se trouvent dans `setup.seen_chats`.
 
@@ -91,7 +91,7 @@ Utilisez le compte Telegram indiqué dans `owner_ids`. Envoyez `/swb <target> he
 
 Si le bot lit uniquement les commandes dans un groupe, désactivez le mode de confidentialité dans BotFather. Retirez ensuite le bot et ajoutez-le de nouveau.
 
-Utilisez un jeton de bot Telegram par connexion active.
+Gardez une seule connexion active par jeton de bot Telegram.
 
 Chaque bot Telegram envoie ses messages à un seul programme. Créez un bot pour SwB dans BotFather si un autre programme utilise déjà votre bot.
 

@@ -163,7 +163,7 @@ description: SwB 提供給代理的 MCP 工具。
 | `routes_resolve` | 顯示某個目的地適用的路由。傳入 `block`，例如 `grok-routine` 或 `agent` |
 | `routes_remove` | 在選定的 `block` 上，移除與 `agent` 和 `project` 完全相符的路由 |
 
-用 `block` 可檢查或移除單一目的地的路由。`routes_resolve` 預設先檢查代理加專案的組合，再依序檢查專案、代理和全域路由。在每一層，它會先依序檢查各個模組，再檢查 `agent`。`routes_remove` 預設也依相同的目的地順序，尋找與代理和專案完全相符的路由。
+用 `block` 檢查或移除單一目的地的路由。`routes_resolve` 預設先檢查代理與專案的組合。接著依序檢查專案、代理和全域路由。在每一層，它會先依序檢查各模組，再檢查 `agent`。`routes_remove` 預設也依相同順序尋找與代理和專案完全相符的路由。
 
 ## 連接工具 [#模組工具]
 
@@ -269,4 +269,4 @@ description: SwB 提供給代理的 MCP 工具。
 
 如果 SwB 拒絕傳送訊息給 `webhook:out` 目標，就會回傳 MCP 工具錯誤。透過 HTTP 呼叫時，回應狀態為 `200`，工具結果中的 `isError` 為 `true`。
 
-對擁有者以外的呼叫者，目標不存在或超出授權範圍時，SwB 都會回傳 `No such target.` 錯誤。
+對擁有者以外的呼叫者，目標查詢結果為空或超出授權範圍時，SwB 都會回傳 `No such target.` 錯誤。

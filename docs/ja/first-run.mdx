@@ -19,7 +19,7 @@ Claude、ChatGPT、Grok はクラウドで動きます。SwB にアクセスす�
 uvx swb.one up --tunnel cloudflare
 ```
 
-SwB が Cloudflare Quick Tunnel を開き、公開 MCP アドレスを表示します。このオプションで再起動するたびに、新しいアドレスになります。アプリに登録したアドレスを更新してください。
+SwB が Cloudflare Quick Tunnel を開き、公開 MCP アドレスを表示します。このオプションで再起動するたびに、SwB は新しいアドレスを表示します。アプリに登録したアドレスを更新してください。
 
 Tailscale を使うときは、[Tailscale をインストール](https://tailscale.com/download)してください。Tailscale にサインインしてください。[Funnel](https://tailscale.com/docs/features/tailscale-funnel) を有効にしてください。ターミナルで `tailscale version` を実行できることを確認してください。上のコマンドで `--tunnel tailscale` を使ってください。
 
@@ -37,7 +37,7 @@ swb status
 
 ## Web ページにサインインする
 
-Web ページには、プロジェクト、エージェント、インボックス、メモリ、監査ログが表示されます。トークンを安全に貼り付ける場所でもあります。
+Web ページには、プロジェクト、エージェント、インボックス、メモリ、監査ログが表示されます。トークンを保存するフォームもここで開けます。
 
 ![SwB のサインインページ](/shots/login-light.webp)
 

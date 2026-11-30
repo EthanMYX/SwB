@@ -17,7 +17,7 @@ SwB のチャンネルプラグインは別の接続として追加してくだ�
 
 <SetupPrompt name="openclaw" lang="ja" />
 
-プロンプトを SwB のオーナー用エージェントに貼り付けてください。エージェントが次の呼び出しでペアリングコードを取得します。
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。エージェントが次の呼び出しでペアリングコードを取得します。
 
 ```python
 connect(what="openclaw")
@@ -77,7 +77,7 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 ## 接続を確認する [#check-connection]
 
-SwB のオーナー用エージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。
+SwB のオーナー権限を持つエージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。
 
 ## リファレンス [#reference]
 

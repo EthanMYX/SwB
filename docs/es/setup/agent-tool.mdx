@@ -56,9 +56,9 @@ Empareja tu agente con SwB por MCP en una conexión aparte. Usa MCP Events o el 
 
 ## Archivo de controlador [#driver-manifest]
 
-Un archivo de controlador indica al companion qué comandos debe ejecutar. Guárdalo en formato JSON en `~/.config/swb/ade/<name>.json`. Si defines `XDG_CONFIG_HOME`, usa la carpeta `swb/ade` dentro de esa ruta.
+Un archivo de controlador indica a Companion qué comandos debe ejecutar. Guárdalo en formato JSON en `~/.config/swb/ade/<name>.json`. Si defines `XDG_CONFIG_HOME`, usa la carpeta `swb/ade` dentro de esa ruta.
 
-Usa Linux o macOS para un controlador propio. La cuenta que ejecuta el companion debe ser dueña de la carpeta y del archivo. Sustituye `example-agent` por el nombre de tu agente. Usa el modo `0700` para la carpeta. Usa el modo `0600` para el archivo. Aplica los mismos permisos a los archivos de controlador existentes.
+Usa Linux o macOS para un controlador propio. La cuenta que ejecuta Companion debe ser dueña de la carpeta y del archivo. Sustituye `example-agent` por el nombre de tu agente. Usa el modo `0700` para la carpeta. Usa el modo `0600` para el archivo. Aplica los mismos permisos a los archivos de controlador existentes.
 
 ```sh
 chmod 00700 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade"

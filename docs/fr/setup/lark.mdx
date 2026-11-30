@@ -3,19 +3,19 @@ title: Feishu / Lark
 description: Connectez vos discussions privées, groupes et fils à SwB.
 ---
 
-Échangez du texte entre Feishu / Lark et votre agent. Utilisez une discussion privée, un groupe ou un fil.
+Échangez des messages avec votre agent depuis Feishu ou Lark. Écrivez-lui dans une conversation privée, un groupe ou un fil.
 
 Mentionnez le bot pour lui parler dans un groupe. Continuez dans un fil où SwB a répondu.
 
-Accordez à l’application le droit `im:message.group_msg` pour recevoir tous les messages envoyés par les utilisateurs du groupe.
+Donnez à l’application l’autorisation `im:message.group_msg` pour recevoir tous les messages du groupe.
 
 <SetupPrompt name="lark" lang="fr" />
 
-Collez le texte de configuration dans un agent qui dispose des droits du propriétaire SwB.
+Collez le prompt de configuration dans votre agent SwB avec accès propriétaire.
 
 Ouvrez la console de développement [Feishu](https://open.feishu.cn/app) ou [Lark](https://open.larksuite.com/app).
 
-Créez une application personnalisée. Ajoutez la fonction de bot. Accordez les droits indiqués dans le texte de configuration.
+Créez une application personnalisée. Ajoutez la fonction de bot. Accordez les autorisations indiquées dans le prompt de configuration.
 
 Ouvrez `/connections/lark` sur votre serveur SwB. Enregistrez les quatre identifiants dans le formulaire.
 
@@ -23,11 +23,11 @@ Copiez l’URL de requête depuis cette page. Dans **Events & Callbacks**, chois
 
 Enregistrez l’URL de requête sur la plateforme. Ajoutez l’événement `im.message.receive_v1`. Publiez une version de l’application.
 
-Envoyez un message privé au bot. Confirmez votre ID ouvert avec votre agent. Choisissez l’agent qui répond dans cette discussion.
+Envoyez un message privé au bot. Confirmez votre Open ID auprès de votre agent. Choisissez l’agent qui répond dans cette conversation.
 
 ## Configuration
 
-Un ID ouvert identifie une personne dans cette application. Ajoutez celui du propriétaire à `owner_ids`.
+L’Open ID est l’identifiant d’une personne dans cette application. Ajoutez celui du propriétaire à `owner_ids`.
 
 Réglez `domain` sur `lark` pour Lark ou `feishu` pour Feishu. Utilisez `default_target` comme agent par défaut de l’espace.
 
@@ -50,4 +50,4 @@ blocks:
         chats: [oc_example]
 ```
 
-Consultez les discussions récentes avec `lark_status`. Envoyez un texte avec `lark_post`. Ouvrez le formulaire avec `lark_provision`.
+Trouvez les identifiants des conversations récentes avec `lark_status`. Envoyez un message avec `lark_post`. Ouvrez le formulaire de saisie des identifiants avec `lark_provision`.

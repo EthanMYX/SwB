@@ -33,13 +33,13 @@ GitHub가 내 서버의 `https://swb.example.com/github/webhook`에 접속할 �
 
 ### 웹훅 시크릿 설정
 
-시크릿을 생성해 비공개 파일에 저장하세요.
+시크릿을 만들어 비공개 파일에 저장하세요.
 
 ```bash
 (umask 077; set -C; openssl rand -hex 32 > "$HOME/.swb-github-secret")
 ```
 
-시크릿을 비밀번호 관리자에 저장하세요. **Webhook secret**에 시크릿을 입력하세요. SwB는 16자 이상의 시크릿을 받아들입니다. SwB는 이 비밀값으로 GitHub가 이벤트를 보냈는지 확인합니다.
+시크릿을 비밀번호 관리자에 저장하세요. **Webhook secret**에 시크릿을 입력하세요. SwB는 16자 이상의 시크릿을 받아들입니다. SwB는 이 시크릿으로 GitHub가 이벤트를 보냈는지 확인합니다.
 
 ### 권한 설정
 
@@ -151,7 +151,7 @@ blocks:
 
 Cloudflare Access가 호스트를 보호하고 있다면 `/github/webhook`은 통과하게 하세요. 이 경로는 GitHub 서명이 보호합니다.
 
-`watch` 모드에서 SwB는 `modes.digest_minutes`가 지나거나 한 공간의 사서함에 이벤트가 50개 쌓이면 요약을 보냅니다.
+`watch` 모드에서 SwB는 `modes.digest_minutes`가 지나거나 같은 공간과 우편함에 이벤트가 50개 쌓이면 요약을 보냅니다.
 
 ### 소유자 계정 [#소유자-계정]
 

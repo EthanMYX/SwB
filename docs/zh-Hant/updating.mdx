@@ -1,6 +1,6 @@
 ---
 title: 更新
-description: 升級至 SwB 1.1，或切回指定版本。
+description: 升級至 SwB 1.1 或切回指定版本。
 ---
 
 請參閱 [SwB 1.1 更新說明](/zh-Hant/docs/release-notes)。
@@ -80,7 +80,7 @@ macOS 版 Companion 應用程式和伺服器分開更新。SwB 會查驗下載�
 
 uvx 會把下載過的版本留在電腦上。這份可重複使用的副本叫做快取。直接執行 `uvx swb-one up` 時，uvx 可能會沿用快取中的舊版本。
 
-先停止 SwB。回到原本的實例目錄，選用下列任一指令。兩個指令都會查詢最新版並啟動 SwB。
+先停止 SwB。回到原本的執行個體資料夾。選用下列任一指令。兩個指令都會查詢最新版並啟動 SwB。
 
 ```sh
 uvx swb-one@latest up
@@ -95,7 +95,7 @@ uvx swb-one==1.0.0 up
 
 ## pipx [#pipx]
 
-先停止 SwB。更新 Python 套件 `swb-one`。在原本的實例目錄啟動 SwB。
+先停止 SwB。更新 Python 套件 `swb-one`。在原本的執行個體資料夾啟動 SwB。
 
 ```sh
 pipx upgrade swb-one
@@ -111,7 +111,7 @@ swb up
 
 ## Docker Compose 與 GHCR [#docker-compose]
 
-[Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用儲存庫裡的原始碼建置 `switchboard:local`。在儲存庫目錄中更新原始碼。重新建置 SwB 服務。
+[Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用存放庫中的原始碼建置 `switchboard:local`。在存放庫目錄中更新原始碼。重新建置 SwB 服務。
 
 ```sh
 git switch release/1.0
@@ -129,7 +129,7 @@ docker compose up -d --build --no-deps switchboard
 
 GHCR 是 GitHub 的容器映像檔登錄服務。映像檔內含 SwB 和執行所需的檔案。使用映像檔標籤來選擇版本。
 
-若要搭配儲存庫的 Compose 檔案使用已發布的映像檔，請將下列設定加入 `compose.override.yaml`。請讓使用者 ID `10001` 可以存取掛載的資料和設定。
+若要搭配存放庫的 Compose 檔案使用已發布的映像檔，請將下列設定加入 `compose.override.yaml`。授予使用者 ID 為 `10001` 的帳號存取掛載資料和設定的權限。
 
 ```yaml
 services:
@@ -162,7 +162,7 @@ docker run -d --name swb --env-file .env \
 
 ## Fly.io [#fly]
 
-在本機的儲存庫目錄更新原始碼。對現有的應用程式執行部署指令碼。將 `my-swb` 換成你的應用程式名稱。
+在本機的存放庫目錄更新原始碼。將 `my-swb` 換成你的應用程式名稱。對現有的應用程式執行部署指令碼。
 
 ```sh
 git switch release/1.0

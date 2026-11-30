@@ -12,14 +12,14 @@ description: SwB がエージェントに提供する MCP ツールです。
 | 用途 | ツールと制限 |
 | - | - |
 | メッセージ | `send` と `targets` を使います。以前の名前が有効なときは `agent_send` を使えます。`inbox`、`wait`、`reply`、`status`、`result`、`cancel`、`get_message` は、キーの会話アクセスの範囲で使います |
-| メモリとプロジェクト | `context_pack` と `project_list` は、キーが許す範囲で使います。メモリのツールは、グラントのあるスコープで使います |
+| メモリとプロジェクト | `context_pack` と `project_list` は、キーが許す範囲で使います。メモリのツールは、アクセスを許可されたスコープで使います |
 | ルート | `routes_list` と `routes_resolve` を使います。`routes_set` と `routes_remove` では、`agent` に自分のエージェント名を設定します。プロジェクトは、キーのスコープにあるものを使います |
 | セットアップ | 状態の確認には `switchboard_status` と `modes_status` を使います。クライアント向けの手順には `connect` を使います。ブロックのセットアップとペアリングコードの発行には、オーナーのサインインを使います |
 | 接続 | ブロックのツールは、与えられたアクセスと、チャンネルモードが許す操作の範囲で使います |
 
 `login_link`、`connect_code`、`connect_list`、`connect_revoke`、`visibility_list`、`visibility_set` には、無制限のオーナーのサインインが必要です。`project_create`、`project_update`、`project_sync`、`space_mode` にもこのサインインを使ってください。このサインインでは、`memory_promote`、`routine_register`、`routine_add`、`routine_remove`、`discord_provision`、`telegram_provision` も使えます。
 
-オーナーは、`auth.key_tools` でツールを、`auth.key_targets` で送信先を制限できます。`auth.key_scopes` の設定は、ルーティング、メッセージ、会話を制限します。メモリのツールは、SwB がペアリング済みのキーごとに保存したグラントを使います。
+オーナーは、`auth.key_tools` でツールを、`auth.key_targets` で送信先を制限できます。`auth.key_scopes` の設定は、ルーティング、メッセージ、会話を制限します。メモリのツールは、SwB がペアリング済みのキーごとに保存したアクセス許可を使います。
 
 ## メッセージ
 
@@ -62,19 +62,19 @@ description: SwB がエージェントに提供する MCP ツールです。
 
 ## メモリとプロジェクト
 
-オーナーのサインインか、メモリスコープのグラントを持つ認証情報を使ってください。エージェントとして項目を更新、移動、削除するときは、最後にその項目を書き込んだ認証情報を使ってください。オーナーはどの項目も管理できます。`general` にある既存の項目を変更するには、オーナー権限が必要です。
+オーナーのサインインか、メモリスコープへのアクセスを許可された認証情報を使ってください。エージェントとして項目を更新、移動、削除するときは、最後にその項目を書き込んだ認証情報を使ってください。オーナーはどの項目も管理できます。`general` にある既存の項目を変更するには、オーナー権限が必要です。
 
 | ツール | 用途 |
 | - | - |
 | `context_pack` | プロジェクトの概要を読みます。`general` は、認証情報にアクセス権があるときだけ含みます。ペアリング済みのキーでは、Capy のセクションに、会話スコープの範囲にあるそのエージェントの作業が表示されます |
-| `memory_write` | グラントのあるスコープに保存します。`scope`、`namespace`、`title`、`body` を渡します。ネームスペースは、スコープ内の項目をまとめるグループです。`notes/meetings` のように、小文字で 3 階層まで使えます。プロジェクトのメモリでは、`project` と `scope` に同じプロジェクトを渡します。`general` に書き込むときは、オーナーに確認を求めてください。そのあと `confirm_general=true` を設定します |
-| `memory_search` | `query` で検索します。`project` を渡すと、そのプロジェクトと、グラントのある `general` のメモリを検索します。そのプロジェクトだけを検索するときは `include_general=false` を設定します。`agent:<name>` のような特定のグラントには `scopes` を使います |
+| `memory_write` | アクセスを許可されたスコープに保存します。`scope`、`namespace`、`title`、`body` を渡します。ネームスペースは、スコープ内の項目をまとめるグループです。`notes/meetings` のように、小文字で 3 階層まで使えます。プロジェクトのメモリでは、`project` と `scope` に同じプロジェクトを渡します。`general` に書き込むときは、オーナーに確認を求めてください。そのあと `confirm_general=true` を設定します |
+| `memory_search` | `query` で検索します。`project` を渡すと、そのプロジェクトと、アクセスを許可された `general` のメモリを検索します。そのプロジェクトだけを検索するときは `include_general=false` を設定します。`agent:<name>` のような個別に許可されたスコープには `scopes` を使います |
 | `memory_list` | `memory_search` と同じスコープの入力で、項目を一覧表示します |
-| `memory_read` | グラントのあるスコープで、1 つの項目を履歴とともに読みます |
-| `memory_delete` | グラントのあるスコープで、項目を削除します |
-| `memory_move` | 項目をプロジェクトかエージェントのスコープに移します。両方のスコープのグラントが必要です |
+| `memory_read` | アクセスを許可されたスコープで、1 つの項目を履歴とともに読みます |
+| `memory_delete` | アクセスを許可されたスコープで、項目を削除します |
+| `memory_move` | 項目をプロジェクトかエージェントのスコープに移します。両方のスコープへのアクセス許可が必要です |
 | `memory_promote` | 項目を `general` に移します。オーナーのサインインを使います |
-| `memory_summary` | セッションの開始時に、グラントのあるメモリの短い索引を読み込みます |
+| `memory_summary` | セッションの開始時に、アクセスを許可されたメモリの短い索引を読み込みます |
 | `memory_view` | `/memories` の下のフォルダーかファイルを表示します。詳しくは[メモリ](/ja/docs/memory)をご覧ください |
 | `memory_create` | トピックのフォルダーにファイルを作成します |
 | `memory_str_replace` | ファイル内の 1 か所の文字列を、完全一致で置き換えます |
@@ -90,7 +90,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `memory_backup_status` | Git のバックアップの状態を表示します。オーナーのサインインを使います |
 | `memory_backup_now` | Git のバックアップをすぐに開始します。オーナーのサインインを使います |
 | `memory_backup_restore` | Git のバックアップからメモリを読み込みます。オーナーのサインインを使います。オプションは `overwrite` と `trust_owner` です |
-| `memory_summary` | セッションの開始時に、グラントのあるメモリの短い索引を読み込みます |
+| `memory_summary` | セッションの開始時に、アクセスを許可されたメモリの短い索引を読み込みます |
 | `memory_view` | `/memories` の下のフォルダーかファイルを表示します。[メモリ](/ja/docs/memory)を参照してください |
 | `memory_create` | トピックのフォルダーにファイルを作ります |
 | `memory_str_replace` | ファイル内の 1 つの文字列を正確に置き換えます |
@@ -120,7 +120,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | `chatgpt_project` | ChatGPT のプロジェクト名か ID |
 | `capy_project` | Capy のプロジェクト名か ID |
 
-非公開のプロジェクトを使うには、そのプロジェクトを指定したグラントか、オーナー権限が必要です。`memory_search` と `memory_list` では、`project` に非公開のプロジェクトを指定してください。ほかにアクセスできる公開のプロジェクトには `scopes` を使ってください。
+非公開のプロジェクトを使うには、そのプロジェクトへのアクセス許可か、オーナー権限が必要です。`memory_search` と `memory_list` では、`project` に非公開のプロジェクトを指定してください。ほかにアクセスできる公開のプロジェクトには `scopes` を使ってください。
 
 ## セットアップ
 
@@ -236,7 +236,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | - | - |
 | `discord_status` | Discord の接続、スペース、残りのセットアップを表示します |
 | `discord_provision` | オーナーとして、セットアップ用のリンクと、ボットトークンを入力するワンタイムのリンクを取得します |
-| `discord_post` | オーナーのグラントを使い、ボットとしてチャンネルかスレッドに投稿します |
+| `discord_post` | オーナーの許可を使い、ボットとしてチャンネルかスレッドに投稿します |
 
 ### Telegram
 
@@ -244,7 +244,7 @@ description: SwB がエージェントに提供する MCP ツールです。
 | - | - |
 | `telegram_status` | Telegram の接続、スペース、残りのセットアップを表示します |
 | `telegram_provision` | オーナーとして、セットアップ用のリンクと、ボットトークンを入力するワンタイムのリンクを取得します |
-| `telegram_post` | オーナーのグラントを使い、ボットとしてチャットかスレッドに投稿します |
+| `telegram_post` | オーナーの許可を使い、ボットとしてチャットかスレッドに投稿します |
 | `wechat_reply` | WeChat のオーナーから届いた直近の個別メッセージに返信します |
 | `wechat_status` | WeChat ClawBot の接続状況を確認します |
 
@@ -284,4 +284,4 @@ GitHub の会話の操作では、SwB の会話 ID を `conversation` か `handl
 
 SwB が `webhook:out` の送信先への送信を拒否すると、MCP のツールエラーを返します。HTTP での呼び出しでは、応答のステータスは `200` で、ツールの結果の `isError` が `true` になります。
 
-オーナー以外の呼び出し元が、存在しない送信先や、グラントの範囲外の送信先を指定した場合、SwB は `No such target.` を返します。
+オーナー以外の呼び出し元は、利用を許可された既存の送信先を指定できます。ほかの送信先を指定すると、SwB は `No such target.` を返します。

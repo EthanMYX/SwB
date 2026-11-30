@@ -7,7 +7,7 @@ Slack est une plateforme de discussion où les personnes échangent des messages
 
 SwB lit et publie dans Slack grâce à une application Slack que vous créez à partir d'un manifeste. Un manifeste est un fichier qui contient tous les paramètres de l'application.
 
-L'application utilise Socket Mode. SwB ouvre lui-même cette connexion vers Slack. Votre serveur peut donc garder une adresse privée.
+Socket Mode est une connexion que SwB ouvre vers Slack. Votre serveur peut garder son adresse privée.
 
 ## Avant de commencer
 
@@ -217,7 +217,7 @@ Redémarrez SwB quand `connect` le demande. L'agent peut vérifier chaque identi
 
 ## Vérifier la connexion
 
-Relancez `connect(what="slack")` et vérifiez la présence de `connected`. Appelez `slack_workspaces`. Vérifiez que `ready` vaut `true` pour chaque identité et que `connected` vaut `true` pour l'espace de travail.
+Relancez `connect(what="slack")`. Vérifiez la présence de `connected`. Appelez `slack_workspaces`. Vérifiez que `ready` vaut `true` pour chaque identité. Pour l’espace de travail, vérifiez que `connected` vaut `true`.
 
 Avec un bot, mentionnez le bot dans un canal et ajoutez un nom de cible. Demandez à l'agent de consulter `slack_events` ou `slack_wait`. Pour tester une publication, utilisez `slack_post` depuis une identité qui a le droit d'écrire.
 
@@ -291,7 +291,7 @@ Utilisez les [modes de canal](/fr/docs/channel-modes) pour réveiller un agent v
 | `blocks.slack.workspaces` | Associe les noms d'espaces de travail utilisés dans SwB à leurs paramètres Slack |
 | `blocks.slack.workspaces.*.team_id` | ID de l'espace de travail Slack |
 | `blocks.slack.workspaces.*.app_id` | ID de l'application Slack. SwB s'en sert pour ignorer les messages de sa propre application |
-| `blocks.slack.workspaces.*.intake` | Choisissez `socket` pour les événements en direct, `poll` pour lire l'historique des canaux ou `none` pour désactiver la réception des messages |
+| `blocks.slack.workspaces.*.intake` | Choisissez `socket` pour les événements en direct. Choisissez `poll` pour lire l’historique des canaux. Choisissez `none` pour désactiver la réception des messages |
 | `blocks.slack.workspaces.*.app_token_env` | Nom de la variable d'environnement du jeton d'application utilisé par Socket Mode |
 | `blocks.slack.workspaces.*.identities` | Comptes Slack que SwB peut utiliser dans cet espace de travail |
 | `blocks.slack.workspaces.*.identities.bot` | Paramètres du compte bot |

@@ -114,7 +114,7 @@ SwB verwendet den Abschnitt `blocks` anstelle der automatischen Blockauswahl. Se
 
 ## Overlays
 
-Ein Overlay ist eine YAML-Datei für Einstellungen, die nur für Ihre Instanz gelten. Speichern Sie es als `local.yaml` neben der Basiskonfiguration oder setzen Sie seinen Pfad mit `SWB_OVERLAY`. Das Overlay hat Vorrang vor der Basisdatei. Die Basisdatei hat Vorrang vor den Standardwerten aus der Umgebung. Nach Namen gruppierte Einstellungen werden zusammengeführt. Listen ersetzt das Overlay vollständig.
+Ein Overlay ist eine YAML-Datei mit Einstellungen für Ihre Instanz. Speichern Sie es als `local.yaml` neben der Basiskonfiguration. Für einen eigenen Pfad setzen Sie `SWB_OVERLAY`. Das Overlay hat Vorrang vor der Basisdatei. Die Basisdatei hat Vorrang vor den Standardwerten aus der Umgebung. SwB führt nach Namen gruppierte Einstellungen zusammen. Listen ersetzt das Overlay vollständig.
 
 In einem Schlüssel steht `*` für einen Eintragsnamen oder ein Listenelement.
 

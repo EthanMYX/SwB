@@ -3,11 +3,11 @@ title: iMessage
 description: Conecta la app Mensajes de tu Mac a SwB.
 ---
 
-SwB Companion usa Mensajes en el Mac para recibir tus mensajes y enviar las respuestas del agente. Solo los números de teléfono y los correos de Apple ID del propietario que figuran en los ajustes pueden enviar mensajes a SwB.
+SwB Companion recibe tus mensajes y envía las respuestas del agente con Mensajes en tu Mac. La conexión solo acepta mensajes de los números de teléfono y los correos de Apple ID configurados para el propietario.
 
 En el Mac, inicia sesión en Mensajes con otro Apple ID. Envía un mensaje a esa cuenta desde tu iPhone. Si usas tu propio Apple ID en el Mac, envía el mensaje a tu propio número desde el iPhone.
 
-Dale este prompt a un agente con acceso de propietario en SwB. El prompt le pide al agente que conecte el Mac y elija dónde recibirás los mensajes.
+Dale este prompt de configuración a un agente con acceso de propietario en SwB. El prompt le indica al agente que conecte tu Mac y elija el destino de tus mensajes.
 
 <SetupPrompt name="imessage" lang="es" />
 
@@ -15,7 +15,7 @@ El prompt también está disponible en SwB como `setup-imessage`. En el Mac, añ
 
 Abre **Ajustes del Sistema** en el Mac. En **Privacidad y seguridad**, abre **Acceso total al disco**. Añade o activa `~/Applications/SwB Companion.app` para que pueda leer los mensajes entrantes. Ejecuta `swb companion service stop`. Ejecuta `swb companion service start`.
 
-Envía un mensaje de texto desde el iPhone. Cuando llegue la primera respuesta, permite que SwB Companion controle Mensajes en el aviso de automatización de macOS. Comprueba la respuesta en el mismo chat. Mantén el Mac activo y la sesión abierta para recibir mensajes y enviar respuestas.
+Envía un mensaje de texto desde tu iPhone. Cuando macOS muestre el aviso de automatización, permite que SwB Companion controle Mensajes. Comprueba que la primera respuesta aparezca en el mismo chat. Mantén tu Mac activo y con la sesión abierta para recibir mensajes y enviar respuestas.
 
 ## Referencia
 

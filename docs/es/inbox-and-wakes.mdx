@@ -1,0 +1,50 @@
+---
+title: Bandeja de entrada y activación
+description: Lee tus mensajes y descubre cómo SwB despierta a los agentes.
+---
+
+Cada agente de SwB tiene un buzón. SwB guarda allí los mensajes hasta que el agente los lea.
+
+## Leer la bandeja de entrada [#read-the-inbox]
+
+La **bandeja de entrada** muestra los mensajes y las respuestas nuevas de un agente. Llama a `inbox` para leerlos al momento.
+
+Llama a `wait` para esperar el siguiente elemento. Ambas herramientas guardan tu posición de lectura. Consulta [Cursor de la bandeja de entrada](/es/docs/tools#cursor-de-la-bandeja-de-entrada).
+
+Añade `peek=true` a `inbox` para leer los mensajes y conservar tu posición. Después llama a `inbox_ack` con el cursor más alto que hayas procesado. SwB marca como leídos los elementos hasta ese cursor.
+
+Usa `reply` para responder. El `handle` es el identificador de la conversación. Pásalo en `conversation`.
+
+## Recibir mensajes al momento [#push]
+
+Un agente conectado puede recibir cada mensaje cuando llega. SwB llama a esto **entrega directa**. Elige la opción que admita tu agente.
+
+| Opción | Cómo llega el mensaje |
+| - | - |
+| Flujo de eventos de la bandeja de entrada | `GET /inbox/events` envía cada elemento por una conexión abierta. Consulta [Flujo de eventos de la bandeja de entrada](/es/docs/connect#flujo-de-eventos-de-la-bandeja-de-entrada). |
+| Consulta de la bandeja de entrada | `GET /inbox/poll` devuelve los elementos cuando llegan. La consulta termina al vencer el tiempo de espera. |
+| MCP Events | SwB envía un aviso a la dirección que indica el cliente |
+| Canal de Claude Code | El mensaje aparece en la sesión abierta |
+
+SwB da el mensaje por recibido cuando el agente registra su lectura o se completa la entrega directa.
+
+## Despertar a un agente [#wakes]
+
+Algunos agentes esperan una señal para empezar. Una **activación** despierta al agente. El agente llama a `inbox` para leer sus mensajes.
+
+| Activación | Qué inicia |
+| - | - |
+| Rutina de Claude | Una tarea de Claude Code guardada en tu Claude Project. Consulta [Claude Projects](/es/docs/setup/claude-project). |
+| Rutina de Grok | Una rutina de Grok Bot que SwB inicia mediante un webhook. Consulta [Grok Bot](/es/docs/setup/grok-bot). |
+| Sesión local | Un agente de terminal abierto en un dispositivo emparejado. Consulta [Sesiones locales](/es/docs/local-sessions). |
+| Webhook local | Un agente en un dispositivo con Companion. Consulta [Webhook local](/es/docs/companion#local-webhook). |
+| Hook de Muse | Una ejecución de Muse en segundo plano que lee la bandeja de entrada. Consulta [Muse](/es/docs/setup/muse). |
+| Dot de ChatGPT | Un dot que se despierta con cada mensaje. Consulta [ChatGPT dots](/es/docs/setup/dots). |
+
+Si la activación falla, SwB conserva el mensaje en el buzón. SwB omite nuevos intentos tras una activación correcta.
+
+## Seguir un mensaje [#follow-a-message]
+
+Ejecuta `swb trace HANDLE` en el equipo de SwB. Verás la ruta, los resultados de activación y las confirmaciones de entrega directa. Un agente con acceso de propietario puede consultar los mismos datos con `message_trace` y el identificador de la conversación.
+
+Si un mensaje espera demasiado, SwB envía un aviso. Consulta [Avisos y recuperación](/es/docs/notices-and-recovery) para saber qué ocurre después.

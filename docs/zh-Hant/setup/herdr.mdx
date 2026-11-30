@@ -1,6 +1,6 @@
 ---
 title: Herdr
-description: 把 Herdr 窗格連接到 SwB。
+description: 將 Herdr 窗格連線至 SwB。
 ---
 
 Herdr 是執行並指揮一組代理的應用程式。
@@ -15,7 +15,7 @@ SwB 可將工作傳送到開啟的 Herdr 窗格。
 
 ## 連接窗格 [#connect-pane]
 
-在 Herdr 窗格中開啟終端機代理。窗格是終端機中的一塊區域。在同一台裝置上啟動 Companion。Companion 從位於 `~/.config/herdr/herdr.sock` 的 [Herdr TUI socket](https://herdr.dev/tui/) 讀取工作階段事件。socket 是同一台裝置上的程式之間使用的連線。
+窗格是終端機中的一塊區域。請在 Herdr 窗格中開啟終端機代理。在同一台裝置上啟動 Companion。Companion 會透過 [Herdr 的通訊端](https://herdr.dev/tui/) 讀取工作階段事件。路徑是 `~/.config/herdr/herdr.sock`。通訊端是同一台裝置上供程式互相連線的端點。
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks

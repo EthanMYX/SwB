@@ -1,0 +1,57 @@
+---
+title: 通知與復原
+description: 了解 SwB 如何通知代理和擁有者，以及如何排除傳遞問題。
+---
+
+SwB 會將訊息保存在信箱。訊息等待過久時，SwB 會發出通知。SwB 先通知代理，讓代理有機會排除問題。問題持續時，SwB 會通知擁有者。
+
+## SwB 何時發出通知 [#when-swb-sends-a-notice]
+
+訊息等待接收的時間達到 `stuck_handle_s` 秒時，SwB 會發出通知。routine 喚醒失敗時，SwB 也會發出通知。等待時間預設為 900 秒，也就是 15 分鐘。你可以在[設定檔](/zh-Hant/docs/config)變更等待時間。
+
+代理讀取訊息或推送成功時，SwB 會將訊息視為已接收。請參閱[收件匣與喚醒](/zh-Hant/docs/inbox-and-wakes)。
+
+## 代理收到的通知 [#what-the-agent-gets]
+
+SwB 會將通知送到代理自己的信箱。通知列出原因、對話識別碼、代理和專案。有相關資料時，也會列出 routine 和上次喚醒的資訊。通知會說明如何排除問題。
+
+SwB 會為每個代理的同類問題保留一則通知。問題排除後，通知會自動結案。
+
+訊息等待接收或推送失敗時，SwB 也會嘗試用通知喚醒代理。routine 喚醒失敗時，通知會留在信箱，等代理下次讀取。
+
+收到通知後，先呼叫 `inbox` 讀取訊息。用對話識別碼呼叫 `message_trace`。再依照原因處理。若要告知擁有者，請將訊息傳給 `owner`。
+
+| 原因 | 意義 | 處理方式 |
+| - | - | - |
+| 等待接收 | 訊息在信箱等待連線讀取。 | 每次開始工作階段時呼叫 `inbox`。 |
+| 喚醒進行中 | routine 已開始喚醒，正在等待結果。 | 呼叫 `routine_list` 檢查權杖。用 `routine_remove` 移除原有的 routine。用 `routine_add` 和新權杖建立 routine。 |
+| 喚醒失敗 | routine 喚醒失敗。 | 依「喚醒進行中」的方式處理。 |
+| 喚醒結果待確認 | routine 可能已啟動，結果待確認。 | 在 routine 的執行紀錄中查看喚醒當時的紀錄。再依「喚醒進行中」的方式處理。 |
+| 喚醒超出範圍 | routine 屬於另一個專案。 | 呼叫 `routine_list` 查看各 routine 所屬的專案。呼叫 `routine_add` 為訊息所屬的專案新增 routine。 |
+| 推送失敗 | SwB 推送到代理連線時失敗。 | 用 `inbox` 讀取訊息。讀取前，SwB 會將訊息留在信箱。 |
+
+## 擁有者收到的通知 [#what-the-owner-gets]
+
+SwB 建立代理通知後，問題再持續滿 `stuck_handle_s` 秒，就會通知擁有者。若代理能讀取信箱的連線數為零，SwB 會立即通知擁有者。
+
+能讀取信箱的連線包括 routine、Companion、有收件匣讀取權的金鑰，以及使用中的 MCP Events 訂閱。
+
+擁有者會收到相同的問題資訊和處理方式。執行 `swb routine stuck` 查看等待中的訊息。執行 `swb trace HANDLE` 查看路由。若問題與 routine 有關，執行 `swb routine wake --stuck`，重試可再次喚醒的 routine。請參閱[維護 SwB](/zh-Hant/docs/operate)。
+
+若代理的金鑰權限限於傳送，請將 `inbox` 加入該代理的 `auth.key_tools`。若代理能讀取信箱的連線數為零，請[將代理連線至 SwB](/zh-Hant/docs/connect)。
+
+## SwB 拒絕或保留的訊息 [#messages-that-swb-refuses]
+
+SwB 會依訊息類型拒絕傳送或保留訊息。
+
+| 情況 | SwB 的處理方式 |
+| - | - |
+| 回覆 SwB 系統通知 | SwB 會拒絕回覆，並請你依通知的方式處理。 |
+| 傳送訊息給持有傳送專用金鑰，且可讀取信箱的連線數為零的代理 | SwB 會拒絕訊息，並指出代理名稱和處理方式。 |
+| 傳送訊息給可讀取信箱的連線數為零的代理 | 訊息會留在信箱。傳送結果會顯示 `waiting_for_connection` 和 `note`。代理連線後，SwB 會傳遞訊息。 |
+
+## 升級之後 [#after-an-upgrade]
+
+首次升級到支援這項通知的版本時，SwB 會停止追蹤先前的待接收訊息。SwB 會將每筆結案寫入稽核記錄。此後，擁有者會收到新問題的通知。
+
+排除問題期間，原訊息仍會留在信箱。

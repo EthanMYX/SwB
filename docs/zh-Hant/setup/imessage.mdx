@@ -1,19 +1,19 @@
 ---
 title: iMessage
-description: 將 Mac 上的「訊息」連接到 SwB。
+description: 將 Mac 上的「訊息」連線至 SwB。
 ---
 
-SwB Companion 透過 Mac 上的「訊息」接收你的訊息，再傳送代理的回覆。只有設定中列出的擁有者電話號碼和 Apple ID 電子郵件地址可以傳送訊息給 SwB。
+SwB Companion 透過 Mac 上的「訊息」接收你的訊息。代理的回覆也會送到「訊息」。傳送權限限於設定中列出的擁有者電話號碼和 Apple ID 電子郵件地址。
 
-在 Mac 上使用另一個 Apple ID 登入「訊息」。用 iPhone 傳一則訊息給該帳號。你也可以在 Mac 上登入自己的 Apple ID，再用 iPhone 傳訊息給自己的號碼。
+在 Mac 上用另一個 Apple ID 登入「訊息」。用 iPhone 傳送訊息給該帳號。你也可以在 Mac 上登入自己的 Apple ID。使用自己的 Apple ID 時，請用 iPhone 傳送訊息給自己的號碼。
 
-將下方的設定提示詞交給有 SwB 擁有者權限的代理。提示詞會請代理連接 Mac，再設定訊息要送到哪裡。
+將設定提示詞交給有 SwB 擁有者權限的代理。代理會依提示詞將 Mac 連線至 SwB，並設定訊息的傳送目標。
 
 <SetupPrompt name="imessage" lang="zh-Hant" />
 
 這份提示詞也可在 SwB 中以 `setup-imessage` 使用。在 Mac 上執行 `swb companion connect` 時加上 `--cap imessage --no-run`。執行 `swb companion service install`。配對碼和服務指令請見 [Companion 指南](/zh-Hant/docs/companion)。
 
-在 Mac 上打開「系統設定」。在「隱私權與安全性」中打開「完整磁碟取用權」。加入或啟用 `~/Applications/SwB Companion.app`，讓它讀取收到的訊息。執行 `swb companion service stop`，再執行 `swb companion service start`。
+在 Mac 上開啟「系統設定」。在「隱私權與安全性」中開啟「完整磁碟取用權」。加入或啟用 `~/Applications/SwB Companion.app`，讓它讀取收到的訊息。執行 `swb companion service stop`。再執行 `swb companion service start`。
 
 用 iPhone 傳送文字訊息。第一次回覆時，在 macOS 的自動化提示中允許 SwB Companion 控制「訊息」。在同一個聊天中查看回覆。讓 Mac 保持喚醒和登入狀態，以便收發訊息。
 
@@ -21,7 +21,7 @@ SwB Companion 透過 Mac 上的「訊息」接收你的訊息，再傳送代理�
 
 ### 選擇回覆者 [#選擇回覆者]
 
-在 iMessage 連線頁面的 Answers here 選擇代理。
+在 iMessage 連線頁面的 **Answers here** 選擇代理。
 
 [選擇聊天中的回覆者](/zh-Hant/docs/chat-answers)
 

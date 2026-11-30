@@ -65,7 +65,7 @@ Pour recevoir les réponses du volet, configurez le [hook d'état](#hooks-détat
 
 ## Rex [#rex]
 
-Rex est une application de terminal de Superlogical. Un serveur Rex maintient les sessions actives. Un volet est une zone du terminal dans Rex, et chaque volet possède un ID de bloc stable.
+Rex est une application de terminal de Superlogical. Le serveur Rex garde vos sessions ouvertes. Un volet est une zone du terminal dans Rex. Chaque volet a un identifiant de bloc qui reste le même.
 
 Utilisez Rex 0.1.0-preview.25 ou une version plus récente. Le compagnon liste les volets de terminal du serveur Rex de l'appareil.
 
@@ -73,9 +73,9 @@ Utilisez Rex 0.1.0-preview.25 ou une version plus récente. Le compagnon liste l
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-Chaque volet devient la cible `local:session:<companion>:rex:<block uuid>`. L'UUID du bloc est la partie de l'ID de bloc qui suit `block:`. SwB colle le message dans le volet et appuie sur Entrée. SwB remet un message à un volet qui exécute un agent connu, par exemple Claude Code, Codex ou Antigravity CLI. Pour un volet qui exécute un shell ou un autre programme, SwB garde le message dans une boîte aux lettres.
+Chaque volet devient la cible `local:session:<companion>:rex:<block uuid>`. L’UUID du bloc est la partie de l’identifiant du bloc qui suit `block:`. SwB colle le message dans le volet et appuie sur Entrée. SwB envoie le message aux agents reconnus, comme Claude Code, Codex et Antigravity CLI. Pour un volet qui exécute un interpréteur de commandes ou un autre programme, SwB garde le message dans une boîte aux lettres.
 
-Pour recevoir les réponses du volet, configurez le [hook d'état](#hooks-détat) adapté. Le hook lit `REX_BLOCK`, que Rex définit dans chaque volet. L'état d'une session apparaît comme `unknown` jusqu'à ce qu'un hook d'état le signale. Envoyez un court message de test à la cible. Vérifiez qu'il apparaît dans le volet. Si vous avez configuré un hook d'état, vérifiez la réponse avec `result`.
+Pour recevoir les réponses du volet, configurez le [hook d’état](#hooks-détat) adapté. Le hook lit `REX_BLOCK`, que Rex définit dans chaque volet. SwB affiche `unknown` en attendant le premier état envoyé par un hook. Envoyez un court message de test à la cible. Vérifiez que le message apparaît dans le volet. Si vous avez configuré un hook d’état, vérifiez la réponse avec `result`.
 
 Pour lister les volets d'autres hôtes Rex, définissez `SWB_REX_HOSTS` avec les noms d'hôte de `rex hosts`, séparés par des virgules. Un hôte est un ordinateur qui exécute un serveur Rex. Les hooks d'état s'exécutent là où l'agent s'exécute. Les réponses viennent des volets de l'appareil du compagnon. Lancez un compagnon sur l'autre hôte pour y recevoir des réponses. Consultez [Configurer Rex](/fr/docs/setup/rex).
 

@@ -47,7 +47,7 @@ Un cursor marca una posición en la bandeja de entrada. Las herramientas `inbox`
 
 Los scripts pueden llamar a `GET /inbox/poll` con una clave bearer para esperar elementos en su propia bandeja de entrada. Pasa el `cursor` devuelto como `after` para continuar. De forma predeterminada, empieza en el final actual de la bandeja de entrada. La llamada termina cuando llegan elementos o cuando se agota el tiempo de espera. Deja intacto el cursor de MCP. Usa el [flujo de eventos de la bandeja de entrada](/es/docs/connect#flujo-de-eventos-de-la-bandeja-de-entrada) para recibir los mensajes según llegan. Usa `inbox` para leer los elementos de contexto y los resúmenes de Watch que tu inicio de sesión puede ver.
 
-Para una clave emparejada, un mensaje o una conversación fuera de su acceso da el mismo error que un ID inexistente. Consulta [Claves con límites](/es/docs/security#claves-con-límites).
+Si el mensaje o la conversación quedan fuera del ámbito de una clave emparejada, SwB devuelve el error de ID inexistente. Consulta [Claves con límites](/es/docs/security#claves-con-límites).
 
 ### Opciones de envío
 

@@ -1,6 +1,6 @@
 ---
 title: コンパニオン
-description: デバイスを接続して、そのデバイスのローカル機能をエージェントが使えるようにします。
+description: デバイスを接続して、エージェントがその機能を使えるようにします。
 ---
 
 **コンパニオン**とは、SwB サーバーに接続するデバイスです。接続すると、エージェントがそのデバイスの機能を使えます。
@@ -17,7 +17,7 @@ macOS のコンパニオンは、[更新ガイド](/ja/docs/updating#macos-compa
 
 コンソールでコードを取得するときは、[パスキーでサインイン](/ja/docs/owner-login#パスキー)してください。**Settings** を開いてください。**Connections** で **Pair a device** を選択してください。Cloudflare Access を使っている場合は、`companion_code` ツールを使ってください。
 
-デバイスでこのコマンドを実行してください。例のアドレスを、実際の SwB の HTTPS アドレスに置き換えてください。SwB が同じデバイスにある場合は、`http://127.0.0.1:8870` も使えます。
+例のアドレスをお使いの SwB の HTTPS アドレスに置き換えてください。接続するデバイスで次のコマンドを実行してください。SwB が同じデバイスにある場合は、`http://127.0.0.1:8870` も使えます。
 
 ```sh
 uvx swb.one companion connect https://swb.example.com --cap notify
