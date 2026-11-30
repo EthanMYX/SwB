@@ -271,7 +271,7 @@ Un perfil (persona) es el nombre y la imagen de una publicación del bot. SwB da
 
 | Clave | Uso |
 | - | - |
-| `blocks.slack` | Ajustes dla conexión de Slack y de sus espacios de trabajo |
+| `blocks.slack` | Ajustes de la conexión de Slack y de sus espacios de trabajo |
 | `blocks.slack.use` | Carga la conexión `slack` |
 | `blocks.slack.enabled` | Usa `true` para cargar la conexión o `false` para desactivarlo |
 | `blocks.slack.refresh_minutes` | Minutos entre actualizaciones de la lista de destinos. El valor predeterminado es `30` |
@@ -329,7 +329,7 @@ Usa los [modos de canal](/es/docs/channel-modes) para despertar a un agente a tr
 
 Abre la sección Slack de Settings para cambiar el nombre y la imagen que usa el bot en las publicaciones. Un espacio de trabajo puede usar su propia identidad. Slack concede este acceso con el permiso `chat:write.customize`. Cambia el icono de la app en los ajustes de la app de Slack.
 
-Activa **Post every agent as this bot** para usar la identidad del espacio de trabajo en las respuestas que los agentes envían a través del bot. Audit muestra qué agente envió cada respuesta. Las publicaciones con un token de usuario usan el perfil del usuario.
+Activa **Post every agent as this bot**. Así, las respuestas que pasan por el bot usan la identidad del espacio de trabajo. Audit muestra qué agente envió cada respuesta. Las publicaciones con un token de usuario usan el perfil del usuario.
 
 | Clave | Uso |
 | - | - |

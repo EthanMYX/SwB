@@ -11,7 +11,7 @@ Ejecuta `openclaw channels status` para ver qué aplicaciones de chat ya se cone
 
 Conserva la configuración del bot de Telegram. Conserva la configuración y la vinculación de WeChat ClawBot. Usa un receptor activo por cada token de bot de Telegram. Ejecuta una instancia de WeChat ClawBot por cada vinculación.
 
-Añade el complemento de canal de SwB como una conexión aparte. Para conectar Telegram directamente a SwB, [configura un bot aparte](/es/docs/setup/telegram) con un token nuevo.
+Añade el plugin de canal de SwB como una conexión aparte. Para conectar Telegram directamente a SwB, [configura un bot aparte](/es/docs/setup/telegram) con un token nuevo.
 
 ## Copiar el prompt de configuración [#setup-prompt]
 
@@ -75,12 +75,12 @@ Envía un mensaje de prueba a `agent:openclaw` desde un agente SwB con acceso de
 
 ## Referencia [#reference]
 
-SwB entrega mensajes a OpenClaw en cuanto llegan. OpenClaw mantiene cada conversación de SwB en su propia sesión.
+El plugin de canal de SwB abre una sesión de OpenClaw cuando llega un mensaje. OpenClaw mantiene una sesión por cada conversación de SwB.
 
 ### Usar MCP Events [#mcp-events]
 
-MCP Events avisa cuando llega un mensaje. Activa el [complemento MCP Events de OpenClaw](https://docs.openclaw.ai/automation/mcp-events).
+MCP Events avisa cuando llega un mensaje. Activa el [plugin MCP Events de OpenClaw](https://docs.openclaw.ai/automation/mcp-events).
 
 Una dirección de retorno recibe los avisos. Pon el origen HTTPS público en `callbackOrigin`. Dirige solo `/plugins/mcp-events/callback/` a la puerta de enlace. Al cambiar del canal a MCP Events, pon `channels.swb.enabled` en `false`. Reinicia la puerta de enlace.
 
-Elige `swb` como servidor de una automatización de OpenClaw. El complemento consulta los eventos con `events/list`. Selecciona `switchboard.message.created`. Pon `openclaw` en `mailbox_id`. El complemento se suscribe con `events/subscribe`. Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.
+Elige `swb` como servidor de una automatización de OpenClaw. El plugin consulta los eventos con `events/list`. Selecciona `switchboard.message.created`. Pon `openclaw` en `mailbox_id`. El plugin se suscribe con `events/subscribe`. Lee el mensaje con `get_message` y el `message_id` del aviso. Responde con `reply` y el identificador de la conversación.

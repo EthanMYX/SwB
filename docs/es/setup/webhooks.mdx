@@ -42,7 +42,7 @@ Si tu dirección de SwB usa Cloudflare Access, configura como **Bypass** la [pol
 
 #### Dar acceso al webhook [#dar-acceso-al-webhook]
 
-Al crear el webhook, SwB comparte el canal del webhook `channel:webhook/payments`, salvo que el canal ya tenga una regla. El destino también debe admitir `workspace:webhook-payments`. Este nombre de espacio de trabajo identifica al webhook ante la regla de acceso del destino.
+SwB conserva la regla que ya tenga el canal `channel:webhook/payments`. Si el canal requiere su primera regla, SwB lo comparte al crear el webhook. El destino también debe admitir `workspace:webhook-payments`. Este nombre de espacio de trabajo identifica al webhook ante la regla de acceso del destino.
 
 Si la respuesta de `webhook_create` incluye una llamada a `visibility_set`, ejecútala. Hasta que el destino conceda acceso, los eventos aceptados llegan al buzón como `context`, una nota pasiva. Con acceso, un evento puede despertar al destino para que actúe.
 
@@ -120,7 +120,7 @@ Los Webhooks están activos de forma predeterminada. Para desactivarlo, usa `fal
 
 SwB comprueba la firma con el cuerpo exacto que recibió. Una repetición es el reenvío de una petición válida. SwB registra las entregas de los métodos de la tabla que comprueban repeticiones.
 
-En los métodos que comprueban la marca de tiempo, la tolerancia es la diferencia máxima entre la hora de envío firmada y el reloj de SwB.
+Algunos métodos comprueban la marca de tiempo. Su tolerancia es la diferencia máxima entre la hora de envío firmada y el reloj de SwB.
 
 | Ajuste | Límite |
 | - | - |
