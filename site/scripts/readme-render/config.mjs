@@ -1,5 +1,3 @@
-import { heroApps, createHeroSequence } from '../../lib/live.ts';
-
 export const locales = ['en', 'de', 'es', 'fr', 'ja', 'ko', 'zh-Hans', 'zh-Hant'];
 export const themes = ['light', 'dark'];
 
@@ -69,26 +67,21 @@ export const darkRing = { kinds: ['chatgpt', 'grok', 'grok-bot', 'conductor', 'o
 export const tiles = { zoom: { orca: 1.3 }, radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
 
 export const banner = {
-  pairs: Array.from({ length: heroApps.length / 2 }, createHeroSequence(() => 0.99999, { a: 'github', b: 'muse' })),
-  pairColors: [['intake', 'route'], ['sink', 'intake'], ['route', 'sink']],
-  height: 360,
-  text: {
-    width: 420,
-    eyebrow: { size: 16.3, lineHeight: 22 },
-    title: {
-      size: 42.6, cjkSize: 38, sizes: {}, weight: 700, tracking: -0.045, leading: 1.08, gap: 7.5, inset: 14,
-      tones: { light: ['#3f3f46', '#55555e', '#6b6b74', '#82828b'], dark: ['#d4d4d8', '#b4b4bb', '#96969e', '#7a7a83'] },
-    },
-    between: { size: 12.8, lineHeight: 20, gap: 13.5 },
-    chips: { height: 23, size: 11.5, mark: 13, gap: 4.5, kinds: ['github', 'muse'] },
-    footnote: { size: 10.5, lineHeight: 16, gap: 13 },
-  },
-  plugs: {
-    right: 584, height: 28, size: 14, mark: 13,
-    items: [
-      { kind: 'github', y: 143.5, color: 'intake', end: -8, beads: [0.5] },
-      { kind: 'muse', y: 217.5, color: 'route', end: 7, beads: [] },
+  pair: ['claude', 'chatgpt'],
+  rosette: {
+    mark: 52, gap: 10,
+    marks: [
+      'slack', 'amp', 'codex', 'discord', 'herdr', 'antigravity-cli', 'orca', 'telegram', 'matrix', 'dots', 'github', 'rex',
+      'grok', 'paseo', 'claude-code', 'wechat', 'muse', 'imessage', 'conductor', 'capy', 'webhook', 'grok-bot', 'lark', 'openclaw',
     ],
+  },
+  padding: 24,
+  text: {
+    width: 500, base: 16,
+    lead: { size: 1.25, gap: 0.5 },
+    headline: { size: 3.2, cjkSize: 2.9, weight: 800, leading: 1.05, tracking: -0.03, mark: 0.96, gap: 0.28 },
+    sub: { size: 1.3, weight: 700, leading: 1.3, tracking: -0.015, gap: 1.25, tones: [82, 82, 70, 60, 50] },
+    controls: { gap: 2, button: 2.5, buttonText: 0.875, icon: 1, command: 0.875, license: 0.75, rowGap: 0.75 },
   },
 };
 
@@ -103,11 +96,18 @@ export const apps = {
   nameGap: 9,
   rowGap: 20,
   groupGap: 20.5,
-  groups: [
-    { id: 'agents', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'capy'] },
-    { id: 'coding', items: ['claude-code', 'codex', 'antigravity-cli', 'amp', 'orca', 'paseo', 'conductor', 'openclaw'] },
-    { id: 'channels', items: ['slack', 'discord', 'telegram', 'wechat', 'github', 'webhook'] },
-  ],
+  names: { 'claude-project': 'Claude Project', capy: 'Capy Captain' },
+  groups: {
+    apps: [
+      { id: 'assistants', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'openclaw'] },
+      { id: 'terminalAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp'] },
+      { id: 'agentWorkspaces', items: ['capy', 'conductor', 'orca', 'paseo', 'herdr', 'rex'] },
+    ],
+    'apps-chat': [
+      { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
+      { id: 'events', items: ['github', 'webhook'] },
+    ],
+  },
 };
 
 export const seeItWork = {

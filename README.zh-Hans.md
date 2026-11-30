@@ -1,9 +1,9 @@
 # SwB
 
-[在 SwB.one 查看介绍和文档](https://swb.one/zh-Hans)
+[在 swb.one 阅读文档](https://swb.one/zh-Hans/docs)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="第一方智能体协同工作，各自留在自己的应用里" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hans"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/banner-dark.png"><img src="./docs/assets/readme/zh-Hans/banner-light.png" alt="Claude 与 ChatGPT 实时对话" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
-每个智能体都在自己的应用里工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。
+每个智能体都在自己的应用里工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。Claude Code、Codex、Antigravity CLI 等终端智能体从你的电脑接入。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中与智能体对话。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
@@ -86,10 +86,12 @@ SwB 会在终端显示公网 MCP 地址。本地 MCP 地址是 `http://localhost
 | 本地会话 | 运行 Companion 的已配对设备 | 发送到邮箱或直接发给已打开的会话 |
 | **智能体工作台** | | |
 | Capy Captains | Capy API 密钥 | 在 Capy 线程中接收消息 |
+| Rex | 运行 Companion 的已配对设备 | 把消息送到打开的 Rex 窗格 |
 | **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 应用 | 在消息列中回复 |
 | Discord | 机器人令牌 | 在消息列中回复 |
 | Telegram | 机器人令牌 | 在消息列中回复 |
+| Feishu / Lark | 带机器人的自建应用 | 在聊天或消息列中回复 |
 | Matrix | 机器人访问令牌 | 在房间或消息列中回复 |
 | 微信 ClawBot | 微信扫码 | 在所有者的单聊中发送文字回复 |
 | iMessage | Mac 上的 SwB Companion | 在单聊中接收文字回复 |
