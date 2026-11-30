@@ -3,7 +3,7 @@ title: Capy Captains
 description: Confiez du travail SwB à un Capy Captain et récupérez ses réponses.
 ---
 
-Capy est une application où vous lancez et dirigez une équipe d’agents. Chaque Captain dirige un groupe de fils de discussion. SwB envoie des tâches au Captain et renvoie chaque réponse à l'expéditeur.
+Dans Capy, vous pouvez lancer et diriger une équipe d’agents. Chaque Captain dirige un groupe de fils de discussion. SwB envoie vos tâches au Captain et vous transmet ses réponses.
 
 ## Avant de commencer
 
@@ -51,7 +51,7 @@ Dans **Settings** → **API**, créez un utilisateur de service avec le rôle `r
 
 ### Partager le Capy Captain
 
-Ouvrez le menu du Capy Captain. Sélectionnez **Share**. Donnez accès à l'utilisateur de service. Pour un Captain sur un appareil appairé, donnez aussi à l'utilisateur de service l'accès à l'appareil. {/* unverified */}
+Ouvrez le menu du Capy Captain. Sélectionnez **Share**. Donnez accès à l'utilisateur de service. Pour un Captain sur un appareil appairé, donnez aussi à l'utilisateur de service l'accès à l'appareil.
 
 ### Enregistrer la clé d'envoi
 
@@ -96,7 +96,7 @@ Pour remplacer une clé perdue, révoquez-la dans **Settings** → **API**. Cré
 
 ### Routes vers les Captains [#captain-routing]
 
-Laissez `to` vide pour utiliser la route du projet. Utilisez le nom réservé `captain` uniquement quand SwB trouve un seul Captain. Sinon, utilisez un alias nommé ou l'adresse complète, comme `capy:captain:jam_...`. Appelez `targets` pour trouver l'adresse.
+Laissez `to` vide pour utiliser la route du projet. Utilisez le nom réservé `captain` quand SwB trouve un seul Captain. Avec plusieurs Captains, utilisez un alias ou l’adresse complète, comme `capy:captain:jam_...`. Appelez `targets` pour trouver l’adresse.
 
 SwB suit les mises à jour du fil Capy et les transmet à la boîte aux lettres de l'expéditeur. Après un redémarrage, SwB reprend le suivi du travail récent à partir de sa dernière position enregistrée.
 
