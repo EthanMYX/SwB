@@ -113,6 +113,24 @@ test('the copy button never covers an example address in a code block', async ({
   }
 });
 
+test('the copy button never covers the text of a plain code block', async ({ page }) => {
+  for (const path of ['/docs/setup/cmux', '/docs/setup/claude-code']) {
+    await page.goto(path);
+    const overlaps = await page.locator('.swb-mdx figure.shiki').evaluateAll((figures) => figures.flatMap((figure) => {
+      const button = figure.querySelector('button')!.getBoundingClientRect();
+      const scroller = figure.querySelector('.fd-scroll-container')!.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(figure.querySelector('pre')!);
+      return Array.from(range.getClientRects()).map((box) => {
+        const right = Math.min(box.right, scroller.right);
+        return right > button.left && box.left < button.right && box.bottom > button.top && box.top < button.bottom;
+      });
+    }));
+    expect(overlaps.length, path).toBeGreaterThan(0);
+    expect(overlaps.some(Boolean), path).toBe(false);
+  }
+});
+
 test('keeps the Connect headings that other pages link to', async ({ page }) => {
   await page.goto('/docs/connect');
   for (const id of ['add-swb-to-an-agent', 'agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream', 'setup-prompts']) {

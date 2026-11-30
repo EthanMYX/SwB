@@ -170,6 +170,7 @@
   box-decoration-break: clone;
 }
 
+.swb-mdx figure.shiki > .fd-scroll-container,
 .swb-address-block > .fd-scroll-container {
   margin-inline-end: 2.5rem;
 }
