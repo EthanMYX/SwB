@@ -16,9 +16,9 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
     'Get started', 'Install', 'First run', 'Connect',
     'Apps',
     'Assistants', 'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
-    'Terminal agents', 'Claude Code', 'Codex', 'Gemini CLI', 'Amp', 'MCP client',
+    'Terminal agents', 'Claude Code', 'Codex', 'Antigravity CLI', 'Amp', 'MCP client',
     'Agent workspaces', 'Capy Captains', 'Orca', 'Conductor', 'Paseo', 'Herdr', 'Rex',
-    'Chat platforms', 'Slack', 'Discord', 'Telegram', 'Feishu / Lark', 'WeChat ClawBot',
+    'Chat platforms', 'Slack', 'Discord', 'Telegram', 'Feishu / Lark', 'WeChat ClawBot', 'iMessage',
     'Events', 'GitHub', 'Webhooks', 'Connect another app',
     'Concepts', 'How it works', 'Channel modes', 'Chat answers and routing', 'Security', 'Memory', 'Companion', 'Local sessions', 'SwB',
     'Deploy', 'Deploy', 'Self-hosting', 'Cloudflare',
@@ -35,6 +35,7 @@ test('groups the docs in the desktop sidebar and mobile drawer', async ({ page }
   await expect(sidebar.getByRole('link', { name: 'Muse', exact: true })).toHaveAttribute('href', '/docs/setup/muse');
   await expect(sidebar.locator('a[href="/docs/setup/lark"]')).toHaveText('Feishu / Lark');
   await expect(sidebar.locator('a[href="/docs/setup/wechat"]')).toHaveText('WeChat ClawBot');
+  await expect(sidebar.locator('a[href="/docs/setup/imessage"]')).toHaveText('iMessage');
 });
 
 test('the 1.1 snapshot still localizes the Blocks overview label only in its sidebar', async ({ page }) => {

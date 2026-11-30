@@ -19,7 +19,8 @@ Run `swb connect coding-agent --choose agent=codex`, or ask your MCP client to c
 Leave out the choice to list the clients. Each snippet adds a remote MCP server and uses OAuth when available:
 
 - [Claude Code](https://code.claude.com/docs/en/mcp) uses `claude mcp add`; [Codex](https://developers.openai.com/codex/mcp) uses `config.toml`.
-- [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) and [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/) use `settings.json`; [Goose](https://goose-docs.ai/docs/guides/config-files/) uses `config.yaml`.
+- [Antigravity CLI](https://antigravity.google/docs/mcp) uses `mcp_config.json`; [Qwen Code](https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/) uses `settings.json`.
+- [Goose](https://goose-docs.ai/docs/guides/config-files/) uses `config.yaml`.
 - [OpenCode V2](https://opencode.ai/docs/mcp-servers/) uses `opencode.json`; [Cline](https://docs.cline.bot/mcp/mcp-overview) and [Kiro](https://kiro.dev/docs/mcp/configuration/) use their MCP settings.
 - Choose `other` for generic Streamable HTTP settings with a pairing code. Use the same pairing flow when OAuth is off.
 
@@ -775,7 +776,7 @@ By default, each passkey belongs to its original host. Set `auth.passkey_rp_id` 
 
 ### Connecting a new agent with a pairing code
 
-For CLI and session agents started on a laptop when needed (Codex, Gemini CLI, Claude Code, a script), the owner
+For CLI and session agents started on a laptop when needed (Codex, Antigravity CLI, Claude Code, a script), the owner
 mints a one-time code on the root page (**Connected agents → Mint code**) or with `connect_code(agent, project?)`.
 It names the agent and lasts ten minutes. Redeem it and save the response to a new private file:
 

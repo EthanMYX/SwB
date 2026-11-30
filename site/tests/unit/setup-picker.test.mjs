@@ -53,11 +53,12 @@ test('shows one coding-agent section with commands for each selected app', () =>
   assert.equal(count(prompt, 'Call connect(what="coding-agent").'), 1);
   assert.equal(count(prompt, 'claude mcp add --transport http --scope user swb'), 1);
   assert.equal(count(prompt, 'codex mcp add swb'), 1);
-  assert.equal(count(prompt, 'gemini mcp add --scope user'), 0);
+  assert.equal(count(prompt, '~/.gemini/config/mcp_config.json'), 0);
 
-  const gemini = combineSetupPrompts(sources, ['gemini-cli']);
-  assert.equal(count(gemini, 'gemini mcp add --scope user --transport http swb'), 1);
-  assert.equal(count(gemini, '/mcp auth swb'), 1);
+  const antigravity = combineSetupPrompts(sources, ['antigravity-cli']);
+  assert.equal(count(antigravity, '"serverUrl": "https://swb.example.com/mcp"'), 1);
+  assert.equal(count(antigravity, '~/.gemini/config/mcp_config.json'), 1);
+  assert.equal(count(antigravity, 'codex mcp add swb'), 0);
 });
 
 test('uses the Muse OAuth connector, sets up the Muse hook and checks its guide access', () => {
@@ -88,6 +89,16 @@ test('includes the Feishu / Lark app setup in the combined prompt', () => {
   assert.equal(count(prompt, 'https://swb.one/docs/setup/lark'), 1);
   for (const text of ['connect(what="lark"', '/connections/lark', 'im.message.receive_v1', 'Which agent answers here?']) {
     assert.ok(prompt.includes(text), text);
+    }
+  });
+
+test('adds one iMessage section with the Mac setup and reply check', () => {
+  const prompt = combineSetupPrompts(sources, ['imessage', 'wechat', 'imessage']);
+  assert.equal(count(prompt, '### iMessage'), 1);
+  assert.equal(count(prompt, 'https://swb.one/docs/setup/imessage'), 1);
+  const imessage = prompt.split('### iMessage')[1].split('## Events')[0];
+  for (const text of ['connect(what="imessage")', '--cap imessage --no-run', 'Full Disk Access', 'Automation prompt', 'chat_main_set']) {
+    assert.ok(imessage.includes(text), text);
   }
 });
 

@@ -10,12 +10,13 @@ export const setupChoices = [
   { id: 'openclaw', prompt: 'openclaw', name: 'OpenClaw', mark: 'openclaw' },
   { id: 'claude-code', prompt: 'coding-agent', name: 'Claude Code', mark: 'claude-code' },
   { id: 'codex', prompt: 'coding-agent', name: 'Codex', mark: 'codex' },
-  { id: 'gemini-cli', prompt: 'coding-agent', name: 'Gemini CLI', mark: 'gemini' },
+  { id: 'antigravity-cli', prompt: 'coding-agent', name: 'Antigravity CLI', mark: 'antigravity' },
   { id: 'slack', prompt: 'slack', name: 'Slack', mark: 'slack' },
   { id: 'discord', prompt: 'discord', name: 'Discord', mark: 'discord' },
   { id: 'telegram', prompt: 'telegram', name: 'Telegram', mark: 'telegram' },
   { id: 'lark', prompt: 'lark', name: 'Feishu / Lark', mark: 'lark' },
   { id: 'wechat', prompt: 'wechat', name: 'WeChat ClawBot', mark: 'wechat' },
+  { id: 'imessage', prompt: 'imessage', name: 'iMessage', mark: 'imessage' },
   { id: 'github', prompt: 'github', name: 'GitHub', mark: 'github' },
   { id: 'webhook', prompt: 'webhook', name: 'Webhooks', mark: 'webhook' },
 ] as const;
@@ -37,7 +38,7 @@ export function selectCodingAgents(text: string, selection: Iterable<SetupChoice
   const selected = new Set(selection);
   const names = setupChoices.filter(({ id, prompt }) => selected.has(id) && prompt === 'coding-agent').map(({ name }) => name);
   return text.split('\n\n').filter((paragraph) => !setupChoices.some(({ id, name, prompt }) =>
-    prompt === 'coding-agent' && !selected.has(id) && paragraph.startsWith(`For ${name}, run `),
+    prompt === 'coding-agent' && !selected.has(id) && paragraph.startsWith(`For ${name}, `),
   )).join('\n\n')
     .replace('my terminal agent', names.join(', '))
     .replace('Ask me to name the agent I use.', 'Use the name of each selected terminal agent in turn.');

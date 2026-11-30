@@ -33,6 +33,7 @@ from mcp_types import RequestParams
 
 from ...auth import Principal
 from ...delivery_health import record_push
+from ...notice_title import NoticeTitle
 from ...sealed import key_material, open_aes
 from ...webhook_signing import signing_key
 from .policy import can_read_conversation
@@ -506,7 +507,7 @@ class EventsExtension(Extension):
 
     def _notice(self, row: Row, reason: str) -> None:
         sid = row["id"]
-        self.core.owner_notice(f"mcp:event:{sid}", "MCP webhook delivery stopped",
+        self.core.owner_notice(f"mcp:event:{sid}", NoticeTitle("mcpWebhookStopped", "MCP webhook delivery stopped"),
                                f"MCP subscription {sid} for {row['mailbox']} has an undelivered event. Reason: {reason}.")
 
     def _dead_letter(self, db: Connection, job: Row, reason: str) -> None:

@@ -82,7 +82,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
 | **終端機代理** | | |
 | Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
-| Codex、Gemini CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
+| Codex、Antigravity CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
 | **代理工作台** | | |
 | Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
@@ -91,6 +91,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Discord | 機器人權杖 | 在討論串中回覆 |
 | Telegram | 機器人權杖 | 在討論串中回覆 |
 | WeChat ClawBot | 用 WeChat 掃描行動條碼 | 在擁有者的一對一聊天中傳送文字回覆 |
+| iMessage | Mac 上的 SwB Companion | 在一對一聊天中接收文字回覆 |
 | **事件來源** | | |
 | GitHub | Webhook 密鑰 | 附有簽章的 Webhook |
 | Webhooks | 簽署密鑰或共用密鑰 | 接收事件並傳送附有簽章的訊息 |

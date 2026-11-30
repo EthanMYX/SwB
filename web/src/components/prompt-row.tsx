@@ -2,6 +2,7 @@ import { ChevronRight, Copy } from "lucide-react"
 import { Collapsible } from "radix-ui"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n"
 
 type PromptRowProps = {
   title: string
@@ -10,12 +11,13 @@ type PromptRowProps = {
 }
 
 export function PromptRow({ title, version, prompt }: PromptRowProps) {
+  const t = useT()
   async function copy() {
     try {
       await navigator.clipboard.writeText(prompt)
-      toast.success("Copied")
+      toast.success(t("common.copied"))
     } catch {
-      toast.error("Copy failed")
+      toast.error(t("common.copyFailed"))
     }
   }
 
@@ -26,8 +28,8 @@ export function PromptRow({ title, version, prompt }: PromptRowProps) {
         <span className="min-w-0 text-heading-md wrap-anywhere">{title}</span>
         {version && <span className="font-mono text-mono-sm text-muted-foreground">{version}</span>}
       </Collapsible.Trigger>
-      <Button variant="outline" size="sm" onClick={copy} aria-label={`Copy ${title}`}>
-        <Copy aria-hidden /> Copy
+      <Button variant="outline" size="sm" onClick={copy} aria-label={t("common.copyTitle", { title })}>
+        <Copy aria-hidden /> {t("common.copy")}
       </Button>
       <Collapsible.Content className="col-span-2 min-w-0 py-3">
         <pre className="max-h-72 overflow-auto font-mono text-mono-sm wrap-anywhere whitespace-pre-wrap text-muted-foreground" tabIndex={0}>

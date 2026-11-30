@@ -5,7 +5,7 @@ from pathlib import Path
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route, Router
 from starlette.staticfiles import StaticFiles
 from starlette.types import Message, Receive, Scope, Send
@@ -21,6 +21,7 @@ from .api_read import READ_ROUTES
 from .api_settings import SETTINGS_ROUTES
 from .api_tokens import TOKEN_ROUTES
 from .api_write import WRITE_ROUTES
+from .i18n import DEFAULT_LOCALE, current_locale, t
 from .sessions import login_redirect
 
 APP_DIST = Path(__file__).with_name("static") / "app"
@@ -69,11 +70,15 @@ class AppAssets(StaticFiles):
         return response
 
 
-def spa_index() -> FileResponse | None:
+def spa_index() -> Response | None:
     index = APP_DIST / "index.html"
-    if index.is_file():
+    if not index.is_file():
+        return None
+    locale = current_locale()
+    if locale == DEFAULT_LOCALE:
         return FileResponse(index, media_type="text/html", headers=SPA_HEADERS)
-    return None
+    html = index.read_text(encoding="utf-8").replace('<html lang="en">', f'<html lang="{locale}">', 1)
+    return HTMLResponse(html, headers=SPA_HEADERS)
 
 
 def web_routes() -> list[Route | Mount]:
@@ -81,7 +86,7 @@ def web_routes() -> list[Route | Mount]:
         _, refused = await request.app.state.core.auth.protect_owner(request)
         if refused is not None:
             return login_redirect(request)
-        return spa_index() or pages.page("Build the console", '<p><code>npm run build --prefix web</code></p>', 503)
+        return spa_index() or pages.page(t("pages.errors.buildConsole"), '<p><code>npm run build --prefix web</code></p>', 503)
 
     async def update(request: Request) -> Response:
         updates = request.app.state.core.updates

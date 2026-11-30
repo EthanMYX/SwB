@@ -10,7 +10,7 @@ AGENT_AVATARS = {
     "grok-bot": "grok-bot.png", "grok-routine": "grok-bot.png", "dots": "dots.png", "dot": "dots.png",
     "claude-code": "claude-code.png", "claude": "claude.png", "anthropic": "claude.png",
     "chatgpt": "chatgpt.png", "openai": "chatgpt.png",
-    "codex": "codex.png", "gemini": "gemini.png", "grok": "grok.png", "xai": "grok.png",
+    "codex": "codex.png", "antigravity": "antigravity.png", "gemini-cli": "antigravity.png", "gemini": "gemini.png", "grok": "grok.png", "xai": "grok.png",
     "dsh": "dsh.png",
     "amp": "amp.png", "openclaw": "openclaw.png", "orca": "orca.png", "paseo": "paseo.png",
     "muse": "muse.png", "swb": "swb.png", "switchboard": "swb.png",

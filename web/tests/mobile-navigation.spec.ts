@@ -119,9 +119,9 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
     ["Assistants", ["Claude Project", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
-    ["Terminal agents", ["Claude Code", "Codex", "Gemini CLI", "Amp"]],
+    ["Terminal agents", ["Claude Code", "Codex", "Antigravity CLI", "Amp"]],
     ["Agent workspaces", ["Capy Captain", "Conductor", "Orca", "Paseo"]],
-    ["Chat platforms", ["Slack", "Discord", "Telegram", "Feishu / Lark", "WeChat ClawBot"]],
+    ["Chat platforms", ["Slack", "Discord", "Telegram", "Feishu / Lark", "WeChat ClawBot", "iMessage"]],
     ["Events", ["GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
@@ -162,8 +162,8 @@ for (const [locale, labels] of [
       await page.goto("/settings")
       const chat = page.getByRole("region", { name: labels[3], exact: true })
       const events = page.getByRole("region", { name: labels[4], exact: true })
-      await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^WeChat ClawBot/])
-      await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhooks/])
+      await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^WeChat ClawBot/, /^iMessage/])
+      await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhook/])
     })
   })
 }

@@ -48,7 +48,8 @@ Set `SIGNING_IDENTITY` to the Developer ID Application identity. Run the command
 work="$(mktemp -d)"
 app="$work/SwB Companion.app"
 bash native/companion-macos/build.sh "$app"
-codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp "$app"
+codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
+  --entitlements native/companion-macos/Entitlements.plist "$app"
 codesign --verify --deep --strict "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$work/submission.zip"
 xcrun notarytool submit "$work/submission.zip" --keychain-profile swb-notary-1.0 --wait

@@ -19,8 +19,10 @@ from typing import TYPE_CHECKING, Any, AsyncIterator, Iterator
 from PIL import Image
 
 from ...chat import RETENTION_S, ChatBlock, Incoming, Persona
-from ...chat_routing import ChannelCaps, TransportHealth, channel_notice, problem_key
+from ...chat_routing import COMMAND_DESCRIPTIONS, ChannelCaps, TransportHealth, channel_notice, problem_key
 from ...env import env_value
+from ...i18n import owner_locale, t
+from ...notice_title import NoticeTitle
 from .. import BlockError, Manifest
 from .api import BotAPI, TelegramError
 
@@ -32,7 +34,6 @@ COMMAND = re.compile(r"/([a-z0-9_]+)(?:@([a-z0-9_]+))?(?=\s|$)", re.I)
 USERNAME = re.compile(r"[A-Za-z0-9_]{1,32}")
 OFFSET_TTL_S = 6 * 86400
 MAX_TEXT = 4096
-COMMANDS = {"use": "Choose which agent answers", "who": "Show which agent answers", "agents": "Show the available agents"}
 POLL_CONFLICT_RETRY_S = 36
 POLL_CONFLICT_WINDOW_S = 10 * 60
 RECEIVER_CONFLICT = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
@@ -54,7 +55,7 @@ def _address(text: str, entities: list[dict[str, Any]], bot_id: int, username: s
         matching_bot = not bot or bot.casefold() == username.casefold()
         native_entity = any(isinstance(e, dict) and e.get("type") == "bot_command" and e.get("offset") == len(text) - len(stripped)
                             and e.get("length") == command.end() for e in entities)
-        if name.casefold() in COMMANDS and matching_bot:
+        if name.casefold() in COMMAND_DESCRIPTIONS and matching_bot:
             return bool(bot or native_entity), stripped
         if (bot or "").lower() == username.lower() or (bot is None and name.lower() == "swb"):
             return True, stripped[command.end():].lstrip()
@@ -181,16 +182,28 @@ class TelegramBlock(ChatBlock):
         return steps
 
     def next_step(self) -> str | None:
-        if self._receiver_conflict and (token := self.token()) and self._receiver_conflict == sha256(token.encode()).hexdigest():
-            if env_value(self.core.cfg.env, self.token_env):
-                return f"{RECEIVER_CONFLICT} Replace {self.token_env} with the new token. Restart SwB."
-            return RECEIVER_CONFLICT
-        return None
+        issue = self.receiver_issue_display()
+        if issue is None:
+            return None
+        _, args = issue
+        if variable := args.get("variable"):
+            return f"{RECEIVER_CONFLICT} Replace {variable} with the new token. Restart SwB."
+        return RECEIVER_CONFLICT
+
+    def _has_receiver_conflict(self) -> bool:
+        return bool(self._receiver_conflict and (token := self.token()) and self._receiver_conflict == sha256(token.encode()).hexdigest())
+
+    def receiver_issue_display(self) -> tuple[str, dict[str, str]] | None:
+        if not self._has_receiver_conflict():
+            return None
+        if env_value(self.core.cfg.env, self.token_env):
+            return "connections.telegram.receiverConflictEnv", {"variable": self.token_env}
+        return "connections.telegram.receiverConflict", {}
 
     def status(self) -> dict[str, Any]:
         status = super().status()
         status["transport_health"] = self._poll_health.status()
-        if self.next_step():
+        if self._has_receiver_conflict():
             status["connected"] = False
             status["state"] = "in_use_elsewhere"
         return status
@@ -442,12 +455,11 @@ class TelegramBlock(ChatBlock):
             if space is not None:
                 self.core.owner_notice_clear(key)
             elif any(str(user) in self.owners(s) for s in self.spaces.values()):
-                hint = ("Choose a space for Telegram direct messages in SwB." if dm
-                        else f"Add Telegram group {channel} to a space in SwB.")
-                if channel_notice(self.core, key, "Telegram space setup", hint):
+                hint, args = ("owner.telegram.placementDm", {}) if dm else ("owner.telegram.placementGroup", {"channel": channel})
+                if channel_notice(self.core, key, NoticeTitle("telegramSpaceSetup", "Telegram space setup"), t(hint, locale="en", **args)):
                     with contextlib.suppress(BlockError):
                         if private := await self.open_dm("", str(user)):
-                            await self.post("", private, hint)
+                            await self.post("", private, t(hint, locale=owner_locale(self.core), **args))
         if space is None:
             return
         name = " ".join(n for n in (sender.get("first_name"), sender.get("last_name")) if n) or sender.get("username")
@@ -464,8 +476,9 @@ class TelegramBlock(ChatBlock):
 
     async def register_commands(self) -> None:
         if token := self.token():
+            locale = owner_locale(self.core)
             await self._api.call(token, "setMyCommands", retry=False,
-                                 commands=[{"command": name, "description": description} for name, description in COMMANDS.items()])
+                                 commands=[{"command": name, "description": t(key, locale=locale)} for name, key in COMMAND_DESCRIPTIONS.items()])
 
     async def typing(self, space: str, chat: str) -> None:
         channel, _, topic = chat.partition(":")

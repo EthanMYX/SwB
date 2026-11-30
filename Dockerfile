@@ -10,6 +10,7 @@ COPY src/switchboard/slack/avatars/ /app/src/switchboard/slack/avatars/
 COPY src/switchboard/prompts/setup/ /app/src/switchboard/prompts/setup/
 COPY site/lib/setup-picker.ts site/lib/urls.ts /app/site/lib/
 COPY site/public/marks/captain.webp /app/site/public/marks/captain.webp
+COPY src/switchboard/locales/_locales.json /app/src/switchboard/locales/_locales.json
 RUN npm run build
 
 FROM python:3.13-slim AS base
@@ -26,6 +27,7 @@ RUN pip install --no-cache-dir .
 
 FROM base AS test
 COPY tests ./tests
+COPY docs/i18n/glossary.json ./docs/i18n/glossary.json
 COPY config/switchboard.example.yaml ./config/switchboard.example.yaml
 COPY manifests ./manifests
 RUN pip install --no-cache-dir ".[test]" && python -m pytest -q

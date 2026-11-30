@@ -93,6 +93,10 @@ Write zh-Hans to GB/T 15834 and Mainland usage, and zh-Hant to Taiwan punctuatio
 | memory sync | 记忆同步 | 記憶同步 |
 | deploy key | 部署密钥 | 部署金鑰 |
 
+## Terms
+
+`docs/i18n/glossary.json` holds the term list for every locale. The web console uses the same list, so the console and the docs share one set of terms.
+
 ## Check
 
 Run `node site/scripts/check-style.mjs` before you open a pull request. The script flags the banned forms in prose.

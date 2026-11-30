@@ -4,6 +4,7 @@ import asyncio
 import hashlib
 import json
 import os
+from types import SimpleNamespace
 
 import httpx
 import pytest
@@ -81,18 +82,25 @@ def owner_headers(core):
     return {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": core.auth.csrf("owner@example.test")}
 
 
-def test_console_owner_auth_csrf_and_pinned_major_update(make):
+def test_console_owner_auth_csrf_and_pinned_major_update(make, monkeypatch, tmp_path):
+    monkeypatch.setattr("switchboard.updates.sys", SimpleNamespace(prefix=str(tmp_path)))
     core, client = make(config={**CONFIG, "updates": {"channel": "1.0"}})
     core.updates.installed = "1.0.0"
     core.http_transport = releases_http(listing("1.0.1"), listing("1.2.0"), listing("2.0.0"))
     assert client.get("/api/update").status_code == 401
     assert client.get("/api/update", headers={"Authorization": f"Bearer {STATIC_KEY}"}).status_code == 401
     assert client.post("/api/update", headers=OWNER).status_code == 403
-    assert not client.get("/api/update", headers=OWNER).json()["available"]
+    before = client.get("/api/update", headers=OWNER).json()
+    assert (before["available"], before["action"], before["action_key"], before["action_args"]) == (None, None, None, None)
     response = client.post("/api/update", headers=owner_headers(core))
     assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
     result = response.json()
     assert (result["available"], result["reason"], result["started"]) == ("1.0.1", "manual", False)
+    command = "python -m pip install swb.one==1.0.1"
+    assert result["action"] == f"Run {command}."
+    assert result["action_key"] == "server.update.action.run"
+    assert result["action_args"] == {"command": command}
+    assert client.get("/api/update", headers={**OWNER, "Accept-Language": "es"}).json() == result
     assert [row["version"] for row in core.store.q("SELECT version FROM update_prompts ORDER BY rowid")] == ["2.0.0", "1.0.1"]
 
 
@@ -148,7 +156,11 @@ async def test_compose_waits_for_verified_image_and_can_queue_it_later(amake, mo
     async with updates._client() as client:
         await updates._check(client)
         await updates._evaluate(client)
-        assert updates.status()["reason"] == "verification_failed"
+        status = updates.status()
+        assert status["reason"] == "verification_failed"
+        assert status["action"] == "Wait for the official runtime image for SwB 1.0.1 to become available in GHCR."
+        assert status["action_key"] == "server.update.action.wait"
+        assert status["action_args"] == {"target": "runtime", "product": "SwB", "version": "1.0.1", "registry": "GHCR"}
         assert not updates.request.exists()
         published = True
         await updates._check(client)
@@ -250,5 +262,11 @@ def test_companion_update_status_is_device_only_and_has_no_freeform_inputs(make)
     assert core.store.one("SELECT version FROM update_prompts")["version"] == "companion:1.2.3"
     [prompt] = core.inbox.read(owner="capy", since=0, advance=False)["items"]
     assert "SwB Companion 1.2.3" in prompt["text"]
+    handle = core.store.one("SELECT title, meta FROM handles JOIN update_prompts USING (handle)")
+    meta = json.loads(handle["meta"])
+    assert handle["title"] == prompt["subject"] == "Update SwB Companion to 1.2.3"
+    assert meta["display_title_key"] == "server.inbox.title.update"
+    assert meta["display_title_args"] == {"product": "SwB Companion", "version": "1.2.3"}
+    assert not {"display_title_key", "display_title_args"} & prompt.keys()
     outcomes = core.store.q("SELECT outcome FROM audit WHERE action = 'companion_update' AND origin = 'companion' ORDER BY id")
     assert [row["outcome"] for row in outcomes] == ["refused", "refused", "failed", "failed"]

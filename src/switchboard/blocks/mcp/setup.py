@@ -27,7 +27,7 @@ CODING_CLIENTS = ("coding-agent", *AGENT_TOOLS)
 CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
-          "wechat": "wechat", "lark": "lark"}
+          "wechat": "wechat", "imessage": "imessage", "lark": "lark"}
 BLOCK_EXAMPLES = {
     "discord": {"spaces": {"home": {"guild_id": "100000000000000001", "owner_ids": ["100000000000000002"], "mode": "watch"}}},
     "telegram": {"spaces": {"home": {"chats": [-1001111111111], "owner_ids": [222222], "mode": "watch"}}},
@@ -53,8 +53,8 @@ HOSTED_CLIENT_INSTRUCTIONS = {
     "grok": "Open grok.com > Connectors > New Connector > Custom. Add {url} as a custom connector. Sign in with OAuth.",
     "muse": "In a Muse chat, ask Muse to add {url} as a custom connector with OAuth. Open the sign-in link Muse sends.",
 }
-GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "lark": "Feishu / Lark", "mcp": "MCP", "openclaw": "OpenClaw", "wechat": "WeChat ClawBot"}
-CHAT_BLOCKS = {"slack", "discord", "telegram", "wechat", "lark"}
+GUIDE_TITLE_WORDS = {"chatgpt": "ChatGPT", "github": "GitHub", "imessage": "iMessage", "lark": "Feishu / Lark", "mcp": "MCP", "openclaw": "OpenClaw", "wechat": "WeChat ClawBot"}
+CHAT_BLOCKS = {"slack", "discord", "telegram", "wechat", "imessage", "lark"}
 
 
 def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, str]]:
@@ -71,7 +71,7 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | 
         config["domain"] = domain
     if project and name in CHAT_BLOCKS:
         group = "workspaces" if name == "slack" else "spaces"
-        if name in ("wechat", "lark"):
+        if name in ("wechat", "imessage", "lark"):
             config["project"] = project
         else:
             config[group] = {label: {**space, "project": project} for label, space in config[group].items()}

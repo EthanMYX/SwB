@@ -15,7 +15,7 @@ description: 把 SwB 添加到智能体，并设置它们的连接。
 | Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
 | Capy | Settings → MCP & plugins → Add a custom MCP server |
 | Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI 和其他编程智能体 | `swb connect coding-agent --choose agent=codex` |
+| Codex、Antigravity CLI 和其他编程智能体 | `swb connect coding-agent --choose agent=codex` |
 
 如果是编程智能体，运行 `swb connect coding-agent` 列出支持的名称，再把 `codex` 换成列表中的名称。
 
@@ -62,11 +62,11 @@ On every wake, call swb_guide and follow its guidance.
 /plugin install swb@swb
 ```
 
-使用 Codex、Gemini CLI 或 Cursor 时，在终端运行对应的命令。
+使用 Codex、Antigravity CLI 或 Cursor 时，在终端运行对应的命令。
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 

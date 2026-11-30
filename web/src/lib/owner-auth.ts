@@ -1,4 +1,5 @@
 import { ApiError, isObject, requestJson } from "./api.js"
+import { translate } from "../i18n/runtime.js"
 
 export type Passkey = {
   id: string
@@ -66,7 +67,7 @@ function serializeCredential(credential: Credential | null) {
 }
 
 export async function signInWithPasskey() {
-  if (!supportsPasskeys()) throw new Error("Passkeys are unavailable")
+  if (!supportsPasskeys()) throw new Error(translate("ownerAuth.passkey.unavailable"))
   const { publicKey } = await requestJson("/auth/passkey/login/options", isRequestOptions, { method: "POST" })
   const credential = await navigator.credentials.get({ publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(publicKey) })
   await requestJson("/auth/passkey/login/verify", noContent, {
@@ -75,7 +76,7 @@ export async function signInWithPasskey() {
 }
 
 export async function addPasskey(csrf: string | null, name: string) {
-  if (!supportsPasskeys()) throw new Error("Passkeys are unavailable")
+  if (!supportsPasskeys()) throw new Error(translate("ownerAuth.passkey.unavailable"))
   const { publicKey } = await requestJson("/auth/passkey/register/options", isCreationOptions, { method: "POST", csrf })
   const credential = await navigator.credentials.create({ publicKey: PublicKeyCredential.parseCreationOptionsFromJSON(publicKey) })
   return requestJson("/auth/passkey/register/verify", (value): value is { id: string } => isObject(value) && typeof value.id === "string", {
@@ -96,6 +97,6 @@ export async function listPasskeys(signal?: AbortSignal): Promise<Passkey[] | nu
 }
 
 export function removePasskey(csrf: string | null, id: string) {
-  if (!id || id === "." || id === "..") throw new Error("Invalid passkey ID")
+  if (!id || id === "." || id === "..") throw new Error(translate("ownerAuth.passkey.invalidId"))
   return requestJson(`/auth/passkeys/${encodeURIComponent(id)}`, noContent, { method: "DELETE", csrf })
 }

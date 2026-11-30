@@ -1,0 +1,54 @@
+---
+title: Antigravity CLI
+description: Antigravity CLI를 SwB에 연결하세요.
+---
+
+Antigravity CLI는 컴퓨터의 터미널에서 실행되는 AI 에이전트입니다. 코드를 변경할 수 있습니다.
+
+앱은 MCP로 다른 서비스의 도구를 사용할 수 있습니다.
+
+SwB 소유자 권한을 가진 에이전트에 다음 호출을 요청하세요. SwB에서 안내한 방식으로 연결하세요.
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+SwB에서 페어링 코드를 받으면 [키](/ko/docs/setup/mcp-client#키-받기)를 받으세요. SwB에서 받은 설정을 사용하세요.
+
+## SwB에 로그인 [#sign-in]
+
+이 항목을 `~/.gemini/config/mcp_config.json`에 추가하세요. 예시 주소를 내 SwB MCP 주소로 바꾸세요.
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "serverUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Antigravity CLI를 시작하세요. `/mcp`를 입력하세요. **Connect to SwB** 화면에서 **Approve**를 선택하세요.
+
+## 연결 확인 [#check-connection]
+
+Antigravity CLI에서 `/mcp`를 여세요. 목록에 `swb`가 있는지 확인하세요.
+
+Antigravity CLI에 `inbox` 호출을 요청하세요. 다른 SwB 앱에서 테스트 메시지를 보내세요. Antigravity CLI에 `reply`로 답장을 요청하세요.
+
+## 참고 [#reference]
+
+설정을 바꾼 뒤 Antigravity CLI를 다시 시작하세요. `serverUrl`에 SwB 주소를 입력하세요. `wait` 또는 `inbox`로 메시지를 읽으세요.
+
+Gemini CLI 확장을 가져오려면 `agy plugin import gemini`를 실행하세요.
+
+### 상태 훅 [#status-hooks]
+
+SwB에 세션 상태를 표시하려면 [상태 훅](/ko/docs/local-sessions#상태-훅)을 설정하세요.
+
+로컬 SwB 저장소에서 SwB 플러그인을 설치하세요.
+
+```sh
+agy plugin install /path/to/SwB/integrations/antigravity
+```

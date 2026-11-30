@@ -1,6 +1,8 @@
 import hashlib
 from urllib.parse import urlsplit
 
+import pytest
+
 from conftest import CAPY_KEY, OWNER, PUBLIC, SERVICE_KEY, STATIC_KEY, Clock, base_config, default_env
 from switchboard.claims import CLAIM_TTL_S, Field
 
@@ -37,13 +39,18 @@ def test_waiting_only_contains_live_claim_metadata(make):
     waiting = {row["label"]: row for row in inventory["waiting"]}
     assert set(waiting) == {"EXAMPLE_WEBHOOK", "claude-context"}
     assert waiting["EXAMPLE_WEBHOOK"]["name"] == "Webhook URL"
+    assert waiting["EXAMPLE_WEBHOOK"]["name_key"] == "tokens.credential.webhookUrl"
+    assert waiting["EXAMPLE_WEBHOOK"]["name_args"] == {}
     assert waiting["EXAMPLE_WEBHOOK"]["asked_by"] is None
+    assert "asked_by_key" not in waiting["EXAMPLE_WEBHOOK"] and "asked_by_args" not in waiting["EXAMPLE_WEBHOOK"]
     assert waiting["EXAMPLE_WEBHOOK"]["registrant"] is None
     assert waiting["claude-context"]["asked_by"] == "claude-context"
     assert waiting["claude-context"]["used_by"] == ["context"]
     assert all(row["requested_at"] < row["expires_at"] for row in waiting.values())
     [saved] = inventory["stored"]
     assert saved["name"] == "Claude routine token" and saved["added_by"] == "you" and saved["revoke_id"] is None
+    assert saved["name_key"] == "tokens.credential.routineToken"
+    assert saved["name_args"] == {"platform": "Claude"}
     assert saved["registrant"] == {"kind": "owner"}
     for link in (expired, pending, superseded, active, stored):
         code = link.rsplit("/", 1)[-1]
@@ -52,6 +59,27 @@ def test_waiting_only_contains_live_claim_metadata(make):
         assert value not in response.text
     clock.t += CLAIM_TTL_S
     assert client.get("/api/tokens", headers=OWNER).json()["waiting"] == []
+
+
+@pytest.mark.parametrize("actor, owner", [("admin:owner@example.test", True), ("key:owner", True), ("connect:you", False)])
+def test_only_generated_owner_labels_have_actor_messages(make, actor, owner):
+    core, client = make(config=base_config(version=2, blocks={"claude-routine": {}}))
+    core.projects.create(slug="context", name="Context")
+    routine = core.blocks["claude-routine"]
+    registration = routine.register(fire="trig_EXAMPLE", claude_project="Example", project="context",
+                                    project_name=None, description=None, create_new=False, name=None, primary=None, actor=actor)
+    [waiting] = client.get("/api/tokens", headers=OWNER).json()["waiting"]
+    assert waiting["asked_by"] == "you"
+    assert {key: value for key, value in waiting.items() if key.startswith("asked_by_")} == (
+        {"asked_by_key": "tokens.actor.you", "asked_by_args": {}} if owner else {}
+    )
+
+    routine.complete(registration["link"].rsplit("/", 1)[-1], "sk-ant-" + "q" * 30, actor=actor)
+    [stored] = client.get("/api/tokens", headers=OWNER).json()["stored"]
+    assert stored["added_by"] == "you"
+    assert {key: value for key, value in stored.items() if key.startswith("added_by_")} == (
+        {"added_by_key": "tokens.actor.you", "added_by_args": {}} if owner else {}
+    )
 
 
 def test_stored_inventory_never_reads_or_renders_plaintext(make, monkeypatch):
@@ -75,7 +103,9 @@ def test_stored_inventory_never_reads_or_renders_plaintext(make, monkeypatch):
     assert {r["label"] for r in data["stored"]} >= {"CAPY_API_KEY", "CAPY_API_KEY_SERVICE", "EXAMPLE_TOKEN"}
     assert [r["label"] for r in data["waiting"]] == ["EXAMPLE_TOKEN"]
     assert all(r["revoke_id"] is None for r in data["stored"])
-    assert next(r for r in data["stored"] if r["label"] == "EXAMPLE_TOKEN")["added_by"] == "you"
+    row = next(r for r in data["stored"] if r["label"] == "EXAMPLE_TOKEN")
+    assert (row["name"], row["name_key"], row["name_args"]) == ("Token", "tokens.credential.token", {})
+    assert (row["added_by"], row["added_by_key"], row["added_by_args"]) == ("you", "tokens.actor.you", {})
     sealed = core.store.one("SELECT sealed FROM secrets WHERE name = 'EXAMPLE_TOKEN'")["sealed"].decode()
     for value in (secret, sealed, configured_url, rotation, CAPY_KEY, SERVICE_KEY, STATIC_KEY):
         assert value not in response.text
@@ -170,9 +200,16 @@ def test_chat_credential_kinds_come_from_configured_blocks(make):
     assert token not in response.text
     data = response.json()
     assert [(row["label"], row["kind"]) for row in data["stored"]] == [("RELEASE_TOKEN", "discord")]
-    assert {row["label"]: row["kind"] for row in data["waiting"]} == {
-        "OPS_TOKEN": "telegram", "DISCORD_UNRELATED": "generic",
-    }
+    [discord] = data["stored"]
+    assert (discord["name"], discord["name_key"], discord["name_args"]) == (
+        "Discord bot token", "tokens.credential.botToken", {"platform": "Discord"},
+    )
+    waiting = {row["label"]: row for row in data["waiting"]}
+    assert {label: row["kind"] for label, row in waiting.items()} == {"OPS_TOKEN": "telegram", "DISCORD_UNRELATED": "generic"}
+    telegram = waiting["OPS_TOKEN"]
+    assert (telegram["name"], telegram["name_key"], telegram["name_args"]) == (
+        "Telegram bot token", "tokens.credential.botToken", {"platform": "Telegram"},
+    )
 
 
 def test_standalone_handoff_uses_only_local_accent_assets_and_a_password_field(make):

@@ -210,7 +210,7 @@ def test_captain_and_bundled_avatars_without_slack_or_avatar_dirs(fresh_config, 
         assert check_avatar(client, changed[CAPTAIN2], colors["second"]) == second
         assert sorted(asset_calls) == ["changed", "first", "second"]
 
-        for name in ("chatgpt.png", "claude.png", "claude-code.png", "codex.png", "gemini.png"):
+        for name in ("chatgpt.png", "claude.png", "claude-code.png", "codex.png", "gemini.png", "antigravity.png"):
             response = client.get(f"/avatars/{name}")
             assert response.status_code == 200, name
             assert response.headers["content-type"] == "image/png"

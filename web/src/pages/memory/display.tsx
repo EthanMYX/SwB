@@ -1,10 +1,13 @@
+import { useT } from "../../i18n"
 import { Actor } from "@/components/console/actor"
 import { consoleIdentity } from "@/lib/console-identity"
 
-export function scopeName(scope: string) {
-  return scope.replace(/^(?:project|agent):/, "")
+export function useScopeName() {
+  const t = useT()
+  return (scope: string) => scope === "general" ? t("memory.generalScope") : scope.replace(/^(?:project|agent):/, "")
 }
 
 export function Author({ source, compact = false }: { source: string; compact?: boolean }) {
-  return <Actor identity={consoleIdentity({ source })} compact={compact} />
+  const t = useT()
+  return <Actor identity={consoleIdentity({ source }, t)} compact={compact} />
 }

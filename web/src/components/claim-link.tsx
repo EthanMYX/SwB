@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { ExternalLink } from "lucide-react"
 import { DataState } from "@/components/data-state"
 import { Button } from "@/components/ui/button"
+import { useFormat, useT } from "@/i18n"
 
 function validClaimUrl(value: string) {
   try {
@@ -15,16 +16,19 @@ function validClaimUrl(value: string) {
   }
 }
 
-function duration(seconds: number) {
+function duration(seconds: number, number: ReturnType<typeof useFormat>["number"]) {
   const hours = Math.floor(seconds / 3600)
   const minutes = Math.floor(seconds / 60) % 60
-  const remainder = String(seconds % 60).padStart(2, "0")
-  return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${remainder}` : `${minutes}:${remainder}`
+  const twoDigits: Intl.NumberFormatOptions = { minimumIntegerDigits: 2 }
+  const remainder = number(seconds % 60, twoDigits)
+  return hours > 0 ? `${number(hours)}:${number(minutes, twoDigits)}:${remainder}` : `${number(minutes)}:${remainder}`
 }
 
 type ClaimLinkProps = { url: string; expiresAt: string; label?: string; primary?: boolean }
 
-export function ClaimLink({ url, expiresAt, label = "Enter token", primary = false }: ClaimLinkProps) {
+export function ClaimLink({ url, expiresAt, label, primary = false }: ClaimLinkProps) {
+  const t = useT()
+  const { number } = useFormat()
   const expiry = Date.parse(expiresAt)
   const href = validClaimUrl(url)
   const [now, setNow] = useState(Date.now)
@@ -37,7 +41,7 @@ export function ClaimLink({ url, expiresAt, label = "Enter token", primary = fal
   }, [href, expiry, seconds])
 
   if (!href || !Number.isFinite(expiry)) {
-    return <DataState kind="error" message="Claim link unavailable." />
+    return <DataState kind="error" message={t("claim.unavailable")} />
   }
 
   return (
@@ -46,15 +50,15 @@ export function ClaimLink({ url, expiresAt, label = "Enter token", primary = fal
         <>
           <code className="max-w-full font-mono text-mono-sm wrap-anywhere">{href}</code>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <span className="text-body-sm tabular-nums text-muted-foreground" role="timer">Expires in {duration(seconds)}</span>
+            <span className="text-body-sm tabular-nums text-muted-foreground" role="timer">{t("claim.expiresIn", { duration: duration(seconds, number) })}</span>
             <Button asChild variant={primary ? "default" : "outline"}>
               <a href={href} target="_blank" rel="noopener noreferrer">
-                <ExternalLink aria-hidden /> {label}<span className="sr-only"> (opens in a new tab)</span>
+                <ExternalLink aria-hidden /> {label ?? t("claim.enterToken")}<span className="sr-only">{t("common.opensInNewTab")}</span>
               </a>
             </Button>
           </div>
         </>
-      ) : <span role="status" className="text-body-sm text-muted-foreground">Claim link expired.</span>}
+      ) : <span role="status" className="text-body-sm text-muted-foreground">{t("claim.expired")}</span>}
     </div>
   )
 }

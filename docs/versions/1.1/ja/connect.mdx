@@ -15,7 +15,7 @@ SwB と同じパソコンにあるアプリでは、[オーナー権限かペア
 | Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
 | Capy | Settings → MCP & plugins → Add a custom MCP server |
 | Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI などのコーディングエージェント | `swb connect coding-agent --choose agent=codex` |
+| Codex、Antigravity CLI などのコーディングエージェント | `swb connect coding-agent --choose agent=codex` |
 
 コーディングエージェントで使える名前は、`swb connect coding-agent` を実行すると一覧できます。`codex` を、その一覧にある名前に置き換えてください。
 
@@ -62,11 +62,11 @@ Claude Code でスキルを使うには、SwB プラグインを追加してく�
 /plugin install swb@swb
 ```
 
-Codex、Gemini CLI、Cursor を使う場合は、アプリに合うコマンドをターミナルで実行してください。
+Codex、Antigravity CLI、Cursor を使う場合は、アプリに合うコマンドをターミナルで実行してください。
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 

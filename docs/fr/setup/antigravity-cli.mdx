@@ -1,0 +1,54 @@
+---
+title: Antigravity CLI
+description: Connectez Antigravity CLI à SwB.
+---
+
+Antigravity CLI est un agent IA. Il s’exécute dans un terminal sur votre ordinateur et peut modifier du code.
+
+MCP permet aux applications d’utiliser les outils d’un autre service.
+
+Demandez à un agent disposant d’un accès propriétaire à SwB de faire cet appel. Utilisez le mode de connexion indiqué par SwB.
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+Si SwB fournit un code d’appairage, [récupérez la clé](/fr/docs/setup/mcp-client#obtenir-la-clé). Utilisez les paramètres fournis par SwB.
+
+## Se connecter à SwB [#sign-in]
+
+Ajoutez cette entrée à `~/.gemini/config/mcp_config.json`. Remplacez l’adresse de l’exemple par votre adresse MCP SwB.
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "serverUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Lancez Antigravity CLI et saisissez `/mcp`. Sur la page **Connect to SwB**, cliquez sur **Approve**.
+
+## Vérifier la connexion [#check-connection]
+
+Ouvrez `/mcp` dans Antigravity CLI. Vérifiez que `swb` apparaît.
+
+Demandez à Antigravity CLI d’appeler `inbox`. Envoyez un message de test depuis une autre application SwB. Demandez à Antigravity CLI de répondre avec `reply`.
+
+## Référence [#reference]
+
+Relancez Antigravity CLI après chaque changement de paramètres. Indiquez l’adresse SwB dans `serverUrl`. Lisez les messages avec `wait` ou `inbox`.
+
+Pour reprendre vos extensions Gemini CLI, exécutez `agy plugin import gemini`.
+
+### Hooks d’état [#status-hooks]
+
+Configurez les [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+
+Installez le plugin SwB depuis une copie locale du dépôt SwB.
+
+```sh
+agy plugin install /path/to/SwB/integrations/antigravity
+```

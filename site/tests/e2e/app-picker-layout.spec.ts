@@ -67,6 +67,7 @@ for (const locale of locales) {
         expect(start.tiles.map(({ name }) => name)).toContain('OpenClaw');
         expect(start.tiles.map(({ name }) => name)).toContain('Feishu / Lark');
         expect(start.tiles.map(({ name }) => name)).toContain('WeChat ClawBot');
+        expect(start.tiles.map(({ name }) => name)).toContain('iMessage');
         for (const { name, height, lineCount, fits } of start.tiles) {
           expect(height, name ?? '').toBe(44);
           expect(lineCount, name ?? '').toBe(1);

@@ -40,13 +40,13 @@ swb companion connect https://swb.example.com --cap hooks
 | 智能体 | 事件命令 | 配置 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | 把 `channel/hooks/hooks.json` 中的 `hooks` 合并到 `~/.claude/settings.json` |
-| Gemini CLI | `swb hook gemini` | 按下文所示，从本地副本安装 SwB 扩展 |
+| Antigravity CLI | `swb hook antigravity <event>` | 按下文所示，从本地副本安装 SwB 插件 |
 | Codex | `swb hook codex` | 把 `integrations/codex/hooks.json` 中的 `hooks` 合并到 `~/.codex/hooks.json` |
 
 使用 [SwB 发布版的本地副本](/zh-Hans/docs/deploy#docker-compose)中的文件。SwB 的 Claude Code 插件也包含这些钩子。如果 Codex 使用自定义设置文件夹，使用这个文件夹中的 `hooks.json`。
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 设置钩子后，打开一个新会话，并在 `targets(block="local")` 中确认它的地址。只启用 hooks 功能时，会话通过各自的邮箱接收消息。
@@ -73,7 +73,7 @@ Rex 是 Superlogical 的终端应用。Rex 服务器让会话持续运行。窗�
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-每个窗格对应目标 `local:session:<companion>:rex:<block uuid>`。块 UUID 是块 ID 中 `block:` 后面的部分。SwB 把消息粘贴到窗格中，再按下 Enter 键。SwB 会把消息送给运行已知智能体的窗格，例如 Claude Code、Codex 或 Gemini CLI。对于运行 shell 或其他程序的窗格，SwB 会把消息保存在邮箱中。
+每个窗格对应目标 `local:session:<companion>:rex:<block uuid>`。块 UUID 是块 ID 中 `block:` 后面的部分。SwB 把消息粘贴到窗格中，再按下 Enter 键。SwB 会把消息送给运行已知智能体的窗格，例如 Claude Code、Codex 或 Antigravity CLI。对于运行 shell 或其他程序的窗格，SwB 会把消息保存在邮箱中。
 
 要从窗格获得回复，设置对应的[状态钩子](#状态钩子)。钩子会读取 Rex 在每个窗格中设置的 `REX_BLOCK`。状态钩子报告之前，会话状态显示为 `unknown`。向这个目标发送一条简短的测试消息，确认它出现在窗格中。如果设置了状态钩子，用 `result` 查看回复。
 

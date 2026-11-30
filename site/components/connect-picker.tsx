@@ -35,7 +35,7 @@ const groups = {
   terminal: [
     ['Claude Code', 'claude-code', 'claude-code'],
     ['Codex', 'codex', 'codex'],
-    ['Gemini CLI', 'gemini-cli', 'gemini'],
+    ['Antigravity CLI', 'antigravity-cli', 'antigravity'],
     ['Amp', 'amp', 'amp'],
     ['MCP client', 'mcp-client', 'mcp'],
   ],
@@ -97,7 +97,8 @@ const more = {
 const aliases = new Map([
   ['chatgpt-dots', 'dots'],
   ['capy', 'capy-captain'],
-  ['gemini', 'gemini-cli'],
+  ['gemini', 'antigravity-cli'],
+  ['gemini-cli', 'antigravity-cli'],
 ]);
 
 function ConnectMark({ mark }: { mark: Mark }) {

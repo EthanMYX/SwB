@@ -20,7 +20,7 @@ const avatars = {
   gemini: 'site/public/avatars/gemini.png', grok: 'site/public/avatars/grok.png', 'grok-bot': 'site/public/avatars/grok-bot.png',
   muse: 'site/public/avatars/muse.png', capy: 'site/public/marks/captain.webp', 'claude-routine': 'site/public/avatars/claude.png',
   dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'site/scripts/readme-render/marks/conductor.png',
-  'claude-project': 'site/public/avatars/claude.png', 'gemini-cli': 'site/public/avatars/gemini.png',
+  'claude-project': 'site/public/avatars/claude.png', 'antigravity-cli': 'site/public/avatars/antigravity.png',
   openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
 };
 const masked = { slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'] };

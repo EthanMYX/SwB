@@ -55,6 +55,7 @@ function authoredLiteral(node) {
     if (ts.isJsxAttribute(parent)) return visibleAttributes.has(parent.name.getText())
     if (ts.isJsxElement(parent) || ts.isJsxFragment(parent)) return true
     if (ts.isBinaryExpression(parent) && comparison.has(parent.operatorToken.kind)) return false
+    if (ts.isBinaryExpression(parent) && parent.left.getText() === "document.cookie" && path === "i18n/runtime.ts") return false
     if (ts.isCaseClause(parent) && parent.expression === n) return false
     if (ts.isElementAccessExpression(parent) && parent.argumentExpression === n) return false
     if (ts.isPropertyAssignment(parent) && (parent.name === n || implementationProps.has(parent.name.getText()))) return false
@@ -107,6 +108,9 @@ function sourceEntries(file) {
 
 const authored = new Map(readdirSync(src, { recursive: true }).filter(path => /\.tsx?$/.test(path))
   .map(path => [join(src, path), parseLiterals(join(src, path), authoredLiteral)]))
+const catalog = join(src, "i18n/messages/en.json")
+authored.set(catalog, parseLiterals(catalog,
+  node => ts.isStringLiteral(node) && ts.isPropertyAssignment(node.parent) && node.parent.initializer === node))
 
 function builtEntries(output) {
   const entries = []

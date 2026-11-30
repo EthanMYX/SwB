@@ -11,6 +11,7 @@ from starlette.routing import Route
 from .blocks import Block, BlockError
 from .blocks.discord import DiscordBlock
 from .blocks.github import GitHubBlock
+from .blocks.imessage import IMessageBlock
 from .blocks.lark import LarkBlock
 from .blocks.slack import SlackBlock
 from .blocks.telegram import TelegramBlock
@@ -20,7 +21,7 @@ from .chat.claims import ClaimError
 from .guard import audit_client_ip
 
 BLOCK_TYPES = {"discord": DiscordBlock, "github": GitHubBlock, "lark": LarkBlock, "slack": SlackBlock, "telegram": TelegramBlock,
-               "webhook": WebhookBlock, "wechat": WeChatBlock}
+               "webhook": WebhookBlock, "wechat": WeChatBlock, "imessage": IMessageBlock}
 AVATAR_TYPES = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif"}
 
 
@@ -104,7 +105,7 @@ async def connection(request: Request) -> JSONResponse:
     if isinstance(block, WebhookBlock):
         connected = True
         details = {"webhooks": block.hook_views()}
-    elif isinstance(block, (WeChatBlock, LarkBlock)):
+    elif isinstance(block, (IMessageBlock, LarkBlock, WeChatBlock)):
         connected = block.connected()
         details = block.setup()
     elif block is not None:
@@ -115,8 +116,10 @@ async def connection(request: Request) -> JSONResponse:
         elif isinstance(block, TelegramBlock):
             connected = status["connected"]
             details = _telegram(block, status)
-            if (state := status.get("state")) == "in_use_elsewhere":
-                details["receiver_issue"] = status["missing"][0]
+            state = status.get("state")
+            if state == "in_use_elsewhere" and (issue := block.receiver_issue_display()):
+                key, args = issue
+                details.update(receiver_issue=status["missing"][0], receiver_issue_key=key, receiver_issue_args=args)
         elif isinstance(block, GitHubBlock):
             state = status["state"]
             details = {"repositories": sorted(block.registered_repositories()), "credential": status["credential"],
@@ -212,6 +215,25 @@ async def companions(request: Request) -> JSONResponse:
     return JSONResponse({"companions": request.app.state.core.companions.list()})
 
 
+async def imessage_handles(request: Request) -> JSONResponse:
+    block = next((b for b in request.app.state.core.blocks.values() if isinstance(b, IMessageBlock)), None)
+    if block is None:
+        raise HTTPException(404)
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise HTTPException(400)
+    try:
+        body = await request.json()
+    except (UnicodeError, ValueError):
+        raise HTTPException(400) from None
+    if not isinstance(body, dict) or set(body) != {"handles"}:
+        raise HTTPException(400)
+    try:
+        handles = await block.set_handles(body["handles"])
+    except BlockError as exc:
+        raise HTTPException(400, str(exc)) from None
+    return JSONResponse({"handles": handles})
+
+
 async def companion_revoke(request: Request) -> JSONResponse:
     registry = request.app.state.core.companions
     if not registry.revoke(request.path_params["companion"], origin="owner", source=f"admin:{request.state.owner.label}",
@@ -225,4 +247,5 @@ CONNECTION_ROUTES = [Route("/connections/{platform}", connection), Route("/conne
                      Route("/connections/wechat/qr", wechat_qr),
                      Route("/connections/wechat/login", wechat_login, methods=["POST"]),
                      Route("/connections/wechat/login/pin", wechat_pin, methods=["POST"]),
+                     Route("/connections/imessage/handles", imessage_handles, methods=["PATCH"]),
                      Route("/companions", companions), Route("/companions/{companion}/revoke", companion_revoke, methods=["POST"])]

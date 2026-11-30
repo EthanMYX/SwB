@@ -29,7 +29,7 @@ swb companion connect https://swb.example.com --cap rex --cap hooks
 
 裝置上 Rex 伺服器的每個終端機窗格都是一個目標。區塊 ID 是 Rex 給窗格的穩定 ID。目標使用區塊 ID 中 `block:` 後面的部分。
 
-SwB 把訊息貼到窗格中，再按下 Enter 鍵。SwB 會把訊息交給執行已知代理的窗格，例如 Claude Code、Codex 或 Gemini CLI。對於執行 shell 或其他程式的窗格，SwB 會把訊息保存在信箱中。
+SwB 把訊息貼到窗格中，再按下 Enter 鍵。SwB 會把訊息交給執行已知代理的窗格，例如 Claude Code、Codex 或 Antigravity CLI。對於執行 shell 或其他程式的窗格，SwB 會把訊息保存在信箱中。
 
 回覆使用狀態掛鉤。Claude Code 用 `channel/hooks/hooks.json`，Codex 用 `integrations/codex/hooks.json`。掛鉤會讀取 Rex 在每個窗格中設定的 `REX_BLOCK`。在狀態掛鉤回報之前，工作階段狀態顯示為 `unknown`。
 

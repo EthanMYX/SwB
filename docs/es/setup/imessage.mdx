@@ -1,0 +1,38 @@
+---
+title: iMessage
+description: Conecta la app Mensajes de tu Mac a SwB.
+---
+
+SwB Companion usa Mensajes en el Mac para recibir tus mensajes y enviar las respuestas del agente. Solo los números de teléfono y los correos de Apple ID del propietario que figuran en los ajustes pueden enviar mensajes a SwB.
+
+En el Mac, inicia sesión en Mensajes con otro Apple ID. Envía un mensaje a esa cuenta desde tu iPhone. Si usas tu propio Apple ID en el Mac, envía el mensaje a tu propio número desde el iPhone.
+
+Dale este prompt a un agente con acceso de propietario en SwB. El prompt le pide al agente que conecte el Mac y elija dónde recibirás los mensajes.
+
+<SetupPrompt name="imessage" lang="es" />
+
+El prompt también está disponible en SwB como `setup-imessage`. En el Mac, añade `--cap imessage --no-run` a `swb companion connect`. Ejecuta `swb companion service install`. Consulta el código de emparejamiento y los comandos en la [guía de Companion](/es/docs/companion).
+
+Abre **Ajustes del Sistema** en el Mac. En **Privacidad y seguridad**, abre **Acceso total al disco**. Añade o activa `~/Applications/SwB Companion.app` para que pueda leer los mensajes entrantes. Ejecuta `swb companion service stop`. Ejecuta `swb companion service start`.
+
+Envía un mensaje de texto desde el iPhone. Cuando llegue la primera respuesta, permite que SwB Companion controle Mensajes en el aviso de automatización de macOS. Comprueba la respuesta en el mismo chat. Mantén el Mac activo y la sesión abierta para recibir mensajes y enviar respuestas.
+
+## Referencia
+
+### Elige quién responde [#elige-quién-responde]
+
+Elige un agente en **Answers here** en la conexión de iMessage.
+
+[Elige quién responde en un chat](/es/docs/chat-answers)
+
+### Ajustes [#ajustes-del-bloque]
+
+| Clave | Uso |
+| - | - |
+| `blocks.imessage` | Ajustes de iMessage |
+| `blocks.imessage.use` | Usa `imessage` |
+| `blocks.imessage.enabled` | Usa `true` para cargar la conexión |
+| `blocks.imessage.handles` | Introduce de uno a ocho números con prefijo internacional o correos de Apple ID del propietario |
+| `blocks.imessage.companion` | Nombre opcional de Companion o ID del dispositivo |
+| `blocks.imessage.project` | Proyecto opcional de SwB para el chat |
+| `blocks.imessage.default_target` | Dirección opcional del agente predeterminado |

@@ -40,13 +40,13 @@ swb companion connect https://swb.example.com --cap hooks
 | エージェント | イベントのコマンド | 設定 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | `channel/hooks/hooks.json` の `hooks` を `~/.claude/settings.json` にマージします |
-| Gemini CLI | `swb hook gemini` | 下の例のように、チェックアウトから SwB の拡張機能をインストールします |
+| Antigravity CLI | `swb hook antigravity <event>` | 下の例のように、チェックアウトから SwB のプラグインをインストールします |
 | Codex | `swb hook codex` | `integrations/codex/hooks.json` の `hooks` を `~/.codex/hooks.json` にマージします |
 
 ファイルは [SwB のリリースのチェックアウト](/ja/docs/deploy#docker-compose)にあるものを使ってください。SwB の Claude Code プラグインにも、これらのフックが入っています。Codex の設定フォルダーを変えている場合は、そのフォルダーの `hooks.json` を使ってください。
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 フックを設定したら、新しいセッションを開いてください。`targets(block="local")` にそのアドレスが表示されることを確認してください。hooks の機能だけを使う場合、セッションはメールボックスでメッセージを受け取ります。
@@ -73,7 +73,7 @@ Rex 0.1.0-preview.25 以降を使ってください。コンパニオンは、�
 swb companion connect https://swb.example.com --cap rex --cap hooks
 ```
 
-各ペインは、`local:session:<companion>:rex:<block uuid>` という送信先になります。ブロック UUID は、ブロック ID のうち `block:` の後ろの部分です。SwB はメッセージをペインに貼り付けて、Enter キーを押します。SwB がメッセージを届けるのは、既知のエージェントが動いているペインです。たとえば Claude Code、Codex、Gemini CLI です。シェルやほかのプログラムが動いているペインでは、SwB はメッセージをメールボックスに保管します。
+各ペインは、`local:session:<companion>:rex:<block uuid>` という送信先になります。ブロック UUID は、ブロック ID のうち `block:` の後ろの部分です。SwB はメッセージをペインに貼り付けて、Enter キーを押します。SwB がメッセージを届けるのは、既知のエージェントが動いているペインです。たとえば Claude Code、Codex、Antigravity CLI です。シェルやほかのプログラムが動いているペインでは、SwB はメッセージをメールボックスに保管します。
 
 ペインから返信を受け取るときは、対応する[ステータスフック](#ステータスフック)を設定してください。フックは、Rex が各ペインに設定する `REX_BLOCK` を読み取ります。ステータスフックが報告するまで、セッションの状態は `unknown` と表示されます。送信先に短いテストメッセージを送ってください。メッセージがペインに表示されることを確認してください。ステータスフックを設定した場合は、`result` で返信を確認してください。
 

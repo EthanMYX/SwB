@@ -19,6 +19,7 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   'grok-bot': { open: ['grok'], docs: '/docs/setup/grok-bot' },
   codex: { open: [], docs: '/docs/setup/coding-agent' },
   'claude-code': { open: [], docs: '/docs/setup/coding-agent' },
+  antigravity: { open: [], docs: '/docs/setup/coding-agent' },
   gemini: { open: [], docs: '/docs/setup/coding-agent' },
   muse: { open: [], docs: '/docs/setup/muse' },
   openclaw: { open: [], docs: '/docs/setup/openclaw' },
@@ -27,6 +28,7 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   telegram: { open: ['claude', 'chatgpt'], docs: '/docs/setup/telegram' },
   lark: { open: ['claude', 'chatgpt'], docs: '/docs/setup/lark' },
   wechat: { open: ['claude', 'chatgpt'], docs: '/docs/setup/wechat' },
+  imessage: { open: ['claude', 'chatgpt'], docs: '/docs/setup/imessage' },
   github: { open: ['claude', 'chatgpt'], docs: '/docs/setup/github' },
   webhook: { open: ['claude', 'chatgpt'], docs: '/docs/blocks/webhooks' },
 };

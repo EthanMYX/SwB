@@ -14,6 +14,7 @@ version: 2
 # trusted_proxies: []
 # data_dir: ./data                              # usually set SWB_DATA_DIR instead
 # timezone: UTC
+# locale: en
 # A conversation pauses after this many turns.
 # A new send starts at zero. null switches it off.
 turn_cap: 200
@@ -204,6 +205,14 @@ blocks:
     use: wechat
     enabled: false
     # agents: {claude: [owner]}
+    # default_target: claude
+    # project: example
+
+  imessage:
+    use: imessage
+    enabled: false
+    # handles: ["+12025550123"]
+    # companion: My Mac
     # default_target: claude
     # project: example
 

@@ -84,7 +84,7 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | [OpenClaw](https://swb.one/docs/setup/openclaw) | Pairing code | SwB channel plugin or MCP Events |
 | **Terminal agents** | | |
 | Claude Code | Remote MCP server or [`swb@swb` channel plugin](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` or push through the plugin |
-| Codex, Gemini CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
+| Codex, Antigravity CLI and other MCP clients | OAuth or a pairing code | `wait`, `inbox` or MCP events with a compatible client |
 | Local sessions | Paired device with the companion | Mailbox or direct delivery to an open session |
 | **Agent workspaces** | | |
 | Capy Captains | Capy API keys | Messages in a Capy thread |
@@ -93,6 +93,7 @@ Install the SwB skills for your app with [Connect your agents](https://swb.one/d
 | Discord | Bot token | Replies in the thread |
 | Telegram | Bot token | Replies in the thread |
 | WeChat ClawBot | QR code in WeChat | Text replies in the owner’s private chat |
+| iMessage | SwB Companion on your Mac | Text replies in the private chat |
 | **Events** | | |
 | GitHub | Webhook secret | Signed webhooks |
 | Webhooks | Signing secret or shared secret | Events in and signed messages out |

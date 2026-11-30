@@ -1,0 +1,21 @@
+[
+  ["en-US", "en"],
+  ["zh", "zh-Hans"],
+  ["zh-CN", "zh-Hans"],
+  ["zh-SG", "zh-Hans"],
+  ["zh-Hans-CN", "zh-Hans"],
+  ["zh-TW", "zh-Hant"],
+  ["zh-HK", "zh-Hant"],
+  ["zh-MO", "zh-Hant"],
+  ["zh-Hant", "zh-Hant"],
+  ["ja-JP", "ja"],
+  ["ko-KR", "ko"],
+  ["es-419", "es"],
+  ["fr-CA", "fr"],
+  ["de-AT", "de"],
+  ["pt-BR", null],
+  ["", null],
+  ["EN-u-ca-gregory", "en"],
+  ["zh--TW", null],
+  ["de-DE!", null]
+]
