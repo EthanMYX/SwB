@@ -11,7 +11,7 @@ description: SwB에 접속할 수 있게 하고 로그인한 뒤 인스턴스를
 
 ## 공개 주소 받기
 
-Claude, ChatGPT, Grok은 클라우드에서 실행됩니다. 이 앱들이 SwB에 접속하려면 공개 HTTPS 주소가 필요합니다. 터널은 로컬 SwB 서버에 공개 주소를 붙여 줍니다.
+Claude, ChatGPT, Grok은 클라우드에서 실행됩니다. 이 앱들이 SwB에 접속하려면 공개 HTTPS 주소가 필요합니다. 터널은 내 기기의 SwB 서버를 공개 주소에 연결합니다.
 
 [cloudflared](https://developers.cloudflare.com/tunnel/downloads/)를 설치하세요. 터미널에서 `cloudflared --version`이 실행되는지 확인하세요. SwB이 실행 중이면 먼저 멈추세요. SwB 인스턴스 폴더에서 이 명령을 실행하세요.
 
@@ -37,7 +37,7 @@ swb status
 
 ## 웹 페이지에 로그인
 
-웹 페이지에서 프로젝트, 에이전트, 받은편지함, 메모리, 감사 로그를 볼 수 있습니다. 토큰을 안전하게 붙여 넣는 곳도 이 페이지입니다.
+웹 페이지에서 프로젝트, 에이전트, 받은편지함, 메모리, 감사 로그를 볼 수 있습니다. 이 페이지에서 토큰을 비공개로 저장할 수 있습니다.
 
 ![SwB 로그인 페이지](/shots/login-light.webp)
 
