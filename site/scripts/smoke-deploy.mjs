@@ -20,12 +20,25 @@ const deepDocTitles = {
   ja: 'MCP クライアント',
 };
 
+const landingTitles = {
+  en: 'Get started',
+  'zh-Hans': '开始使用',
+  'zh-Hant': '開始使用',
+  es: 'Empezar',
+  fr: 'Commencer',
+  de: 'Erste Schritte',
+  ko: '시작하기',
+  ja: 'はじめる',
+};
+
 const checks = [
   ...locales.flatMap((lang) => {
     const title = deepDocTitles[lang];
+    const landing = landingTitles[lang];
     if (!title) throw new Error(`Deploy smoke check needs a deep docs title for ${lang}.`);
+    if (!landing) throw new Error(`Deploy smoke check needs a docs landing title for ${lang}.`);
     return [
-      { path: localize(lang, '/docs'), lang, title: 'SwB', marker: /<h1\b[^>]*>SwB<\/h1>/ },
+      { path: localize(lang, '/docs'), lang, title: landing, marker: `>${landing}</h1>` },
       { path: localize(lang, '/docs/setup/mcp-client'), lang, title },
     ];
   }),
