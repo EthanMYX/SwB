@@ -8,16 +8,16 @@ import { HeroMark } from './switchboard-hero';
 type Props = { lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
 
 export function HeroTitle({ lead, talks, realtime, sub, without, fit }: Props) {
-  const { initial } = useHeroMotion();
+  const { pair } = useHeroMotion();
   const name = (kind: string) => heroApps.find((app) => app.kind === kind)!.label;
   return (
     <>
       <p className="swb-hero-lead">{lead}</p>
-      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${name(initial.a)} ${talks} ${name(initial.b)} ${realtime}`}>
+      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${name(pair.a)} ${talks} ${name(pair.b)} ${realtime}`}>
         <span className="swb-headline-line">
-          <HeroMark kind={initial.a} className="swb-headline-mark" />
+          <span key={pair.a} className="swb-headline-slot" data-hero-slot="a"><HeroMark kind={pair.a} className="swb-headline-mark" /></span>
           <span>{talks}</span>
-          <HeroMark kind={initial.b} className="swb-headline-mark" />
+          <span key={pair.b} className="swb-headline-slot" data-hero-slot="b"><HeroMark kind={pair.b} className="swb-headline-mark" /></span>
         </span>
         <span className="swb-headline-line">{realtime}</span>
       </h1>

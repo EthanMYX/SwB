@@ -18,7 +18,6 @@ import { HeroDither } from '@/components/hero-dither';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
 import { heroCopy, landingCopy, usageMarks } from '@/lib/landing-copy';
-import { createHeroSequence } from '@/lib/live';
 import { pageMetadata } from '@/lib/metadata';
 import { getStartedHref } from '@/lib/setup';
 import { tagline } from '@/lib/tagline';
@@ -78,7 +77,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
     <>
       <HomeLayout nav={{ enabled: false }}>
         <SiteContainer>
-          <HeroMotion initial={createHeroSequence(Math.random, { a: 'claude', b: 'chatgpt', n: 0 })()}>
+          <HeroMotion initial={{ a: 'claude', b: 'chatgpt' }}>
             <section className="swb-hero-grid relative isolate" aria-labelledby="landing-heading">
               <HeroDither />
               <div className="swb-hero-copy">
