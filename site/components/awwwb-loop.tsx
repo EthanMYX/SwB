@@ -22,11 +22,15 @@ function nextPair(previous: readonly string[]): Pair {
   return [pick(), pick()];
 }
 
+const bounds = Object.fromEntries((['S', 'B'] as const).map((ch) => {
+  const xs = [...glyph[ch].d.matchAll(/(-?[\d.]+) (-?[\d.]+)/g)].map((m) => Number(m[1]));
+  return [ch, { left: Math.min(...xs), width: Math.max(...xs) - Math.min(...xs) }];
+})) as Record<'S' | 'B', { left: number; width: number }>;
+
 function Letter({ ch }: { ch: 'S' | 'B' }) {
-  const { d, adv } = glyph[ch];
   return (
-    <svg className="swb-awwwb-letter" viewBox={'0 0 ' + UNITS + ' ' + UNITS} aria-hidden="true">
-      <path d={d} transform={'translate(' + (UNITS / 2 - adv / 2) + ' ' + (UNITS / 2 + X_HEIGHT / 2) + ') scale(1 -1)'} />
+    <svg className="swb-awwwb-letter" viewBox={bounds[ch].left + ' 0 ' + bounds[ch].width + ' ' + UNITS} aria-hidden="true">
+      <path d={glyph[ch].d} transform={'translate(0 ' + (UNITS / 2 + X_HEIGHT / 2) + ') scale(1 -1)'} />
     </svg>
   );
 }
@@ -57,7 +61,7 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       ready.forEach((item) => item.run());
     };
 
-    let open = false, fit = 1;
+    let open = false, fit = 1, indent = 0;
     const count = /^(ja|ko|zh)/.test(document.documentElement.lang) ? 2 : 3;
     const metrics = () => {
       const style = getComputedStyle(root), font = parseFloat(style.fontSize);
@@ -71,6 +75,12 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
     const retarget = () => {
       fit = 1;
       size.snap(fit);
+      const line = root.closest('.swb-hero-headline')?.querySelectorAll<HTMLElement>('.swb-headline-line')[1];
+      const context = document.createElement('canvas').getContext('2d');
+      if (!line?.textContent || !context) return;
+      const style = getComputedStyle(line);
+      context.font = style.fontWeight + ' ' + style.fontSize + ' ' + style.fontFamily;
+      indent = line.getBoundingClientRect().left - root.getBoundingClientRect().left - context.measureText(line.textContent.trim()[0]).actualBoundingBoxLeft;
     };
     const grow = (want: number) => {
       order.forEach((i, rank) => {
@@ -86,13 +96,19 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       const left = getComputedStyle(root).getPropertyValue('--swb-justify').trim() === 'flex-start';
       const widths = row.map((s) => Math.max(0, s.x) * W_STEP);
       const total = widths.reduce((sum, w) => sum + w, 0) + W_TAIL;
-      const letter = font, phrase = (words.offsetWidth / 2 + metrics().gap + mark / 2) * k;
-      const face = (angle: number) => (Math.abs(angle) < 90 ? letter : mark) * k;
-      const spot = (angle: number) => {
-        const tied = total / 2 * us + (Math.abs(angle) < 90 ? EDGE * font : (.5 - TUCK) * mark) * k;
-        return Math.min(tied + (phrase - tied) * squeeze.x, root.clientWidth / 2 - face(angle) / 2);
+      const phrase = (words.offsetWidth / 2 + metrics().gap + mark / 2) * k;
+      const wide = (ch: 'S' | 'B') => bounds[ch].width / UNITS * font;
+      const turn = (angle: number) => Math.min(1, Math.abs(angle) / 180);
+      const reach = (face: number, tuck: number) => {
+        const tied = total / 2 * us + tuck * k;
+        return Math.min(tied + (phrase - tied) * squeeze.x, root.clientWidth / 2 - face * k / 2);
       };
-      const outer = spot(angleA.x) + face(angleA.x) / 2;
+      const spot = (angle: number, ch: 'S' | 'B') => {
+        const t = turn(angle), from = reach(wide(ch), EDGE * font);
+        return from + (reach(mark, (.5 - TUCK) * mark) - from) * t;
+      };
+      const t = turn(angleA.x), fromX = reach(wide('S'), EDGE * font) + wide('S') * k / 2 + indent;
+      const outer = fromX + (reach(mark, (.5 - TUCK) * mark) + mark * k / 2 - fromX) * t;
       const cx = left ? outer : root.clientWidth / 2;
       let x = cx - total / 2 * us, path = '';
       row.forEach((s, i) => {
@@ -104,18 +120,19 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
       const fade = Math.max(0, Math.min(1, ink.x, 1 - 30 * Math.abs(squeeze.x)));
       spring.style.opacity = String(fade);
       spring.style.transform = 'scale(1,' + (.9 + .1 * fade) + ')';
-      const place = (card: HTMLElement, x: number, angle: number) => {
-        const side = Math.abs(angle) < 90 ? letter : mark;
-        card.style.width = card.style.height = side + 'px';
-        card.style.transform = 'translate(' + (x - side / 2) + 'px,' + (cy - side / 2) + 'px) scale(' + k + ') perspective(' + 5 * side + 'px) rotateY(' + angle + 'deg)';
+      const place = (card: HTMLElement, x: number, angle: number, ch: 'S' | 'B') => {
+        const flat = Math.abs(angle) < 90, w = flat ? wide(ch) : mark, h = flat ? font : mark;
+        card.style.width = w + 'px';
+        card.style.height = h + 'px';
+        card.style.transform = 'translate(' + (x - w / 2) + 'px,' + (cy - h / 2) + 'px) scale(' + k + ') perspective(' + 5 * h + 'px) rotateY(' + angle + 'deg)';
       };
-      place(cardA, cx - spot(angleA.x), angleA.x);
-      place(cardB, cx + spot(angleB.x), -angleB.x);
-      const t = Math.max(0, Math.min(1, text.x, 1 - 12 * Math.abs(1 - squeeze.x)));
-      words.style.opacity = String(t);
+      place(cardA, cx - spot(angleA.x, 'S'), angleA.x, 'S');
+      place(cardB, cx + spot(angleB.x, 'B'), -angleB.x, 'B');
+      const shown = Math.max(0, Math.min(1, text.x, 1 - 12 * Math.abs(1 - squeeze.x)));
+      words.style.opacity = String(shown);
       words.style.left = root.clientWidth / 2 + 'px';
       root.dataset.ready = '';
-      words.style.transform = 'translate(-50%,-50%) scale(' + k * (.92 + .08 * t) + ')';
+      words.style.transform = 'translate(-50%,-50%) scale(' + k * (.92 + .08 * shown) + ')';
     };
 
     const beats = {
