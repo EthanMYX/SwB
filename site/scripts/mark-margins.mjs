@@ -121,7 +121,15 @@ async function platformMeasure(kind, source) {
   const w = x1 - x0 + 1;
   const h = y1 - y0 + 1;
   const white = (i) => Math.hypot(data[i] - 255, data[i + 1] - 255, data[i + 2] - 255) > spec.glyph.threshold;
-  return { size: Math.max(w, h) / N, density: ink / (w * h), disc: disc(data, N, (x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, Math.min(w, h) / Math.max(w, h) >= 0.9 && Math.min(w, h) * 0.46, white) };
+  const reach = (scale) => {
+    let far = 0;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!white((y * N + x) * 4)) continue;
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) far = Math.max(far, Math.hypot((x + dx) / N - 0.5, (y + dy) / N - 0.5) * scale);
+    }
+    return far;
+  };
+  return { reach, size: Math.max(w, h) / N, density: ink / (w * h), disc: disc(data, N, (x0 + x1 + 1) / 2, (y0 + y1 + 1) / 2, Math.min(w, h) / Math.max(w, h) >= 0.9 && Math.min(w, h) * 0.46, white) };
 }
 
 for (const [kind, source] of Object.entries(spec.platform.sources)) {
@@ -130,8 +138,9 @@ for (const [kind, source] of Object.entries(spec.platform.sources)) {
   const scale = spec.platform.scale[kind] ?? spec.platform.default;
   const size = m.size * scale;
   const off = Math.abs(size - t.value) > t.tolerance;
-  const row = kind.padEnd(24) + 'platform   size ' + size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '') + (m.disc ? '  DISC' : '');
-  if (m.disc) failed++;
+  const clip = m.reach(scale) > 0.5 - spec.clipMargin;
+  const row = kind.padEnd(24) + 'platform   size ' + size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '') + (m.disc ? '  DISC' : '') + (clip ? '  CLIP' : '');
+  if (m.disc || clip) failed++;
   if (mode === '--fix' && off && (!only.length || only.includes(kind))) {
     spec.platform.scale[kind] = Math.round((t.value / m.size) * 1000) / 1000;
     writeFileSync(join(site, 'lib/mark-margins.json'), JSON.stringify(spec, null, 2) + '\n');

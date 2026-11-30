@@ -90,14 +90,14 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
               : <img alt="" src={image} className="size-3/4 object-contain @mark-tile:hidden" />}
           </>
         )
-        : image && (mark === "goose" || mark === "lark" || mark === "matrix") ? <span className="size-3/4 bg-foreground mask-contain mask-center mask-no-repeat" style={{ maskImage: `url("${image}")` }} />
+        : image && (mark === "goose" || mark === "matrix") ? <span className={cn("size-3/4 bg-foreground mask-contain mask-center mask-no-repeat", mark === "matrix" && "@mark-tile:size-3/5")} style={{ maskImage: `url("${image}")` }} />
         : mark === "opencode" ? (
           <>
             <img alt="" src={opencode} className="size-3/4 object-contain dark:hidden" />
             <img alt="" src={opencodeDark} className="hidden size-3/4 object-contain dark:block" />
           </>
         )
-        : image ? <img alt="" src={image} className="size-3/4 object-contain" />
+        : image ? <img alt="" src={image} className={cn("size-3/4 object-contain", mark === "lark" && "@mark-tile:size-3/5")} />
         : mark === "slack" ? (
           <svg className="size-3/4" viewBox="0 0 24 24" fill="var(--logo-slack)">
             <path d="M5 15a2.5 2.5 0 1 1-2.5-2.5H5V15Zm1.25 0a2.5 2.5 0 0 1 5 0v6.25a2.5 2.5 0 1 1-5 0V15ZM9 5a2.5 2.5 0 1 1 2.5-2.5V5H9Zm0 1.25a2.5 2.5 0 0 1 0 5H2.75a2.5 2.5 0 1 1 0-5H9ZM19 9a2.5 2.5 0 1 1 2.5 2.5H19V9Zm-1.25 0a2.5 2.5 0 1 1-5 0V2.75a2.5 2.5 0 1 1 5 0V9ZM15 19a2.5 2.5 0 1 1-2.5 2.5V19H15Zm0-1.25a2.5 2.5 0 1 1 0-5h6.25a2.5 2.5 0 1 1 0 5H15Z" />
