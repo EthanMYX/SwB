@@ -9,19 +9,29 @@ import { useSwbAddress } from './swb-address-provider';
 
 const targetNames: Record<Target, string> = { claude: 'Claude', chatgpt: 'ChatGPT', grok: 'Grok' };
 type CopyLabels = { copy: string; copied: string };
-type Labels = CopyLabels & { open: string };
+type Labels = CopyLabels & { open: string; copyShort: string };
 
-export function CopyTextButton({ text, labels, className, iconOnly = false, disabled }: {
-  text: string | (() => string | Promise<string>); labels: CopyLabels; className: string; iconOnly?: boolean; disabled?: boolean;
+function CompactLabel({ short, full }: { short: string; full: string }) {
+  return (
+    <>
+      <span className="min-[480px]:hidden">{short}</span>
+      <span className="max-[479px]:hidden">{full}</span>
+    </>
+  );
+}
+
+export function CopyTextButton({ text, labels, className, iconOnly = false, shortLabel, disabled }: {
+  text: string | (() => string | Promise<string>); labels: CopyLabels; className: string; iconOnly?: boolean; shortLabel?: string; disabled?: boolean;
 }) {
+  const named = iconOnly || shortLabel !== undefined;
   const [copied, setCopied] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(null);
   useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
 
   return (
     <>
-      <button type="button" className={className} disabled={disabled} aria-label={iconOnly ? labels.copy : undefined}
-        title={iconOnly ? labels.copy : undefined} onClick={async () => {
+      <button type="button" className={className} disabled={disabled} aria-label={named ? labels.copy : undefined}
+        title={named ? labels.copy : undefined} onClick={async () => {
         const content = typeof text === 'string' ? text : text();
         try {
           if (typeof content === 'string') await navigator.clipboard.writeText(content);
@@ -34,7 +44,7 @@ export function CopyTextButton({ text, labels, className, iconOnly = false, disa
         timer.current = setTimeout(() => setCopied(false), 1800);
       }}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-        {!iconOnly && labels.copy}
+        {!iconOnly && (shortLabel === undefined ? labels.copy : <CompactLabel short={shortLabel} full={labels.copy} />)}
       </button>
       <span className="sr-only" role="status">{copied ? labels.copied : ''}</span>
     </>
@@ -42,15 +52,19 @@ export function CopyTextButton({ text, labels, className, iconOnly = false, disa
 }
 
 export function PromptActions({ text, labels, targets }: { text: string; labels: Labels; targets: readonly Target[] }) {
-  const link = 'swb-button swb-button-compact hover:bg-fd-muted';
+  const link = 'swb-button swb-button-compact hover:bg-fd-muted max-[479px]:justify-center max-[479px]:px-1.5';
   return (
-    <div className="swb-action-row px-2 py-1.5" data-prompt-actions>
-      <CopyTextButton text={text} labels={labels} className={link} />
-      {targets.map((target) => (
-        <a key={target} className={link} href={openUrl[target](text)} target="_blank" rel="noreferrer">
-          <MarkTile kind={target} className="size-[18px]!" />{labels.open.replace('{app}', targetNames[target])}
-        </a>
-      ))}
+    <div className="swb-action-row px-2 py-1.5 max-[479px]:grid max-[479px]:auto-cols-fr max-[479px]:grid-flow-col max-[479px]:gap-3 max-[359px]:gap-1" data-prompt-actions>
+      <CopyTextButton text={text} labels={labels} shortLabel={labels.copyShort} className={link} />
+      {targets.map((target) => {
+        const name = labels.open.replace('{app}', targetNames[target]);
+        return (
+          <a key={target} className={link} href={openUrl[target](text)} target="_blank" rel="noreferrer" aria-label={name} title={name}>
+            <MarkTile kind={target} className="size-[18px]!" />
+            <CompactLabel short={targetNames[target]} full={name} />
+          </a>
+        );
+      })}
     </div>
   );
 }
