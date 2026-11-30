@@ -10,6 +10,8 @@ const SLOT_MS = [2200, 3400];
 
 const Motion = createContext<HeroState<HeroApp> | null>(null);
 
+export const flipHeadline = (slot: 0 | 1) => window.dispatchEvent(new CustomEvent<number>('swb-hero-flip', { detail: slot }));
+
 export function useHeroMotion() {
   const state = useContext(Motion);
   if (!state) throw new Error('Hero motion is missing');
@@ -73,6 +75,10 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
       later(between(CELL_MS), cellStep);
       later(between(SLOT_MS), slotStep);
     };
+    const flipEvent = (event: Event) => {
+      if (running) flip((event as CustomEvent<number>).detail);
+    };
+    window.addEventListener('swb-hero-flip', flipEvent);
     const watch = new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;
       sync();
@@ -84,6 +90,7 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
     return () => {
       stop();
       watch.disconnect();
+      window.removeEventListener('swb-hero-flip', flipEvent);
       document.removeEventListener('visibilitychange', sync);
       reduced.removeEventListener('change', sync);
     };

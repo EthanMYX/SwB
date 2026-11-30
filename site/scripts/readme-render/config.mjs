@@ -62,7 +62,7 @@ export const hero = {
   },
 };
 
-export const darkRing = { kinds: ['chatgpt', 'grok', 'grok-bot', 'conductor', 'orca', 'paseo', 'amp'], color: 'borderStrong' };
+export const ring = { light: 'rgb(0 0 0 / 0.22)', dark: 'rgb(255 255 255 / 0.28)' };
 
 export const tiles = { zoom: { orca: 1.3 }, radius: 0.25, avatar: 0.8, glyph: 0.62, icon: 0.55 };
 

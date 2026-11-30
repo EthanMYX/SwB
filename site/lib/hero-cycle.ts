@@ -3,7 +3,7 @@ export type HeroCell<T extends string = string> = { kind: T; prev?: T };
 export type HeroState<T extends string = string> = { tiles: HeroCell<T>[]; shown: Record<string, number>; tick: number };
 
 export const HERO_SLOTS = 2;
-export const HERO_CELLS = 25;
+export const HERO_CELLS = 26;
 
 export function heroStart<T extends string>(marks: readonly T[], pair: HeroPair<T>, size = HERO_CELLS): HeroState<T> {
   const tiles = [pair.a, pair.b, ...marks.filter((kind) => kind !== pair.a && kind !== pair.b).slice(0, size)].map((kind) => ({ kind }));

@@ -58,7 +58,7 @@ test('no mark shows twice in the hero at any moment', async ({ page }) => {
     await page.clock.runFor(100);
     const now = await faces(page);
     expect(now.length - new Set(now).size).toBe(0);
-    if (now.length > 27) flipping++;
+    if (now.length > 28) flipping++;
   }
   expect(flipping).toBeGreaterThan(20);
 });
@@ -85,11 +85,11 @@ test('reduced motion holds the first pair and every cell', async ({ page }) => {
 test('the hero pauses while the tab is hidden', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const before = await read(page);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  const before = await read(page);
   await page.clock.runFor(20_000);
   expect(await read(page)).toEqual(before);
   await page.evaluate(() => {
@@ -103,10 +103,10 @@ test('the hero pauses while the tab is hidden', async ({ page }) => {
 test('the hero pauses while it is scrolled off screen', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/');
-  const before = await read(page);
   await page.locator('footer').scrollIntoViewIfNeeded();
   await expect.poll(() => page.evaluate(() => document.querySelector('.swb-hero-grid')!.getBoundingClientRect().bottom < 0)).toBe(true);
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const before = await read(page);
   await page.clock.runFor(20_000);
   expect(await read(page)).toEqual(before);
 });

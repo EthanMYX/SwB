@@ -251,17 +251,18 @@
   object-fit: cover;
 }
 
-:root {
-  --mark-halo-dark: rgb(255 255 255 / 0.35);
-  --mark-halo-light: rgb(0 0 0 / 0.16);
-}
+:root { --mark-ring: rgb(0 0 0 / 0.22); }
+.dark { --mark-ring: rgb(255 255 255 / 0.28); }
 
-.dark .mark-halo[data-tone='dark'] {
-  filter: drop-shadow(0 0 0.5px var(--mark-halo-dark)) drop-shadow(0 0 0.5px var(--mark-halo-dark));
-}
-
+.swb-mark-tile:not(.swb-mark-avatar),
+.dark .mark-halo[data-tone='dark'],
 :root:not(.dark) .mark-halo[data-tone='light'] {
-  filter: drop-shadow(0 0 0.5px var(--mark-halo-light));
+  border-color: var(--mark-ring);
+}
+
+.dark img.mark-halo[data-tone='dark'],
+:root:not(.dark) img.mark-halo[data-tone='light'] {
+  box-shadow: 0 0 0 1px var(--mark-ring);
 }
 
 .swb-you { background: var(--surface-sunken); color: var(--foreground); }

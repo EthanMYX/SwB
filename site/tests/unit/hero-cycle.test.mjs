@@ -46,7 +46,7 @@ test('a long run of overlapping flips never shows a mark twice and shows every m
 });
 
 test('a headline flip waits when every agent is already showing', () => {
-  const few = marks.slice(0, 27);
+  const few = marks.slice(0, HERO_SLOTS + HERO_CELLS);
   const state = heroStart(few, { a: 'm0', b: 'm1' });
   assert.equal(flipTile(state, 0, few, agents), undefined);
   assert.equal(flipTile(state, 9, few, agents), undefined);

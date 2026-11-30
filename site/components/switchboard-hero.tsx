@@ -9,12 +9,12 @@ import { HERO_SLOTS, type HeroCell } from '@/lib/hero-cycle';
 import { heroApps, type HeroApp } from '@/lib/live';
 import { getStartedHref, setup, type SetupMark } from '@/lib/setup';
 import { useHeroMotion } from './hero-motion';
-import { MarkTile } from './mark-tile';
+import { MarkTile, markTone } from './mark-tile';
 
 
 export function HeroMark({ kind, className = '' }: { kind: HeroApp; className?: string }) {
   if (kind === 'capy') {
-    return <span className={`swb-mark-tile swb-mark-avatar ${className}`} aria-hidden="true"><img src={capy.src} alt="" /></span>;
+    return <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone('slack-avatars/capy.png')} aria-hidden="true"><img src={capy.src} alt="" /></span>;
   }
   if (kind === 'mcp') {
     return <span className={`swb-mark-tile ${className}`} aria-hidden="true"><Terminal className="swb-mark-glyph [stroke-width:2.5]" /></span>;
@@ -52,18 +52,20 @@ function rosette(mark: number, gap: number, turn: number) {
   const at = (radius: number, angle: number) => ({ x: radius * Math.cos(turn + angle), y: radius * Math.sin(turn + angle) });
   const cells = [
     ...Array.from({ length: count }, (_, k) => at(inner, step / 2 + k * step)),
-    ...Array.from({ length: count - 1 }, (_, k) => at(outer, (k + 1) * step)),
+    ...Array.from({ length: count }, (_, k) => at(outer, k * step)),
   ];
-  const w = Math.max(...cells.map(({ x }) => Math.abs(x))) + mark / 2, h = Math.max(...cells.map(({ y }) => Math.abs(y))) + mark / 2;
-  return { cells, hub, w, h };
+  const xs = cells.map(({ x }) => x), ys = cells.map(({ y }) => y);
+  const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  const w = (Math.max(...xs) - Math.min(...xs) + mark) / 2, h = (Math.max(...ys) - Math.min(...ys) + mark) / 2;
+  return { cells: cells.map(({ x, y }) => ({ x: x - mid.x, y: y - mid.y })), hub, mid, w, h };
 }
 
 function HexBoard({ marks, lang, layout }: { marks: HeroCell<HeroApp>[]; lang: Locale; layout: 'wide' | 'tall' }) {
   const [mark, gap] = layout === 'wide' ? [76, 14] : [36, 10];
-  const { cells, hub, w, h } = rosette(mark, gap, layout === 'wide' ? Math.PI : -Math.PI / 2);
+  const { cells, hub, mid, w, h } = rosette(mark, gap, layout === 'wide' ? Math.PI : -Math.PI / 2);
   return (
     <div className="swb-hex" style={{ width: 2 * w, height: 2 * h, '--cell-mark': `${mark}px`, '--cell-hub': `${hub}px` } as CSSProperties}>
-      <Hub />
+      <Hub style={{ left: `calc(50% - ${mid.x.toFixed(2)}px)`, top: `calc(50% - ${mid.y.toFixed(2)}px)` }} />
       {marks.map((cell, i) => <Node key={i} cell={cell} index={i} lang={lang} style={{ left: `calc(50% + ${cells[i].x.toFixed(2)}px)`, top: `calc(50% + ${cells[i].y.toFixed(2)}px)` }} />)}
     </div>
   );
