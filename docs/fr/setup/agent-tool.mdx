@@ -71,6 +71,20 @@ Chaque commande utilise un tableau `argv`. Le premier élément est le programme
 
 Utilisez `check` pour confirmer que la session peut recevoir une tâche. Utilisez `send.reply` pour lire la réponse de la commande d'envoi. Pour une commande de lecture séparée, utilisez `read` et définissez son champ `reply`. Utilisez `wait` si l'outil dispose d'une commande pour attendre la réponse. Consultez les [exemples fournis](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
 
+Cet exemple montre le réglage d’envoi `without_caller` de l’exemple fourni pour Paseo.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
+
 [Appairez l'appareil](/fr/docs/companion#appairer-un-appareil) avec la fonction de pilote.
 
 ```sh

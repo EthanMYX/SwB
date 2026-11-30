@@ -71,6 +71,20 @@ Each command uses an `argv` array. The first entry is the executable. Each later
 
 Use `check` to confirm that the session can receive new work. Set `send.reply` to read an answer from the send command. For a separate command, set `read` to that command. Set `read.reply` to the answer field. Use `wait` if the tool has a command to wait for the answer. See the [bundled examples](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
 
+This example is the `without_caller` send setting of the Paseo preset.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
+
 [Pair the device](/docs/companion#pair-a-device) with the driver feature.
 
 ```sh

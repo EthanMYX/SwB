@@ -77,7 +77,19 @@ chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 
 在 `argv` 陣列中填入指令和參數。在 `send` 中將 `{session}` 作為單一參數。若要用參數傳送訊息，請將 `{text}` 緊接在 `--` 後面。若要透過標準輸入傳送訊息，請設定 `"stdin": "text"`。
 
-從 Paseo 外傳送訊息時，`send.argv` 使用 `["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"]`。在 `send.expect` 中，`agentId` 對應 `{session}`，`status` 為 `sent`。
+這是 Paseo 內建範例中 `without_caller` 的傳送設定。
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
 
 用 `check` 確認工作階段可以接收新工作。用 `send` 將訊息交給工作階段。用 `send.reply` 從傳送指令的輸出讀取回覆。
 

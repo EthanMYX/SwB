@@ -77,7 +77,19 @@ chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 
 `check`에 세션이 작업을 받을 수 있는지 확인하는 명령을 넣으세요. `send`에는 세션에 메시지를 보내는 명령을 넣으세요. 전송 명령의 출력에서 답장을 읽으려면 `send.reply`를 쓰세요. 별도 명령이 필요하면 `read`에 그 명령을 넣으세요. `read.reply`에 답장 필드를 지정하세요. 도구에 작업이 끝날 때까지 기다리는 명령이 있으면 `wait`에 넣으세요.
 
-Paseo에 메시지를 보내는 설정 예는 `{"send": {"argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"], "expect": {"agentId": "{session}", "status": "sent"}}}`입니다.
+Paseo 기본 예제의 `without_caller` 전송 설정입니다.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
 
 [기본 드라이버 예제](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets)도 참고하세요.
 
