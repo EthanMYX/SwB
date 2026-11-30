@@ -8,6 +8,8 @@
     "../security",
     "../owner-login",
     "../companion",
-    "../local-sessions"
+    "../local-sessions",
+    "../inbox-and-wakes",
+    "../notices-and-recovery"
   ]
 }
