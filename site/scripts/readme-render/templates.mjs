@@ -21,9 +21,13 @@ const avatars = {
   muse: 'site/public/avatars/muse.png', capy: 'site/public/marks/captain.webp', 'claude-routine': 'site/public/avatars/claude.png',
   dsh: 'src/switchboard/slack/avatars/dsh.png', conductor: 'site/scripts/readme-render/marks/conductor.png',
   'claude-project': 'site/public/avatars/claude.png', 'antigravity-cli': 'site/public/avatars/antigravity.png',
+  rex: 'site/public/avatars/rex.png', herdr: 'site/public/avatars/herdr.png',
   openclaw: 'site/public/avatars/openclaw.png', amp: 'site/public/avatars/amp.png', orca: 'site/public/avatars/orca.png', paseo: 'site/public/avatars/paseo.png',
 };
-const masked = { slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'] };
+const masked = {
+  slack: ['site/public/marks/slack.svg', 'slack'], github: ['site/public/marks/github.svg', 'foreground'],
+  matrix: ['site/public/marks/matrix.svg', 'foreground'], imessage: ['site/public/marks/imessage.svg', 'foreground'], lark: ['web/src/assets/lark.svg', 'foreground'],
+};
 const glyphs = {
   discord: () => 'site/public/marks/discord.svg', telegram: () => 'site/public/marks/telegram.svg',
   wechat: () => 'web/src/assets/wechat.svg', goose: () => 'web/src/assets/goose.svg',
@@ -111,82 +115,73 @@ export function tile(kind, size, theme) {
   return '<span style="' + circle + 'background:var(--sunken)">' + face + '</span>';
 }
 
-function ring(theme, h) {
-  const p = config.palette[theme];
-  const nodes = h.ring.nodes.map(({ kind, ring: which, angle }) => {
-    const r = h.ring[which];
-    const rad = angle * Math.PI / 180;
-    return { kind, size: r.size, x: h.hub.x + r.radius * Math.cos(rad), y: h.hub.y + r.radius * Math.sin(rad) };
-  });
-  const spokes = nodes.map(({ kind, x, y }) => {
-    const active = h.ring.active.includes(kind);
-    return '<line x1="' + h.hub.x + '" y1="' + h.hub.y + '" x2="' + x + '" y2="' + y + '" stroke="' + (active ? p.foreground : p.spoke) + '" stroke-width="' + (active ? 1.5 : h.ring.spokeWidth) + '"/>';
-  }).join('');
-  const decorations = h.ring.decorations.map(({ type, angle, radius }) => {
-    const rad = angle * Math.PI / 180;
-    const x = h.hub.x + radius * Math.cos(rad);
-    const y = h.hub.y + radius * Math.sin(rad);
-    if (type === 'check') return place(x, y, 18, 18, '<span style="display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:' + p.route + '">' + icon('check', 11, '#fff', 3) + '</span>');
-    if (type === 'doc') return place(x, y, 22, 28, '<span class="tile" style="width:22px;height:28px;border-radius:4px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;padding:0 5px"><i style="width:11px;height:2px;background:' + p.intake + '"></i><i style="width:9px;height:2px;background:' + p.subtle + '"></i><i style="width:11px;height:2px;background:' + p.subtle + '"></i><i style="width:7px;height:2px;background:' + p.subtle + '"></i></span>');
-    return place(x, y, 36, 20, '<span class="tile" style="width:36px;height:20px;border-radius:4px;display:flex;flex-direction:column;gap:3px;align-items:flex-start;justify-content:center;padding:0 7px"><i style="width:20px;height:2px;background:' + p.subtle + '"></i><i style="width:13px;height:2px;background:' + p.subtle + '"></i></span>');
-  }).join('');
-  const marks = nodes.map(({ kind, size: s, x, y }) => place(x, y, s, s, tile(kind, s, theme))).join('');
-  return '<svg width="' + config.canvas.width + '" height="' + h.height + '" style="position:absolute;inset:0">' + spokes + '</svg>' +
-    decorations + marks + place(h.hub.x, h.hub.y, h.hub.size, h.hub.size, mark('swb', h.hub.size, theme));
+const plug = '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>';
+const copyGlyph = '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>';
+const svgIcon = (paths, size, color) => '<svg width="' + size + '" height="' + size + '" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+
+export function rosette(mark, gap) {
+  const pitch = mark + gap, step = Math.PI / 6;
+  const inner = pitch / (2 * Math.sin(step / 2)), hub = 2 * (inner - mark / 2 - gap);
+  const c = Math.cos(step / 2), outer = inner * c + Math.sqrt(inner * inner * c * c - inner * inner + pitch * pitch);
+  const at = (radius, angle) => ({ x: radius * Math.cos(angle), y: radius * Math.sin(angle) });
+  const cells = [
+    ...Array.from({ length: 12 }, (_, k) => at(inner, step / 2 + k * step)),
+    ...Array.from({ length: 12 }, (_, k) => at(outer, k * step)),
+  ];
+  return { cells, hub, radius: outer + mark / 2 };
 }
 
-function cordSvg(p, x0, y0, x3, y3, { color, width = 2.25, beads = [], jack = 0, bend = [0.38, 0.62] }) {
-  const { d, at } = cordPath(x0, y0, x3, y3, bend);
-  let out = '<path d="' + d + '" fill="none" stroke="' + p[color] + '" stroke-width="' + width + '" stroke-linecap="round"/>';
-  if (jack) out += '<circle cx="' + x0 + '" cy="' + y0 + '" r="' + jack + '" fill="' + p[color] + '"/>';
-  for (const t of beads) {
-    const [x, y] = at(t);
-    out += '<circle cx="' + x + '" cy="' + y + '" r="6.5" fill="' + p.surfaceBg + '"/><circle cx="' + x + '" cy="' + y + '" r="5" fill="' + p[color] + '"/>';
-  }
-  return out;
-}
-
-export function banner(locale, theme, v = 0) {
+export function banner(locale, theme) {
   const b = config.banner;
-  const h = { ...config.hero, height: b.height };
-  const p = { ...config.palette[theme], surfaceBg: config.background[theme] };
+  const t = b.text;
+  const p = config.palette[theme];
   const c = copy.banner[locale];
-  const x = b.text;
   const cjk = Boolean(config.type.cjk[locale]);
-  const base = x.title.sizes[locale] ?? (cjk ? x.title.cjkSize : x.title.size);
-  const tones = x.title.tones[theme];
-  const pair = b.pairs[v];
-  const kinds = [pair.a, pair.b];
-  const colors = b.pairColors[v % b.pairColors.length];
-  const items = b.plugs.items.map((item, i) => ({ ...item, kind: kinds[i], color: colors[i] }));
-  const chip = (kind, height, size, markSize) => '<span style="display:inline-flex;align-items:center;gap:' + Math.round(markSize * 0.5) + 'px;height:' + height + 'px;box-sizing:border-box;padding:0 ' + Math.round(height * 0.4) + 'px 0 ' + Math.round(height * 0.3) + 'px;border:1px solid var(--border);border-radius:9999px;font-size:' + size + 'px;font-weight:500;white-space:nowrap">' + mark(kind, markSize, theme, { shape: 'circle', bare: kind === 'github' }) + copy.names[kind] + '</span>';
-  const [lead, mid, tail] = c.between;
-  const word = (text) => text ? '<span style="color:var(--muted)">' + text + '</span>' : '';
-  const text = '<div style="position:absolute;left:0;top:0;height:' + b.height + 'px;width:' + x.width + 'px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start">' +
-    (c.eyebrow ? '<div style="font-size:' + x.eyebrow.size + 'px;line-height:' + x.eyebrow.lineHeight + 'px;color:var(--muted)' + (cjk ? ';font-family:&quot;' + config.type.cjk[locale] + '&quot;,&quot;' + config.type.latin + '&quot;,sans-serif' : '') + '">' + c.eyebrow + '</div>' : '') +
-    '<div data-fit style="margin-top:' + (c.eyebrow ? x.title.gap : 0) + 'px;align-self:stretch;font-size:' + base + 'px;line-height:' + (base * x.title.leading) + 'px;font-weight:' + x.title.weight + ';letter-spacing:' + (cjk ? 0 : x.title.tracking) + 'em">' +
-    '<div style="white-space:nowrap">' + c.title + '</div>' +
-    c.stack.map((line, i) => '<div style="white-space:nowrap;color:' + tones[i] + '">' + line + '</div>').join('') + '</div>' +
-    (lead ? '<div style="margin-top:' + x.between.gap + 'px;font-size:' + x.between.size + 'px;line-height:' + x.between.lineHeight + 'px;color:var(--muted)">' + lead + '</div>' : '') +
-    '<div style="margin-top:' + (lead ? x.chips.gap : x.between.gap) + 'px;display:flex;align-items:center;gap:7px;font-size:' + x.between.size + 'px">' + chip(kinds[0], x.chips.height, x.chips.size, x.chips.mark) + word(mid) + chip(kinds[1], x.chips.height, x.chips.size, x.chips.mark) + word(tail) + '</div>' +
-    '<div style="margin-top:' + x.footnote.gap + 'px;font-size:' + x.footnote.size + 'px;line-height:' + x.footnote.lineHeight + 'px;color:var(--muted)">' + c.footnote + '</div></div>' + '<script>(() => { const el = document.querySelector("[data-fit]"); const box = el.parentElement; const lines = [...el.children]; const fit = () => { let s = ' + base + '; const set = () => { el.style.fontSize = s + "px"; el.style.lineHeight = (s * ' + x.title.leading + ') + "px"; }; set(); const over = () => lines.some((l) => l.scrollWidth > el.clientWidth) || box.lastElementChild.getBoundingClientRect().bottom - box.firstElementChild.getBoundingClientRect().top > ' + (b.height - 2 * x.title.inset) + '; while (s > 12 && over()) { s -= 0.25; set(); } }; fit(); document.fonts.ready.then(fit); })();</script>';
-  const g = b.plugs;
-  const plugs = items.map(({ kind, y }) => '<div style="position:absolute;right:' + (config.canvas.width - g.right) + 'px;top:' + (y - g.height / 2) + 'px">' + chip(kind, g.height, g.size, g.mark) + '</div>').join('');
-  const cords = '<svg width="' + config.canvas.width + '" height="' + b.height + '" style="position:absolute;inset:0;overflow:visible">' + items.map(({ y, color, end, beads }) =>
-    '<path d="M' + (g.right - 1) + ' ' + (y - 4) + ' a4 4 0 0 1 0 8" fill="' + p[color] + '"/>' +
-    cordSvg(p, g.right + 3, y, h.hub.x - h.hub.size / 2, h.hub.y + end, { color, beads, bend: [0.45, 0.55] })).join('') + '</svg>';
-  return '<div style="position:relative;height:' + b.height + 'px">' + ring(theme, h) + cords + plugs + text + '</div>';
+  const { mark: size, gap, marks } = b.rosette;
+  const { cells, hub, radius } = rosette(size, gap);
+  if (marks.length !== cells.length) throw new Error('The rosette has ' + cells.length + ' cells for ' + marks.length + ' marks');
+  const height = Math.ceil(2 * radius + 2 * b.padding);
+  const cx = config.canvas.width - radius, cy = height / 2;
+  const board = marks.map((kind, i) => place(cx + cells[i].x, cy + cells[i].y, size, size, tile(kind, size, theme))).join('') +
+    place(cx, cy, hub, hub, tile('swb', hub, theme));
+  const bg = config.background[theme];
+  const tone = (percent) => 'color-mix(in oklab,' + p.foreground + ' ' + percent + '%,' + bg + ')';
+  const h = t.headline, sb = t.sub, k = t.controls;
+  const word = (text) => text ? '<span>' + text + '</span>' : '';
+  const [before, between, after] = c.talks;
+  const headMark = (kind) => tile(kind, 100, theme).replace('width:100px;height:100px', 'width:' + h.mark + 'em;height:' + h.mark + 'em');
+  const lines = [...c.sub, ...c.without];
+  const text = '<div data-fit style="position:absolute;left:0;top:' + b.padding + 'px;width:' + t.width + 'px;height:' + (height - 2 * b.padding) + 'px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;font-size:' + t.base + 'px">' +
+    '<div style="font-size:' + t.lead.size + 'em;line-height:1.4;color:var(--muted)">' + c.lead + '</div>' +
+    '<div style="margin-top:' + t.lead.gap + 'em;display:grid;font-size:' + (cjk ? h.cjkSize : h.size) + 'em;font-weight:' + h.weight + ';line-height:' + h.leading + ';letter-spacing:' + (cjk ? 0 : h.tracking) + 'em">' +
+    '<div style="display:flex;align-items:center;gap:0 ' + h.gap + 'em;white-space:nowrap">' + word(before) + headMark(b.pair[0]) + word(between) + headMark(b.pair[1]) + word(after) + '</div>' +
+    '<div style="white-space:nowrap">' + c.realtime + '</div></div>' +
+    '<div style="margin-top:' + sb.gap + 'em;display:grid;font-size:' + sb.size + 'em;font-weight:' + sb.weight + ';line-height:' + sb.leading + ';letter-spacing:' + (cjk ? 0 : sb.tracking) + 'em">' +
+    lines.map((line, i) => '<div style="white-space:nowrap;color:' + tone(sb.tones[i]) + '">' + line + '</div>').join('') + '</div>' +
+    '<div style="margin-top:' + k.gap + 'em;display:flex;gap:0.5em">' +
+    '<span style="display:inline-flex;align-items:center;gap:0.5em;height:' + k.button + 'em;padding:0 1em;box-sizing:border-box;border-radius:0.375em;background:' + p.foreground + ';color:' + bg + ';font-size:' + k.buttonText + 'em;font-weight:500;white-space:nowrap">' + svgIcon(plug, 16, bg) + c.setup + '</span>' +
+    '<span style="display:inline-flex;align-items:center;gap:0.5em;height:' + k.button + 'em;padding:0 1em;box-sizing:border-box;border-radius:0.375em;border:1px solid var(--border-strong);font-size:' + k.buttonText + 'em;font-weight:500">' +
+    '<span style="width:16px;height:16px;background:' + p.foreground + ';mask:url(' + inline(masked.github[0]) + ') center/contain no-repeat"></span>GitHub</span></div>' +
+    '<div class="mono" style="margin-top:' + k.rowGap + 'em;display:flex;align-items:center;gap:0.4em;font-size:' + k.command + 'em;line-height:1.4"><span style="color:var(--muted)">$</span>uvx swb.one up' + svgIcon(copyGlyph, 14, p.muted) + '</div>' +
+    '<div style="margin-top:' + k.rowGap + 'em;font-size:' + k.license + 'em;line-height:1.4;color:var(--muted)">' + c.openSource + '</div></div>' +
+    '<script>(() => { const el = document.querySelector("[data-fit]"); const fit = () => { let s = ' + t.base + '; const over = () => [...el.querySelectorAll("div")].some((d) => d.getBoundingClientRect().right > el.getBoundingClientRect().left + ' + t.width + ') || el.scrollHeight > el.clientHeight; el.style.fontSize = s + "px"; while (s > 8 && over()) { s -= 0.125; el.style.fontSize = s + "px"; } }; fit(); document.fonts.ready.then(fit); })();</script>';
+  return '<div style="position:relative;height:' + height + 'px">' + board + text + '</div>';
 }
 
-export function appsGrid(locale, theme) {
-  const a = config.apps;
-  const cell = (config.canvas.width - a.columnGap * (a.columns - 1)) / a.columns;
-  return '<div style="display:flex;flex-direction:column;gap:' + a.groupGap + 'px;padding:' + a.padding.map((v) => v + 'px').join(' ') + '">' + a.groups.map(({ id, items }) =>
-    '<div style="display:flex;flex-direction:column;gap:' + a.labelGap + 'px">' +
-    '<div style="font-size:' + a.labelSize + 'px;line-height:18px;font-weight:600;color:var(--muted)">' + copy.groups[locale][id] + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(' + a.columns + ',' + cell + 'px);column-gap:' + a.columnGap + 'px;row-gap:' + a.rowGap + 'px">' + items.map((kind) =>
-      '<span style="display:flex;flex-direction:column;align-items:center;gap:' + a.nameGap + 'px;font-size:' + a.nameSize + 'px;line-height:16px;font-weight:500;white-space:nowrap">' + tile(kind, a.mark, theme) + copy.names[kind] + '</span>').join('') +
-    '</div></div>').join('') + '</div>';
+export function appsGrid(groups) {
+  return (locale, theme) => {
+    const a = config.apps;
+    const cell = (config.canvas.width - a.columnGap * (a.columns - 1)) / a.columns;
+    return '<div style="display:flex;flex-direction:column;gap:' + a.groupGap + 'px;padding:' + a.padding.map((v) => v + 'px').join(' ') + '">' + a.groups[groups].map(({ id, items }) => {
+      const [label, description] = copy.groups[locale][id];
+      return '<div style="display:flex;flex-direction:column;gap:' + a.labelGap + 'px">' +
+        '<div style="display:flex;flex-direction:column;gap:' + a.descriptionGap + 'px"><div style="font-size:' + a.labelSize + 'px;line-height:18px;font-weight:600;color:var(--muted)">' + label + '</div>' +
+        '<div style="font-size:' + a.descriptionSize + 'px;line-height:18px;color:var(--muted)">' + description + '</div></div>' +
+        '<div style="display:grid;grid-template-columns:repeat(' + a.columns + ',' + cell + 'px);column-gap:' + a.columnGap + 'px;row-gap:' + a.rowGap + 'px">' + items.map((kind) =>
+          '<span style="display:flex;flex-direction:column;align-items:center;gap:' + a.nameGap + 'px;font-size:' + a.nameSize + 'px;line-height:16px;font-weight:500;white-space:nowrap">' + tile(kind, a.mark, theme) + copy.names[kind] + '</span>').join('') +
+        '</div></div>';
+    }).join('') + '</div>';
+  };
 }
 
 export function seeItWork(locale, theme) {
@@ -308,18 +303,6 @@ export function hero(locale, theme) {
     '<div class="headline">' + lines + '</div></div>' + script;
 }
 
-export function apps(locale, theme) {
-  const a = config.apps;
-  const labels = copy.groups[locale];
-  const cell = Math.floor(config.canvas.width / a.columns);
-  return '<div style="display:flex;flex-direction:column;gap:' + a.groupGap + 'px">' + a.groups.map(({ id, items }) =>
-    '<div style="display:flex;flex-direction:column;gap:' + a.labelGap + 'px">' +
-    '<div style="font-size:' + a.labelSize + 'px;line-height:18px;font-weight:500;color:var(--muted)">' + labels[id] + '</div>' +
-    '<div style="display:grid;grid-template-columns:repeat(' + a.columns + ',' + cell + 'px);row-gap:' + a.rowGap + 'px">' + items.map((kind) =>
-      '<span style="display:flex;flex-direction:column;align-items:center;gap:' + a.nameGap + 'px;font-size:' + a.nameSize + 'px;line-height:16px;font-weight:500;white-space:nowrap">' + mark(kind, a.mark, theme, { shape: a.shape }) + copy.names[kind] + '</span>').join('') +
-    '</div></div>').join('') + '</div>';
-}
-
 export function exchange(locale, theme) {
   const e = config.exchange;
   const p = config.palette[theme];
@@ -415,8 +398,9 @@ export function lanes(locale, theme) {
 }
 
 export const components = {
-  banner: { render: banner, localized: true, variants: config.banner.pairs.length },
-  apps: { render: appsGrid, localized: true },
+  banner: { render: banner, localized: true },
+  apps: { render: appsGrid('apps'), localized: true },
+  'apps-chat': { render: appsGrid('apps-chat'), localized: true },
   'see-it-work': { render: seeItWork, localized: true },
   hosting: { render: hostingRow, localized: true },
   'host-fly': { render: (l, t) => hostTile(l, t, 'fly'), localized: true, optional: true },
@@ -433,11 +417,11 @@ export function visibleCopy() {
   return [
     ...Object.values(copy.heroLines).flat(2).filter((t) => typeof t === 'string'),
     ...Object.values(copy.heroAlt),
-    ...Object.values(copy.banner).flatMap((b) => [b.eyebrow, b.title, ...b.stack, ...b.between, b.footnote].filter(Boolean)),
+    ...Object.values(copy.banner).flatMap((b) => [b.lead, ...b.talks, b.realtime, ...b.sub, b.setup, b.openSource].filter(Boolean)),
     ...Object.values(copy.seeItWork).flatMap(Object.values),
     ...Object.values(copy.hostDetails).flatMap(Object.values),
     ...Object.values(copy.howItWorks).flatMap((h) => [h.agents, h.channels, h.in, h.out, ...h.features]),
-    ...Object.values(copy.groups).flatMap(Object.values),
+    ...Object.values(copy.groups).flatMap((g) => Object.values(g).flat()),
     ...Object.values(copy.hosting).flatMap(Object.values),
     ...Object.values(copy.names),
     ...exchangeScenes.flatMap((s) => s.messages.flatMap(([, text]) => Object.values(text))),

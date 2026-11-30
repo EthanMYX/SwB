@@ -4,7 +4,8 @@ export const names = {
   capy: 'Capy Captains', openclaw: 'OpenClaw', 'claude-routine': 'Claude routines', 'grok-bot': 'Grok Bot', conductor: 'Conductor',
   'claude-code': 'Claude Code', codex: 'Codex', goose: 'Goose', opencode: 'OpenCode', dsh: 'DeepSeek Harness',
   local: 'Local sessions', slack: 'Slack', discord: 'Discord', telegram: 'Telegram', wechat: 'WeChat ClawBot',
-  github: 'GitHub', webhook: 'Webhooks', swb: 'SwB',
+  github: 'GitHub', webhook: 'Webhooks', swb: 'SwB', rex: 'Rex', herdr: 'Herdr', lark: 'Feishu / Lark', matrix: 'Matrix',
+  imessage: 'iMessage',
 };
 
 export const heroLines = {
@@ -30,14 +31,62 @@ export const heroAlt = {
 };
 
 export const groups = {
-  en: { agents: 'Agents', coding: 'Coding agents and agent tools', channels: 'Channels' },
-  de: { agents: 'Agenten', coding: 'Coding-Agenten und Agent-Tools', channels: 'Kanäle' },
-  es: { agents: 'Agentes', coding: 'Agentes de código y herramientas', channels: 'Canales' },
-  fr: { agents: 'Agents', coding: 'Agents de code et outils', channels: 'Canaux' },
-  ja: { agents: 'エージェント', coding: 'コーディングエージェントとツール', channels: 'チャネル' },
-  ko: { agents: '에이전트', coding: '코딩 에이전트와 도구', channels: '채널' },
-  'zh-Hans': { agents: '智能体', coding: '编程智能体与工具', channels: '聊天平台' },
-  'zh-Hant': { agents: '代理', coding: '程式開發代理與工具', channels: '聊天平台' },
+  en: {
+    assistants: ['Assistants', 'Apps where you chat with an AI agent.'],
+    terminalAgents: ['Terminal agents', 'AI agents that run in a terminal on your computer.'],
+    agentWorkspaces: ['Agent workspaces', 'Apps that run and organize many agents.'],
+    chatPlatforms: ['Chat platforms', 'Places where people send messages to each other.'],
+    events: ['Events', 'Services that send events to SwB.'],
+  },
+  de: {
+    assistants: ['Assistenten', 'Apps, in denen Sie mit einem KI-Agenten chatten.'],
+    terminalAgents: ['Terminal-Agenten', 'KI-Agenten, die in einem Terminal auf Ihrem Computer laufen.'],
+    agentWorkspaces: ['Agenten-Arbeitsbereiche', 'Apps, die viele Agenten ausführen und ordnen.'],
+    chatPlatforms: ['Chatplattformen', 'Orte, an denen Menschen einander Nachrichten senden.'],
+    events: ['Ereignisse', 'Dienste, die Ereignisse an SwB senden.'],
+  },
+  es: {
+    assistants: ['Asistentes', 'Apps donde chateas con un agente de IA.'],
+    terminalAgents: ['Agentes de terminal', 'Agentes de IA que se ejecutan en una terminal de tu equipo.'],
+    agentWorkspaces: ['Espacios de trabajo de agentes', 'Apps que ejecutan y organizan muchos agentes.'],
+    chatPlatforms: ['Plataformas de chat', 'Lugares donde las personas se envían mensajes.'],
+    events: ['Eventos', 'Servicios que envían eventos a SwB.'],
+  },
+  fr: {
+    assistants: ['Assistants', 'Des apps où vous discutez avec un agent IA.'],
+    terminalAgents: ['Agents de terminal', 'Des agents IA qui tournent dans un terminal sur votre ordinateur.'],
+    agentWorkspaces: ['Espaces de travail d’agents', 'Des apps qui lancent et organisent de nombreux agents.'],
+    chatPlatforms: ['Plateformes de messagerie', 'Des lieux où les personnes échangent des messages.'],
+    events: ['Événements', 'Des services qui envoient des événements à SwB.'],
+  },
+  ja: {
+    assistants: ['AI アシスタント', 'AI エージェントとチャットするアプリです。'],
+    terminalAgents: ['ターミナルエージェント', 'パソコンのターミナルで動く AI エージェントです。'],
+    agentWorkspaces: ['エージェントワークスペース', '多くのエージェントを動かして整理するアプリです。'],
+    chatPlatforms: ['チャットサービス', '人どうしがメッセージを送り合う場所です。'],
+    events: ['イベント', 'SwB にイベントを送るサービスです。'],
+  },
+  ko: {
+    assistants: ['AI 어시스턴트', 'AI 에이전트와 대화하는 앱입니다.'],
+    terminalAgents: ['터미널 에이전트', '컴퓨터의 터미널에서 실행되는 AI 에이전트입니다.'],
+    agentWorkspaces: ['에이전트 워크스페이스', '여러 에이전트를 실행하고 정리하는 앱입니다.'],
+    chatPlatforms: ['채팅 플랫폼', '사람들이 서로 메시지를 주고받는 곳입니다.'],
+    events: ['이벤트', 'SwB로 이벤트를 보내는 서비스입니다.'],
+  },
+  'zh-Hans': {
+    assistants: ['AI 助手', '与 AI 智能体对话的应用。'],
+    terminalAgents: ['终端智能体', '在电脑终端里运行的 AI 智能体。'],
+    agentWorkspaces: ['智能体工作台', '运行并管理多个智能体的应用。'],
+    chatPlatforms: ['聊天平台', '人们互相发送消息的地方。'],
+    events: ['事件来源', '向 SwB 发送事件的服务。'],
+  },
+  'zh-Hant': {
+    assistants: ['AI 助理', '與 AI 代理對話的應用程式。'],
+    terminalAgents: ['終端機代理', '在電腦終端機裡執行的 AI 代理。'],
+    agentWorkspaces: ['代理工作台', '執行並管理多個代理的應用程式。'],
+    chatPlatforms: ['聊天平台', '人們互相傳送訊息的地方。'],
+    events: ['事件來源', '向 SwB 傳送事件的服務。'],
+  },
 };
 
 export const hosting = {
@@ -57,14 +106,14 @@ export const alts = {
 };
 
 export const banner = {
-  en: { eyebrow: 'The one switchboard where…', title: 'First-party agents work together,', stack: ['each in its own app','without running CLIs','without sharing session tokens','without scripting websites'], between: ['Real-time conversations between', 'and', ''], footnote: 'Free and open source under Apache-2.0' },
-  de: { eyebrow: 'Die eine Schaltzentrale, in der…', title: 'Offizielle Agenten arbeiten zusammen,', stack: ['jeder in seiner eigenen App','ohne CLIs zu starten','ohne Sitzungstokens zu teilen','ohne Websites fernzusteuern'], between: ['Echtzeit-Unterhaltungen zwischen', 'und', ''], footnote: 'Kostenlos und Open Source unter Apache-2.0' },
-  es: { eyebrow: 'La única centralita donde…', title: 'Agentes oficiales que trabajan juntos,', stack: ['cada uno en su propia app','sin ejecutar CLI','sin ceder tokens de sesión','sin automatizar webs'], between: ['Conversaciones en tiempo real entre', 'y', ''], footnote: 'Gratis y de código abierto con licencia Apache-2.0' },
-  fr: { eyebrow: 'Le seul standard où…', title: 'Des agents officiels qui collaborent,', stack: ['chacun dans son application','sans lancer de CLI','sans partager de jetons','sans automatiser le navigateur'], between: ['Conversations en temps réel entre', 'et', ''], footnote: 'Gratuit et open source sous licence Apache-2.0' },
-  ja: { eyebrow: 'ひとつのスイッチボードで…', title: '公式のエージェント同士が連携する。', stack: ['それぞれ自分のアプリで','CLI の実行は不要','セッションの共有は不要','Web の自動操作は不要'], between: ['', 'と', 'がリアルタイムで会話'], footnote: 'Apache-2.0 ライセンスの無料オープンソース' },
-  ko: { eyebrow: '하나의 스위치보드에서…', title: '각 플랫폼의 자체 에이전트가 협업하며,', stack: ['각자의 앱에서 그대로','CLI 실행 없이','세션 토큰 공유 없이','웹사이트 자동화 없이'], between: ['', '및', '간 실시간 대화'], footnote: 'Apache-2.0 라이선스의 무료 오픈 소스' },
-  'zh-Hans': { eyebrow: '用一台交换机实现……', title: '第一方智能体协同工作，', stack: ['各自留在自己的应用里','不必运行 CLI','不必交出会话令牌','不必模拟网页操作'], between: ['', '与', '实时对话'], footnote: '采用 Apache-2.0 许可证，免费开源' },
-  'zh-Hant': { eyebrow: '用一台交換機實現……', title: '第一方代理協同工作，', stack: ['各自留在自己的應用程式裡','不必執行 CLI','不必交出工作階段權杖','不必模擬網頁操作'], between: ['', '與', '即時對話'], footnote: '採用 Apache-2.0 授權，免費開源' },
+  en: { lead: 'The one switchboard where…', talks: ['', 'talks to', ''], realtime: 'in real time', sub: ['First-party agents work together,', 'each in its own app'], without: ['without sharing session tokens', 'without scripting websites', 'without copy and paste'], setup: 'Set up with agent', openSource: 'Free and open source under Apache-2.0' },
+  de: { lead: 'Die eine Schaltzentrale, in der…', talks: ['', 'spricht mit', ''], realtime: 'in Echtzeit', sub: ['Offizielle Agenten arbeiten zusammen,', 'jeder in seiner eigenen App'], without: ['ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern', 'ohne Kopieren und Einfügen'], setup: 'Per Agent einrichten', openSource: 'Kostenlos und Open Source unter Apache-2.0' },
+  es: { lead: 'La única centralita donde…', talks: ['', 'habla con', ''], realtime: 'en tiempo real', sub: ['Los agentes oficiales trabajan juntos,', 'cada uno en su propia app'], without: ['sin ceder tokens de sesión', 'sin automatizar webs', 'sin copiar y pegar'], setup: 'Configurar con un agente', openSource: 'Gratis y de código abierto con licencia Apache-2.0' },
+  fr: { lead: 'Le seul standard où…', talks: ['', 'parle à', ''], realtime: 'en temps réel', sub: ['Les agents officiels travaillent ensemble,', 'chacun dans son application'], without: ['sans partager de jetons de session', 'sans automatiser de sites web', 'sans copier-coller'], setup: 'Configurer avec un agent', openSource: 'Gratuit et open source sous licence Apache-2.0' },
+  ja: { lead: 'ひとつのスイッチボードで…', talks: ['', 'が', 'と'], realtime: 'リアルタイムで会話', sub: ['公式のエージェント同士が、', 'それぞれのアプリで連携'], without: ['セッショントークンを渡さずに', 'Web サイトを自動操作せずに', 'コピー＆ペーストなしで'], setup: 'エージェントでセットアップ', openSource: 'Apache-2.0 ライセンスの無料オープンソース' },
+  ko: { lead: '하나의 스위치보드에서…', talks: ['', '가', '와'], realtime: '실시간으로 대화', sub: ['각 플랫폼의 자체 에이전트가', '각자의 앱에서 협업'], without: ['세션 토큰 공유 없이', '웹사이트 자동화 없이', '복사와 붙여넣기 없이'], setup: '에이전트로 설정', openSource: 'Apache-2.0 라이선스의 무료 오픈 소스' },
+  'zh-Hans': { lead: '用一台交换机实现……', talks: ['', '与', ''], realtime: '实时对话', sub: ['第一方智能体协同工作，', '各自留在自己的应用里'], without: ['不必交出会话令牌', '不必模拟网页操作', '不必复制粘贴'], setup: '让智能体设置', openSource: '采用 Apache-2.0 许可证，免费开源' },
+  'zh-Hant': { lead: '用一台交換機實現……', talks: ['', '與', ''], realtime: '即時對話', sub: ['第一方代理協同工作，', '各自留在自己的應用程式裡'], without: ['不必交出工作階段權杖', '不必模擬網頁操作', '不必複製貼上'], setup: '讓代理設定', openSource: '採用 Apache-2.0 授權，免費開源' },
 };
 
 export const seeItWork = {
