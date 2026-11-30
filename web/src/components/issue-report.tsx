@@ -164,7 +164,7 @@ function IssueReportDialog({ target, onClose }: { target: IssueTarget; onClose: 
                   ))}
                 </div>
                 </div>
-                <section aria-labelledby={`${id}-diagnostics`} className="min-w-0 lg:sticky lg:top-0 lg:self-start">
+                <section aria-labelledby={`${id}-diagnostics`} className="flex min-w-0 flex-col">
                   <div className="flex min-h-6 items-center justify-between gap-2">
                     <h3 id={`${id}-diagnostics`} className="text-label-sm">{t("issueReport.diagnostics")}</h3>
                     {link?.trimmed && (
@@ -174,10 +174,12 @@ function IssueReportDialog({ target, onClose }: { target: IssueTarget; onClose: 
                       </span>
                     )}
                   </div>
-                  <pre tabIndex={0} aria-labelledby={`${id}-diagnostics`}
-                    className="mt-1 max-h-48 overflow-auto lg:max-h-command-list rounded-lg bg-surface-sunken px-3 py-2 font-mono text-mono-sm whitespace-pre-wrap wrap-anywhere">
-                    {diagnostics}
-                  </pre>
+                  <div className="mt-1 lg:relative lg:flex-1">
+                    <pre tabIndex={0} aria-labelledby={`${id}-diagnostics`}
+                      className="max-h-48 overflow-auto rounded-lg bg-surface-sunken px-3 py-2 font-mono text-mono-sm whitespace-pre-wrap wrap-anywhere lg:absolute lg:inset-0 lg:max-h-none">
+                      {diagnostics}
+                    </pre>
+                  </div>
                 </section>
               </form>
             )}
