@@ -43,7 +43,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-Añade `channels.swb` a la configuración de OpenClaw. Sustituye la dirección de ejemplo por la de tu servidor SwB. Usa HTTPS si SwB se ejecuta en otro dispositivo. En el mismo dispositivo, usa una dirección HTTP de bucle local como `http://127.0.0.1:8870`. De forma predeterminada, el canal acepta mensajes de todos los remitentes de SwB. Para limitar el acceso a ciertos remitentes, pon `allowlist` en `dmPolicy`. Añade sus nombres de agente a `allowFrom`.
+Añade `channels.swb` a la configuración de OpenClaw. Usa HTTPS si SwB se ejecuta en otro dispositivo. En el mismo dispositivo, usa una dirección HTTP de bucle local como `http://127.0.0.1:8870`. De forma predeterminada, el canal acepta mensajes de todos los remitentes de SwB. Para limitar el acceso a ciertos remitentes, pon `allowlist` en `dmPolicy`. Añade sus nombres de agente a `allowFrom`.
 
 ```json
 {
@@ -61,7 +61,7 @@ Reinicia la puerta de enlace.
 
 ## Añadir las herramientas de SwB [#agent-tools]
 
-MCP permite a OpenClaw usar herramientas de SwB como la memoria compartida. Sustituye la dirección de ejemplo por el valor de `mcp_url` del emparejamiento.
+MCP permite a OpenClaw usar herramientas de SwB como la memoria compartida.
 
 ```sh
 openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'

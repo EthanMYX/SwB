@@ -5,14 +5,22 @@ import FumadocsLink from 'fumadocs-core/link';
 import { Children, cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n';
 import { codeText } from '@/lib/mdx-text';
-import { personalizeSwb } from '@/lib/urls';
+import { personalizeSwb, swbExampleParts } from '@/lib/urls';
 import styles from './page-actions.module.css';
 import { CopyTextButton } from './prompt-actions';
 import { useSwbAddress } from './swb-address-provider';
 
-function personalizeCode(node: ReactNode, address: string): ReactNode {
+function Fill({ text }: { text: string }) {
+  return <span className="swb-fill" data-swb-fill>{text}</span>;
+}
+
+function fillExamples(text: string): ReactNode {
+  return swbExampleParts(text).map((part, index) => typeof part === 'string' ? part : <Fill key={index} text={part.example} />);
+}
+
+function personalizeCode(node: ReactNode, address: string | null): ReactNode {
   return Children.map(node, (child) => {
-    if (typeof child === 'string') return personalizeSwb(child, address);
+    if (typeof child === 'string') return address ? personalizeSwb(child, address) : fillExamples(child);
     if (!isValidElement<{ children?: ReactNode }>(child) || !child.props.children) return child;
     return cloneElement(child, undefined, personalizeCode(child.props.children, address));
   });
@@ -20,20 +28,19 @@ function personalizeCode(node: ReactNode, address: string): ReactNode {
 
 export function PersonalizedCodeBlock({ children, ...props }: ComponentProps<typeof CodeBlock>) {
   const { address } = useSwbAddress();
-  let content = children;
+  let content = personalizeCode(children, address);
   if (address) {
-    content = personalizeCode(children, address);
     const plain = personalizeSwb(codeText(children), address);
     if (plain !== codeText(content)) content = <code>{plain}</code>;
   }
-  return <CodeBlock {...props}><Pre>{content}</Pre></CodeBlock>;
+  return <CodeBlock {...props} className="swb-address-block"><Pre>{content}</Pre></CodeBlock>;
 }
 
 function InlineText({ text, address, tabIndex }: { text: string; address: string | null; tabIndex?: number }) {
   const personalized = personalizeSwb(text, address);
   return (
     <span className="swb-inline-address" style={{ inlineSize: `${text.length}ch` }}>
-      <span title={personalized} tabIndex={personalized.length > text.length ? tabIndex : undefined}>{personalized}</span>
+      <span title={personalized} tabIndex={personalized.length > text.length ? tabIndex : undefined}>{address ? personalized : fillExamples(text)}</span>
     </span>
   );
 }

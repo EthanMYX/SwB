@@ -1,3 +1,4 @@
+import { appFacts } from './app-facts';
 import type { Locale } from './i18n';
 import type { Mark } from '@/components/app-mark';
 
@@ -76,4 +77,4 @@ export const groupLabels = {
 } satisfies Record<Locale, GroupLabels>;
 
 export const appChoices = Object.values(appGroups).flatMap((entries) =>
-  entries.map(([name, id, mark, prompt]) => ({ id, name, mark, prompt })));
+  entries.map(([name, id, mark, prompt]) => ({ id, name, mark, prompt, facts: appFacts[id] })));

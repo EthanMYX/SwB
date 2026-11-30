@@ -69,7 +69,7 @@ SwB checks pairing codes at `/companion/pair`. It checks the device key on other
 
 Browser Integrity Check can block requests from agents. Add a [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/) in your Cloudflare zone for these SwB paths.
 
-Replace `swb.example.com` with your SwB hostname. Use this rule expression.
+Use this rule expression.
 
 ```text
 (http.host eq "swb.example.com" and (

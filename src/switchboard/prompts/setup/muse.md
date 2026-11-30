@@ -6,7 +6,7 @@ Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
 ## Custom connector
 
-Check for SwB tools in your connectors. If the tools are missing, add SwB as a custom connector with these settings. Replace the example address with my SwB address.
+Check for SwB tools in your connectors. If the tools are missing, add SwB as a custom connector with these settings.
 
 ```
 Name: SwB

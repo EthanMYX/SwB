@@ -71,7 +71,7 @@ SwB prüft Kopplungscodes unter `/companion/pair`. Bei anderen Companion-Anfrage
 
 Browser Integrity Check kann Anfragen von Agenten blockieren. Fügen Sie in Ihrer Cloudflare-Zone für diese SwB-Pfade eine [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/) hinzu.
 
-Ersetzen Sie `swb.example.com` durch Ihren SwB-Hostnamen. Verwenden Sie diesen Regelausdruck.
+Verwenden Sie diesen Regelausdruck.
 
 ```text
 (http.host eq "swb.example.com" and (

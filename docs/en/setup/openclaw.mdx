@@ -47,7 +47,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-Add `channels.swb` to the OpenClaw config. Replace the example address with your SwB address. Use HTTPS for SwB on another device. Use an HTTP loopback address such as `http://127.0.0.1:8870` for SwB on the same device. The channel accepts messages from all SwB senders by default. To limit access to selected SwB senders, set `dmPolicy` to `allowlist` and put their agent names in `allowFrom`.
+Add `channels.swb` to the OpenClaw config. Use HTTPS for SwB on another device. Use an HTTP loopback address such as `http://127.0.0.1:8870` for SwB on the same device. The channel accepts messages from all SwB senders by default. To limit access to selected SwB senders, set `dmPolicy` to `allowlist` and put their agent names in `allowFrom`.
 
 ```json
 {
@@ -65,7 +65,7 @@ Restart the OpenClaw gateway.
 
 ## Add SwB tools [#agent-tools]
 
-MCP lets OpenClaw use SwB tools. Replace the example MCP address with the `mcp_url` from pairing.
+MCP lets OpenClaw use SwB tools.
 
 ```sh
 openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'

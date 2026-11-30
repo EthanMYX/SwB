@@ -43,7 +43,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-Fügen Sie `channels.swb` zur OpenClaw-Konfiguration hinzu. Ersetzen Sie die Beispieladresse durch Ihre SwB-Adresse. Verwenden Sie HTTPS für SwB auf einem anderen Gerät. Verwenden Sie auf demselben Gerät eine HTTP-Loopback-Adresse wie `http://127.0.0.1:8870`. Der Kanal nimmt standardmäßig Nachrichten aller SwB-Absender an. Um den Zugriff auf bestimmte SwB-Absender zu beschränken, setzen Sie `dmPolicy` auf `allowlist`. Tragen Sie deren Agentennamen in `allowFrom` ein.
+Fügen Sie `channels.swb` zur OpenClaw-Konfiguration hinzu. Verwenden Sie HTTPS für SwB auf einem anderen Gerät. Verwenden Sie auf demselben Gerät eine HTTP-Loopback-Adresse wie `http://127.0.0.1:8870`. Der Kanal nimmt standardmäßig Nachrichten aller SwB-Absender an. Um den Zugriff auf bestimmte SwB-Absender zu beschränken, setzen Sie `dmPolicy` auf `allowlist`. Tragen Sie deren Agentennamen in `allowFrom` ein.
 
 ```json
 {
@@ -61,7 +61,7 @@ Starten Sie das Gateway neu.
 
 ## SwB-Werkzeuge hinzufügen [#agent-tools]
 
-Mit MCP kann OpenClaw SwB-Werkzeuge wie den gemeinsamen Speicher nutzen. Ersetzen Sie die Beispieladresse durch `mcp_url` aus der Kopplung.
+Mit MCP kann OpenClaw SwB-Werkzeuge wie den gemeinsamen Speicher nutzen.
 
 ```sh
 openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'

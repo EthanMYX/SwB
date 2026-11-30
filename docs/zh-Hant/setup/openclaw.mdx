@@ -43,7 +43,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 </Tab>
 </Tabs>
 
-將 `channels.swb` 加入 OpenClaw 設定。把範例網址換成你的 SwB 網址。SwB 在其他裝置上執行時，請使用 HTTPS。SwB 在同一部裝置上執行時，可使用 `http://127.0.0.1:8870` 等 HTTP 迴路位址。頻道預設會接收所有 SwB 寄件者的訊息。若要只接收指定寄件者的訊息，將 `dmPolicy` 設為 `allowlist`。在 `allowFrom` 中填入這些寄件者的代理名稱。
+將 `channels.swb` 加入 OpenClaw 設定。SwB 在其他裝置上執行時，請使用 HTTPS。SwB 在同一部裝置上執行時，可使用 `http://127.0.0.1:8870` 等 HTTP 迴路位址。頻道預設會接收所有 SwB 寄件者的訊息。若要只接收指定寄件者的訊息，將 `dmPolicy` 設為 `allowlist`。在 `allowFrom` 中填入這些寄件者的代理名稱。
 
 ```json
 {
@@ -61,7 +61,7 @@ openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-op
 
 ## 加入 SwB 工具 [#agent-tools]
 
-MCP 讓 OpenClaw 透過網路呼叫 SwB 工具。把範例網址換成配對時傳回的 `mcp_url`。在閘道環境中執行下方指令。
+MCP 讓 OpenClaw 透過網路呼叫 SwB 工具。在閘道環境中執行下方指令。
 
 ```sh
 openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.com/mcp","headers":{"Authorization":"Bearer ${SWB_KEY}"}}'

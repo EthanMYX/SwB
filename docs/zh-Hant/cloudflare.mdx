@@ -75,7 +75,7 @@ SwB 在 `/companion/pair` 檢查配對碼，其他 Companion 請求則檢查裝�
 
 瀏覽器完整性檢查（Browser Integrity Check）可能會攔截代理發出的請求。在你的 Cloudflare 區域中，為下面這些 SwB 路徑新增一條[設定規則（Configuration Rule）](https://developers.cloudflare.com/rules/configuration-rules/)。
 
-將 `swb.example.com` 換成你的 SwB 主機名稱。使用下方的規則運算式。
+使用下方的規則運算式。
 
 ```text
 (http.host eq "swb.example.com" and (

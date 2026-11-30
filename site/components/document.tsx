@@ -2,7 +2,7 @@ import { DocsBody, DocsPage, DocsTitle, PageFooter, ViewOptionsPopover } from 'f
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { latestDocsKey } from '@/lib/docs-version';
 import { docsLoaders, markdownUrl, repository, siteUrl, type DocsPage as DocumentPage } from '@/lib/source';
-import { releaseBranch } from '@/lib/urls';
+import { hasSwbExample, releaseBranch } from '@/lib/urls';
 import { MdxLink } from '@/lib/mdx-address';
 import type { Locale } from '@/lib/i18n';
 import { useMDXComponents } from '@/mdx-components';
@@ -10,10 +10,11 @@ import footerStyles from './docs-footer.module.css';
 import { DocsNavigation } from './docs-navigation';
 import styles from './page-actions.module.css';
 import { PersonalizedMarkdownCopy } from './personalized-docs';
+import { SetAddressControl } from './set-address-control';
 import { SetupPrompt } from './setup-prompt';
 import { TranslationNote } from './translation-note';
 
-export function Document({ page, version = latestDocsKey }: { page: DocumentPage; version?: string }) {
+export async function Document({ page, version = latestDocsKey }: { page: DocumentPage; version?: string }) {
   const { body: MDX, title, toc, full } = page.data;
   const hasToc = Boolean(toc?.length);
   const versionLoader = docsLoaders.get(version)!;
@@ -21,6 +22,7 @@ export function Document({ page, version = latestDocsKey }: { page: DocumentPage
   const markdown = latest ? markdownUrl(page) : undefined;
   const sourcePath = latest ? page.path : `versions/${version}/${page.path}`;
   const githubUrl = `${repository}/blob/${releaseBranch}/docs/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
+  const hasAddress = latest && hasSwbExample(await page.data.getText('processed'));
   const startNext = page.slugs.join('/') === 'get-started' ? versionLoader.getPage(latest ? ['install'] : [], page.locale) : undefined;
 
   return (
@@ -37,6 +39,7 @@ export function Document({ page, version = latestDocsKey }: { page: DocumentPage
       <DocsTitle className="font-display font-extrabold tracking-tight">{title}</DocsTitle>
       <div className={styles.row} data-docs-actions>
         {markdown && <PersonalizedMarkdownCopy lang={page.locale as Locale} markdownUrl={markdown} />}
+        {hasAddress && <SetAddressControl lang={page.locale as Locale} />}
         <ViewOptionsPopover className={styles.button} markdownUrl={markdown} githubUrl={githubUrl} pageUrl={new URL(markdown ?? page.url, siteUrl).href} />
         <DocsNavigation />
       </div>

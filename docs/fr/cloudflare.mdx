@@ -75,7 +75,7 @@ SwB vérifie les codes d'appairage sur `/companion/pair`. Il vérifie la clé de
 
 La fonction Browser Integrity Check peut bloquer les requêtes des agents. Ajoutez une [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/) dans votre zone Cloudflare pour ces chemins SwB.
 
-Remplacez `swb.example.com` par le nom d'hôte de votre SwB. Utilisez cette expression de règle.
+Utilisez cette expression de règle.
 
 ```text
 (http.host eq "swb.example.com" and (

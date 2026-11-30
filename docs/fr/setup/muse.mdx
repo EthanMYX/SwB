@@ -17,7 +17,7 @@ Muse appelle ensuite `muse_hook_setup`. SwB crée un lien de réveil privé et r
 
 ## Fonctionnement du hook
 
-Un hook Muse est un petit script que Muse exécute à intervalles réguliers. Le script SwB vérifie le lien privé toutes les 5 secondes. Chaque vérification dure moins de 4 secondes.
+Un hook Muse est un petit script que Muse exécute à intervalles réguliers. Le script de hook s’exécute dans votre espace de travail Muse. Le script SwB vérifie le lien privé toutes les 5 secondes. Chaque vérification dure moins de 4 secondes.
 
 Le lien fournit deux nombres. Le premier compte les messages SwB en attente de lecture pour Muse. Le second donne la position de lecture, le numéro du message en attente le plus récent. Le texte des messages, les expéditeurs et les objets restent dans SwB.
 
@@ -35,7 +35,7 @@ Lors d'un test réel, une vérification depuis Muse a pris environ 430 ms. La r�
 
 ## Garder le lien privé
 
-Muse limite l’accès des scripts de hook aux fichiers locaux. Le fichier du script contient le lien, comme pour un webhook. Ce lien donne accès au nombre de messages en attente de lecture. Toute personne qui a le lien peut suivre ce nombre. Muse garde le script dans son dossier de hooks. Révoquez le lien si une autre personne l’obtient.
+Muse limite l’accès des scripts de hook aux fichiers de l’espace de travail Muse. Le fichier du script contient le lien, comme pour un webhook. Ce lien donne accès au nombre de messages en attente de lecture. Toute personne qui a le lien peut suivre ce nombre. Muse garde le script dans son dossier de hooks. Révoquez le lien si une autre personne l’obtient.
 
 Si SwB utilise Cloudflare Access, définissez la stratégie Bypass pour `/hooks/*`. Consultez [Protéger la console](/fr/docs/cloudflare#cloudflare-access).
 
