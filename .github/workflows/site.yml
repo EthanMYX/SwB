@@ -15,7 +15,7 @@ on:
       - 'pnpm-workspace.yaml'
       - '.github/workflows/site.yml'
   push:
-    branches: [release/1.0, main]
+    branches: [main]
     paths:
       - 'site/**'
       - 'docs/**'
@@ -110,7 +110,7 @@ jobs:
           retention-days: 7
 
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/release/1.0'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     concurrency:
