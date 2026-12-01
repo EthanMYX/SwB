@@ -4,6 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 const groups = [
   [
+    ['Claude Projects', 'claude-project', 'claude.png'],
     ['Claude', 'claude', 'claude.png'],
     ['ChatGPT', 'chatgpt', 'chatgpt.png'],
     ['ChatGPT dots', 'dots', 'dots.png'],
@@ -22,7 +23,6 @@ const groups = [
   ],
   [
     ['Capy Captain', 'capy-captain', 'public/marks/captain.webp'],
-    ['Claude Projects', 'claude-project', 'claude.png'],
     ['Orca', 'orca', 'orca.png'],
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
     ['Paseo', 'paseo', 'paseo.png'],

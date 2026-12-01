@@ -28,7 +28,7 @@ test('lists every app inside Apps with Connect another app last', async ({ page 
   await page.goto('/docs/setup/claude');
   const sidebar = await openSidebar(page);
   await expect(visibleItems(sidebar)).toHaveText([
-    'Get started', 'Apps', 'Assistants', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
+    'Get started', 'Apps', 'Assistants', 'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
     'Coding agents', 'Agent managers', 'Chat platforms', 'Events', 'MCP client', 'Connect another app',
     'How it works', 'Deploy', 'Reference', '', 'FAQ', 'About',
   ]);
