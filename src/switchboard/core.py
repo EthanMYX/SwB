@@ -31,6 +31,7 @@ from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockRefused, Call, on_demand_blocks
 from .blocks import load as load_block
+from .registrations import Registrations
 from .claims import ClaimError, Claims
 from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions
@@ -156,6 +157,7 @@ class Switchboard:
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
         self.claims = Claims(self.store)
+        self.registrations = Registrations(self)
         self.memory_git = MemoryGit(self)
         self.companions = Companions(self.store, self.audit, self)
         self.hook_wake = HookWake(self)

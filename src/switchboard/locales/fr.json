@@ -105,6 +105,7 @@
   "pages.claim.accessToken": "Jeton d’accès",
   "pages.claim.appId": "{term} de l'application",
   "pages.claim.appToken": "Jeton de niveau application",
+  "pages.claim.approve": "Approuver",
   "pages.claim.backupRemote": "Définissez un dépôt distant {https} ou {ssh} pour l'identifiant.",
   "pages.claim.botToken": "Jeton de bot",
   "pages.claim.capyKey": "Saisissez {prefix} suivi de {count} caractères",

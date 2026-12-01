@@ -105,6 +105,7 @@
   "pages.claim.accessToken": "액세스 토큰",
   "pages.claim.appId": "앱 {term}",
   "pages.claim.appToken": "앱 수준 토큰",
+  "pages.claim.approve": "승인",
   "pages.claim.backupRemote": "자격 증명에 사용할 {https} 또는 {ssh} 원격 저장소를 설정하세요.",
   "pages.claim.botToken": "봇 토큰",
   "pages.claim.capyKey": "{prefix} 뒤에 {count}자를 이어서 입력하세요",
