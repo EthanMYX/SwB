@@ -43,12 +43,13 @@ class ChatRoutingAdmin:
     def _selectable(row: dict[str, Any]) -> bool:
         return row["block"] != "project" or bool(row.get("routed_to"))
 
-    def target_choices(self, block: str | None = None) -> list[dict[str, Any]]:
+    def target_choices(self, block: str | None = None, *, console: bool = False) -> list[dict[str, Any]]:
         identity = ("id", "block", "agent", "harness", "detail", "claude_project")
+        rows = set_up_targets(self.core, self.by_address.values()) if console else self.by_address.values()
         return sorted(
             ({"slug": self.choices[row["address"]], "name": row.get("name") or self.choices[row["address"]], "kind": row["kind"],
-              **{key: row[key] for key in identity if isinstance(row.get(key), str)}}
-             for row in set_up_targets(self.core, self.by_address.values()) if row["block"] != block and self._selectable(row)),
+              **({key: row[key] for key in identity if isinstance(row.get(key), str)} if console else {})}
+             for row in rows if row["block"] != block and self._selectable(row)),
             key=lambda row: (row["name"].casefold(), row["slug"]),
         )
 
@@ -160,11 +161,12 @@ class ChatRoutingAdmin:
             return None
         return {"block": name, "title": block.manifest.title, "caps": {**asdict(caps), "direct_only": caps.direct_only}, "spaces": spaces}
 
-    def status(self, block: str | None = None, space: str | None = None, chat: str | None = None) -> dict[str, Any]:
+    def status(self, block: str | None = None, space: str | None = None, chat: str | None = None, *,
+               console: bool = False) -> dict[str, Any]:
         return {"blocks": [entry for name, provider in sorted(self.core.blocks.items())
                            if (block is None or block == name) and isinstance(getattr(provider, "caps", None), ChannelCaps)
                            and (entry := self._entry(provider, space, chat)) is not None],
-                "targets": self.target_choices() if self.owner else []}
+                "targets": self.target_choices(console=console) if self.owner else []}
 
     def set(self, block: str, space: str, chat: str, target: str) -> dict[str, Any]:
         if not self.owner:

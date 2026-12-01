@@ -185,13 +185,13 @@ def _routine_facts(core: Switchboard) -> dict[tuple[str, str], dict[str, Any]]:
                                               "set_up": row["status"] not in ROUTINE_UNSET}
         elif block.manifest.id == "grok-routine":
             for row in block.status(details=True)["routines"]:
-                facts[(name, row["name"])] = {"agent": "grok", "claude_project": None, "set_up": bool(row.get("url_present"))}
+                facts[(name, row["name"])] = {"agent": "grok", "claude_project": None, "set_up": True}
     return facts
 
 
 def set_up_targets(core: Switchboard, rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
     """The targets the owner set up on this server, for console pickers. A Claude routine has a routine ID and a token,
-    a Grok routine has its URL, a Capy Captain has a route to it, and an agent mailbox has a pairing key, a static key or
+    a Grok routine is registered, a Capy Captain has a route to it, and an agent mailbox has a pairing key, a static key or
     an OAuth token. Targets that other blocks list come from what the owner paired or configured, so they stay."""
     routines = _routine_facts(core)
     captains = {name: block._routed()[0] for name, block in core.blocks.items() if block.manifest.id == "capy"}

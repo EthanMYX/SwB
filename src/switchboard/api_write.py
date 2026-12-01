@@ -269,7 +269,7 @@ async def chat_routing(request: Request) -> JSONResponse:
     core, owner = request.app.state.core, _owner(request)
     if request.method in ("GET", "HEAD"):
         admin = await ChatRoutingAdmin.load(core, owner)
-        return JSONResponse(admin.status())
+        return JSONResponse(admin.status(console=True))
     body = await _body(request, _ChatMainBody)
     if body is None:
         return _error("invalid_request")
