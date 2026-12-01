@@ -6,8 +6,8 @@
   ],
   "available": {
     "argv": [
-      "cs",
-      "version"
+      "tmux",
+      "-V"
     ]
   },
   "list": {

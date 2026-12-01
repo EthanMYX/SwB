@@ -47,6 +47,8 @@ Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridg
 
 For Traycer, run the companion in the terminal of a Traycer agent. SwB then sends each message to an idle agent in the same Task with `traycer agent send`. To check it, send a test message from an owner session and see it in the open session.
 
+SwB delivers Traycer session messages to the `traycer` mailbox. Call `connect(what="agent-tool", choose={"agent":"traycer"})` for the agent in the session. Use that key in its MCP settings.
+
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 
 For Antigravity CLI, run it in a Rex pane to get messages in the open session. Use `--cap rex --cap hooks`. Set up the hook plugin with `swb hook antigravity --install-plugin`.
