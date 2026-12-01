@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import captain from "../../../../site/public/marks/captain.webp?no-inline"
 import { selectCodingAgents, setupChoices } from "../../../../site/lib/setup-picker"
 import { personalizeSwb, siteUrl } from "../../../../site/lib/urls"
-import { connectionGroup, isConnectionPlatform } from "@/app/navigation"
+import { isConnectionPlatform } from "@/app/navigation"
 import { LogoTile } from "@/components/logo-tile"
 import { appGroups } from "@/i18n/app-groups"
 import { agentToolNames, type AgentTool } from "@/lib/agent-identity"
@@ -22,12 +22,16 @@ const choices = [
     .filter(id => !sharedChoiceIds.has(id))
     .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
 ]
-const agentManagers: string[] = ["capy-captain", "orca", "conductor", "paseo"]
+const firstParty: string[] = ["claude-project", "claude", "claude-code", "chatgpt", "dots", "codex", "grok", "grok-bot", "antigravity-cli", "muse"]
+const thirdParty: string[] = ["amp", "factory", "devin", "capy-captain", "openclaw", "conductor", "orca", "paseo", "herdr", "rex", "paradev", "happy",
+  "orchestrator", "tembo", "hoplite", "agent-of-empires", "bb", "boxes", "claude-squad", "cmux", "emdash", "maestro", "monocode", "multica",
+  "openchamber", "traycer"]
+const groupOrder = { firstPartyAgents: firstParty, thirdPartyAgents: thirdParty, chatPlatformsEvents: connectionPlatforms }
+const rank = (order: string[], id: string) => order.includes(id) ? order.indexOf(id) : order.length
 const choiceGroups = appGroups.map(group => ({
   group,
-  choices: choices.filter(({ id, prompt }) => group === (isConnectionPlatform(id) ? connectionGroup(id)
-    : agentManagers.includes(id) ? "agentManagers" : id === "amp" || prompt === "coding-agent" ? "codingAgents" : "assistants"))
-    .sort((a, b) => group === "agentManagers" ? agentManagers.indexOf(a.id) - agentManagers.indexOf(b.id) : 0),
+  choices: choices.filter(({ id }) => group === (isConnectionPlatform(id) ? "chatPlatformsEvents" : firstParty.includes(id) ? "firstPartyAgents" : "thirdPartyAgents"))
+    .sort((a, b) => rank(groupOrder[group], a.id) - rank(groupOrder[group], b.id)),
 }))
 
 function setupDocs(prompt: string, origin: string, version: string, locale: Locale) {

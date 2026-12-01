@@ -114,11 +114,9 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
-    ["Assistants", ["Claude Projects", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
-    ["Coding agents", ["Claude Code", "Codex", "Antigravity CLI", "Amp"]],
-    ["Agent managers", ["Capy Captain", "Orca", "Conductor", "Paseo"]],
-    ["Chat platforms", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage"]],
-    ["Events", ["GitHub", "Webhooks"]],
+    ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity CLI", "Muse"]],
+    ["Third Party Agents & ADEs", ["Amp", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo"]],
+    ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
   ] as const
   for (const [heading, members] of groups) {
     const group = setup.getByRole("region", { name: heading, exact: true })
@@ -147,8 +145,8 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
 })
 
 for (const [locale, labels] of [
-  ["zh-CN", ["AI 助手", "编程智能体", "智能体管理工具", "聊天平台", "事件来源"]],
-  ["zh-TW", ["AI 助理", "程式開發代理", "代理管理工具", "聊天平台", "事件來源"]],
+  ["zh-CN", ["官方智能体", "第三方智能体与 ADE", "聊天平台与事件"]],
+  ["zh-TW", ["官方代理", "第三方代理與 ADE", "聊天平台與事件"]],
 ] as const) {
   test.describe(locale, () => {
     test.use({ locale })
@@ -156,10 +154,8 @@ for (const [locale, labels] of [
       await page.goto("/agents")
       for (const name of labels) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
       await page.goto("/settings")
-      const chat = page.getByRole("region", { name: labels[3], exact: true })
-      const events = page.getByRole("region", { name: labels[4], exact: true })
-      await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^Matrix/, /^WeChat ClawBot/, /^iMessage/])
-      await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhook/])
+      const chat = page.getByRole("region", { name: labels[2], exact: true })
+      await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^Matrix/, /^WeChat ClawBot/, /^iMessage/, /^GitHub/, /^Webhook/])
     })
   })
 }
@@ -351,7 +347,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   await expect(mac.getByText("notify", { exact: true })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "linux" })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "Offline" })).toBeVisible()
-  await expect(laptop.getByText("Agent managers", { exact: true })).toBeVisible()
+  await expect(laptop.getByText("Third Party Agents & ADEs", { exact: true })).toBeVisible()
   await expect(pairingCode).toHaveCount(0)
   await connections.screenshot({ path: testInfo.outputPath("connections-desktop.png") })
 
