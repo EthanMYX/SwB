@@ -50,6 +50,8 @@ Ask me to add an MCP server named `swb` in the client settings. Ask me to choose
 
 Have the new app call `inbox`. A successful call confirms the connection, even when the inbox is empty.
 
+If the new app supports `subscriptions/listen`, have it read `swb://inbox/me`. Have it listen to the `uri` in the answer. SwB sends `notifications/resources/updated` when a message arrives. The app then calls `inbox`. Subscribe to `switchboard.message.created` if the app supports MCP events.
+
 For a round trip, use an app with SwB owner access. On the SwB computer, you can use a private MCP session instead. Load `SWB_KEY_OWNER` from the instance `.env` inside the client. Send it only as a bearer token to the local SwB address. Keep the key out of commands, logs and chat.
 
 Call `send(to="agent:notes-bot", task="SwB setup test. Reply pong.")`. Replace `notes-bot` with the approved name. Ask the new agent to read the message with `inbox`. Ask it to answer with `reply` and the item's `handle`. From the owner session, call `wait` with the `conversation` returned by `send`. Show me the reply.

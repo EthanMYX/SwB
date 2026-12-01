@@ -60,3 +60,13 @@ connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 ```sh
 swb hook antigravity --install-plugin
 ```
+
+### 即時工作階段 [#live-session]
+
+在 [Rex](/zh-Hant/docs/setup/rex) 窗格中執行 Antigravity CLI，即可在已開啟的工作階段中接收訊息。使用 Rex 和 hooks 選項配對 Companion。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+SwB 把每則訊息輸入窗格。狀態 hook 把回覆送回寄件者。

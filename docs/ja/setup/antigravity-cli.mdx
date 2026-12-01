@@ -60,3 +60,13 @@ SwB プラグインをインストールしてください。
 ```sh
 swb hook antigravity --install-plugin
 ```
+
+### ライブセッション [#live-session]
+
+Antigravity CLI を [Rex](/ja/docs/setup/rex) のペインで実行すると、開いているセッションでメッセージを受け取れます。Rex とフックのオプションでコンパニオンをペアリングしてください。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+SwB は各メッセージをペインに入力します。ステータスフックが返信を送信者に返します。

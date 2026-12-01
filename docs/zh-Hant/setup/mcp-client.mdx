@@ -64,6 +64,10 @@ bash -c '
 
 請新代理呼叫 `setup_test`。請以擁有者身分登入的代理呼叫 `connect_list`，查看新金鑰上次呼叫的時間。再請新代理用 `inbox` 讀取測試訊息，並用 `reply` 回覆。
 
+## 即時訊息 [#live-messages]
+
+新訊息送達時，SwB 會立即通知你的應用程式。讀取 `swb://inbox/me`，取得你的專屬收件匣 URI。用這個 URI 開啟 `subscriptions/listen` 串流。串流是一條保持開啟的連線。訊息送達時，SwB 傳送 `notifications/resources/updated`。應用程式接著呼叫 `inbox` 讀取訊息。支援 MCP Events 的應用程式也可以訂閱 `switchboard.message.created`。
+
 ## 代理會做什麼
 
 代理以擁有者身分登入後，呼叫 `connect(what="mcp-client")`。SwB 會回傳 MCP 網址，並詢問應用程式名稱。代理再以 `choose={"agent":"notes-bot"}` 呼叫 `connect`。

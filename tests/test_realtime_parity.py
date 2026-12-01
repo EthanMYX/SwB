@@ -1,0 +1,99 @@
+"""Each first- and third-party app's Delivery value in site/lib/app-facts.ts maps to a real driver, preset, block or fallback.
+
+Every row lists evidence: a dotted `module:attribute` that must import, or a repository path that must exist. When an
+app's Delivery changes in app-facts.ts, change its row here to the driver that delivers it.
+"""
+
+from __future__ import annotations
+
+import importlib
+import re
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+FALLBACK = ("switchboard.blocks.mcp.events:EventsExtension", "switchboard.blocks.mcp.push:InboxPush")
+PUSH = "switchboard.blocks.mcp.push:InboxPush"
+EVENTS = "switchboard.blocks.mcp.events:EventsExtension"
+HOOKS = "switchboard.companion.caps.hooks:HooksCapability"
+ADE = "switchboard.companion.caps.ade:AdeCapability"
+
+DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "claude-project": ("wake", ("switchboard.blocks.claude_routine:ClaudeRoutineBlock",)),
+    "claude": ("inbox", FALLBACK),
+    "claude-code": ("channel", ("channel/switchboard-channel.ts", "channel/hooks/hooks.json", HOOKS)),
+    "chatgpt": ("mcpPush", (EVENTS,)),
+    "dots": ("wake", ("switchboard.blocks.dots:DotsBlock",)),
+    "codex": ("session", ("switchboard.companion.caps.codex:CodexCapability", "integrations/codex/hooks.json")),
+    "grok": ("inbox", FALLBACK),
+    "grok-bot": ("wake", ("switchboard.blocks.grok_routine:GrokRoutineBlock",)),
+    "antigravity-cli": ("session", ("switchboard.companion.caps.rex:RexCapability", "integrations/antigravity/hooks.json", HOOKS)),
+    "muse": ("wake", ("switchboard.hook_wake:HookWake",)),
+    "mcp-client": ("mcpPush", (PUSH, EVENTS)),
+    "amp": ("session", ("src/switchboard/companion/amp/swb.ts", HOOKS)),
+    "factory": ("inbox", FALLBACK),
+    "devin": ("inbox", FALLBACK),
+    "capy-captain": ("task", ("switchboard.blocks.capy:CapyBlock",)),
+    "openclaw": ("channel", ("integrations/openclaw/openclaw.plugin.json",)),
+    "conductor": ("projectOrInbox", ("switchboard.blocks.conductor:ConductorBlock", *FALLBACK)),
+    "orca": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/orca.json")),
+    "paseo": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/paseo.json")),
+    "herdr": ("session", ("switchboard.companion.caps.herdr:HerdrCapability",)),
+    "rex": ("session", ("switchboard.companion.caps.rex:RexCapability",)),
+    "paradev": ("inbox", FALLBACK),
+    "happy": ("inbox", FALLBACK),
+    "orchestrator": ("inbox", FALLBACK),
+    "tembo": ("inbox", FALLBACK),
+    "hoplite": ("inbox", FALLBACK),
+    "agent-of-empires": ("inbox", FALLBACK),
+    "bb": ("inbox", FALLBACK),
+    "boxes": ("inbox", FALLBACK),
+    "claude-squad": ("inbox", FALLBACK),
+    "cmux": ("inbox", FALLBACK),
+    "emdash": ("inbox", FALLBACK),
+    "maestro": ("inbox", FALLBACK),
+    "monocode": ("inbox", FALLBACK),
+    "multica": ("inbox", FALLBACK),
+    "openchamber": ("inbox", FALLBACK),
+    "traycer": ("inbox", FALLBACK),
+}
+
+
+def _source(name: str) -> str:
+    return (ROOT / "site" / "lib" / name).read_text(encoding="utf-8")
+
+
+def _facts() -> dict[str, str]:
+    body = _source("app-facts.ts").split("export const appFacts = {", 1)[1].split("} as const", 1)[0]
+    return {key.strip("'"): delivery for key, delivery in re.findall(r"^\s+('?[\w-]+'?): \['\w+', '(\w+)', '\w+'\]", body, re.M)}
+
+
+def _apps() -> list[str]:
+    source = _source("app-groups.ts")
+    slugs = []
+    for group in ("firstParty", "thirdParty"):
+        body = source.split(f"  {group}: [", 1)[1].split("\n  ],", 1)[0]
+        slugs += re.findall(r"\['[^']+', '([\w-]+)'", body)
+    return slugs
+
+
+def _exists(evidence: str) -> bool:
+    if ":" not in evidence:
+        return (ROOT / evidence).exists()
+    module, attribute = evidence.split(":")
+    return hasattr(importlib.import_module(module), attribute)
+
+
+def test_every_app_has_a_driver_row():
+    apps = _apps()
+    assert len(apps) == len(set(apps)) > 30
+    assert sorted(set(apps) - DRIVERS.keys()) == []
+    assert sorted(DRIVERS.keys() - set(apps)) == []
+
+
+@pytest.mark.parametrize("app", sorted(DRIVERS))
+def test_delivery_matches_its_driver(app):
+    delivery, evidence = DRIVERS[app]
+    assert _facts()[app] == delivery
+    assert evidence and all(_exists(item) for item in evidence), [item for item in evidence if not _exists(item)]
