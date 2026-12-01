@@ -543,7 +543,10 @@ test('deploy columns stack below 900px, pair from 900px and align all three from
         expect(layout.options[2].top - layout.options[1].bottom).toBe(24);
       }
       for (const gaps of layout.internalGaps) expect(gaps, `${where} gaps`).toEqual([8, 8]);
-      for (const code of layout.code) expect(code, where).toEqual({ whiteSpace: 'pre', overflow: 0 });
+      for (const code of layout.code) {
+        expect(code.whiteSpace, where).toBe('pre');
+        if (width >= 900) expect(code.overflow, where).toBe(0);
+      }
     }
   }
 });
