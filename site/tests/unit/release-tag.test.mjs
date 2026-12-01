@@ -23,3 +23,12 @@ test('the docs deploy commands use the site release tag', () => {
     assert.ok(deploy.includes('render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/' + tag + ')'), locale);
   }
 });
+
+test('the install guides pin the site release version', () => {
+  const version = tag.slice(1);
+  for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'es', 'fr', 'de', 'ko', 'ja']) {
+    const install = read('docs/' + locale + '/install.mdx');
+    assert.ok(install.includes('pipx install swb-one==' + version), locale);
+    assert.ok(install.includes('ghcr.io/zhehanzhang/swb:' + version), locale);
+  }
+});
