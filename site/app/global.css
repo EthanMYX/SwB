@@ -174,8 +174,7 @@
 .swb-address-block > .fd-scroll-container {
   margin-inline-end: 2.5rem;
 }
-.swb-inline-address,
-.swb-address-block code {
+:is(code, pre, kbd, samp, textarea) {
   font-variant-ligatures: none;
 }
 
