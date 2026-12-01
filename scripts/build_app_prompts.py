@@ -44,6 +44,8 @@ def coding_agent(base: str, app: str, name: str) -> str:
         others = [other for other in CLI_AGENTS.values() if other != name]
         text = "\n\n".join(p for p in text.split("\n\n") if not any(p.startswith(f"For {other}, ") for other in others))
         text = text.replace("Ask me to name the agent I use. ", "").replace("<name>", app)
+    else:
+        text = text.replace("Ask me to name the agent I use. ", f"Find the terminal agents that run in {name}. Use the name of each one in turn. ")
     return text
 
 

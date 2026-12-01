@@ -8,7 +8,7 @@ Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
 Use a SwB client with owner access to get the settings for the terminal agents I run in Claude Squad. If the SwB tools are missing, ask me to run `swb connect coding-agent` from my SwB folder. If I run SwB with uvx, use `uvx swb.one` in place of `swb`. Ask me to keep its output in my private terminal.
 
-Call connect(what="coding-agent"). Ask me to name the agent I use. Call `connect` again with `choose={"agent":"<name>"}`. In my terminal, use `swb connect coding-agent --choose agent=<name>` instead. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
+Call connect(what="coding-agent"). Find the terminal agents that run in Claude Squad. Use the name of each one in turn. Call `connect` again with `choose={"agent":"<name>"}`. In my terminal, use `swb connect coding-agent --choose agent=<name>` instead. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
 
 If `connect` gives OAuth settings, apply them on my computer. Use the matching command below as an alternative. Ask me to sign in to SwB in the browser.
 
