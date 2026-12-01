@@ -84,7 +84,7 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
         detail: kind === "conductor" ? "ade: conductor" : null },
     })),
   } }))
-  for (const [kind] of tools.filter(([kind]) => kind !== "conductor")) {
+  for (const [kind] of tools) {
     const path = fileURLToPath(new URL(`../../src/switchboard/slack/avatars/${kind}.png`, import.meta.url))
     await page.route(`**/avatars/${kind}.png`, route => route.fulfill({ path }))
   }
@@ -93,13 +93,9 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
   for (const [kind, name, title] of tools) {
     const row = region.getByRole("listitem").filter({ hasText: `${name} / ${title}` })
     await expect(row).toBeVisible()
-    if (kind === "conductor") {
-      await expect(row.locator("svg.lucide-bot")).toBeVisible()
-    } else {
-      const image = row.locator("img")
-      await expect(image).toHaveAttribute("src", `/avatars/${kind}.png`)
-      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(512)
-    }
+    const image = row.locator("img")
+    await expect(image).toHaveAttribute("src", `/avatars/${kind}.png`)
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(512)
   }
   await region.screenshot({ path: testInfo.outputPath("local-agent-tools.png"), animations: "disabled" })
 })

@@ -8,6 +8,7 @@ import chatgpt from "../../../src/switchboard/slack/avatars/chatgpt.png?no-inlin
 import claudeCode from "../../../src/switchboard/slack/avatars/claude-code.png?no-inline"
 import claude from "../../../src/switchboard/slack/avatars/claude.png?no-inline"
 import codex from "../../../src/switchboard/slack/avatars/codex.png?no-inline"
+import conductor from "../../../src/switchboard/slack/avatars/conductor.png?no-inline"
 import defaultAvatar from "../../../src/switchboard/slack/avatars/default.png?no-inline"
 import dots from "../../../src/switchboard/slack/avatars/dots.png?no-inline"
 import dsh from "../../../src/switchboard/slack/avatars/dsh.png?no-inline"
@@ -38,12 +39,12 @@ import { cn } from "@/lib/utils"
 
 const images: Record<string, string> = { discord, github, goose, imessage, lark, matrix, telegram, wechat }
 const fullBleed: Record<string, string> = { github: githubFull, imessage: imessageFull, telegram: telegramFull }
-const darkFill = new Set(["amp", "capy", "chatgpt", "github", "grok", "grok-bot", "orca", "paseo", "swb"])
+const darkFill = new Set(["amp", "capy", "chatgpt", "conductor", "github", "grok", "grok-bot", "orca", "paseo", "swb"])
 const lightFill = new Set(["antigravity", "codex", "dots", "gemini", "muse"])
 const ring = (mark?: string) => cn(mark && darkFill.has(mark) && "[.dark_&]:@mark-tile:outline [.dark_&]:@mark-tile:-outline-offset-1 [.dark_&]:@mark-tile:outline-white/28",
   mark && lightFill.has(mark) && "[:root:not(.dark)_&]:@mark-tile:outline [:root:not(.dark)_&]:@mark-tile:-outline-offset-1 [:root:not(.dark)_&]:@mark-tile:outline-black/22")
 const avatars: Record<string, string> = {
-  amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot,
+  amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
   muse, openclaw, orca, paseo, swb,
 }
 const aliases = [
