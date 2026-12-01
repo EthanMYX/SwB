@@ -136,7 +136,7 @@ async def test_advertises_and_lists_events(amake, modern):
     assert "nextCursor" not in listed
     [event] = listed["events"]
     assert event["name"] == EVENT
-    assert event["description"] == "A new message arrived in a switchboard mailbox."
+    assert event["description"] == "A new message arrived in a SwB mailbox."
     assert event["delivery"] == ["webhook"]
     assert event["inputSchema"] == {"type": "object", "properties": {"mailbox_id": {"type": "string"}},
                                     "required": ["mailbox_id"], "additionalProperties": False}
