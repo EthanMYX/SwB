@@ -470,6 +470,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             core.memory_git.credential_saved()
         for block in chats:
             await block.secret_saved("bot_token")
+        for block in core.blocks.values():
+            if block not in chats and (saved := getattr(block, "secret_saved", None)):
+                await saved(name)
         if claim.get("replacement"):
             for block in core.blocks.values():
                 if replaced := getattr(block, "credential_replaced", None):

@@ -75,9 +75,9 @@ def test_capy_claim_resume_and_restart(make, tmp_path, capy):
     assert refused.status_code == 303 and refused.headers["location"].startswith("/login?next=%2Fclaim%2F")
     claim(client, step["link"], CAPY_KEY)
     response = connect(client, "capy-captain")
-    assert response["done"] and "restart" in response["next"][0]["do"].lower()
-    assert "link" not in response["next"][0]
-    assert "restart" in core.health()["blocks"]["capy"]["next_step"].lower()
+    assert "Capy API key: present." in response["done"] and any(d.startswith("Available Captain") for d in response["done"])
+    assert "restart" not in json.dumps(response["next"]).lower()
+    assert "restart" not in (core.health()["blocks"]["capy"]["next_step"] or "").lower()
 
     async def verify_restart():
         restarted = new_core(tmp_path, capy, config=cfg, env=env)
@@ -99,7 +99,7 @@ def test_capy_route_waits_for_a_service_key(make, tmp_path, capy):
     assert "state" not in result and core.routes.list("capy")[0].target["captain"] == CAPTAIN
     assert "service" in core.health()["blocks"]["capy"]["next_step"]
     claim(client, result["next"][0]["link"], SERVICE_KEY)
-    assert "restart" in connect(client, "capy-captain")["next"][0]["do"].lower()
+    assert "restart" not in json.dumps(connect(client, "capy-captain")["next"]).lower()
 
     async def verify_restart():
         restarted = new_core(tmp_path, capy, config=cfg, env=env)

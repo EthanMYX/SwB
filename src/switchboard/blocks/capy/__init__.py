@@ -129,22 +129,11 @@ class CapyBlock(Block):
         super().__init__(core, config)
         core.store.x("CREATE UNIQUE INDEX IF NOT EXISTS capy_inbox_frame ON inbox(handle, json_extract(data, '$.frame_id')) "
                      "WHERE destination = 'capy' AND kind = 'reply' AND json_extract(data, '$.frame_id') IS NOT NULL")
-        key = core.secret(CAPY_KEY)
-        base = str(config.get("api_base", "https://api.capy.ai/api/v1"))
-        transport = config.get("transport")
-        self.api: CapyAPI | None = CapyAPI(base, key, transport=transport) if key else None
         self.send_key_env = str(config.get("send_key_env") or CAPY_SEND_KEY)
         self.identity = str(config.get("identity", "service"))
         if self.identity not in ("service", "personal"):
             raise ValueError("destinations.capy.identity must be service or personal")
-        self.keys: dict[str, CapyAPI] = {}
-        if self.api is not None:
-            self.keys[CAPY_KEY] = self.api
-            if self.send_key_env != CAPY_KEY and (send_key := core.secret(self.send_key_env)):
-                self.keys[self.send_key_env] = CapyAPI(base, send_key, transport=transport)
-            for env, value in sorted(core.cfg.env.items()):
-                if value and env not in self.keys and env.startswith(AS_PREFIX) and len(env) > len(AS_PREFIX):
-                    self.keys[env] = CapyAPI(base, value, transport=transport)
+        self.load_keys()
         self.key_checks: dict[str, dict[str, Any]] = {}
         self.check_interval_s = float(config.get("key_check_interval_s", 1800))
         self._titles: dict[str, str] = {}
@@ -297,6 +286,28 @@ class CapyBlock(Block):
                 log.exception("checking Capy keys failed")
             await asyncio.sleep(self.check_interval_s)
 
+    def load_keys(self) -> None:
+        """Build the Capy clients from the current keys, so a key saved through a claim link works at once."""
+        base = str(self.config.get("api_base", "https://api.capy.ai/api/v1"))
+        transport = self.config.get("transport")
+        key = self.core.secret(CAPY_KEY)
+        self.api: CapyAPI | None = CapyAPI(base, key, transport=transport) if key else None
+        self.keys: dict[str, CapyAPI] = {}
+        if self.api is None:
+            return
+        self.keys[CAPY_KEY] = self.api
+        if self.send_key_env != CAPY_KEY and (send_key := self.core.secret(self.send_key_env)):
+            self.keys[self.send_key_env] = CapyAPI(base, send_key, transport=transport)
+        for env, value in sorted(self.core.cfg.env.items()):
+            if value and env not in self.keys and env.startswith(AS_PREFIX) and len(env) > len(AS_PREFIX):
+                self.keys[env] = CapyAPI(base, value, transport=transport)
+
+    async def secret_saved(self, name: str) -> None:
+        if name in (CAPY_KEY, self.send_key_env):
+            self.load_keys()
+            self.key_checks.pop(name, None)
+            self.core.changed()
+
     def status(self) -> dict[str, Any]:
         if self.api is None:
             return {"sends_as": None, "following": [], "open_handles": 0}
@@ -310,21 +321,20 @@ class CapyBlock(Block):
         return {"open_handles": len(handles)}
 
     def config_step(self) -> str | None:
+        if (self.api is None and self.core.secret(CAPY_KEY)) or (self.api is not None and self.send_key_env not in self.keys
+                                                                  and self.core.secret(self.send_key_env)):
+            self.load_keys()
         if self.api is None:
-            if self.core.secret(CAPY_KEY):
-                return "Restart SwB to load the saved Capy API key."
             return "Create a key in Capy Settings → API and enter it through the private link from connect(what='capy-captain')."
         if not self._routed()[0]:
             return "Call connect(what='capy-captain') to route a Capy Captain."
         if self.identity == "service" and self.send_key_env not in self.keys and not any(env.startswith(AS_PREFIX) for env in self.keys):
-            if self.core.secret(self.send_key_env):
-                return "Restart SwB to load the saved Capy service key."
             return "Call connect(what='capy-captain') to save a Capy service user's key."
         return None
 
     def next_step(self) -> str | None:
         if self.api is not None and self.key_checks.get(CAPY_KEY, {}).get("status") == "rejected":
-            return "Replace the rejected Capy API key and restart SwB."
+            return "Replace the rejected Capy API key through the private link from connect(what='capy-captain')."
         return self.config_step()
 
     async def connect_steps(self, kind: str, principal: Principal, project: str | None,
@@ -393,12 +403,11 @@ class CapyBlock(Block):
                                                defaults=route.defaults if route and route.target.get("captain") else {"mode": "captain_thread"},
                                                allow_override=route.allow_override if route else False, note="Set by connect.")
             done.append(f"{scope} points to {describe(routed['target'])}.")
+        if not self.chain(principal.source) and self.core.secret(self.send_key_env):
+            self.load_keys()
         if not self.chain(principal.source):
-            if self.core.secret(self.send_key_env):
-                step = {"by": "person", "do": "Restart SwB to load the saved Capy service key."}
-            else:
-                step = self.token_step(principal, self.send_key_env,
-                                       "Create a read-write service user key in Capy Settings → API, then enter it through this private link.")
+            step = self.token_step(principal, self.send_key_env,
+                                   "Create a read-write service user key in Capy Settings → API, then enter it through this private link.")
             return {"done": done, "next": [step]}
         return {"done": done, "next": []}
 
