@@ -15,6 +15,8 @@ from ..harness import STATES, driver_name
 _BARE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}")
 _ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
 _PLACEHOLDER = re.compile(r"(?<!#)\{[a-zA-Z_][a-zA-Z0-9_]*\}")
+_OPTION = re.compile(r"--[a-z][a-z0-9-]{0,63}")
+_BIND = re.compile(r"[a-z][a-z0-9_]{0,31}")
 _FIELDS = {"session", "text", "caller", "receipt"}
 _MAX_FILE = 32_768
 MISSING = object()
@@ -75,6 +77,8 @@ def at(value: Any, path: tuple[str, ...]) -> Any:
 
 
 def expand(value: Any, bindings: dict[str, str]) -> Any:
+    if isinstance(value, tuple):
+        return value[0] + "=" + bindings[value[1][1:-1]]
     if isinstance(value, str) and _PLACEHOLDER.fullmatch(value):
         return bindings[value[1:-1]]
     return value
@@ -143,7 +147,7 @@ def _reply(value: Any, fields: set[str]) -> Reply:
 
 @dataclass(frozen=True)
 class Command:
-    argv: tuple[str, ...]
+    argv: tuple[str | tuple[str, str], ...]
     timeout: int
     stdin: bool = False
     expect: Conditions = ()
@@ -155,7 +159,7 @@ class Command:
 def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> tuple[Command, dict]:
     default, maximum = {"available": (2, 3), "list": (3, 3), "check": (2, 2), "send": (3, 3),
                         "wait": (3, 5), "read": (3, 5)}[operation]
-    options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt",
+    options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt output",
                "wait": "expect", "read": "expect reply"}[operation]
     outputs = {"list": ("json", "lines"), "send": ("json", "none")}.get(operation, ("json",))
     data = _object(value, "argv" + (" reply" if operation == "read" else ""),
@@ -163,18 +167,22 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
     output = data.get("output", "json")
     _require(output in outputs and (output != "none" or not ({"expect", "reply", "receipt"} & data.keys())),
              "Invalid output format.")
-    argv = data["argv"]
-    _require(isinstance(argv, list) and 0 < len(argv) <= 64 and all(_valid_text(arg, 4096) for arg in argv),
-             "Invalid argv.")
-    _require(_valid_executable(argv[0]), "Use a bare or absolute executable.")
-    variables = {"{" + field + "}" for field in (fields & _FIELDS)}
-    _require(all(arg in variables or not _PLACEHOLDER.search(arg) for arg in argv[1:]),
+    variables = {"{" + field + "}" for field in fields}
+    _require(isinstance(data["argv"], list) and 0 < len(data["argv"]) <= 64, "Invalid argv.")
+    argv = [(arg["option"], arg["value"]) if isinstance(arg, dict) and arg.keys() == {"option", "value"}
+            and isinstance(arg["option"], str) and _OPTION.fullmatch(arg["option"])
+            and isinstance(arg["value"], str) and arg["value"] in variables
+            else arg for arg in data["argv"]]
+    _require(all(isinstance(arg, tuple) or _valid_text(arg, 4096) for arg in argv), "Invalid argv.")
+    _require(isinstance(argv[0], str) and _valid_executable(argv[0]), "Use a bare or absolute executable.")
+    _require(all(isinstance(arg, tuple) or arg in variables or not _PLACEHOLDER.search(arg) for arg in argv[1:]),
              "Placeholders must occupy a whole argument.")
     stdin = "stdin" in data
     _require(not stdin or data["stdin"] == "text", "Stdin must be text.")
     if operation == "send":
-        _require("{session}" in argv and (int(stdin) + argv.count("{text}") == 1),
-                 "Send needs a session and one text input.")
+        texts = sum(arg == "{text}" or isinstance(arg, tuple) and arg[1] == "{text}" for arg in argv)
+        _require(any(arg == "{session}" or isinstance(arg, tuple) and arg[1] == "{session}" for arg in argv)
+                 and int(stdin) + texts == 1, "Send needs a session and one text input.")
         if "reply" in data:
             default, maximum = 120, 600
     _require(all(arg != "{text}" or argv[index - 1] == "--" for index, arg in enumerate(argv)),
@@ -208,6 +216,7 @@ class Driver:
     wait: Command | None
     read: Command | None
     without_caller: tuple[Command, Reply] | None
+    bind: tuple[tuple[str, tuple[str, ...]], ...] = ()
 
 
 def manifest(raw: bytes) -> Driver:
@@ -226,12 +235,16 @@ def manifest(raw: bytes) -> Driver:
              and all(isinstance(item, str) and _ENV_NAME.fullmatch(item) for item in env)
              and len(set(env)) == len(env), "Invalid environment variables.")
     common = {"caller"} if caller else set()
-    session_fields = common | {"session"}
-    send_fields = session_fields | {"text"}
     available, _ = _command(data["available"], "available", set())
-    listing, fields = _command(data["list"], "list", common, "sessions id name dir state states where present")
+    listing, fields = _command(data["list"], "list", common, "sessions id name dir state states where present bind")
     _object({key: fields[key] for key in fields if key not in {"argv", "timeout", "expect", "output"}},
-            "sessions id name dir state states", "where present")
+            "sessions id name dir state states", "where present bind")
+    bind = fields.get("bind", {})
+    _require(isinstance(bind, dict) and len(bind) <= 4 and all(
+        _BIND.fullmatch(key) and key not in _FIELDS for key in bind), "Invalid bound fields.")
+    bound = tuple((key, _path(path)) for key, path in bind.items())
+    session_fields = common | {"session"} | bind.keys()
+    send_fields = session_fields | {"text"}
     states = fields["states"]
     _require(isinstance(states, dict) and len(states) <= 32 and all(
         _valid_text(key, 80) and state in STATES for key, state in states.items()), "Invalid state map.")
@@ -249,7 +262,7 @@ def manifest(raw: bytes) -> Driver:
     if "without_caller" in data:
         alt = _object(data["without_caller"], "send reply")
         _require(caller and read and send.receipt is None, "A caller fallback needs a caller and a separate read.")
-        fallback_send, _ = _command(alt["send"], "send", {"session", "text"})
+        fallback_send, _ = _command(alt["send"], "send", {"session", "text"} | bind.keys())
         _require(fallback_send.receipt is None and fallback_send.reply is None, "A caller fallback needs a separate read.")
         fallback = fallback_send, _reply(alt["reply"], {"session", "text"})
     linux_executable = data.get("linux_executable")
@@ -260,7 +273,7 @@ def manifest(raw: bytes) -> Driver:
                  "Use one bare or absolute Linux executable for all operations.")
     return Driver(name, available, listing, *(_path(fields[key]) for key in ("sessions", "id", "name", "dir", "state")),
                   states, _conditions(fields.get("where", {}), common), tuple(map(_path, present)),
-                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, fallback)
+                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, fallback, bound)
 
 
 def drivers() -> tuple[dict[str, Driver], dict[str, str]]:

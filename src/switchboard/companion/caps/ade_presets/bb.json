@@ -1,0 +1,24 @@
+{
+  "name": "bb",
+  "caller_env": "BB_THREAD_ID",
+  "caller_error": "Run the companion in a bb thread.",
+  "environment": ["BB_SERVER_URL"],
+  "available": {
+    "argv": ["bb", "status", "--json"]
+  },
+  "list": {
+    "argv": ["bb", "thread", "list", "--limit", "8", "--json"],
+    "sessions": "",
+    "id": "id",
+    "name": "title",
+    "dir": "environmentPath",
+    "state": "status",
+    "states": {"pending": "ended", "idle": "idle", "starting": "working", "active": "working",
+               "stopping": "working", "error": "blocked"}
+  },
+  "send": {
+    "argv": ["bb", "thread", "tell", "{session}", "--mode", "queue", "--message-file", "-", "--json"],
+    "stdin": "text",
+    "expect": {"threadId": "{session}", "ok": true, "mode": "queue"}
+  }
+}

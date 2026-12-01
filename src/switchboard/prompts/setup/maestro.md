@@ -34,6 +34,7 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 
 | Local session | Companion option |
 | --- | --- |
+| Maestro tab | `--cap ade --cap hooks` |
 | Claude Code in Herdr | `--cap herdr --cap hooks` |
 | Claude Code in Rex | `--cap rex --cap hooks` |
 | Claude Code with status hooks | `--cap hooks` |
@@ -43,6 +44,8 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 | Agents in Agent of Empires, Claude Squad, cmux or Emdash | `--cap ade --cap hooks` |
 
 Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For cmux, start the companion in a cmux terminal in the workspace of the agents. For Emdash, turn on tmux sessions in the Emdash settings. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
+
+For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. SwB then sends each message into an open Maestro tab and queues it behind a busy turn.
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 

@@ -21,6 +21,21 @@ description: 把 OpenChamber 中的智能体连接到 SwB。
 
 在 OpenChamber 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
 
+## 向已打开的会话发送任务 [#open-session]
+
+SwB 可以把每条消息直接送入已打开的 OpenChamber 会话。OpenChamber 基于 OpenCode 运行。在设备上启动一个 OpenCode 服务器。按 [OpenChamber 服务器指南](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx)，用这个服务器启动 OpenChamber。
+
+```sh
+opencode serve --hostname 127.0.0.1 --port 4096
+OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
+```
+
+用同一个服务器地址启动 Companion。然后按 [OpenCode 步骤](/zh-Hans/docs/local-sessions#opencode)检查会话。
+
+```sh
+SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
+```
+
 ## 参考 [#reference]
 
 要进一步了解 OpenChamber，请访问 [openchamber.dev](https://openchamber.dev)。

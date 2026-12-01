@@ -1,0 +1,33 @@
+{
+  "name": "orchestrator",
+  "environment": ["AO_RUN_FILE", "AO_DATA_DIR"],
+  "available": {
+    "argv": ["ao", "version"]
+  },
+  "list": {
+    "argv": ["ao", "session", "ls", "--all", "--json"],
+    "sessions": "data",
+    "id": "id",
+    "name": "displayName",
+    "dir": "",
+    "state": "activity",
+    "states": {"active": "working", "idle": "idle", "waiting_input": "idle", "blocked": "blocked", "exited": "ended"},
+    "where": {"isTerminated": false}
+  },
+  "send": {
+    "argv": ["ao", "send", "--session", "{session}", {"option": "--message", "value": "{text}"}],
+    "output": "none"
+  },
+  "read": {
+    "argv": ["ao", "session", "get", "{session}", "--transcript", "200", "--cap", "0", "--json"],
+    "expect": {"session.id": "{session}"},
+    "reply": {
+      "items": "transcript.entries",
+      "after": {"kind": "message", "role": "user", "text": "{text}"},
+      "until": [{"kind": "message", "role": "user"}],
+      "match": {"kind": "message", "role": "assistant", "streaming": false},
+      "text": "text",
+      "first": true
+    }
+  }
+}

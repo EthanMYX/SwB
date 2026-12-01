@@ -159,6 +159,7 @@ class AdeCapability(Capability):
         self._active: dict[tuple[str, str], Wake] = {}
         self._starting: set[tuple[str, str]] = set()
         self._previous: dict[str, dict[str, Session]] = {}
+        self._bound: dict[tuple[str, str], dict[str, str]] = {}
         self._locks: dict[str, asyncio.Lock] = {}
 
     def available(self) -> str | None:
@@ -189,9 +190,14 @@ class AdeCapability(Capability):
                     or ident == bindings["caller"] or not matches(row, driver.where, bindings)
                     or any(at(row, path) in (MISSING, None, "") for path in driver.present)):
                 continue
+            bound = {key: at(row, path) for key, path in driver.bind}
+            if not all(isinstance(value, str) and LOCAL_SESSION_ID.fullmatch(value) and not value.startswith("-")
+                       for value in bound.values()):
+                continue
             raw_state = state if isinstance(state, str) else str(state).lower() if type(state) in (bool, int) else ""
             state = driver.states.get(raw_state, "unknown")
             if state != "ended":
+                self._bound[driver.name, ident] = bound
                 sessions[ident] = Session(driver.name, ident, agent=driver.name,
                                           name=_label(at(row, driver.label)), dir=folder_name(at(row, driver.dir)),
                                           state=state)
@@ -259,6 +265,7 @@ class AdeCapability(Capability):
             current = sessions.get(ident)
             if current is None or current.state not in ("idle", "done"):
                 raise CapabilityError(_BLOCKED)
+            bindings.update(self._bound.get(key, {}))
             if driver.check:
                 try:
                     await _run(driver, driver.check, bindings)
