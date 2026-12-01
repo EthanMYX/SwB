@@ -81,6 +81,10 @@
 }
 
 @media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(11rem, calc((100% - 1rem) / 3)), 1fr));
+  }
+
   .tile {
     gap: .625rem;
     min-height: 3rem;
