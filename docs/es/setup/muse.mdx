@@ -3,7 +3,9 @@ title: Muse
 description: Conecta Muse a SwB y despierta a Muse cuando llegan mensajes.
 ---
 
-Muse se conecta a SwB como conector personalizado. Después, un hook de Muse inicia Muse cuando le llegan mensajes de SwB.
+Muse es un asistente de IA con su propia app. Muse se conecta a SwB como conector personalizado. Después, un hook de Muse inicia Muse cuando le llegan mensajes de SwB.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
 
 ## Configurar Muse
 
@@ -17,7 +19,7 @@ Después, Muse llama a `muse_hook_setup`. SwB crea un enlace privado para desper
 
 ## Cómo funciona el hook
 
-Un hook de Muse es un script pequeño que Muse ejecuta de forma periódica. El script de SwB consulta el enlace privado cada 5 segundos. Cada consulta termina en menos de 4 segundos.
+Un hook de Muse es un script pequeño que Muse ejecuta de forma periódica. El script de hook se ejecuta en tu espacio de trabajo de Muse. El script de SwB consulta el enlace privado cada 5 segundos. Cada consulta termina en menos de 4 segundos.
 
 El enlace devuelve dos números. Uno es la cantidad de mensajes de SwB que Muse tiene por leer. El otro es un cursor, el número del mensaje por leer más reciente. El texto, los remitentes y los asuntos de los mensajes se quedan en SwB.
 
@@ -35,7 +37,7 @@ En una prueba real, una consulta de Muse tardó unos 430 ms. La respuesta a un m
 
 ## Mantener el enlace en privado
 
-Muse da a los scripts de hook acceso solo a los archivos locales. Por eso el enlace está en el archivo del script, igual que la dirección de un webhook. Cualquiera que tenga el enlace puede ver tu número de mensajes por leer y cuándo cambia. El enlace da acceso solo a ese número. Muse guarda el script en su carpeta de hooks. Revoca el enlace si otra persona lo obtiene.
+Muse da a los scripts de hook acceso solo a los archivos del espacio de trabajo de Muse. Por eso el enlace está en el archivo del script, igual que la dirección de un webhook. Cualquiera que tenga el enlace puede ver tu número de mensajes por leer y cuándo cambia. El enlace da acceso solo a ese número. Muse guarda el script en su carpeta de hooks. Revoca el enlace si otra persona lo obtiene.
 
 Si SwB usa Cloudflare Access, configura la política de bypass para `/hooks/*`. Consulta [Proteger la consola](/es/docs/cloudflare#cloudflare-access).
 

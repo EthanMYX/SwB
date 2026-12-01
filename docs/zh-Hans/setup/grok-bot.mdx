@@ -3,11 +3,13 @@ title: Grok Bot
 description: 用自定义连接器和一个由 SwB 唤醒的 routine，把 Grok Bot 连接到 SwB。
 ---
 
-Grok Bot 是 xAI 的桌面智能体应用。routine 是一项已保存的任务。这种连接使用 Webhook，也就是 SwB 为启动 routine 而调用的地址。
+Grok Bot 是你在 xAI 桌面应用中使用的 AI 助手。routine 是保存在 Grok Bot 中的任务。SwB 调用一个网址来启动 routine。这个网址称为 Webhook。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 开始之前
 
-在受支持的电脑上安装 [Grok Bot](https://x.ai/bot)，并用包含 Grok Bot 的套餐登录。
+在受支持的电脑上安装 [Grok Bot](https://x.ai/bot)。用包含 Grok Bot 的套餐登录。
 
 为 SwB 设置公网 HTTPS 地址和所有者登录。启用 `grok-routine` 模块。选定一个 SwB 项目。使用 OAuth 时，你在浏览器中批准访问。
 
@@ -33,7 +35,7 @@ Grok Bot 是 xAI 的桌面智能体应用。routine 是一项已保存的任务�
 
 ### 登录
 
-可选的 OAuth 客户端字段留空。如果 Grok Bot 打开了 SwB 登录页面，以所有者身份登录，并批准访问。 {/* unverified */}
+可选的 OAuth 客户端字段留空。如果 Grok Bot 打开了 SwB 登录页面，以所有者身份登录，并批准访问。
 
 ### 打开 routine
 
@@ -41,11 +43,11 @@ Grok Bot 是 xAI 的桌面智能体应用。routine 是一项已保存的任务�
 
 ### 保存 Webhook URL
 
-打开 Webhook 地址对应的认领链接。从 routine 中复制 **POST to**，粘贴到 **Webhook URL** 中，然后选择 **Save webhook url**。
+打开 Webhook 地址对应的认领链接。从 routine 中复制 **POST to**。粘贴到 **Webhook URL** 中。选择 **Save webhook url**。
 
 ### 保存密钥
 
-打开 Webhook 密钥对应的认领链接。从 routine 中复制 **key**，粘贴到 **Token** 中，然后选择 **Save token**。
+打开 Webhook 密钥对应的认领链接。从 routine 中复制 **key**。粘贴到 **Token** 中。选择 **Save token**。
 
 ### 告知 Grok Bot
 
@@ -82,3 +84,44 @@ Grok Bot 是 xAI 的桌面智能体应用。routine 是一项已保存的任务�
 用 `grok-routine:routine:<routine>` 启动 routine。用 `agent:grok` 向 Grok 邮箱发送消息。
 
 认领链接只能使用一次，30 分钟后过期。需要新链接时，再次调用 `connect`。要更改已保存的值，调用 `connect` 并把 `choose.replace` 设为 `url` 或 `secret`。
+
+## 参考 [#reference]
+
+### 通过终端设置 [#terminal-setup]
+
+要从终端开始设置，请运行 `swb connect grok-bot`。
+
+要注册 routine，请把 `project-triage` 换成 routine 的名称。把 `example` 换成 SwB 项目的短名称。
+
+```bash
+swb connect grok-bot --choose name=project-triage project=example auth=key
+```
+
+### 启动 routine [#how-a-wake-works]
+
+使用 `auth=key` 时，SwB 默认把密钥放在 `Authorization` 请求头中发送。使用 `auth=signature` 时，SwB 为请求签名。请求包含文本、对话标识、发送方和信任等级，有项目时还包含项目。遇到信任等级为 `owner` 的请求，routine 调用 `reply`。
+
+按名称向 routine 发送，或发送到 `grok:<slug>`，后者指向项目的主 routine。
+
+### 配置 [#configuration-reference]
+
+在 `config/swb.yaml` 中配置 `grok-routine`。
+
+手动设置时，在服务器环境中设置 `url_env` 和 `secret_env` 所指的变量。
+
+```yaml
+blocks:
+  grok-routine:
+    routines:
+      project-triage: {project: example, url_env: SWB_EXAMPLE_GROK_URL, auth: key, secret_env: SWB_EXAMPLE_GROK_SECRET}
+```
+
+| 键 | 用途 |
+| - | - |
+| `routines` | routine 名称到设置的映射 |
+| `routines.*.project` | SwB 项目的短名称。通用 routine 填 `null` |
+| `routines.*.primary` | 设为 `true` 时，它的项目优先选用这个 routine |
+| `routines.*.auth` | 填 `key` 发送密钥，填 `signature` 为请求签名。默认为 `key` |
+| `routines.*.header` | 携带密钥或签名的 HTTP 请求头。`key` 默认用 `Authorization`，`signature` 默认用 `Webhook-Signature` |
+| `routines.*.url_env` | 保存公网 HTTPS Webhook 地址的变量名 |
+| `routines.*.secret_env` | 保存密钥或签名密钥的变量名 |

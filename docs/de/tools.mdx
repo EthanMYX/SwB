@@ -15,7 +15,7 @@ Ein gekoppelter Schlüssel kann diese Tools im Rahmen des Zugriffs nutzen, den d
 | Gedächtnis und Projekte | Verwenden Sie `context_pack` und `project_list` im Rahmen des Zugriffs Ihres Schlüssels. Verwenden Sie die Gedächtnis-Tools in freigegebenen Bereichen |
 | Routen | Verwenden Sie `routes_list` und `routes_resolve`. Für `routes_set` und `routes_remove` setzen Sie `agent` auf Ihren eigenen Agentennamen. Verwenden Sie ein Projekt aus den Bereichen Ihres Schlüssels |
 | Einrichtung | Prüfen Sie den Status mit `switchboard_status` und `modes_status`. Client-Anleitungen erhalten Sie mit `connect`. Für die Einrichtung von Blöcken und für Kopplungscodes verwenden Sie die Anmeldung des Inhabers |
-| Blöcke | Verwenden Sie Block-Tools im Rahmen Ihres freigegebenen Zugriffs und der Aktionen, die der Kanalmodus erlaubt |
+| App-Verbindungen | Verwenden Sie Block-Tools im Rahmen Ihres freigegebenen Zugriffs und der Aktionen, die der Kanalmodus erlaubt |
 
 `login_link`, `connect_code`, `connect_list`, `connect_revoke`, `visibility_list` und `visibility_set` erfordern die uneingeschränkte Anmeldung des Inhabers. Verwenden Sie diese Anmeldung auch für `project_create`, `project_update`, `project_sync` und `space_mode`. Sie gibt außerdem Zugriff auf `memory_promote`, `routine_register`, `routine_add`, `routine_remove`, `discord_provision` und `telegram_provision`.
 
@@ -111,6 +111,7 @@ Für ein privates Projekt brauchen Sie eine Freigabe, die dieses Projekt nennt, 
 | Tool | Zweck |
 | - | - |
 | `connect` | Holt den nächsten Einrichtungsschritt für eine Plattform |
+| `setup_test` | Legt eine Testnachricht in Ihren eigenen Posteingang und prüft so eine neue Verbindung. Lesen Sie sie mit `inbox` oder `get_message`. Antworten Sie mit `reply` und ihrem `handle` |
 | `connect_code` | Erstellt einen Kopplungscode für einen neuen Agenten |
 | `connect_list` | Listet Agentenschlüssel auf |
 | `connect_revoke` | Entfernt einen Agentenschlüssel |
@@ -123,7 +124,7 @@ Für ein privates Projekt brauchen Sie eine Freigabe, die dieses Projekt nennt, 
 
 ### swb_guide
 
-Das Tool liefert die aktuelle Anleitung für den aufrufenden Agenten. SwB bestimmt die Rolle anhand der Anmeldung. Capy Captains und Koordinatoren erhalten `captain`. Coding-Agenten erhalten `coding-agent`. Alle anderen Agenten erhalten `routine`.
+Das Tool liefert die aktuelle Anleitung für den aufrufenden Agenten. SwB bestimmt die Rolle anhand der Anmeldung. Capy Captains und Koordinatoren erhalten `captain`. Terminal-Agenten erhalten `coding-agent`. Alle anderen Agenten erhalten `routine`.
 
 Der optionale Parameter `trigger` erlaubt `wake`, `message`, `handoff` und `setup`. Vorgabe ist `wake`. Der optionale Parameter `include_docs` ist standardmäßig `false`. Mit `true` enthält `docs` die verlinkten Seiten dieser SwB-Version.
 
@@ -165,7 +166,7 @@ Eine Route wählt ein Ziel für `send`. Verwenden Sie einen Block, der Routen an
 
 Mit `block` prüfen oder entfernen Sie eine Route für ein einzelnes Ziel. Standardmäßig prüft `routes_resolve` zuerst Agent und Projekt zusammen, dann das Projekt, dann den Agenten und zuletzt die globale Route. Auf jeder Ebene prüft es die Blöcke der Reihe nach und danach `agent`. Standardmäßig prüft `routes_remove` dieselbe Reihenfolge für genau diesen Agenten und dieses Projekt.
 
-## Block-Tools
+## Tools für App-Verbindungen [#block-tools]
 
 ### Capy
 
@@ -229,8 +230,28 @@ Diese Tools erscheinen, wenn der Block `claude-routine` aktiv ist. Eine Routine 
 | `telegram_status` | Zeigt die Telegram-Verbindung, die Räume und die offene Einrichtung |
 | `telegram_provision` | Holt als Inhaber die Einrichtungslinks und einen Einmal-Link zur Eingabe des Bot-Tokens |
 | `telegram_post` | Postet als Bot in einen Chat oder Thread, mit einer Freigabe des Inhabers |
+
+### Matrix
+
+| Tool | Zweck |
+| - | - |
+| `matrix_status` | Zeigt die Matrix-Verbindung, Bereiche und den Einrichtungsstand |
+| `matrix_provision` | Liefert dem Inhaber einen Einmal-Link zur Eingabe des Zugriffstokens |
+| `matrix_post` | Postet als Bot in einem Raum oder Thread mit Erlaubnis des Inhabers |
+
+### WeChat [#wechat]
+
+| Tool | Zweck |
+| - | - |
 | `wechat_reply` | Antwortet auf eine aktuelle Direktnachricht des WeChat-Inhabers |
 | `wechat_status` | Prüft die Verbindung mit WeChat ClawBot |
+
+### iMessage
+
+| Tool | Zweck |
+| - | - |
+| `imessage_reply` | Antwortet im iMessage-Chat mit dem Inhaber |
+| `imessage_status` | Prüft die iMessage-Verbindung |
 
 ### GitHub
 
@@ -246,7 +267,7 @@ Für Aktionen in GitHub-Unterhaltungen übergeben Sie die Unterhaltungs-ID von S
 | `github_notify_owner` | Leitet eine Nachricht für den Inhaber mit einem Link zum Issue oder Pull Request weiter |
 | `github_reply` | Antwortet im GitHub-Thread, der die SwB-Unterhaltung gestartet hat |
 
-### [Webhooks](/de/docs/blocks/webhooks)
+### [Webhooks](/de/docs/setup/webhooks)
 
 | Tool | Zweck |
 | - | - |

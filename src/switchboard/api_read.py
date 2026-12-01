@@ -17,8 +17,9 @@ from starlette.routing import Route
 
 from .agents import PRESETS
 from .api_display import (
-    CAPY_AVATAR_URL, captain_avatar_url, captain_target, captain_targets, capy_label, conversation_captain, display_name,
-    local_avatar_url, slack_profile_avatar,
+    CAPY_AVATAR_URL, ROUTINE_UNSET, DisplayText, captain_avatar_url, captain_target, captain_targets, capy_display, capy_label,
+    conversation_captain, display_name, stored_title_message,
+    local_avatar_url, set_up_targets, slack_profile_avatar,
 )
 from .api_identity import is_owner_source, registrant
 from .slack.avatar_files import agent_avatar_url
@@ -49,18 +50,66 @@ _PROMPT_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 _PROJECT = r"[a-z0-9][a-z0-9-]{0,47}"
 _SCOPE = rf"(?:general|project:{_PROJECT})"
 _CAPY_SENDERS = ("capy_thread", "capy", "captain")
-_CHAT_SENDERS = ("slack", "discord", "telegram", "wechat")
+_RELAY_SENDERS = ("discord", "telegram", "wechat", "imessage", "lark", "matrix")
+_CHAT_SENDERS = ("slack", *_RELAY_SENDERS)
 _SOURCE_NAMES = {"github": "GitHub", "slack": "Slack", "discord": "Discord", "telegram": "Telegram",
-                 "webhook": "Webhook", "wechat": "WeChat ClawBot"}
+                 "webhook": "Webhook", "wechat": "WeChat ClawBot", "imessage": "iMessage", "lark": "Feishu / Lark", "matrix": "Matrix"}
 _AGENT_NAMES = {"grok-bot": "Grok Bot", "grok-routine": "Grok Bot", "dots": "ChatGPT dots", "dot": "ChatGPT dots"}
-_WEBHOOK_DETAILS = frozenset({
-    "webhook secret unavailable", "missing signature", "invalid signature", "invalid JSON", "expected a JSON object", "invalid delivery id",
-    "unhandled event", "not completed", "unrouted repository", "channel mode ignored event", "channel mode off",
-    "work mode requires an owner event", "sender ignored",
-    "channel access restricted", "target access restricted", "sender rate limit", "assist target is missing",
-    "triage target is missing", "work target is missing", "assist target is unavailable", "triage target is unavailable",
-    "work target is unavailable", "CoreError", "BlockError", "ValueError",
-})
+_WEBHOOK_DETAILS = {
+    "webhook secret unavailable": "server.audit.detail.webhookSecret",
+    "missing signature": "server.audit.detail.signatureMissing",
+    "invalid signature": "server.audit.detail.signatureInvalid",
+    "invalid JSON": "server.audit.detail.jsonInvalid",
+    "expected a JSON object": "server.audit.detail.jsonObject",
+    "invalid delivery id": "server.audit.detail.deliveryId",
+    "unhandled event": "server.audit.detail.eventUnsupported",
+    "not completed": "server.audit.detail.eventIncomplete",
+    "unrouted repository": "server.audit.detail.repositoryRoute",
+    "channel mode ignored event": "server.audit.detail.modeIgnored",
+    "channel mode off": "server.audit.detail.channelOff",
+    "work mode requires an owner event": "server.audit.detail.ownerEvent",
+    "sender ignored": "server.audit.detail.senderIgnored",
+    "channel access restricted": "server.audit.detail.channelRestricted",
+    "target access restricted": "server.audit.detail.targetRestricted",
+    "sender rate limit": "server.audit.detail.senderLimit",
+    "assist target is missing": "server.audit.detail.assistTarget",
+    "triage target is missing": "server.audit.detail.triageTarget",
+    "work target is missing": "server.audit.detail.workTarget",
+    "assist target is unavailable": "server.audit.detail.assistUnavailable",
+    "triage target is unavailable": "server.audit.detail.triageUnavailable",
+    "work target is unavailable": "server.audit.detail.workUnavailable",
+    "CoreError": None,
+    "BlockError": None,
+    "ValueError": None,
+}
+_CHAT_DROP_DETAILS = {
+    ChatDrop.OFF: "server.audit.detail.channelOff",
+    ChatDrop.EXTERNAL_BOT: "server.audit.detail.externalBot",
+    ChatDrop.OWNER_REQUIRED: "server.audit.detail.ownerEvent",
+    ChatDrop.ASSIST_TARGET: "server.audit.detail.assistTarget",
+    ChatDrop.TRIAGE_TARGET: "server.audit.detail.triageTarget",
+    ChatDrop.WORK_TARGET: "server.audit.detail.workTarget",
+    ChatDrop.TARGET_UNAVAILABLE: "server.audit.detail.targetUnavailable",
+    ChatDrop.CAPTAIN_TARGET: "server.audit.detail.captainTarget",
+    ChatDrop.PROJECT_UNAVAILABLE: "server.audit.detail.projectUnavailable",
+    ChatDrop.PROJECT_MISMATCH: "server.audit.detail.projectMismatch",
+    ChatDrop.CHANNEL_RESTRICTED: "server.audit.detail.channelRestricted",
+    ChatDrop.TARGET_RESTRICTED: "server.audit.detail.targetRestricted",
+    ChatDrop.SENDER_LIMIT: "server.audit.detail.senderLimit",
+    ChatDrop.PAUSED: "server.audit.detail.conversationPaused",
+    ChatDrop.ROUTE_CHANGED: "server.audit.detail.routeChanged",
+    ChatDrop.DELIVERY_FAILED: "server.audit.detail.deliveryFailed",
+}
+_PROJECT_UPDATE_DETAILS = {
+    "Renamed project.": "server.audit.detail.projectRenamed",
+    "Updated description.": "server.audit.detail.projectDescription",
+    "Updated links.": "server.audit.detail.projectLinks",
+    "Archived project.": "server.audit.detail.projectArchived",
+    "Restored project.": "server.audit.detail.projectRestored",
+    "Set project to private.": "server.audit.detail.projectPrivate",
+    "Set project privacy to standard.": "server.audit.detail.projectStandard",
+    "Updated project.": "server.audit.detail.projectUpdated",
+}
 
 
 def _fields(row: Any, *names: str) -> dict[str, Any]:
@@ -111,7 +160,10 @@ async def health(request: Request) -> JSONResponse:
 
 async def routes(request: Request) -> JSONResponse:
     core = request.app.state.core
-    configured = core.routes.list()
+    return JSONResponse({"routes": await route_items(core, core.routes.list())})
+
+
+async def route_items(core: Any, configured: list[Any]) -> list[dict[str, Any]]:
     captains = await captain_targets(core, (route.destination for route in configured if route.target.get("captain")))
     items = []
     for route in configured:
@@ -129,7 +181,7 @@ async def routes(request: Request) -> JSONResponse:
             "target": {"destination": route.destination, "kind": kind, "id": ident, "name": name},
             "defaults": defaults,
         })
-    return JSONResponse({"routes": items})
+    return items
 
 
 async def visibility(request: Request) -> JSONResponse:
@@ -171,23 +223,48 @@ def _audit_item(core: Any, row: Any, captains: dict[str, dict[str, Any]]) -> dic
     project: str | None = None
     metadata: dict[str, Any] = {}
     detail = None
+    detail_key = None
+    detail_args: dict[str, str | int] = {}
     recorded_detail = row["detail"]
     if action == "webhook" and recorded_detail in _WEBHOOK_DETAILS:
         detail = recorded_detail
+        detail_key = _WEBHOOK_DETAILS[recorded_detail]
     elif action == "auth_failure" and (recorded_detail in SIGN_IN_FAILURES.get(target, ())
                                       or (recorded_detail == "csrf" and (not target or target in CSRF_AUDIT_PATHS))):
         detail = recorded_detail
     elif action == CHAT_DROP_ACTION and fields["outcome"] == "dropped" and recorded_detail in ChatDrop:
         detail = recorded_detail
+        detail_key = _CHAT_DROP_DETAILS.get(recorded_detail)
     elif action == "triage.notify_owner" and fields["outcome"] == "refused" and recorded_detail == OWNER_NOTE_REQUIRED:
         detail = recorded_detail
+        detail_key = "server.audit.detail.ownerNote"
     elif action == "owner_delivery" and recorded_detail in ("active", "project", "global", "owner_delivery_pending"):
         detail = recorded_detail
     elif action == "tool_refused" and fields["destination"] == "mcp":
-        from .blocks.mcp.policy import REFUSAL_DETAILS
+        from .blocks.mcp import policy
 
-        if recorded_detail in REFUSAL_DETAILS:
+        if recorded_detail in policy.REFUSAL_DETAILS:
             detail = recorded_detail
+        detail_key = {
+            policy.AUTH_REQUIRED: "server.audit.detail.authRequired",
+            policy.OWNER_REQUIRED: "server.audit.detail.ownerRequired",
+            policy.ROUTE_REQUIRED: "server.audit.detail.routeRequired",
+            policy.CONVERSATION_REQUIRED: "server.audit.detail.conversationRequired",
+            policy.SCOPE_REQUIRED: "server.audit.detail.scopeRequired",
+            policy.TARGET_REQUIRED: "server.audit.detail.targetRequired",
+            policy.TOOL_REQUIRED: "server.audit.detail.toolRequired",
+            policy.POLICY_REQUIRED: "server.audit.detail.policyRequired",
+            policy.MODE_REQUIRED: "server.audit.detail.modeRequired",
+            policy.CONFIRMATION_REQUIRED: "server.audit.detail.confirmationRequired",
+            policy.GRANT_REQUIRED: "server.audit.detail.grantRequired",
+            policy.MEMORY_WRITER_REQUIRED: "server.audit.detail.memoryWriterRequired",
+            policy.CONVERSATION_NOT_FOUND: "server.audit.detail.conversationMissing",
+            policy.CONVERSATION_CONFLICT: "server.audit.detail.conversationConflict",
+            policy.MESSAGE_NOT_FOUND: "server.audit.detail.messageMissing",
+            policy.MEMORY_NOT_FOUND: "server.audit.detail.memoryMissing",
+            policy.PROJECT_LINK_REQUIRED: "server.audit.detail.projectLinkRequired",
+            policy.ROUTE_TARGET_KIND: "server.audit.detail.routeTargetKind",
+        }.get(detail)
     if action in ("auth_failure", "auth_missing", "oauth_refused", "rate_limited"):
         if fields["target"] not in _AUTH_PATHS:
             fields["target"] = None
@@ -198,8 +275,9 @@ def _audit_item(core: Any, row: Any, captains: dict[str, dict[str, Any]]) -> dic
             fields["client"] = None
     else:
         for value, field in ((target, "target_label"), (ref, "ref_label")):
-            if label := capy_label(value, fields["destination"], captains):
-                metadata[field] = label
+            label, key = capy_display(value, fields["destination"], captains)
+            if label:
+                metadata.update(DisplayText(label, key).fields(field))
         if captain := captain_target(target, fields["destination"], captains):
             metadata["target_avatar_url"] = captain_avatar_url(core, captain)
         if ref and _reference(ref):
@@ -219,7 +297,8 @@ def _audit_item(core: Any, row: Any, captains: dict[str, dict[str, Any]]) -> dic
                     route = None
                 if isinstance(route, dict):
                     if name := route_audit_name(route.get("target_name")):
-                        metadata["target_name"] = capy_label(name, fields["destination"], captains) or name
+                        label, key = capy_display(name, fields["destination"], captains)
+                        metadata.update(DisplayText(label or name, key).fields("target_name"))
                         if captain := captain_target(name, fields["destination"], captains):
                             metadata["target_avatar_url"] = captain_avatar_url(core, captain)
                     if type(count := route.get("repo_count")) is int and count >= 0:
@@ -228,6 +307,14 @@ def _audit_item(core: Any, row: Any, captains: dict[str, dict[str, Any]]) -> dic
             project = project or target
             if action in ("project_create", "project_update") and fields["outcome"] == "ok":
                 detail = recorded_detail
+                if action == "project_create" and detail == "Created project.":
+                    detail_key = "server.audit.detail.projectCreated"
+                elif action == "project_update" and detail:
+                    keys = [_PROJECT_UPDATE_DETAILS.get(part) for part in re.split(r"(?<=\.) ", detail)]
+                    if all(keys):
+                        detail_key = keys[0]
+                        if len(keys) > 1:
+                            metadata["project_change_keys"] = keys[1:]
         elif action in ("routine_add", "routine_claim"):
             if match := re.fullmatch(rf"(?:routine )?(trig_[A-Za-z0-9]{{1,80}}) for ({_PROJECT})( \(new project\))?", row["excerpt"]):
                 metadata["routine_id"] = match[1]
@@ -253,14 +340,18 @@ def _audit_item(core: Any, row: Any, captains: dict[str, dict[str, Any]]) -> dic
             detail = recorded_detail
         elif action == "memory_delete" and recorded_detail == "Deleted memory.":
             detail = recorded_detail
+            detail_key = "server.audit.detail.memoryDeleted"
         elif action == "turn_cap":
             if match := re.fullmatch(r"paused at ([0-9]{1,10}) turns", row["detail"] or ""):
                 metadata["turn_cap"] = int(match[1])
                 detail = recorded_detail
+                detail_key = "server.audit.detail.turnCap"
+                detail_args = {"count": metadata["turn_cap"]}
         elif action == "visibility_set" and row["detail"] in ("shared", "private"):
             metadata["visibility"] = row["detail"]
             detail = recorded_detail
-    return {**fields, "at": iso(row["at"]), "project": project, "metadata": metadata, "detail": detail,
+    detail_fields = DisplayText(detail, detail_key, detail_args).fields("detail") if detail is not None else {"detail": None}
+    return {**fields, "at": iso(row["at"]), "project": project, "metadata": metadata, **detail_fields,
             "excerpt": "" if not row["excerpt"] else None}
 
 
@@ -271,7 +362,8 @@ async def _agents(core: Any) -> dict[str, Any]:
         if block.manifest.id == "claude-routine":
             routines.extend({"block": block.name, **_fields(r, "name", "kind", "agent", "project", "routine_id", "claude_project",
                                                            "slugs", "source", "status", "primary", "visibility", "created_by",
-                                                           "created_at", "last_seen_at")} for r in block.rows(details=True))
+                                                           "created_at", "last_seen_at")} for r in block.rows(details=True)
+                            if r["status"] not in ROUTINE_UNSET)
         elif block.manifest.id == "grok-routine":
             slugs = {t["id"]: t["slugs"] for t in targets if t["block"] == block.name}
             routines.extend({"block": block.name, "kind": "project" if r["project"] else "general", "agent": "grok",
@@ -287,14 +379,24 @@ async def _agents(core: Any) -> dict[str, Any]:
                        "claim_url": f"/routines/claim/owner/{row['registration']}",
                        "created_at": iso(row["created_at"]), "expires_at": iso(row["expires_at"]),
                        "new_project": _scalars(new_project, "name", "description") if isinstance(new_project, dict) else None})
+    aliases: dict[str, list[str]] = {}
+    for alias in core.store.q("SELECT alias, target FROM target_aliases ORDER BY alias"):
+        aliases.setdefault(alias["target"], []).append(alias["alias"])
+    for row in routines:
+        row["visibility_resource"] = f"target:{row['name']}"
+        row["address"] = f"{row['block']}:routine:{row['name']}"
+        row["aliases"] = aliases.get(row["address"], [])
     for row in [*routines, *claims]:
         row["registrant"] = registrant(core, row.get("created_by"))
     keys = [{**_fields(k, "id", "agent", "project", "client", "created_by"), "created_at": iso(k["created_at"]),
-             "last_used_at": iso(k["last_used_at"]), "registrant": registrant(core, k["created_by"], legacy_delegate=True)}
+             "last_used_at": iso(k["last_used_at"]), "registrant": registrant(core, k["created_by"], legacy_delegate=True),
+             "aliases": aliases.get(f"agent:{k['agent']}", []),
+             "access": {kind: None if (limits := getattr(core.cfg, f"key_{kind}").get(k["agent"])) is None else list(limits)
+                        for kind in ("scopes", "tools", "targets")}}
             for k in core.connections.list()]
     discovered: dict[str, list[dict[str, Any]]] = {"captain": [], "dot": []}
     configured_routes = core.routes.list()
-    for target in targets:
+    for target in set_up_targets(core, targets):
         kind = target["kind"]
         if kind in discovered:
             slugs = [s for s in target["slugs"] if SLUG_RE.fullmatch(s)]
@@ -325,6 +427,8 @@ async def _agents(core: Any) -> dict[str, Any]:
                 "last_seen_at": target.get("last_seen_at"),
                 "online": core.blocks[target["block"]].online,
                 "visibility": show(core.visibility.rule(*(f"target:{s}" for s in slugs))) if slugs else show(core.visibility.defaults["target"]),
+                **({"visibility_resource": f"target:{slugs[0]}"} if slugs else {}),
+                "aliases": aliases.get(target["address"], []),
             })
     return {"routines": routines, "keys": keys, "pending_claims": claims, "captains": discovered["captain"], "dots": discovered["dot"],
             "static_keys": [k.name for k in core.cfg.static_keys]}
@@ -377,7 +481,11 @@ def _sender(core: Any, sender: Any, destination: str, captains: dict[str, dict[s
     avatar = local_avatar_url(core, sender.get("avatar_url"))
     if out.get("kind") == "watch":
         provider = _provider(core, out.get("block"))
-        out["name"] = f"{_SOURCE_NAMES[provider]} watch" if provider in _SOURCE_NAMES else "Watch digest"
+        if provider in _SOURCE_NAMES:
+            platform = _SOURCE_NAMES[provider]
+            out.update(DisplayText(f"{platform} watch", "server.inbox.sender.platformWatch", {"platform": platform}).fields("name"))
+        else:
+            out.update(DisplayText("Watch digest", "inbox.filter.watchDigest").fields("name"))
     elif out.get("kind") in _CAPY_SENDERS:
         upstream = sender.get("sender")
         ident = _reference(upstream.get("id") if isinstance(upstream, dict) else out.get("thread_id"))
@@ -388,6 +496,8 @@ def _sender(core: Any, sender: Any, destination: str, captains: dict[str, dict[s
                 out["author"] = out["name"] = name
     elif agent := _reference(out.get("agent")):
         out["name"] = _agent_name(core, agent, out.get("label"))
+        if agent.lower() == "owner":
+            out.update(DisplayText("Owner", "server.display.owner").fields("name"))
         avatar = avatar or _agent_avatar(agent, out["name"])
     elif name := display_name(out.get("user_name")) or display_name(out.get("author")):
         out["name"] = name
@@ -430,7 +540,7 @@ def _inbox_first_items(core: Any, handles: list[str]) -> dict[str, tuple[str, di
 
 
 def _conversation_target(core: Any, row: dict[str, Any], target: str | None, kind: str | None,
-                         captains: dict[str, dict[str, Any]]) -> tuple[str, str | None, str | None]:
+                         captains: dict[str, dict[str, Any]]) -> tuple[DisplayText, str | None, str | None]:
     destination = row["destination"]
     meta, destination_kind = row["meta"], _provider(core, destination)
     raw = _reference(row.get("target")) or _reference(target)
@@ -440,15 +550,15 @@ def _conversation_target(core: Any, row: dict[str, Any], target: str | None, kin
         block, sep, ident = raw.partition(":")
         if sep and block == "agent":
             if ident == "grok" and _object(row["state"].get("routine")).get("fired") is True:
-                return "Grok Bot", "routine", agent_avatar_url("grok-bot")
+                return DisplayText("Grok Bot"), "routine", agent_avatar_url("grok-bot")
             label = _agent_name(core, ident)
-            return label, "agent", _agent_avatar(ident, label)
+            return DisplayText(label, "server.display.owner" if ident.lower() == "owner" else None), "agent", _agent_avatar(ident, label)
         if sep and block == "project":
             try:
                 label = route_audit_name(core.projects.get(ident).name) or ident
             except ProjectError:
                 label = ident
-            return label, "project", None
+            return DisplayText(label), "project", None
         if sep and ":" in ident:
             kind, ident = ident.split(":", 1)
             provider = _provider(core, block) or provider
@@ -457,22 +567,24 @@ def _conversation_target(core: Any, row: dict[str, Any], target: str | None, kin
             if kind == "dot" and isinstance(dot := meta.get("dot"), str) and SLUG_RE.fullmatch(dot):
                 label = dot
         if kind == "agent" or not sep and (raw in core.agents or raw == row["owner"]):
-            label = _agent_name(core, ident if sep else raw)
-            return label, "agent", _agent_avatar(ident if sep else raw, label)
+            agent = ident if sep else raw
+            label = _agent_name(core, agent)
+            return DisplayText(label, "server.display.owner" if agent.lower() == "owner" else None), "agent", _agent_avatar(agent, label)
     elif destination_kind == "capy":
         raw = _reference(row["ref"])
     captain = conversation_captain(raw, destination, kind or ("captain" if raw == "captain" else None), captains)
     if captain or kind == "captain" or raw == "captain":
-        label = capy_label(raw, destination, captains, name=label)
-        if captain:
-            label = capy_label(captain["address"], destination, captains)
-        return label or "Captain", "captain", (captain_avatar_url(core, captain) if captain else None) or CAPY_AVATAR_URL
-    label = capy_label(raw, destination, captains, name=label) or label
+        label, key = (capy_display(captain["address"], destination, captains) if captain
+                      else capy_display(raw, destination, captains, name=label))
+        return DisplayText(label or "Captain", key if label else "server.display.captain"), "captain", (
+            captain_avatar_url(core, captain) if captain else None) or CAPY_AVATAR_URL
+    capy, key = capy_display(raw, destination, captains, name=label)
+    label = capy or label
     agent = row["owner"]
     if not label:
         label = _agent_name(core, agent)
-        return label, "agent", _agent_avatar(agent, label)
-    return label, kind or ("thread" if provider == "capy" else None), agent_avatar_url(kind or "") or agent_avatar_url(provider or "")
+        return DisplayText(label, "server.display.owner" if agent.lower() == "owner" else None), "agent", _agent_avatar(agent, label)
+    return DisplayText(label, key), kind or ("thread" if provider == "capy" else None), agent_avatar_url(kind or "") or agent_avatar_url(provider or "")
 
 
 def _watch_sender(payload: dict[str, Any], sender: dict[str, Any]) -> dict[str, Any]:
@@ -480,17 +592,19 @@ def _watch_sender(payload: dict[str, Any], sender: dict[str, Any]) -> dict[str, 
 
 
 def _telegram_label(block: Any, space: str | None, chat: str | None, topic: Any, name: str | None = None,
-                    topic_name: Any = None) -> str:
+                    topic_name: Any = None) -> DisplayText:
     if block and chat and re.fullmatch(r"-?[0-9]{1,20}", chat):
         name = name or route_audit_name(block._group_names.get(int(chat)) or block._seen.get(int(chat), {}).get("title"))
     label = name or space or "Telegram"
     if re.fullmatch(r"[1-9][0-9]{0,17}", str(topic)) and int(topic) > 1:
         known = route_audit_name(block.topic_name(chat, int(topic))) if block and chat else None
-        label += " › " + (known or route_audit_name(topic_name) or f"Topic {topic}")
-    return label
+        if topic_label := known or route_audit_name(topic_name):
+            return DisplayText(f"{label} › {topic_label}")
+        return DisplayText(f"{label} › Topic {topic}", "server.inbox.location.topicInChat", {"chat": label, "topic": str(topic)})
+    return DisplayText(label)
 
 
-def _discord_label(block: Any, channel: str | None, thread: str | None, name: str | None = None) -> str:
+def _discord_label(block: Any, channel: str | None, thread: str | None, name: str | None = None) -> DisplayText:
     channels = block.channels if block else {}
     info = channels.get(channel)
     if not thread and info and info.type in (10, 11, 12) and info.parent_id:
@@ -500,11 +614,19 @@ def _discord_label(block: Any, channel: str | None, thread: str | None, name: st
     label = "#" + channel_name.lstrip("#") if channel_name else "Channel"
     if thread:
         info = channels.get(thread)
-        label += " › " + (route_audit_name(info.name if info else None) or "Thread")
-    return label
+        thread_name = route_audit_name(info.name if info else None)
+        text = f"{label} › {thread_name or 'Thread'}"
+        if channel_name and thread_name:
+            return DisplayText(text)
+        if thread_name:
+            return DisplayText(text, "server.inbox.location.namedThread", {"thread": thread_name})
+        if channel_name:
+            return DisplayText(text, "server.inbox.location.threadInChannel", {"channel": label})
+        return DisplayText(text, "server.inbox.location.thread")
+    return DisplayText(label, None if channel_name else "inbox.filter.channel")
 
 
-def _channel_target(core: Any, destination: str, raw: str | None, location: dict[str, str]) -> tuple[str, str] | None:
+def _channel_target(core: Any, destination: str, raw: str | None, location: dict[str, Any]) -> tuple[DisplayText, str] | None:
     if not raw:
         return None
     block = destination
@@ -527,16 +649,22 @@ def _channel_target(core: Any, destination: str, raw: str | None, location: dict
             space, channel = match.groups()
             runtime = core.slack.runtimes.get(space or location.get("space")) if core.slack else None
             name = route_audit_name(runtime.channel_names.get(channel)) if runtime else None
+            key, args = None, {}
             if not name and location.get("channel") == channel:
                 name = location.get("channel_label")
-            return ("#" + (name or channel).lstrip("#") if name or channel.startswith("#") else
-                    "Direct message" if channel.startswith("D") else "Channel"), provider
+                key, args = location.get("channel_label_key"), location.get("channel_label_args", {})
+            if name or channel.startswith("#"):
+                text = "#" + (name or channel).lstrip("#")
+                return DisplayText(text, key, args), provider
+            if channel.startswith("D"):
+                return DisplayText("Direct message", "server.inbox.location.directMessage"), provider
+            return DisplayText("Channel", "inbox.filter.channel"), provider
     if provider == "github" and (match := re.fullmatch(r"([\w.-]+/[\w.-]+)[#:](\d+)", raw)):
-        return f"{match[1]}#{match[2]}", provider
+        return DisplayText(f"{match[1]}#{match[2]}"), provider
     return None
 
 
-def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any], payload: dict[str, Any]) -> dict[str, str]:
+def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
     meta = row["meta"]
     mode = _object(meta.get("channel_mode")) or _object(payload.get("channel_mode"))
     origin = _reference(sender.get("block") or sender.get("origin") or sender.get("kind") or sender.get("agent"))
@@ -546,8 +674,8 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
     if block == "slack" or row["owner"] == "slack" or row["ref"] == "slack":
         relay = _object(meta.get("slack_thread")) or (slack.store.relay(row["handle"]) if slack else None) or {}
         block = "slack"
-    elif _provider(core, block) in ("discord", "telegram", "wechat") or row["owner"] in ("discord", "telegram", "wechat"):
-        if any(b.manifest.id in ("discord", "telegram", "wechat") for b in core.blocks.values()):
+    elif _provider(core, block) in _RELAY_SENDERS or row["owner"] in _RELAY_SENDERS:
+        if any(b.manifest.id in _RELAY_SENDERS for b in core.blocks.values()):
             stored = core.store.one("SELECT block, space, channel, reply_to, root FROM chat_relays WHERE handle = ?", (row["handle"],))
             if stored is not None:
                 relay = dict(stored)
@@ -560,6 +688,7 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
                        or mode.get("space") or (meta.get("workspace") or meta.get("space") if direct else None))
     channel = _reference(mode.get("channel") or sender.get("channel") or relay.get("channel") or (meta.get("channel") if direct else None))
     name = route_audit_name(sender.get("channel_name") or relay.get("channel_name"))
+    display = None
     if direct and provider in ("discord", "telegram"):
         ref_space, sep, ref_channel = row["ref"].partition(":")
         if sep and ref_space and re.fullmatch(r"-?[0-9]+(?::[0-9]+)?", ref_channel):
@@ -577,11 +706,14 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
         if slack and space and channel and (rt := slack.runtimes.get(space)):
             name = name or route_audit_name(rt.channel_names.get(channel))
         if channel and channel.startswith("D") and (not name or name == channel):
-            name = "Direct message"
+            display = DisplayText("Direct message", "server.inbox.location.directMessage")
         elif name and name != channel:
             name = "#" + name.lstrip("#")
         elif channel:
-            name = "Channel" if re.fullmatch(r"[CG][A-Z0-9]+", channel) else "#" + channel.lstrip("#")
+            if re.fullmatch(r"[CG][A-Z0-9]+", channel):
+                display = DisplayText("Channel", "inbox.filter.channel")
+            else:
+                name = "#" + channel.lstrip("#")
     elif provider == "discord":
         parent = _reference(mode.get("parent") or sender.get("channel") or relay.get("channel")) or channel
         discord = core.blocks.get(block)
@@ -590,7 +722,7 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
         if parent != channel:
             thread = thread or channel
         if parent or name:
-            name = _discord_label(discord, parent, thread, name)
+            display = _discord_label(discord, parent, thread, name)
     elif provider == "telegram":
         chat, _, raw_topic = (channel or "").partition(":")
         telegram = core.blocks.get(block)
@@ -601,14 +733,15 @@ def _conversation_location(core: Any, row: dict[str, Any], sender: dict[str, Any
                 topic = stored["topic"] if stored else None
         if re.fullmatch(r"[1-9][0-9]{0,19}", str(topic)) and str(topic) != "1":
             channel = f"{chat}:{topic}" if chat else channel
-        name = _telegram_label(telegram, space, chat, topic, name, sender.get("topic_name"))
+        display = _telegram_label(telegram, space, chat, topic, name, sender.get("topic_name"))
     label = name or (space if provider == "telegram" else channel) or channel or space
     return {"source_block": block, "source_kind": provider, **({"space": space} if space else {}),
-            **({"channel": channel} if channel else {}), **({"channel_label": label} if label else {})}
+            **({"channel": channel} if channel else {}),
+            **((display or DisplayText(label)).fields("channel_label") if display or label else {})}
 
 
-def _conversation_subject(row: dict[str, Any], payload: dict[str, Any], location: dict[str, str], item_kind: str,
-                          sender_name: str) -> str:
+def _conversation_subject(row: dict[str, Any], payload: dict[str, Any], location: dict[str, Any], item_kind: str,
+                          sender: DisplayText) -> DisplayText:
     meta = row["meta"]
     place = location.get("space") or ""
     channel = location.get("channel_label") or ""
@@ -618,20 +751,35 @@ def _conversation_subject(row: dict[str, Any], payload: dict[str, Any], location
         routes.update(f"{provider} {label}" for label in (place, channel, f"{place} {channel}") if label.strip())
     if dot := _reference(meta.get("dot")):
         routes.update((dot, f"dot {dot}"))
-    if item_kind == "watch_digest":
-        fallback = f"Watch digest: {channel}" if channel else "Watch digest"
-    elif row["destination"] in ("claude-routine", "grok-routine") or meta.get("routine"):
-        fallback = f"Wake: {row['destination']}"
-    elif provider:
-        fallback = f"{provider} message"
-    elif row["destination"] == "mailbox":
-        fallback = f"Handoff from {sender_name}"
-    else:
-        fallback = "Message"
     authored = next((title for value in (meta.get("display_subject"), row["title"], payload.get("subject"))
                      if isinstance(value, str) and (title := display_subject(value, None, "", route_labels=routes))), None)
     body = payload.get("text")
-    return authored or display_subject(None, body if isinstance(body, str) else None, fallback, route_labels=routes)
+    if authored:
+        if (key_args := stored_title_message(meta))[0] and authored == display_subject(row["title"], None, "", route_labels=routes):
+            return DisplayText(authored, *key_args)
+        if item_kind == "watch_digest" and isinstance(space := payload.get("space"), str) and row["title"] == f"Watch digest for {space}":
+            return DisplayText(authored, "server.inbox.title.watchFor", {"channel": space})
+        return DisplayText(authored)
+    if preview := display_subject(None, body if isinstance(body, str) else None, "", route_labels=routes):
+        return DisplayText(preview)
+    if item_kind == "watch_digest":
+        text = f"Watch digest: {channel}" if channel else "Watch digest"
+        if channel and not location.get("channel_label_key"):
+            fallback = DisplayText(text, "server.inbox.title.watchFor", {"channel": channel})
+        else:
+            fallback = DisplayText(text, "inbox.filter.watchDigest")
+    elif row["destination"] in ("claude-routine", "grok-routine") or meta.get("routine"):
+        agent = row["destination"]
+        fallback = DisplayText(f"Wake: {agent}", "server.inbox.title.wake", {"agent": agent})
+    elif provider:
+        fallback = DisplayText(f"{provider} message", "server.inbox.title.platformMessage", {"platform": provider})
+    elif row["destination"] == "mailbox":
+        text = f"Handoff from {sender.text}"
+        fallback = (DisplayText(text, "server.inbox.title.handoff") if sender.key
+                    else DisplayText(text, "server.inbox.title.handoffFrom", {"sender": sender.text}))
+    else:
+        fallback = DisplayText("Message", "inbox.message")
+    return DisplayText(display_subject(None, None, fallback.text), fallback.key, fallback.args)
 
 
 def _conversation(core: Any, row: dict[str, Any], endpoints: tuple[Any, str | None], first: tuple[str, dict[str, Any]],
@@ -660,15 +808,26 @@ def _conversation(core: Any, row: dict[str, Any], endpoints: tuple[Any, str | No
         agent = row["ref"] if destination == "mailbox" and _reference(row["ref"]) else row["owner"]
         sender = {"kind": "agent", "agent": agent}
     first_sender = _sender(core, sender, destination, captains) or {}
-    sender_name = (display_name(first_sender.get("name")) or display_name(first_sender.get("user_name"))
-                   or display_name(first_sender.get("author")) or location.get("channel_label")
-                   or display_name(first_sender.get("user")) or display_name(first_sender.get("label"))
-                   or ("Captain" if first_sender.get("kind") == "captain" else "Capy thread" if first_sender.get("kind") in _CAPY_SENDERS else None)
-                   or _SOURCE_NAMES.get(location.get("source_kind", "")) or _agent_name(core, row["owner"]))
-    if not sender_name:
+    if name := display_name(first_sender.get("name")):
+        name_display = DisplayText(name, first_sender.get("name_key"), first_sender.get("name_args", {}))
+    elif name := display_name(first_sender.get("user_name")) or display_name(first_sender.get("author")):
+        name_display = DisplayText(name)
+    elif name := location.get("channel_label"):
+        name_display = DisplayText(name, location.get("channel_label_key"), location.get("channel_label_args", {}))
+    elif name := display_name(first_sender.get("user")) or display_name(first_sender.get("label")):
+        name_display = DisplayText(name)
+    elif first_sender.get("kind") == "captain":
+        name_display = DisplayText("Captain", "server.display.captain")
+    elif first_sender.get("kind") in _CAPY_SENDERS:
+        name_display = DisplayText("Capy thread", "server.display.capyThread")
+    elif name := _SOURCE_NAMES.get(location.get("source_kind", "")):
+        name_display = DisplayText(name)
+    elif name := _agent_name(core, row["owner"]):
+        name_display = DisplayText(name, "server.display.owner" if row["owner"].lower() == "owner" else None)
+    else:
         block = core.blocks.get(destination)
-        sender_name = block.manifest.title if block else "Unknown sender"
-    first_sender["name"] = sender_name
+        name_display = DisplayText(block.manifest.title) if block else DisplayText("Unknown sender", "server.inbox.sender.unknown")
+    first_sender.update(name_display.fields("name"))
     if first_sender.get("kind") in _CAPY_SENDERS:
         first_sender.setdefault("avatar_url", CAPY_AVATAR_URL)
     first_target, target_kind, avatar_url = _conversation_target(core, row, target, _reference(payload.get("target_kind")), captains)
@@ -677,15 +836,15 @@ def _conversation(core: Any, row: dict[str, Any], endpoints: tuple[Any, str | No
         avatar_url = None
     mode = _object(meta.get("channel_mode")) or _object(payload.get("channel_mode"))
     project = mode["project"] if "project" in mode and (mode["project"] is None or isinstance(mode["project"], str)) else row["project"]
-    if project is None and "project" not in mode and _provider(core, destination) in ("telegram", "discord", "wechat"):
+    if project is None and "project" not in mode and _provider(core, destination) in _RELAY_SENDERS:
         block = core.blocks.get(destination)
         if block and (space := block.spaces.get(row["ref"].partition(":")[0])):
             project = space.project
     return {**_fields(row, "handle", "owner", "destination", "ref", "target", "open", "status"),
             **location, "project": project, "kind": item_kind or None,
-            "title": _conversation_subject(row, payload, location, item_kind, sender_name),
+            **_conversation_subject(row, payload, location, item_kind, name_display).fields("title"),
             "created_at": iso(row["created_at"]), "updated_at": iso(row["updated_at"]),
-            "first_sender": first_sender, "first_target": first_target, "target_kind": target_kind,
+            "first_sender": first_sender, **first_target.fields("first_target"), "target_kind": target_kind,
             **({"target_avatar_url": avatar_url} if avatar_url else {}),
             "destination_kind": _provider(core, destination) or destination,
             **({"for_owner": True, "resolved_by": meta["resolved_by"]} if meta.get("for_owner") is True

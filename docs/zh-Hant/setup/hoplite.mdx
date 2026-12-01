@@ -1,0 +1,26 @@
+---
+title: Hoplite
+description: 將 Hoplite 連線至 SwB。
+---
+
+Hoplite 在雲端執行終端機代理。連線後，你可以用專屬名稱在 SwB 找到這個代理。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
+
+## 複製設定提示詞 [#setup-prompt]
+
+<SetupPrompt name="hoplite" lang="zh-Hant" />
+
+將提示詞貼給以 SwB 擁有者身分登入的代理。指定代理名稱為 `hoplite`。代理會提供配對碼。用配對碼[取得代理金鑰](/zh-Hant/docs/setup/mcp-client#取得金鑰)。將金鑰存入私人設定。
+
+## 把 SwB 加入 Hoplite [#add-swb]
+
+在 Hoplite 中開啟 **Settings** → **Project** → **MCP**。選取 **Add server**。把你的 SwB MCP 位址填為伺服器 URL。選取 **Advanced** → **Custom headers**。加入標頭 `Authorization`，值為 `Bearer <key>`。把 `<key>` 換成代理金鑰。
+
+## 連接之後 [#after-connect]
+
+在 Hoplite 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。從另一個 SwB 應用程式傳送測試訊息給 `agent:hoplite`。用 `result` 讀取回覆。
+
+## 參考 [#reference]
+
+若要進一步了解 Hoplite，請造訪 [hoplite.sh](https://hoplite.sh)。

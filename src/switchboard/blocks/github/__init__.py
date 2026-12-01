@@ -5,8 +5,10 @@ import hmac
 import json
 import logging
 import re
+import sqlite3
 from collections import OrderedDict
-from typing import TYPE_CHECKING, Any, Callable
+from collections.abc import Awaitable, Callable
+from typing import TYPE_CHECKING, Any
 
 import aiohttp
 import httpx
@@ -22,13 +24,15 @@ from ...config import ConfigError
 from ...env import env_value
 from ...guard import audit_client_ip
 from ...inbox import CONTEXT_NOTE
+from ...notice_title import NoticeTitle
 from ...modes import GITHUB_CREDENTIAL_PROBLEM
-from ...refusals import CONVERSATION_REQUIRED, MODE_REQUIRED
-from ...signing import HEADER_NAME_RE, STRIPE_SIGNATURE_HEADER, stripe_signature
+from ...refusals import CONVERSATION_REQUIRED, MODE_REQUIRED, PolicyRefusal
+from ...signing import HEADER_NAME_RE, STRIPE_SIGNATURE_HEADER
 from ...subject import display_subject, subject, wake_text
 from ...trust import AuthoredText, FramedText, frame_parts, join_parts, neutralize
 from ...visibility import Who
 from .. import Action, Block, BlockError, BlockRefused, Call, Manifest
+from . import delivery as deliveries
 from .api import (
     API_URL,
     APP_ID_ENV,
@@ -41,6 +45,7 @@ from .api import (
     repo_name,
     validate_app_id,
 )
+from .delivery import DELIVERY_TTL_S, MAX_DELIVERIES, MUTATION_ECHO_TTL_S, RETRY_DELAYS, Sink, initialize, wait_due
 
 if TYPE_CHECKING:
     from ...core import Switchboard
@@ -57,9 +62,6 @@ SUMMARY_ACTIONS = frozenset((
 SUMMARY_CONCLUSIONS = frozenset((
     "action_required cancelled failure neutral skipped stale startup_failure success timed_out"
 ).split())
-DELIVERY_TTL_S = 86400
-MAX_DELIVERIES = 100_000
-RETRY_DELAYS = (0.0, 0.5, 1.0, 2.0)
 WRITES = ("label", "comment", "open_issue", "link_duplicate", "notify_owner", "reply")
 PERMISSION_TTL_S = 60
 log = logging.getLogger("switchboard.github")
@@ -138,50 +140,36 @@ def trim(event: str, delivery: str, data: dict[str, Any]) -> tuple[dict[str, Any
     return out, {key: author for key, author in authors.items() if key in out}
 
 
-class _Sink:
-    def __init__(self, url: str | None, signature_header: str | None = None, secret: str | None = None):
-        self.url = url
-        self.signature_header = signature_header
-        self.secret = secret
-        self.queue: asyncio.Queue[tuple[str, bytes]] = asyncio.Queue(maxsize=1000)
-        self.delivered = self.failed = 0
-
-    def put(self, delivery: str, body: bytes) -> None:
-        if not self.url or (self.signature_header and not self.secret):
-            self.failed += 1
-            return
-        try:
-            self.queue.put_nowait((delivery, body))
-        except asyncio.QueueFull:
-            self.failed += 1
-
-    async def run(self, http: aiohttp.ClientSession, clock: Callable[[], float]) -> None:
-        while True:
-            delivery, body = await self.queue.get()
-            try:
-                headers = {"Idempotency-Key": delivery, "User-Agent": "Switchboard-GitHub", "Content-Type": "application/json"}
-                delivered = False
-                for delay in RETRY_DELAYS:
-                    if delay:
-                        await asyncio.sleep(delay)
-                    if self.signature_header and self.secret:
-                        headers[self.signature_header] = stripe_signature(self.secret, body, int(clock()))
-                    try:
-                        async with http.post(self.url, data=body, headers=headers, allow_redirects=False) as response:
-                            status = response.status
-                    except (aiohttp.ClientConnectionError, TimeoutError):
-                        continue
-                    except (aiohttp.ClientError, ValueError):
-                        break
-                    if status < 500:
-                        delivered = 200 <= status < 300
-                        break
-                if delivered:
-                    self.delivered += 1
-                else:
-                    self.failed += 1
-            finally:
-                self.queue.task_done()
+def snapshot(event: str, delivery: str, data: dict[str, Any]) -> dict[str, Any]:
+    repo = repo_name(_object(data.get("repository")).get("full_name"))
+    action = data.get("action")
+    out: dict[str, Any] = {"repo": repo, "action": action[:65] if isinstance(action, str) else None}
+    if (trimmed := trim(event, delivery, data)) is None:
+        return out
+    payload, authors = trimmed
+    issue, comment = _object(data.get("issue")), _object(data.get("comment"))
+    if event == "pull_request_review_thread":
+        comments = _object(data.get("thread")).get("comments")
+        comment = _object(comments[0]) if isinstance(comments, list) and comments else {}
+    echo = provider_id(issue.get("id")) if event == "issues" and action == "opened" else (
+        provider_id(comment.get("id")) if event in {"issue_comment", "pull_request_review_comment"} and action == "created" else None
+    )
+    mutation = None
+    if event in {"issues", "pull_request"}:
+        item = issue if event == "issues" else _object(data.get("pull_request"))
+        number = provider_id(item.get("number"))
+        if number and action == "labeled":
+            name = _object(data.get("label")).get("name")
+            if isinstance(name, str) and 0 < len(name) <= 50:
+                mutation = (number, name)
+        elif number and action == "closed" and item.get("state") == "closed":
+            mutation = (number, "closed")
+    return {**out, "payload": payload,
+            "authors": {key: {"id": provider_id(author.get("id")), "bot": author.get("type") == "Bot"} for key, author in authors.items()},
+            "user_id": provider_id(_object(data.get("sender")).get("id")), "echo": echo, "mutation_echo": mutation,
+            "pull_request": event.startswith("pull_request") or bool(issue.get("pull_request")),
+            "review_comment": provider_id(comment.get("in_reply_to_id") or comment.get("id"))
+            if event in {"pull_request_review_comment", "pull_request_review_thread"} else None}
 
 
 class GitHubBlock(Block):
@@ -196,7 +184,6 @@ class GitHubBlock(Block):
         if not isinstance(secret_env, str):
             raise ConfigError(f"{self.name}.secret_env must name an environment variable")
         self.secret_env = secret_env
-        self.secret = (core.secret(secret_env) or "").encode()
         sinks, routes = config.get("sinks") or {}, config.get("routes") or {}
         if not isinstance(sinks, dict) or any(not isinstance(s, dict) for s in sinks.values()):
             raise ConfigError(f"{self.name}.sinks must map names to settings")
@@ -225,13 +212,14 @@ class GitHubBlock(Block):
                     raise ConfigError(f"{where}.header must be a valid, non-reserved HTTP header name")
                 header = header if header is not None else STRIPE_SIGNATURE_HEADER
                 secret = core.secret(sink_secret_env)
-            self.sinks[name] = _Sink(url, header, secret)
+            self.sinks[name] = Sink(core, self.name, name, url, header, secret)
         self.repo_routes: dict[str, set[str]] = {}
         for repo, names in routes.items():
             if not isinstance(repo, str) or not isinstance(names, list) or any(not isinstance(n, str) or n not in self.sinks for n in names):
                 raise ConfigError(f"{self.name}.routes must map repository names to lists of configured sinks")
             self.repo_routes.setdefault(repo.casefold(), set()).update(names)
         self.space_config = config.get("spaces") or {}
+        self.unrouted: dict[str, None] = {}
         self.repo_spaces: dict[str, tuple[str, str | None]] = {}
         if not isinstance(self.space_config, dict):
             raise ConfigError(f"{self.name}.spaces must map space labels to settings")
@@ -276,7 +264,9 @@ class GitHubBlock(Block):
         self._last_check: tuple[tuple[str, ...], tuple[str, ...]] | None = None
         self._refresh_lock = asyncio.Lock()
         self._senders: OrderedDict[str, list[float]] = OrderedDict()
-        self.seen: OrderedDict[str, float] = OrderedDict()
+        self._delivery_changed = asyncio.Event()
+        self._inflight: dict[str, asyncio.Event] = {}
+        self._echo_writes: dict[str, tuple[int, asyncio.Event]] = {}
         self.dropped = 0
         self.refused = 0
         self.http: aiohttp.ClientSession | None = None
@@ -307,7 +297,7 @@ class GitHubBlock(Block):
         key = repo_name(repo)
         if key is None:
             return None
-        linked = [p.slug for p in self.core.projects.list() if key in p.links.get("repos", ())]
+        linked = [p.slug for p in self.core.projects.list() if any(repo_name(r) == key for r in p.links.get("repos", ()))]
         if key not in self.repo_spaces and key not in self.repo_routes and not self.legacy_watch(key) and not linked:
             return None
         space, project = self.repo_spaces.get(key, (key, None))
@@ -318,18 +308,22 @@ class GitHubBlock(Block):
             raise ConfigError("only one github block can serve /github/webhook")
         self.core.claims.register_name(self.api.app_id_env, validate_app_id)
         self.core.claims.register_name(self.api.private_key_env, load_rsa_private_key)
+        initialize(self.core)
+        for repo in self.registered_repositories():
+            self._remember_repo(repo, (self.space_for(repo) or (None, None))[1])
 
     def routes(self) -> list[Route]:
         return [Route("/github/webhook", self.webhook, methods=["POST"])]
 
     async def start(self) -> None:
+        deliveries.settle_removed_sinks(self.core, self.sinks)
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         self.api.http = httpx.AsyncClient(base_url=API_URL, timeout=10, transport=self.core.http_transport,
                                           headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10",
-                                                   "User-Agent": "Switchboard-GitHub"})
+                                                   "User-Agent": "SwB-GitHub"})
+        self.core.spawn(self._recover_deliveries())
         for sink in self.sinks.values():
-            if sink.url:
-                self.core.spawn(sink.run(self.http, self.core.clock))
+            self.core.spawn(sink.run(self.http))
 
     async def aclose(self) -> None:
         if self.http is not None:
@@ -364,12 +358,22 @@ class GitHubBlock(Block):
                 "routes": len(self.repo_routes),
                 **self._repository_counts(modes),
                 "dropped": self.dropped, "refused": self.refused,
-                "sinks": {name: {"delivered": sink.delivered, "failed": sink.failed} for name, sink in self.sinks.items()},
-                "credential": credential, "credential_problem": GITHUB_CREDENTIAL_PROBLEM if credential is None else None,
+                "sinks": {name: sink.status() for name, sink in self.sinks.items()},
+                "credential": credential, "credential_problem": (
+                    GITHUB_CREDENTIAL_PROBLEM if credential is None else "GitHub token account verification failed." if self.api.pat_problem else None
+                ),
                 "installation": dict(self.installation), "checked_at": self.checked_at,
                 "installations": self.installations, "missing_installations": self.missing_installations,
                 "installation_problem": self.installation_problem, "token_scopes": self.pat_capabilities["scopes"] if self.pat_capabilities else None,
                 "modes": modes}
+
+    def status_for(self, principal: Principal) -> dict[str, Any]:
+        status = self.status()
+        if principal.is_unrestricted_owner:
+            status["repository_problems"] = {
+                row["repo"]: row["problem"] for row in self.core.store.q("SELECT repo, problem FROM github_repo_state WHERE problem IS NOT NULL")
+            }
+        return status
 
     async def refresh_installation(self) -> None:
         async with self._refresh_lock:
@@ -437,33 +441,35 @@ class GitHubBlock(Block):
             self.checked_at = now if attempted else None
             self._last_check = credentials, repos
 
-    def drop(self, event: str, data: dict[str, Any], reason: str, ip: str, delivery: str | None) -> None:
+    def drop(self, event: str, action: Any, repo: str | None, reason: str, ip: str, delivery: str | None) -> None:
         self.dropped += 1
+        if reason == "unrouted repository" and repo and (key := repo_name(repo)):
+            self.unrouted.pop(key, None)
+            self.unrouted[key] = None
+            while len(self.unrouted) > 20:
+                self.unrouted.pop(next(iter(self.unrouted)))
         name = re.sub(r"[^\w.-]", "?", event[:64], flags=re.ASCII) or "-"
-        action = data.get("action")
         if isinstance(action, str) and re.fullmatch(r"[\w.-]{1,64}", action, re.ASCII):
             name += f"/{action}"
-        repo = _object(data.get("repository")).get("full_name")
-        if not isinstance(repo, str) or not re.fullmatch(r"[\w.-]{1,64}/[\w.-]{1,128}", repo, re.ASCII):
-            repo = "-"
-        log.info("github: dropped %s for %s: %s", name, repo, reason)
+        log.info("github: dropped %s for %s: %s", name, repo or "-", reason)
         self.core.audit.record(origin=self.name, source="github", client=ip, destination=self.name, action="webhook",
-                               outcome="dropped", target=repo_name(repo), ref=delivery, detail=reason)
+                               outcome="dropped", target=repo, ref=delivery, detail=reason)
+
+    @property
+    def secret(self) -> bytes:
+        return (self.core.secret(self.secret_env) or "").encode()
 
     def config_step(self) -> str | None:
-        secret = self.core.secret(self.secret_env)
-        if not secret:
+        if not self.secret:
             return "Save the GitHub webhook secret."
-        if not hmac.compare_digest(self.secret, secret.encode()):
-            return "Restart SwB to apply the saved GitHub webhook secret."
         if not self.registered_repositories() and not any(self.repo_routes.values()):
-            return "Add a GitHub repository route or space in config/switchboard.yaml and restart SwB."
+            return "Send a test delivery from the GitHub webhook settings. Then call connect again."
         return None
 
     def _credential_step(self) -> str | None:
         if self.installation_problem:
             return "Check the GitHub App credentials and repository access."
-        if self.pat_capabilities and not self.pat_capabilities["verified"]:
+        if self.api.pat_problem or (self.pat_capabilities and not self.pat_capabilities["verified"]):
             return "Check the GitHub token and its repository access."
         return None
 
@@ -497,7 +503,7 @@ class GitHubBlock(Block):
 
     def _replacement_steps(self, principal: Principal, replacement: str, credential: Any) -> list[dict[str, str]]:
         fields = [(self.secret_env, "webhook_secret", "Webhook secret",
-                   "Save the new GitHub webhook secret. Restart SwB after saving.")]
+                   "Save the new GitHub webhook secret.")]
         if replacement == "all":
             auth = self.api.auth_type()
             if auth != "app" and (credential == "pat" or (auth == "pat" and credential != "app")):
@@ -511,7 +517,7 @@ class GitHubBlock(Block):
         steps = []
         for name, kind, label, instruction in fields:
             if name == self.api.app_id_env and self.api.app_id:
-                steps.append({"by": "person", "do": f"Change blocks.{self.name}.app_id in config/switchboard.yaml and restart SwB."})
+                steps.append({"by": "person", "do": f"Change blocks.{self.name}.app_id in config/swb.yaml and restart SwB."})
             elif env_value(self.core.cfg.env, name):
                 steps.append({"by": "person", "do": f"Change {name} in .env and restart SwB."})
             else:
@@ -522,8 +528,15 @@ class GitHubBlock(Block):
                            done: list[str]) -> list[dict[str, Any]]:
         step = self.config_step()
         steps = []
+        unrouted = [repo for repo in reversed(self.unrouted) if repo not in self.registered_repositories()]
         if not present:
             steps.append(self.token_step(principal, self.secret_env, step, kind="webhook_secret", label="Webhook secret"))
+        elif step and unrouted and principal.is_unrestricted_owner:
+            repo = unrouted[0]
+            projects = [p.slug for p in self.core.projects.list()]
+            space = {"repo": repo, **({"project": projects[0]} if len(projects) == 1 else {})}
+            steps.append(self.core.registrations.request(principal, block=self.name, kind="repository",
+                                                         target={"settings": {"spaces": {repo: space}}}, label=f"the GitHub repository {repo}"))
         elif step:
             steps.append({"by": "person", "do": step})
         auth = self.api.auth_type()
@@ -586,7 +599,7 @@ class GitHubBlock(Block):
         principal = call.principal
         if principal.is_unrestricted_owner:
             await self.refresh_installation()
-            return {**self.status(), "pat_capabilities": self.pat_capabilities}
+            return {**self.status_for(principal), "pat_capabilities": self.pat_capabilities}
         slugs = await self.core.modes.status_slugs(principal)
         return {"configured": True, "modes": self.core.modes.status(principal, self.name, slugs=slugs)}
 
@@ -602,6 +615,51 @@ class GitHubBlock(Block):
         call.note(ref=meta.get("permalink") if meta else None, target=repo)
         return meta
 
+    async def _record_echoes(self, repo: str, path: str, data: dict[str, Any], response: dict[str, Any],
+                             actor: str | None, started: float, meta: dict[str, Any] | None) -> None:
+        event = ("issues" if path == "/issues" else "pull_request_review_comment" if path.startswith("/pulls/")
+                 else "issue_comment" if path.endswith("/comments") else None)
+        resource = provider_id(response.get("id")) if event else None
+        mutations = []
+        requested = {label.casefold() for label in data.get("labels", ())} if actor else set()
+        labels = response.get("labels") if requested else None
+        canonical = {
+            name for label in labels
+            if isinstance(name := _object(label).get("name"), str) and name.casefold() in requested
+        } if isinstance(labels, list) else set()
+        if canonical and path == "/issues":
+            if number := provider_id(response.get("number")):
+                mutations.extend(("issues", "labeled", number, label) for label in canonical)
+        elif actor and (match := re.fullmatch(r"/issues/([0-9]+)(/labels)?", path)):
+            number = match[1]
+            if match[2] and canonical:
+                issue_event = ("pull_request" if meta.get("pull_request") else "issues") if (
+                    meta and provider_id(meta.get("number")) == number
+                ) else await self.api.issue_event(repo, number, actor)
+                mutations.extend((issue_event, "labeled", number, label) for label in canonical)
+            elif not match[2] and data.get("state") == response.get("state") == "closed":
+                issue_event = "pull_request" if "pull_request" in response else "issues"
+                mutations.append((issue_event, "closed", number, "closed"))
+        if not resource and not mutations:
+            return
+        now = self.core.clock()
+
+        def write(db: sqlite3.Connection) -> None:
+            if resource:
+                db.execute("DELETE FROM github_echoes WHERE at <= ?", (now - DELIVERY_TTL_S,))
+                db.execute("INSERT OR REPLACE INTO github_echoes(repo, event, resource, at) VALUES (?, ?, ?, ?)",
+                           (repo, event, resource, now))
+                db.execute("DELETE FROM github_echoes WHERE rowid <= (SELECT max(rowid) - ? FROM github_echoes)", (MAX_DELIVERIES,))
+            if mutations:
+                db.execute("DELETE FROM github_mutation_echoes WHERE at <= ?", (now - DELIVERY_TTL_S,))
+                db.executemany("INSERT INTO github_mutation_echoes(repo, event, action, number, value, actor, started, at) "
+                               "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                               ((repo, *mutation, actor, started, now) for mutation in mutations))
+                db.execute("DELETE FROM github_mutation_echoes WHERE rowid <= (SELECT max(rowid) - ? FROM github_mutation_echoes)",
+                           (MAX_DELIVERIES,))
+
+        self.core.store.tx(write)
+
     async def _write(self, call: Call, action: str, repo: str, path: str, data: dict[str, Any], handle: str | None,
                      *, permissions: tuple[str, ...] = ("issues",), meta: dict[str, Any] | None = None,
                      followups: tuple[tuple[str, str, dict[str, Any]], ...] = ()) -> dict[str, Any]:
@@ -610,14 +668,33 @@ class GitHubBlock(Block):
             raise BlockError("Pass a GitHub repository as owner/repo")
         if meta is None:
             meta = self._check(call, handle, action, repo)
+
+        async def send(method: str, endpoint: str, payload: dict[str, Any]) -> dict[str, Any]:
+            started = self.core.clock()
+            response, actor = await self.api.write(repo, endpoint, payload, permissions, method=method)
+            try:
+                await self._record_echoes(repo, endpoint, payload, response, actor, started, meta)
+            except Exception as exc:
+                log.warning("Could not record GitHub write echo: %s", type(exc).__name__)
+            return response
+
+        count, finished = self._echo_writes.get(repo) or (0, asyncio.Event())
+        self._echo_writes[repo] = count + 1, finished
         try:
-            response = await self.api.write(repo, path, data, permissions)
+            response = await send("POST", path, data)
             for method, endpoint, payload in followups:
-                response = await self.api.write(repo, endpoint, payload, permissions, method=method)
+                response = await send(method, endpoint, payload)
         except BlockError:
             if meta:
                 self.core.modes.audit_action(call.principal, meta, action, "error")
             raise
+        finally:
+            count, finished = self._echo_writes[repo]
+            if count == 1:
+                self._echo_writes.pop(repo)
+                finished.set()
+            else:
+                self._echo_writes[repo] = count - 1, finished
         if meta:
             self.core.modes.audit_action(call.principal, meta, action)
         url = response.get("html_url")
@@ -679,6 +756,155 @@ class GitHubBlock(Block):
             permissions = ("issues", "pull_requests") if meta["pull_request"] else ("issues",)
         return await self._write(call, "reply", repo, path, {"body": self._text(text, limit)}, handle, permissions=permissions, meta=meta)
 
+    def _remember_repo(self, repo: str, project: str | None) -> None:
+        self.core.store.n("INSERT INTO github_repo_state(repo, project) VALUES (?, ?) "
+                          "ON CONFLICT(repo) DO UPDATE SET project = excluded.project", (repo, project))
+
+    def _repo_problem(self, repo: str, project: str | None, problem: str | None) -> None:
+        key = f"github:{self.name}:repo:{repo}"
+        overflow_key = f"{key}:overflow"
+        if problem is None:
+            self.core.store.n("UPDATE github_repo_state SET problem = NULL WHERE repo = ? AND problem IS NOT NULL", (repo,))
+            self.core.owner_notice_clear(key)
+            self.core.owner_notice_clear(overflow_key)
+            return
+        step = {
+            "placement_missing": "Check the repository space or linked project.",
+            "target_missing": "Choose a wake target for this repository.",
+            "target_unavailable": "Check the wake target for this repository.",
+            "not_woken": "Check the wake target connection.",
+            "dispatch_exhausted": "Check the wake target and delivery status.",
+            "dispatch_overflow": "The delivery queue is full. Check the wake target. Redeliver the failed event from GitHub.",
+        }[problem]
+        project = project if any(p.slug == project for p in self.core.projects.list()) else None
+        self.core.owner_notice(overflow_key if problem == "dispatch_overflow" else key,
+                               NoticeTitle("githubRepoAttention", "GitHub repository needs attention"),
+                               f"GitHub delivery for {repo} needs attention. {step}", project=project)
+        self.core.store.n("INSERT INTO github_repo_state(repo, project, problem) VALUES (?, ?, ?) "
+                          "ON CONFLICT(repo) DO UPDATE SET project = excluded.project, problem = excluded.problem",
+                          (repo, project, problem))
+
+    def _accept(self, event: str, delivery: str, data: dict[str, Any], ip: str) -> str:
+        repo = data["repo"]
+        location = self.space_for(repo) if repo else None
+        registered = bool(location and (repo in self.repo_spaces or repo in self.repo_routes or location[1]))
+        now = self.core.clock()
+
+        def write(db: sqlite3.Connection) -> tuple[str, bool, str | None]:
+            db.execute("""DELETE FROM github_deliveries WHERE outcome IS NOT NULL AND
+                accepted_at <= ? AND NOT EXISTS (
+                SELECT 1 FROM github_sink_jobs j WHERE j.delivery = github_deliveries.delivery AND j.outcome IS NULL)""",
+                       (now - DELIVERY_TTL_S,))
+            db.execute("""DELETE FROM github_deliveries WHERE outcome IS NOT NULL AND
+                rowid <= (SELECT max(rowid) - ? FROM github_deliveries) AND NOT EXISTS (
+                SELECT 1 FROM github_sink_jobs j WHERE j.delivery = github_deliveries.delivery AND j.outcome IS NULL)""",
+                       (MAX_DELIVERIES,))
+            if db.execute("SELECT 1 FROM github_deliveries WHERE delivery = ?", (delivery,)).fetchone():
+                return "duplicate", False, None
+            known = db.execute("SELECT project FROM github_repo_state WHERE repo = ?", (repo,)).fetchone() if repo else None
+            if known is None and repo:
+                known = db.execute("SELECT project FROM space_modes WHERE block = ? AND (channel = ? OR (channel = '' AND space = ?)) "
+                                   "LIMIT 1", (self.name, repo, repo)).fetchone()
+            expected = location is not None or known is not None
+            project = location[1] if location is not None else known["project"] if known is not None else None
+            reason = "not completed" if "payload" not in data else "unrouted repository" if not expected else None
+            if reason is None and db.execute("SELECT 1 FROM github_deliveries WHERE outcome IS NULL LIMIT 1 OFFSET ?",
+                                             (deliveries.MAX_PENDING - 1,)).fetchone():
+                return "overflow", expected, project
+            if registered:
+                db.execute("INSERT INTO github_repo_state(repo, project) VALUES (?, ?) "
+                           "ON CONFLICT(repo) DO UPDATE SET project = excluded.project", (repo, project))
+            db.execute("INSERT INTO github_deliveries(delivery, event, repo, ip, project, expected, accepted_at, due, payload, handle, outcome) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                       (delivery, event, repo, ip, project, expected, now, now, None if reason else _json(data),
+                        self.core.inbox.new_handle(), "ignored" if reason else None))
+            return reason or "accepted", expected, project
+
+        outcome, expected, project = self.core.store.tx(write)
+        if outcome == "accepted":
+            self._delivery_changed.set()
+        elif outcome == "overflow" and repo and expected:
+            self._repo_problem(repo, project, "dispatch_overflow")
+        elif outcome in {"not completed", "unrouted repository"}:
+            self.drop(event, data["action"], repo, outcome, ip, delivery)
+        return outcome
+
+    async def _recover_deliveries(self) -> None:
+        await self.core.updates.wait_until_live()
+        while True:
+            self._delivery_changed.clear()
+            try:
+                job = self.core.store.one("SELECT delivery, due FROM github_deliveries WHERE outcome IS NULL ORDER BY due, rowid LIMIT 1")
+                now = self.core.clock()
+                if job is None or job["due"] > now:
+                    await wait_due(self._delivery_changed, job["due"] if job else None, now)
+                    continue
+                await self._run_delivery(job["delivery"])
+            except sqlite3.Error as exc:
+                log.warning("GitHub delivery storage unavailable: %s", type(exc).__name__)
+                await asyncio.sleep(RETRY_DELAYS[1])
+
+    async def _run_accepted(self, delivery: str) -> None:
+        try:
+            await self._run_delivery(delivery)
+        except sqlite3.Error as exc:
+            log.warning("GitHub delivery storage unavailable: %s", type(exc).__name__)
+            self._delivery_changed.set()
+
+    async def _run_delivery(self, delivery: str) -> None:
+        if processing := self._inflight.get(delivery):
+            await processing.wait()
+            return
+        job = self.core.store.one("SELECT * FROM github_deliveries WHERE delivery = ? AND outcome IS NULL AND due <= ?",
+                                  (delivery, self.core.clock()))
+        if job is None:
+            return
+        processing = self._inflight[delivery] = asyncio.Event()
+        try:
+            attempts = job["attempts"] + 1
+            finalize_wake = None
+            try:
+                result = await self.dispatch(job)
+                if isinstance(result, tuple):
+                    state, finalize_wake = result
+                else:
+                    state = result
+            except Exception as exc:
+                try:
+                    self.core.audit.record(origin=self.name, source="github", client=job["ip"], destination=self.name, action="webhook",
+                                           outcome="error", target=job["repo"], ref=delivery, detail=type(exc).__name__)
+                except sqlite3.Error as audit_error:
+                    log.warning("GitHub delivery audit storage unavailable: %s", type(audit_error).__name__)
+                state = None if attempts < len(RETRY_DELAYS) else "failed"
+            storage_retries = 0
+            while True:
+                try:
+                    if finalize_wake:
+                        try:
+                            await finalize_wake()
+                        except sqlite3.Error:
+                            raise
+                        except Exception as exc:
+                            log.warning("Could not reconcile GitHub wake: %s", type(exc).__name__)
+                        finalize_wake = None
+                    if state is None:
+                        self.core.store.n("UPDATE github_deliveries SET due = ?, attempts = ? WHERE delivery = ?",
+                                          (self.core.clock() + RETRY_DELAYS[attempts], attempts, delivery))
+                    else:
+                        if state == "failed" and job["expected"] and job["repo"]:
+                            self._repo_problem(job["repo"], job["project"], "dispatch_exhausted")
+                        self.core.store.n("UPDATE github_deliveries SET outcome = ?, attempts = ?, payload = NULL WHERE delivery = ?",
+                                          (state, attempts + storage_retries, delivery))
+                    return
+                except sqlite3.Error as exc:
+                    log.warning("GitHub delivery storage unavailable: %s", type(exc).__name__)
+                    storage_retries += 1
+                    await asyncio.sleep(RETRY_DELAYS[min(storage_retries, len(RETRY_DELAYS) - 1)])
+        finally:
+            self._inflight.pop(delivery)
+            processing.set()
+            self._delivery_changed.set()
+
     async def webhook(self, request: Request) -> Response:
         ip = audit_client_ip(request.scope)
 
@@ -709,7 +935,8 @@ class GitHubBlock(Block):
                 return refuse("invalid JSON", 400)
             data = {}
         if unsupported:
-            self.drop(event, _object(data), "unhandled event", ip, delivery)
+            data = _object(data)
+            self.drop(event, data.get("action"), repo_name(_object(data.get("repository")).get("full_name")), "unhandled event", ip, delivery)
             return JSONResponse({"ok": True})
         if not isinstance(data, dict):
             return refuse("expected a JSON object", 400)
@@ -718,36 +945,44 @@ class GitHubBlock(Block):
             return Response(_json({"ok": True, "zen": zen[:500] if isinstance(zen, str) else None}), media_type="application/json")
         if delivery is None:
             return refuse("invalid delivery id", 400)
-        return JSONResponse({"ok": True}, background=BackgroundTask(self.dispatch, event, delivery, data, ip))
+        try:
+            accepted = self._accept(event, delivery, snapshot(event, delivery, data), ip)
+        except sqlite3.Error:
+            return refuse("delivery storage unavailable", 503)
+        if accepted == "overflow":
+            return refuse("delivery queue full", 503)
+        return JSONResponse({"ok": True}, background=BackgroundTask(self._run_accepted, delivery) if accepted == "accepted" else None)
 
-    async def dispatch(self, event: str, delivery: str, data: dict[str, Any], ip: str) -> None:
+    async def dispatch(self, job: sqlite3.Row) -> str | tuple[str, Callable[[], Awaitable[None]]]:
         from ...core import CoreError
 
+        event, delivery, repo, ip = (job[k] for k in ("event", "delivery", "repo", "ip"))
+        data = json.loads(job["payload"])
+        action = data["action"]
         now = self.core.clock()
-        while self.seen and next(iter(self.seen.values())) <= now - DELIVERY_TTL_S:
-            self.seen.popitem(last=False)
-        if delivery in self.seen:
-            return
-        if len(self.seen) >= MAX_DELIVERIES:
-            self.seen.popitem(last=False)
-        self.seen[delivery] = now
-        trimmed = trim(event, delivery, data)
-        if trimmed is None:
-            self.drop(event, data, "not completed", ip, delivery)
-            return
-        payload, authors = trimmed
-        repo = repo_name(payload.get("repo"))
+
+        def drop(reason: str) -> str:
+            self.drop(event, action, repo, reason, ip, delivery)
+            return "ignored"
+
+        payload = data["payload"]
+        authors = data["authors"]
+        actionable = event not in CHECKS | {"push"} and bool(payload.get("number"))
         location = self.space_for(repo) if repo else None
-        if location is None:
-            self.drop(event, data, "unrouted repository", ip, delivery)
-            return
+        ambiguous = (location is not None and location[1] is None and repo not in self.repo_spaces and repo not in self.repo_routes
+                     and not self.legacy_watch(repo))
+        if location is None or ambiguous:
+            drop("unrouted repository")
+            if repo and (job["expected"] or ambiguous) and actionable:
+                self._repo_problem(repo, job["project"], "placement_missing")
+                return "setup_failed"
+            return "ignored"
         space, project = location
         config_channel = next((key for key in self.space_config.get(space, {}).get("channels", {}) if repo_name(key) == repo), repo)
         mode, _, actions, to, project = self.core.modes.policy(self.name, space, repo, project, parent=config_channel, include_route=False)
         route = self.core.modes.project_route(self.name, project) if not to else None
         target = to or (str(route) if route else None)
-        sender = _object(data.get("sender"))
-        user_id = provider_id(sender.get("id"))
+        user_id = data["user_id"]
         owners = self.space_owners.get(space, self.owner_ids)
         actor_is_owner = user_id in owners and not payload.get("is_bot")
         sender_id = f"github:{user_id}" if user_id else None
@@ -757,10 +992,10 @@ class GitHubBlock(Block):
             text = payload.pop(key)
             if not text:
                 continue
-            author_id = provider_id(author.get("id"))
+            author_id = author["id"]
             parts[key] = {"text": text,
                           "author_id": f"github:{author_id}" if author_id else None,
-                          "owner": author_id in owners and author.get("type") != "Bot"}
+                          "owner": author_id in owners and not author["bot"]}
         mixed_authors = any(part["owner"] != actor_is_owner for part in parts.values())
         trust = "owner" if actor_is_owner and not mixed_authors else "external"
         generated = {"event": event, "repo": repo, "delivery": neutralize(delivery)}
@@ -779,7 +1014,13 @@ class GitHubBlock(Block):
         number = provider_id(generated.get("number"))
         event_title = f"{summary} #{number}" if number else summary
         title = subject(title_sender, "GitHub", repo, event_title, verb="", trust="owner" if mixed_authors else trust)
-        display_title = display_subject(parts.get("title", {}).get("text"), parts.get("body", {}).get("text"), event_title)
+        authored_title = display_subject(parts.get("title", {}).get("text"), parts.get("body", {}).get("text"), "")
+        display_title = authored_title or display_subject(None, None, event_title)
+        detail = " ".join(filter(None, (generated.get("action"), generated.get("conclusion"), f"#{number}" if number else "")))
+        event_key = re.sub(r"_([a-z])", lambda match: match[1].upper(), event)
+        title_meta = {} if authored_title else {
+            "display_title_key": f"server.inbox.title.github.{event_key}", "display_title_args": {"detail": f" {detail}" if detail else ""},
+        }
         delivery_note = f'GitHub delivery {generated["delivery"]}.'
         if mode == "watch":
             if sinks := self.sink_names(repo):
@@ -790,26 +1031,35 @@ class GitHubBlock(Block):
             primary = parts.get("body") or parts.get("title")
             self.core.modes.watch(self.name, space, repo, delivery, (primary["author_id"] if primary else None) or sender_id or "",
                                   None, event_title, None, target, project=project, parts=parts)
-            return
+            self._repo_problem(repo, project, None)
+            return "watch"
         if mode == "off":
-            self.drop(event, data, "channel mode off", ip, delivery)
-            return
+            return drop("channel mode off")
         if mode == "work" and not actor_is_owner:
-            self.drop(event, data, "work mode requires an owner event", ip, delivery)
-            return
-        if not user_id or payload.get("is_bot") or (mode != "work" and user_id == self.api.pat_actor):
-            self.drop(event, data, "sender ignored", ip, delivery)
-            return
+            return drop("work mode requires an owner event")
+        if not user_id or payload.get("is_bot"):
+            return drop("sender ignored")
+        resource, mutation = data.get("echo"), data.get("mutation_echo")
+        if (resource or mutation) and (writing := self._echo_writes.get(repo)):
+            await writing[1].wait()
+        if resource and self.core.store.one("SELECT 1 FROM github_echoes WHERE repo = ? AND event = ? AND resource = ? AND at > ?",
+                                           (repo, event, resource, self.core.clock() - DELIVERY_TTL_S)):
+            return drop("SwB write echo")
+        if mutation and self.core.store.n(
+            "UPDATE github_mutation_echoes SET delivery = ? WHERE rowid = ("
+            "SELECT rowid FROM github_mutation_echoes WHERE repo = ? AND event = ? AND action = ? AND number = ? AND value = ? "
+            "AND actor = ? AND started <= ? AND at > ? AND (delivery IS NULL OR delivery = ?) ORDER BY delivery IS NULL, rowid LIMIT 1)",
+            (delivery, repo, event, action, *mutation, user_id, job["accepted_at"], job["accepted_at"] - MUTATION_ECHO_TTL_S, delivery),
+        ):
+            return drop("SwB write echo")
         who = Who(owner=actor_is_owner, id=sender_id, workspace=space)
         if not self.core.visibility.allows(who, *self.channel_resources(space, repo)):
-            self.drop(event, data, "channel access restricted", ip, delivery)
-            return
-        if not actor_is_owner:
+            return drop("channel access restricted")
+        if not actor_is_owner and job["wake_target"] is None:
             recent = [seen for seen in self._senders.pop(user_id, []) if now - seen < 600]
             self._senders[user_id] = recent
             if len(recent) >= 5:
-                self.drop(event, data, "sender rate limit", ip, delivery)
-                return
+                return drop("sender rate limit")
             recent.append(now)
             if len(self._senders) > MAX_DELIVERIES:
                 self._senders.popitem(last=False)
@@ -824,54 +1074,110 @@ class GitHubBlock(Block):
                 row = self.core.store.one("SELECT handle FROM handles WHERE owner = ? AND destination = ? AND ref = ? AND project IS ?",
                                           (agent, self.name, repo, project))
                 handle = row["handle"] if row else self.core.inbox.open_handle(
-                    owner=agent, destination=self.name, ref=repo, project=project, title=display_title, meta={}, status="following")
-                await self.core.inbox.add(handle, "context", item)
+                    owner=agent, destination=self.name, ref=repo, project=project, title=display_title, meta=title_meta, status="following")
+                if not self.core.store.one("SELECT 1 FROM inbox WHERE handle = ? AND kind = 'context' AND json_extract(data, '$.delivery') = ?",
+                                           (handle, generated["delivery"])):
+                    await self.core.inbox.add(handle, "context", item)
             self.core.audit.record(origin=self.name, source=sender_id, client=ip, destination=self.name,
                                    action="context_noted", outcome="ok", ref=delivery, target=target)
 
+        async def setup_failed(problem: str, address=None) -> str:
+            await note_context(address)
+            if actionable:
+                self._repo_problem(repo, project, problem)
+            return "setup_failed"
+
         if not target:
-            self.drop(event, data, f"{mode} target is missing", ip, delivery)
-            await note_context()
-            return
+            drop(f"{mode} target is missing")
+            return await setup_failed("target_missing")
         try:
             addr = await self.core.resolve_to(to) if to else route
         except (BlockError, CoreError, ValueError):
-            self.drop(event, data, f"{mode} target is unavailable", ip, delivery)
-            await note_context()
-            return
+            addr = None
         if addr is None or (addr.block == "agent" and addr.id not in self.core.known_agents()):
-            self.drop(event, data, f"{mode} target is unavailable", ip, delivery)
-            await note_context()
-            return
+            drop(f"{mode} target is unavailable")
+            return await setup_failed("target_unavailable")
         try:
             slugs = self.core.slug_map(await self.core.targets()) if not actor_is_owner and addr.block != "agent" else {}
             resources = self.core.target_visibility_resources(target, addr, slugs=slugs)
             if not resources or not self.core.visibility.allows(who, *resources):
                 await note_context(addr)
-                return
+                return "context"
+            if to is None and self.core.modes.project_route(self.name, project) != addr:
+                return await setup_failed("target_unavailable", addr)
+            handle = job["handle"]
             principal = Principal(self.name, ip, "github", origin=self.name, trust=trust, visibility_who=who)
-            self.core.turn(f"{self.name}:{repo}:{number or delivery}", principal)
+            if job["wake_target"] is None:
+                try:
+                    self.core.turn(f"{self.name}:{repo}:{number or delivery}", principal)
+                except CoreError:
+                    await note_context(addr)
+                    return "context"
+                self.core.store.n("UPDATE github_deliveries SET wake_target = ?, wake_project = ? WHERE delivery = ?",
+                                  (str(addr), project, delivery))
+            elif (job["wake_target"], job["wake_project"]) != (str(addr), project):
+                return await setup_failed("target_unavailable", addr)
+            destination = self.core.blocks.get(addr.block)
+            if job["wake_target"] is not None and destination and destination.manifest.id in {"capy", "local"}:
+                verb = destination.verb("send")
+                receipt = self.core.store.one("SELECT outcome FROM audit WHERE conversation = ? AND origin = ? "
+                                              "AND destination = ? AND action = ? AND outcome IN ('ok', 'mailbox', 'pending', 'duplicate') "
+                                              "ORDER BY id DESC LIMIT 1",
+                                              (handle, self.name, addr.block, verb.name)) if verb else None
+                if receipt and receipt["outcome"] == "mailbox":
+                    self._repo_problem(repo, project, "not_woken")
+                    return "not_woken"
+                if receipt and receipt["outcome"] == "pending":
+                    return "pending"
+                if receipt and receipt["outcome"] in {"ok", "duplicate"}:
+                    self._repo_problem(repo, project, None)
+                    return "woke"
             link = neutralize(payload.get("url")) or None
             meta = self.core.modes.meta(self.name, space, repo, mode, actions, project, link, target)
             meta.update(repo=repo, number=int(number) if number else None, event=event,
-                        pull_request=event.startswith("pull_request") or bool(_object(data.get("issue")).get("pull_request")))
-            if event in {"pull_request_review_comment", "pull_request_review_thread"}:
-                comment = _object(data.get("comment"))
-                if event == "pull_request_review_thread":
-                    comments = _object(data.get("thread")).get("comments")
-                    comment = _object(comments[0]) if isinstance(comments, list) and comments else {}
-                reply_to = provider_id(comment.get("in_reply_to_id") or comment.get("id"))
-                if reply_to:
-                    meta["review_comment"] = int(reply_to)
+                        pull_request=data["pull_request"])
+            if reply_to := data["review_comment"]:
+                meta["review_comment"] = int(reply_to)
             tail = delivery_note
             if mode in {"assist", "triage"}:
                 tail += f"\n\n{self.core.modes.wake_note(meta, owner=trust == 'owner')} Use github_reply for the originating GitHub thread."
-            await self.core.send(principal, to=to, task=wake_text(title, text, None, tail),
-                                 project=project, title=title,
-                                 handle_meta={"display_subject": display_title, **({"channel_mode": meta} if mode in {"assist", "triage"} else {}),
-                                              **({"boundary": project} if project and mode != "work" else {})})
+            out = await self.core.send(principal, to=to, task=wake_text(title, text, None, tail),
+                                       project=project, title=title, handle=handle,
+                                       handle_meta={"display_subject": display_title, **title_meta,
+                                                    **({"channel_mode": meta} if mode in {"assist", "triage"} else {}),
+                                                    **({"boundary": project} if project and mode != "work" else {})})
+        except PolicyRefusal:
+            await note_context(addr)
+            return "context"
         except (BlockError, CoreError, ValueError) as exc:
             await note_context(addr)
             log.warning("GitHub wake for %s failed: %s", repo, type(exc).__name__)
             self.core.audit.record(origin=self.name, source="github", client=ip, destination=self.name, action="webhook",
                                    outcome="error", target=repo, ref=delivery, detail=type(exc).__name__)
+            if actionable:
+                self._repo_problem(repo, project, "target_unavailable")
+            return "not_woken"
+
+        actual_handle = out.get("handle") or out.get("conversation") or handle
+        if str(out.get("status", "")).startswith("pending"):
+            state = "pending"
+        elif out.get("woke") is False or (out.get("fired") is False and not out.get("already_fired")) or out.get("delivered") is False:
+            state = "not_woken"
+        else:
+            state = "delivered" if out.get("mailbox") and not (out.get("woke") or out.get("fired") or out.get("already_fired")) else "woke"
+
+        async def finalize_wake() -> None:
+            if actual_handle != handle:
+                self.core.store.n("UPDATE github_deliveries SET handle = ? WHERE delivery = ?", (actual_handle, delivery))
+            if state == "pending":
+                return
+            if state == "not_woken":
+                if not self.core.inbox.handle(actual_handle):
+                    await note_context(addr)
+                self._repo_problem(repo, project, "not_woken")
+                self.core.audit.record(origin=self.name, source="github", client=ip, destination=self.name, action="webhook",
+                                       outcome="not_woken", target=repo, ref=delivery, conversation=actual_handle)
+            else:
+                self._repo_problem(repo, project, None)
+
+        return state, finalize_wake

@@ -1,0 +1,30 @@
+---
+title: Hoplite
+description: Hoplite を SwB に接続します。
+---
+
+Hoplite は、ターミナルエージェントをクラウドで動かすサービスです。SwB には Hoplite 専用のエージェント名で接続します。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="hoplite" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。エージェント名に `hoplite` を指定してください。
+
+オーナー権限を持つエージェントがペアリングコードを発行します。そのコードで[エージェントキーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。キーは非公開の設定に保存してください。
+
+## Hoplite に SwB を追加する [#add-swb]
+
+Hoplite で **Settings** → **Project** → **MCP** を開いてください。**Add server** を選択してください。サーバーの URL に SwB の MCP アドレスを入力してください。**Advanced** → **Custom headers** を選択してください。ヘッダー `Authorization` を値 `Bearer <key>` で追加してください。`<key>` はエージェントキーに置き換えてください。
+
+## 接続したあと [#after-connect]
+
+Hoplite で新しいセッションを開いてください。エージェントは SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。
+
+別の SwB アプリから `agent:hoplite` にテストメッセージを送ってください。`result` で返信を確認してください。
+
+## リファレンス [#reference]
+
+Hoplite の詳細は [hoplite.sh](https://hoplite.sh) をご覧ください。

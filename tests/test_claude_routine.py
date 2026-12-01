@@ -1,6 +1,7 @@
 """Claude routines: a send to a routine starts a Claude Code session, and its reply comes back tied to the conversation."""
 
 import json
+from unittest.mock import AsyncMock
 from urllib.parse import urlsplit
 
 import httpx
@@ -9,6 +10,7 @@ from starlette.testclient import TestClient
 
 from conftest import OWNER, PUBLIC, STATIC_KEY, CIMDHost, Clock, access_verifier, call, default_env, payload, sign_in
 from switchboard.app import create_app
+from switchboard.blocks import claude_routine
 from switchboard.config import translate_v1
 from switchboard.core import Switchboard
 from conftest import base_config
@@ -97,7 +99,9 @@ def test_without_a_token_or_on_failure_the_message_stays_in_the_mailbox(tmp_path
             out = payload(call(c, STATIC_KEY, "send", {"task": "hello", "to": "claude"}))
             assert out["delivered"] and not out["fired"] and "mailbox" in out["note"]
             tok = sign_in(c)["access_token"]
-            assert [i["text"] for i in payload(call(c, tok, "wait", {"timeout_s": 0}))["items"]] == ["hello"]
+            items = payload(call(c, tok, "wait", {"timeout_s": 0}))["items"]
+            assert [i["text"] for i in items if i["from"].get("kind") != "system"] == ["hello"]
+            assert all("hello" not in i["text"] for i in items if i["from"].get("kind") == "system")
             assert not core.store.q("SELECT 1 FROM credential_rejections")
             if env == {}:
                 assert any("ROUTINE_TOKEN" in p for p in core.blocks["claude-routine"].problems()) and not anthropic.requests
@@ -198,10 +202,11 @@ def test_claude_replacement_claim_cannot_overwrite_a_new_version(tmp_path, capy)
     (403, "permission denied", False, 1),
     (403, "this project is paused", False, 2),
     (404, "missing routine", False, 1),
-    (429, "rate limited", False, 1),
+    (429, "rate limited", False, 3),
     (500, "upstream error", False, 1),
 ])
-def test_claude_configured_claim_only_reports_definitive_auth_rejection(tmp_path, capy, status, error, rejected, attempts):
+def test_claude_configured_claim_only_reports_definitive_auth_rejection(tmp_path, capy, monkeypatch, status, error, rejected, attempts):
+    monkeypatch.setattr(claude_routine, "sleep", AsyncMock())
     anthropic = Anthropic(status, error)
     core, client = build(tmp_path, capy, anthropic, env_extra={})
     try:

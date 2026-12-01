@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
+import logging
 from collections import Counter, OrderedDict, defaultdict
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Any
 
 from . import targets as tgt
+from .chat_routing import CHANNEL_NOTICE_SCHEMA, RoutingStore, channel_notice, problem_key, prune_channel_notices
 from .config import SLUG_RE, ConfigError
+from .notice_title import NoticeTitle
 from .refusals import MODE_REQUIRED, PolicyRefusal
 from .store import dumps
 from .visibility import Who
@@ -24,7 +28,7 @@ if TYPE_CHECKING:
 MODES = ("off", "watch", "assist", "triage", "work")
 DM_MODES = ("off", "watch")
 ACTIONS = ("reply", "label", "comment", "open_issue", "link_duplicate", "notify_owner")
-PROVIDERS = {"discord", "telegram", "slack", "github"}
+PROVIDERS = {"discord", "telegram", "lark", "matrix", "slack", "github"}
 WATCH_BATCH = 50
 WATCH_RETENTION = 14 * 86400
 WAKE_WINDOW = 3600
@@ -33,6 +37,7 @@ TRIAGE_FALLBACK = "Triage uses the default agent."
 CHAT_DROP_ACTION = "chat_event"
 CHAT_DROP_WINDOW = 600
 CHAT_DROP_KEYS = 4096
+log = logging.getLogger("switchboard.modes")
 
 
 class ModeRefused(PolicyRefusal, PermissionError):
@@ -56,6 +61,9 @@ class ChatDrop(StrEnum):
     PAUSED = "conversation paused"
     ROUTE_CHANGED = "project route changed"
     DELIVERY_FAILED = "route delivery failed"
+
+
+TARGET_DROPS = (ChatDrop.ASSIST_TARGET, ChatDrop.TRIAGE_TARGET, ChatDrop.WORK_TARGET, ChatDrop.TARGET_UNAVAILABLE)
 
 
 def chat_target_drop(mode: str, configured: bool) -> ChatDrop:
@@ -168,14 +176,19 @@ def parse_config(raw: Any, blocks: dict[str, dict[str, Any]]) -> ModeConfig:
 class ChannelModes:
     def __init__(self, core: Switchboard):
         self.core = core
+        core.store.x(CHANNEL_NOTICE_SCHEMA)
         self.cfg = core.cfg.modes or parse_config(None, core.cfg.blocks)
         self.assist_max_chars = self.cfg.assist_max_chars
         self.digest_s = self.cfg.digest_minutes * 60
         self._chat_drops: dict[str, Counter[str]] = defaultdict(Counter)
         self._chat_drop_at: OrderedDict[tuple[str, str, str, ChatDrop], float] = OrderedDict()
 
-    def chat_drop(self, block: str, space: str, channel: str, reason: ChatDrop, *, dm: bool = False) -> None:
+    def chat_drop(self, block: str, space: str, channel: str, reason: ChatDrop, *, dm: bool = False,
+                  setup: str | None = None, project: str | None = None) -> None:
         self._chat_drops[block][reason.value] += 1
+        if setup and reason in TARGET_DROPS:
+            channel_notice(self.core, problem_key(block, space, reason.name.lower()), NoticeTitle("needsAgent", f"{block} needs an agent", block=block),
+                           f"{block} space {space} dropped work. {setup}", project=project)
         now = self.core.clock()
         while self._chat_drop_at and next(iter(self._chat_drop_at.values())) <= now - CHAT_DROP_WINDOW:
             self._chat_drop_at.popitem(last=False)
@@ -186,6 +199,12 @@ class ChannelModes:
         self.core.audit.record(origin=block, source=self.core.blocks[block].manifest.id, client="", destination=block,
                                action=CHAT_DROP_ACTION, outcome="dropped", target=f"{space}/{'direct' if dm else channel}", detail=reason.value)
 
+    def chat_target_ready(self, block: str, space: str, channel: str) -> None:
+        routing = RoutingStore(self.core.store)
+        for reason in TARGET_DROPS:
+            self.core.owner_notice_clear(problem_key(block, space, reason.name.lower()))
+            routing.clear_notice(block, space, channel, reason.name.lower())
+
     def chat_drop_status(self, block: str) -> dict[str, Any]:
         reasons = dict(self._chat_drops.get(block, {}))
         return {"dropped": sum(reasons.values()), "drop_reasons": reasons}
@@ -195,8 +214,11 @@ class ChannelModes:
 
     def _section(self, block: str, space: str) -> dict[str, Any]:
         cfg = self.core.cfg.blocks.get(block, {})
+        if cfg.get("use") == "lark" and (provider := self.core.blocks.get(block)) is not None:
+            cfg = provider.config
         slack = (cfg.get("workspaces") or {}).get(space, {}) if cfg.get("use") == "slack" else {}
-        return {**(slack or {}), **((cfg.get("spaces") or {}).get(space) or {})}
+        matrix = {key: cfg[key] for key in ("project", "default_target") if key in cfg} if cfg.get("use") == "matrix" else {}
+        return {**matrix, **(slack or {}), **((cfg.get("spaces") or {}).get(space) or {})}
 
     def _override(self, block: str, space: str, *channels: str) -> Mode | None:
         entry = self._override_entry(block, space, *channels)
@@ -214,7 +236,7 @@ class ChannelModes:
     def _legacy(self, block: str, space: str, channels: tuple[str, ...]) -> Mode | None:
         provider = self.core.blocks.get(block)
         use = self.core.cfg.blocks.get(block, {}).get("use", block)
-        if use in ("discord", "telegram") and set(channels).intersection(map(str, self._section(block, space).get("listen") or ())):
+        if use in ("discord", "telegram", "lark") and set(channels).intersection(map(str, self._section(block, space).get("listen") or ())):
             return Mode("assist")
         if use == "slack":
             ws = provider.engine.config.workspaces.get(space) if provider is not None and provider.engine is not None else None
@@ -268,7 +290,7 @@ class ChannelModes:
             if use == "slack":
                 mapping = provider.channel_projects.get(space, {})
                 project = mapping.get(channel, mapping.get(name, provider.projects.get(space)))
-            elif use in ("discord", "telegram") and space in provider.spaces:
+            elif use in ("discord", "telegram", "lark", "matrix") and space in provider.spaces:
                 mapping = provider.spaces[space].channel_projects
                 project = mapping.get(channel, mapping.get(parent, mapping.get(f"#{name}")))
             elif use == "github":
@@ -317,16 +339,20 @@ class ChannelModes:
             for row in self.core.store.q("SELECT DISTINCT chat, topic FROM telegram_topics WHERE block = ?", (block,)):
                 if space := provider._groups.get(int(row["chat"])):
                     names[space, f'{row["chat"]}:{row["topic"]}'] = (None, "topic", row["chat"])
-        elif use == "slack" and provider.engine is not None:
+        elif use == "lark":
+            names.update({(space, chat): (None, "group", None) for chat, space in provider.group_spaces.items()})
+        elif use == "matrix" or use == "slack" and provider.engine is not None:
             names.update(provider.mode_inventory())
         elif use == "github":
             for repo in provider.registered_repositories():
                 if placement := provider.space_for(repo):
                     names[placement[0], repo] = (repo, "repo", None)
-        default_kind = {"github": "repo", "telegram": "group"}.get(use, "channel")
-        spaces = dict(cfg.get("spaces") or {})
+        default_kind = {"github": "repo", "telegram": "group", "lark": "group"}.get(use, "channel")
+        spaces = dict((provider.config if use == "lark" else cfg).get("spaces") or {})
         if use == "slack":
             spaces = {**(cfg.get("workspaces") or {}), **spaces}
+        elif use == "matrix" and not spaces:
+            spaces = dict.fromkeys(provider.spaces, {})
         for space, sec in spaces.items():
             for channel in map(str, [*(sec.get("channels") or {}), *(sec.get("listen") or ())]):
                 if use == "slack" and any(s == space and n and channel == f"#{n.lstrip('#')}" for (s, _), (n, _, _) in names.items()):
@@ -411,7 +437,7 @@ class ChannelModes:
                 ):
                     override = None
         return {"block": block, "space": space, "channel": channel, "name": label,
-                "kind": kind or {"telegram": "group", "github": "repo"}.get(use, "channel"), "mode": mode, "source": source,
+                "kind": kind or {"telegram": "group", "lark": "group", "github": "repo"}.get(use, "channel"), "mode": mode, "source": source,
                 "project": project, "target": target, "actions": list(actions) if mode == "triage" else [],
                 "triage_actions": list(actions), "digest": digest, "problems": problems,
                 "override_channel": override[0] if override else None}
@@ -506,7 +532,7 @@ class ChannelModes:
             if not isinstance(target, str) or not target.strip():
                 raise ValueError("Enter a target address or slug.")
             target = target.strip()
-            if mode != "inherit":
+            if mode != "inherit" and (mode != "watch" or not self.core.resolve_mailbox(target)):
                 addr = tgt.parse(target, self.core.blocks)
                 if addr is not None and (block_target := self.core.blocks.get(addr.block)) is not None:
                     addr = block_target.canonical_target(addr)
@@ -537,33 +563,40 @@ class ChannelModes:
                                preserve_actions, preserve_project))
         self.core.audit.record(origin=principal.origin, source=principal.source, client=principal.client_id, destination=block, action="modes.set",
                                outcome="ok", target=f"{space}/{channel}", detail=mode)
+        placements = {channel} if channel else {"", *(c for s, c in inventory if s == space)}
+        for placement in placements:
+            name, _, parent = inventory.get((space, placement), (None, None, None))
+            configured, _, _, effective_target, _ = self.policy(block, space, placement, name=name if placement else None, parent=parent)
+            if configured != "watch" or self._mailbox(effective_target) is not None:
+                self.core.owner_notice_clear(self._watch_notice_key(block, space, placement))
         return self.row(block, space, response_channel, *inventory.get((space, response_channel), (None, None, None)))
 
-    def _mailbox(self, target: str | None, project: str | None = None) -> str:
-        if target:
-            agent = target.removeprefix("agent:")
-            if agent == "owner":
-                return "owner"
-            if agent in self.core.known_agents():
-                return agent
-            for b in self.core.blocks.values():
-                if b.manifest.id == "claude-routine" and agent in b.routines():
-                    return b.routines()[agent]["agent"]
-            if agent == project:
-                addr = self.core.route_address(None, project)
-                if addr and addr.block == "agent":
-                    return addr.id
-        return "owner"
+    def _mailbox(self, target: str | None) -> str | None:
+        return self.core.resolve_mailbox(target) if target else "owner"
+
+    @staticmethod
+    def _watch_notice_key(block: str, space: str, channel: str) -> str:
+        placement = hashlib.sha256(dumps([space, channel]).encode()).hexdigest()[:24]
+        return f"watch-target:{block}:{placement}"
 
     def watch(self, block: str, space: str, channel: str, message: str, author_id: str, author: str | None,
               excerpt: str, link: str | None, target: str | None, *, project: str | None = None, dm: bool = False,
               parts: dict[str, AuthoredText] | None = None) -> bool:
+        recipient = "owner" if dm else self._mailbox(target)
         added = self.core.store.n("INSERT OR IGNORE INTO watch_events(block, space, channel, message, author_id, author, excerpt, link, at, "
                                   "target, project, dm, parts) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
                                   (block, space, channel, message, author_id, author or author_id or "unknown", excerpt[:500], link,
-                                   self.core.clock(), "owner" if dm else self._mailbox(target, project), project, int(dm),
+                                   self.core.clock(), recipient or "owner", project, int(dm),
                                    dumps(parts) if parts is not None else None))
         if added:
+            if not dm:
+                key = self._watch_notice_key(block, space, channel)
+                if recipient is None:
+                    self.core.owner_notice(key, NoticeTitle("watchTarget", f"Watch target needs attention for {block}.", block=block),
+                                           f"The watch target for {block} does not resolve to an agent mailbox. The digest goes to the owner.",
+                                           project=project)
+                else:
+                    self.core.owner_notice_clear(key)
             self.flush(block, space)
         return bool(added)
 
@@ -571,10 +604,11 @@ class ChannelModes:
         self.core.inbox.flush_owner_delivery()
         now = self.core.clock()
 
-        def write(db: Any) -> int:
+        def write(db: Any) -> tuple[int, list[str]]:
             groups = db.execute("SELECT block, space, dm, target, project FROM watch_events WHERE delivered_at IS NULL "
                                 "AND (? IS NULL OR block = ?) AND (? IS NULL OR space = ?) GROUP BY block, space, dm, target, project "
                                 "HAVING COUNT(*) >= ? OR MIN(at) <= ?", (block, block, space, space, WATCH_BATCH, now - self.digest_s)).fetchall()
+            wakes = []
             for group in groups:
                 b, s, dm, target, project = group
                 rows = db.execute("SELECT channel, author, author_id, excerpt, link, at, parts FROM watch_events "
@@ -588,21 +622,41 @@ class ChannelModes:
                 provider = self.core.blocks.get(b)
                 kind = provider.manifest.id if provider else b
                 sender = {"kind": "watch", "block": kind, "space": (summary["channel"] or s) if kind == "github" else s}
-                self.core.inbox.store_watch_digest(db, target=target, project=project, sender=sender, data=summary)
+                if handle := self.core.inbox.store_watch_digest(db, target=target, project=project, sender=sender, data=summary):
+                    wakes.append(handle)
                 db.execute("UPDATE watch_events SET delivered_at=? WHERE block=? AND space=? AND dm=? AND target=? "
                            "AND project IS ? AND delivered_at IS NULL", (now, b, s, dm, target, project))
-            return len(groups)
+            return len(groups), wakes
 
-        count = self.core.store.tx(write)
+        count, wakes = self.core.store.tx(write)
         if count:
             self.core.inbox.signal_waiters()
+        for handle in wakes:
+            self.core.owner_delivery.schedule(handle)
         return count
 
     async def run(self) -> None:
+        delay = 1
         while True:
-            self.flush()
-            self.core.store.x("DELETE FROM watch_events WHERE delivered_at IS NOT NULL AND at < ?", (self.core.clock() - WATCH_RETENTION,))
-            await asyncio.sleep(min(self.digest_s, 60))
+            try:
+                prune_channel_notices(self.core)
+                self.flush()
+                self.core.store.x("DELETE FROM watch_events WHERE delivered_at IS NOT NULL AND at < ?",
+                                  (self.core.clock() - WATCH_RETENTION,))
+                self.core.maintain_delivery_notices()
+                self.core.owner_notice_clear("worker:watch-digests")
+            except Exception as exc:
+                log.error("Watch digest and owner delivery iteration failed (%s)", type(exc).__name__)
+                try:
+                    self.core.owner_notice("worker:watch-digests", NoticeTitle("mailboxWorker", "Mailbox delivery worker needs attention."),
+                                           f"The watch digest and owner delivery worker will retry ({type(exc).__name__}).")
+                except Exception as notice_error:
+                    log.error("Could not record worker notice (%s)", type(notice_error).__name__)
+                await asyncio.sleep(delay)
+                delay = min(delay * 2, 60)
+            else:
+                delay = 1
+                await asyncio.sleep(min(self.digest_s, 60))
 
     def meta(self, block: str, space: str, channel: str, mode: str, actions: tuple[str, ...] | list[str], project: str | None,
              link: str | None, target: str | None) -> dict[str, Any]:
@@ -645,7 +699,7 @@ class ChannelModes:
                                                         and repo.casefold() == meta["channel"].casefold()):
                     raise ModeRefused(MODE_REQUIRED, "the repository is outside this triage conversation's project")
             return meta
-        chats = {b.name for b in self.core.blocks.values() if b.manifest.id in ("slack", "discord", "telegram")}
+        chats = {b.name for b in self.core.blocks.values() if b.manifest.id in ("slack", "discord", "telegram", "lark", "matrix")}
         public_reply = action == "reply" and handle is not None and (row is None or row["destination"] in chats)
         public_write = repo is not None or action.endswith("_post") or public_reply
         if public_write and self.core.store.one("SELECT 1 FROM handles WHERE owner=? AND created_at>? "

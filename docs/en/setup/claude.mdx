@@ -3,7 +3,9 @@ title: Claude
 description: Add SwB to your Claude account as a custom connector.
 ---
 
-A connector lets Claude use the tools of an outside service. With the SwB connector, Claude reads your projects, sends work to other agents and answers messages.
+Claude is an AI assistant you use in the Claude app or website. A connector lets Claude use the tools of an outside service. With the SwB connector, Claude reads your projects, sends work to other agents and answers messages.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
 ## Before you start
 
@@ -65,19 +67,19 @@ Sign in on the **Sign in to SwB** page. On the **Connect to SwB** page, click **
 
 In the chat, select **+** → **Connectors**. Turn on SwB. For a Claude Project, use the coordinator chat.
 
+Use [Claude Projects](/docs/setup/claude-project) to start a saved task from SwB.
+
 ## What the agent does
 
-The agent calls `connect(what="claude")`. SwB returns the MCP address and whether OAuth is available. With OAuth, you approve access in your browser.
+The agent calls `connect(what="claude")`. SwB returns the MCP address and whether OAuth is available. With OAuth, you approve access in your browser. Claude signs in with OAuth as `claude`.
 
-The agent gives you the click path and the address. After you approve, it calls `connect` again. SwB answers that the client is signed in.
+The agent gives you the address and shows you where to enter it. After you approve, the agent calls `connect` again. SwB confirms the sign-in.
 
 ## Add the SwB skill
 
-In Claude.ai, open **Plugins**. In the older layout, open **Customize** → **Plugins**. Select **Add** → **Add marketplace**. Enter `ZhehanZhang/SwB`. Select **SwB** and choose **Add**.
+Open **Customize** in Claude.ai. Select **Plugins**. Select **Add marketplace**. Enter `ZhehanZhang/SwB`. Select **SwB**. Select **Add**.
 
 Claude.ai loads the plugin’s skills. New cloud threads in Claude Projects load the skills from the same account. Use the custom SwB connector above to run MCP tools in chat.
-
-For a specific version or a workspace that uses skill uploads, use the ZIP from a release. Open the version in [GitHub Releases](https://github.com/ZhehanZhang/SwB/releases). Download `swb-routine.zip` under **Assets**. Open **Customize** → **Skills**. Select **+** → **Create skill** → **Upload a skill**. Upload the ZIP file. Turn on the skill.
 
 ## Credentials
 
@@ -92,4 +94,4 @@ Open **Customize** → **Connectors** and look for `SwB` as connected. Ask Claud
 
 ## Fix problems
 
-Use the public HTTPS address that ends in `/mcp`. Let Claude reach `/mcp` directly. If the SwB address changes, remove the connector. Add it again with the new address.
+Use the public HTTPS address that ends in `/mcp`. Give Claude direct access to `/mcp`. If the SwB address changes, remove the connector. Add it again with the new address.

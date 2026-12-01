@@ -17,7 +17,7 @@ Ask an agent signed in as the owner to call `companion_code`. Ask the agent to s
 
 To get a code in the console, [sign in with a passkey](/docs/owner-login#passkey). Open **Settings**. In **Connections**, select **Pair a device**. If you use Cloudflare Access, use the `companion_code` tool.
 
-Run this command on the device. Replace the example address with your SwB HTTPS address. For SwB on this device, you can use `http://127.0.0.1:8870`.
+Run this command on the device. For SwB on this device, you can use `http://127.0.0.1:8870`.
 
 ```sh
 uvx swb.one companion connect https://swb.example.com --cap notify
@@ -36,11 +36,12 @@ Add one `--cap` option for each feature you want to enable.
 | `--cap notify` | Shows desktop notifications on the device |
 | `--cap drop` | Shares files up to 10 MiB each through the `~/SwB Drop` folder |
 | `--cap mcp --mcp NAME=COMMAND` | Gives your agents access to tools on an MCP server on the device |
-| `--cap herdr` | [Herdr](/docs/blocks/local-sessions#herdr) |
-| `--cap codex` | [Codex app server](/docs/blocks/local-sessions#codex) |
-| `--cap opencode` | [OpenCode server](/docs/blocks/local-sessions#opencode) |
-| `--cap dsh` | [DeepSeek Harness](/docs/blocks/local-sessions#deepseek-harness) |
-| `--cap hooks` | [Status hooks](/docs/blocks/local-sessions#status-hooks) |
+| `--cap herdr` | [Herdr](/docs/local-sessions#herdr) |
+| `--cap rex` | [Rex](/docs/local-sessions#rex) |
+| `--cap codex` | [Codex app server](/docs/local-sessions#codex) |
+| `--cap opencode` | [OpenCode server](/docs/local-sessions#opencode) |
+| `--cap dsh` | [DeepSeek](/docs/local-sessions#deepseek-harness) |
+| `--cap hooks` | [Status hooks](/docs/local-sessions#status-hooks) |
 | `--cap webhook` | [Local webhook](#local-webhook) |
 
 On Linux, notifications use `notify-send`. On Debian and Ubuntu, install it with the `libnotify-bin` package.
@@ -77,15 +78,15 @@ Read the mailbox with `inbox` when the agent starts. The mailbox keeps messages 
 
 ## Local sessions
 
-A **local session** is a coding agent's open conversation on the device. SwB lists its status with its `local:session:<companion>:<harness>:<session>` address.
+A **local session** is a terminal agent's open conversation on the device. SwB lists its status with its `local:session:<companion>:<harness>:<session>` address.
 
-Use the link for your coding agent in the feature table. Set up the agent before pairing. After pairing, keep the companion running. Ask an agent signed in as the owner to call `targets(block="local")`. Check that your session address appears.
+Use the link for your terminal agent in the feature table. Set up the agent before pairing. After pairing, keep the companion running. Ask an agent signed in as the owner to call `targets(block="local")`. Check that your session address appears.
 
 SwB tries to deliver each message to the open session. It puts the message in the agent's mailbox when the sender can use that mailbox. The answer comes back in the same conversation.
 
 Use the session address from `targets`. Find the resource for that address in `visibility_list`. Share the resource with `visibility_set`.
 
-For commands and supported agents, see [Local sessions](/docs/blocks/local-sessions).
+For commands and supported agents, see [Local sessions](/docs/local-sessions).
 
 ## Keep it running
 

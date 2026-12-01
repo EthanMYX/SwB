@@ -29,8 +29,9 @@ from inventory_config import config_items
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/inventory.json"
-EXAMPLE = ROOT / "config/switchboard.example.yaml"
+EXAMPLE = ROOT / "config/swb.example.yaml"
 WEB = ROOT / "web/src"
+BLOCK_FIXTURES = {"matrix": {"homeserver": "https://matrix.example.org"}}
 
 
 def asset(*paths):
@@ -55,6 +56,8 @@ def block_items(core):
         elif use == "slack":
             names = {env.split("_")[-2].lower(): env for env in manifest.secrets}
             labels = {field.name: field.label for field in slack_workspace("<workspace>", names)[2]}
+        elif use == "lark":
+            labels = dict(zip(manifest.secrets, ("App ID", "App Secret", "Verification Token", "Encrypt Key"), strict=True))
         for env in manifest.secrets:
             if env not in labels:
                 if env == INSTALLATION_ID_ENV or env.endswith("*"):
@@ -102,8 +105,13 @@ def page_items(routes):
         for route in routes if isinstance(route, pages.PageRoute)
     }
     navigation = (WEB / "app/navigation.ts").read_text(encoding="utf-8")
-    names = {path: name for name, path in re.findall(r'name:\s*"([^"]+)",\s*to:\s*"([^"]+)"', navigation)}
-    platforms = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"connectionNames\s*=\s*\{([^}]+)\}", navigation)[1]))
+    catalog = json.loads((WEB / "i18n/messages/en.json").read_text(encoding="utf-8"))
+    names = {path: catalog[key] for key, path in re.findall(r'name:\s*"([^"]+)",\s*to:\s*"([^"]+)"', navigation)}
+    connector_source = (WEB / "lib/connector-kind.ts").read_text(encoding="utf-8")
+    brands = dict(re.findall(r'(\w+):\s*"([^"]+)"', re.search(r"connectorBrands\s*=\s*\{([^}]+)\}", connector_source)[1]))
+    brands["webhook"] = catalog["connections.webhook.name"]
+    platform_list = re.search(r"connectionPlatforms\s*=\s*\[([^\]]+)\]", navigation)[1]
+    platforms = {slug: brands[slug] for slug in re.findall(r'"([^"]+)"', platform_list)}
     names["/"] = product_name()
 
     route_source = (WEB / "app/app.tsx").read_text(encoding="utf-8")
@@ -126,8 +134,7 @@ def page_items(routes):
         elif ":platform" in path:
             extra["platform_titles"] = platforms
         elif component == "LoginPage":
-            login_source = (WEB / "pages/login.tsx").read_text(encoding="utf-8")
-            label = re.search(r"document\.title\s*=\s*`([^|]+?)\s*\|", login_source)[1]
+            label = catalog["login.tabTitle"].partition("|")[0].rstrip()
         server = inventory.get(path)
         if server is not None and server["label"] != label:
             extra["server_title"] = server["label"]
@@ -159,8 +166,9 @@ async def generate():
     block_types = {use: load(use) for use in BLOCKS}
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        config = work / "switchboard.yaml"
-        config.write_text(yaml.safe_dump({"version": 2, "blocks": {use: {"use": use} for use in block_types}}), encoding="utf-8")
+        config = work / "swb.yaml"
+        blocks = {use: {"use": use, **BLOCK_FIXTURES.get(use, {})} for use in block_types}
+        config.write_text(yaml.safe_dump({"version": 2, "blocks": blocks}), encoding="utf-8")
         core = Switchboard(config, data_dir=work, env={})
         try:
             app = create_app(core)

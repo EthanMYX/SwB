@@ -3,7 +3,7 @@ title: Cloudflare
 description: 用 Cloudflare Tunnel 為 SwB 提供公開的 HTTPS 網址。
 ---
 
-Cloudflare Tunnel 為 SwB 提供公開的 HTTPS 網址。**通道**把你的伺服器連接到 Cloudflare。Cloudflare 免費方案即可使用通道。
+Cloudflare Tunnel 為 SwB 提供公開的 HTTPS 網址。**通道**讓你的伺服器與 Cloudflare 連線。Cloudflare 免費方案也提供通道。
 
 依照 [Docker Compose](/zh-Hant/docs/deploy#docker-compose) 啟動 SwB。
 
@@ -75,7 +75,7 @@ SwB 在 `/companion/pair` 檢查配對碼，其他 Companion 請求則檢查裝�
 
 瀏覽器完整性檢查（Browser Integrity Check）可能會攔截代理發出的請求。在你的 Cloudflare 區域中，為下面這些 SwB 路徑新增一條[設定規則（Configuration Rule）](https://developers.cloudflare.com/rules/configuration-rules/)。
 
-把 `swb.example.com` 換成你的 SwB 主機名稱，再使用下面的規則運算式。
+使用下方的規則運算式。
 
 ```text
 (http.host eq "swb.example.com" and (
@@ -100,7 +100,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 如果設定檔中有 `public_url`，也改成同一個網址。
 
-把團隊網域和擁有者應用程式的 Audience 標籤加入 `config/switchboard.yaml`。這個標籤告訴 SwB 權杖是由哪個應用程式核發的。
+把團隊網域和擁有者應用程式的 Audience 標籤加入 `config/swb.yaml`。這個標籤告訴 SwB 權杖是由哪個應用程式核發的。
 
 | 值 | 取得位置 | 設定鍵 |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ SwB 優先從 `Cf-Access-Jwt-Assertion` 標頭讀取權杖，其次讀取 `CF_Au
 
 ### 受信任的代理伺服器 [#trusted-proxies]
 
-反向代理伺服器會把請求轉送給 SwB。把它的位址或專用網路加進 `config/switchboard.yaml` 的 `trusted_proxies`。網段以 CIDR 格式表示，例如 `192.0.2.0/24`。
+反向代理伺服器會把請求轉送給 SwB。把它的位址或專用網路加進 `config/swb.yaml` 的 `trusted_proxies`。網段以 CIDR 格式表示，例如 `192.0.2.0/24`。
 
 也可以在 `.env` 中設定 `SWB_TRUSTED_PROXIES`，多個項目以逗號分隔。YAML 中的設定優先採用。
 
@@ -132,13 +132,13 @@ SwB 優先從 `Cf-Access-Jwt-Assertion` 標頭讀取權杖，其次讀取 `CF_Au
 
 ### 發布主機名稱
 
-開啟通道的 **Routes** 分頁，選取 **Add route**，再選擇 **Published application**。輸入你的公開主機名稱。
+開啟通道的 **Routes** 分頁。選取 **Add route**。選擇 **Published application**。輸入你的公開主機名稱。
 
-使用 Compose 的連接器時，把 **Service URL** 設為 `http://switchboard:8000`。連接器在主機上執行時，使用 `http://localhost:8870`。選取 **Add route** 儲存。
+使用 Compose 的連接器時，把 **Service URL** 設為 `http://swb:8000`。連接器在主機上執行時，使用 `http://localhost:8870`。選取 **Add route** 儲存。
 
 ### 檢查連線
 
-在瀏覽器中開啟你的公開網址，登入 Cloudflare Access。開啟[公開網址的健康檢查](https://swb.example.com/healthz)，確認 SwB 正常回應。
+在瀏覽器中開啟你的公開網址。登入 Cloudflare Access。開啟[公開網址的健康檢查](https://swb.example.com/healthz)，確認 SwB 正常回應。
 
 在私密瀏覽視窗中開啟 `https://swb.example.com/mcp`。SwB 會回傳 `401`，並附上 `WWW-Authenticate` 標頭。如果 Cloudflare 顯示自己的登入頁面，檢查 Bypass 原則。
 

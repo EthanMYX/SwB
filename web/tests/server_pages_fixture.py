@@ -15,6 +15,7 @@ from switchboard import credentials, pages, web
 from switchboard.app import create_app
 from switchboard.claims import CLAIM_TTL_S, Field
 from switchboard.core import Switchboard
+from switchboard.i18n import t
 from switchboard.sessions import Owner
 
 PORT = int(os.environ.get("SWB_SERVER_PAGES_PORT", "4184"))
@@ -87,7 +88,7 @@ def run(path: Path) -> None:
         )
 
     async def pairing_error(request):
-        return pages.message_page("Pairing code unavailable", "", 400)
+        return pages.message_page(t("pages.pairing.unavailable"), "", 400)
 
     async def token(request):
         return pages.token_claim_page("DISCORD_BOT_TOKEN", CSRF, **CLOCK)
@@ -105,13 +106,13 @@ def run(path: Path) -> None:
         }, CSRF, host=CLOCK["host"], now=CLOCK["now"])
 
     async def saved(request):
-        return pages.claim_message_page("Token saved", 200)
+        return pages.claim_message_page(t("pages.claim.tokenSaved"), 200)
 
     async def expired(request):
         return RedirectResponse(expired_link)
 
     async def owner_key(request):
-        return pages.claim_page("Save a token", "", CSRF, owner_key=True)
+        return pages.claim_page(t("pages.claim.title"), "", CSRF, owner_key=True)
 
     async def server_error(request):
         raise RuntimeError("Fixture error")

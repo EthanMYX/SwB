@@ -1,0 +1,227 @@
+---
+title: Webhooks
+description: 다른 서비스에서 이벤트를 받고 웹훅으로 메시지를 보냅니다.
+---
+
+Webhooks는 다른 서비스와 SwB 사이에서 이벤트를 전달합니다. 이벤트는 결제 완료 같은 변경 사항을 알립니다.
+
+SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
+
+## 웹훅 설정
+
+웹훅은 웹 주소로 데이터를 보내는 기능입니다. SwB 소유자 권한이 있는 에이전트에게 아래 프롬프트 `setup-webhook`를 전달하세요. 에이전트는 `connect(what="webhook")`로 설정을 확인합니다.
+
+<SetupPrompt name="webhook" lang="ko" />
+
+이벤트를 받으려면 보낼 서비스와 받을 대상을 에이전트에게 알려 주세요. 에이전트는 발신 서비스의 검증 방식으로 웹훅을 만듭니다. SwB는 이 방식으로 발신자를 확인합니다.
+
+메시지를 보내려면 수신자의 HTTPS 주소를 에이전트에게 알려 주세요. 에이전트가 발신 웹훅을 만듭니다. SwB는 수신자가 확인할 수 있도록 메시지에 서명합니다.
+
+소유자로 로그인한 다음 에이전트가 준 등록 링크를 여세요. `bearer`와 `path`에서는 SwB가 만든 시크릿이 링크에 한 번 표시됩니다. 그 시크릿을 발신 서비스에 복사하세요. 다른 방식에서는 링크에서 발신 서비스의 시크릿을 저장하세요. 이벤트를 받으려면 발신 서비스의 설정에 SwB URL을 붙여 넣으세요. 메시지를 보내려면 등록 링크에서 수신자 URL을 저장하세요.
+
+에이전트에게 `webhook_test`를 실행해 달라고 요청하세요. 테스트 이벤트나 메시지가 도착하는지 확인하세요.
+
+## 참고
+
+### 이벤트 받기 [#receive-events]
+
+웹훅은 소유자가 관리합니다. 이름, `verify`의 검증 방식, `to`의 대상을 넣어 `webhook_create`를 호출하세요. 대상은 이벤트를 받는 에이전트, 라우트 또는 세션입니다.
+
+```json
+{
+  "tool": "webhook_create",
+  "arguments": {
+    "name": "payments",
+    "verify": "stripe",
+    "to": "agent:claude"
+  }
+}
+```
+
+`bearer`와 `path`에서는 SwB가 64자의 임의 시크릿을 만듭니다. `hmac-sha256`, `hmac-sha1`에는 32자 이상의 임의 시크릿을 사용하세요. 시크릿에는 서로 다른 문자가 10개 이상 들어가야 합니다.
+
+SwB 주소에 Cloudflare Access를 쓴다면 `/hooks/*`의 [Cloudflare Access 정책](/ko/docs/cloudflare#cloudflare-access)을 **Bypass**로 설정하세요.
+
+#### 웹훅에 접근 권한 주기 [#웹훅에-접근-권한-주기]
+
+SwB는 웹훅을 만들 때 웹훅 채널 `channel:webhook/payments`를 공유합니다. 채널에 이미 규칙이 있으면 그 규칙을 그대로 둡니다. 대상도 `workspace:webhook-payments`를 허용해야 합니다. 이 워크스페이스 이름은 대상의 접근 규칙에서 웹훅을 식별합니다.
+
+`webhook_create` 응답에 `visibility_set` 호출이 들어 있으면 그 호출을 실행하세요. 대상이 접근을 허용하기 전까지는 받은 이벤트가 `context`로 우편함에 들어갑니다. `context`는 참고용 메모입니다. 접근 권한을 설정하면 이벤트가 대상을 깨웁니다. 대상은 이벤트를 바로 처리할 수 있습니다.
+
+#### 이벤트 읽기 [#이벤트-읽기]
+
+SwB는 내용을 `external`로 표시합니다. `external`은 SwB 외부에서 온 내용이라는 뜻입니다. 프레임은 그 내용의 시작과 끝을 표시합니다. 제목에는 웹훅 이름과 이벤트 유형이 나옵니다. 마지막 줄에는 전달 ID가 나옵니다. 전달 ID는 전달 하나를 식별합니다.
+
+#### 대상에게 보여 줄 내용 고르기 [#대상에게-보여-줄-내용-고르기]
+
+대상에 전달할 이벤트 필드를 고르려면 `fields`를 설정하세요. 필드 이름을 차례로 이어 쓸 때는 점으로 구분하세요. 짧은 요약을 만들려면 `template`을 설정하세요. 각 필드 경로는 중괄호로 감싸세요.
+
+### 웹훅 관리 [#manage-webhooks]
+
+주소, 횟수, 시크릿 상태를 보려면 `webhook_list`를 호출하세요. 폐기한 웹훅도 포함하려면 `include_revoked`를 `true`로 설정하세요.
+
+새 시크릿용 등록 링크를 받으려면 웹훅 이름으로 `webhook_rotate`를 호출하세요. 소유자로 SwB에 로그인하세요. 그다음 등록 링크를 여세요. `bearer`와 `path`에서는 SwB가 만든 새 시크릿이 그곳에 표시됩니다. 다른 방식에서는 그곳에 새 시크릿을 저장하세요. 제공업체나 수신처에도 새 시크릿을 반영하세요. 경로 시크릿이면 제공업체의 URL을 업데이트하세요.
+
+새 시크릿을 저장한 뒤에도 이전 시크릿을 계속 유효하게 두려면 `grace_s`를 설정하세요. 유예 기간은 도구를 호출한 시점에 시작하고 최대 7일 동안 이어집니다. 발신 웹훅이면 시크릿을 바꾼 뒤 유예 기간 동안 SwB가 두 시크릿으로 모두 서명합니다. 수신처의 URL이 바뀌면 같은 등록 링크로 새 URL을 저장하세요.
+
+발신 웹훅의 설정을 바꾸려면 `allow_private`와 `senders`를 사용하세요. 현재 값을 유지하려면 두 필드를 생략하세요.
+
+웹훅을 멈추고 저장된 시크릿을 삭제하려면 웹훅 이름으로 `webhook_revoke`를 호출하세요. 폐기한 수신 URL로 온 요청은 `410`을 받습니다.
+
+### 메시지 보내기 [#send-messages]
+
+발신 웹훅을 설정하려면 `direction`을 `out`으로 지정해 `webhook_create`를 호출하세요.
+
+SwB는 기본으로 443번 포트의 공개 HTTPS 수신처를 요구합니다. 비공개 주소, 루프백 주소, 링크 로컬 주소는 막습니다. 클라우드 인스턴스 데이터를 제공하는 링크 로컬 주소도 여기에 포함됩니다. 루프백 주소는 SwB 호스트로 연결됩니다. 링크 로컬 주소는 로컬 네트워크에만 연결됩니다.
+
+소유자는 그 웹훅의 `allow_private`를 `true`로 설정해 이런 주소나 다른 HTTPS 포트를 허용할 수 있습니다.
+
+SwB는 전달할 때마다 수신처의 IP 주소를 한 번 조회합니다. 그리고 그 조회에서 나온 첫 번째 주소로 연결을 고정합니다.
+
+기본으로는 소유자만 보낼 수 있습니다. 페어링된 에이전트가 `webhook:out` 대상을 쓰려면 `senders` 권한이 필요합니다. 그 웹훅에 접근 권한을 주려면 `agent:claude` 같은 에이전트 주소를 `senders`에 추가하세요.
+
+`to`를 `webhook:out:alerts`로 설정해 `send`를 사용하세요. SwB는 이 JSON 본문을 `POST` 요청으로 보냅니다.
+
+```json
+{
+  "id": "msg_example",
+  "type": "swb.message",
+  "data": {
+    "subject": "Payment received",
+    "text": "The payment cleared.",
+    "from": "claude",
+    "trust": "owner",
+    "project": null,
+    "conversation": null
+  },
+  "timestamp": "2026-11-27T22:45:00+00:00"
+}
+```
+
+Standard Webhooks 라이브러리로 받은 본문을 그대로 검증하세요. `webhook-id`, `webhook-timestamp`, `webhook-signature` 헤더를 넘기세요. 이 헤더는 전달 ID, 보낸 시각, 서명을 담고 있습니다.
+
+`swb.test` 메시지를 보내려면 발신 웹훅 이름으로 `webhook_test`를 호출하세요.
+
+### 수신 응답 [#inbound-responses]
+
+| HTTP 상태 | 의미 |
+| - | - |
+| `200` | SwB가 이벤트를 받았고 접근 권한을 확인합니다 |
+| `200`과 `"duplicate": true` | SwB가 이미 받은 전달입니다 |
+| `400` | 본문 형식이 잘못되었습니다 |
+| `401` | 검증에 실패했습니다 |
+| `404` | 웹훅 주소나 경로 시크릿이 잘못되었습니다 |
+| `410` | 소유자가 웹훅을 폐기했습니다 |
+| `413` | 본문이 크기 한도를 넘었습니다 |
+| `429` | 요청 한도에 걸렸습니다. 기다릴 시간(초)은 `Retry-After`에서 확인하세요 |
+| `503` | 웹훅이 시크릿을 기다리고 있거나 저장된 시크릿의 형식이 잘못되었습니다 |
+
+### 설정과 한도 [#settings-and-limits]
+
+이 연결은 기본적으로 켜져 있습니다. 끄려면 설정 파일에서 `blocks.webhook.enabled`를 `false`로 설정하세요. 하루 발신 전송 수를 제한하려면 `blocks.webhook.daily_cap`을 사용하세요. 하루 전송량을 무제한으로 하려면 `null`로 설정하세요.
+
+SwB는 받은 본문 그대로를 기준으로 서명을 확인합니다. 재전송(replay)은 유효한 요청을 반복해 보내는 것입니다. 표에서 재전송을 확인하는 방식이면 SwB가 전달 기록을 남깁니다.
+
+타임스탬프를 확인하는 방식에서 허용 오차는 서명된 전송 시각과 SwB 시계 사이의 최대 차이입니다.
+
+| 설정 | 한도 |
+| - | - |
+| 요청 본문 | 기본 256 KiB. `blocks.webhook.max_body_kb`를 1에서 1024 사이의 정수로 설정합니다 |
+| 웹훅당, 클라이언트 IP 주소당 검증 실패 | 10분에 20회 |
+| 클라이언트 IP 주소당 잘못된 주소로 보낸 요청 | 10분에 20회 |
+| Stripe, Linear, Sentry, Standard Webhooks, HMAC의 재전송 확인 기간 | 30일 |
+| Stripe와 Standard Webhooks의 타임스탬프 허용 오차 | 기본 300초 |
+| Linear의 타임스탬프 허용 오차 | 기본 60초 |
+| Stripe, Linear, Standard Webhooks의 허용 오차 직접 지정 | `tolerance_s`를 1에서 3600초 사이로 설정합니다 |
+| Sentry와 HMAC의 재전송 확인 | SwB는 반복된 본문만 확인합니다 |
+| bearer와 path의 재전송 확인 | SwB는 시크릿만 확인합니다 |
+
+SwB는 서명이나 시크릿을 먼저 확인한 뒤 실패 한도를 적용합니다. 같은 웹훅과 클라이언트 IP 주소에서 10분 안에 20번 실패하면 이후 실패는 `429`를 받습니다. 집계된 실패는 각각 10분 뒤에 만료됩니다. 검증된 요청은 계속 처리됩니다.
+
+신뢰할 수 있는 서버가 요청을 전달하면 SwB는 `trusted_proxies`로 클라이언트 IP 주소를 찾습니다.
+
+### 제공업체별 설정 [#provider-settings]
+
+#### Stripe [#stripe]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `stripe` | `Stripe-Signature` | [Stripe Dashboard](https://docs.stripe.com/webhooks#register-webhook)에 있는 엔드포인트의 `whsec_` 서명 시크릿 |
+
+SwB는 서명된 시각을 자기 시계와 비교합니다. 기본 허용 오차는 300초입니다.
+
+#### Linear [#linear]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `linear` | `Linear-Signature` | [Linear 웹훅 설정](https://linear.app/developers/webhooks)의 서명 시크릿 |
+
+SwB는 서명된 본문의 `webhookTimestamp`를 확인합니다. 기본 허용 오차는 60초입니다.
+
+#### Sentry [#sentry]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `sentry` | `Sentry-Hook-Signature` | [Sentry 내부 통합](https://docs.sentry.io/integrations/integration-platform/internal-integration/)의 클라이언트 시크릿 |
+
+#### Svix와 Standard Webhooks [#svix와-standard-webhooks]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `standard` | `webhook-id`, `webhook-timestamp`, `webhook-signature` | 발신자가 준 엔드포인트의 `whsec_` 서명 시크릿 |
+| `standard` 또는 `svix` | `svix-id`, `svix-timestamp`, `svix-signature` | [Svix 애플리케이션 포털](https://docs.svix.com/receiving/verifying-payloads/how)에 있는 엔드포인트의 `whsec_` 서명 시크릿 |
+
+#### Vercel [#vercel]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `hmac-sha1` | `x-vercel-signature` | [웹훅을 만들 때](https://vercel.com/docs/webhooks/webhooks-api#securing-webhooks) 받은 시크릿 또는 Integration Console의 클라이언트 시크릿 |
+
+`header`를 `x-vercel-signature`로 설정하세요. 16진수 값만으로 된 서명에는 `"encoding": "hex"`와 `"prefix": ""`를 사용하세요. 16진수는 숫자 `0`부터 `9`까지와 문자 `a`부터 `f`까지를 씁니다.
+
+#### Home Assistant [#home-assistant]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `bearer` | `Authorization: Bearer <secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
+
+`configuration.yaml`에 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)를 추가하세요. URL은 SwB가 준 주소로 설정하세요. 헤더 값 전체인 `Bearer <secret>`을 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/)의 `swb_webhook_auth`에 저장하세요. SwB 등록 링크에는 시크릿 값만 표시됩니다.
+
+```yaml
+rest_command:
+  swb_event:
+    url: "https://swb.example.com/hooks/WH_ID"
+    method: POST
+    headers:
+      Authorization: !secret swb_webhook_auth
+    content_type: application/json
+    payload: '{"type":"home.activity"}'
+```
+
+#### Zapier [#zapier]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `bearer` | `Authorization: Bearer <secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
+
+[Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-Send-webhooks-in-Zap-workflows)에서 **Custom Request**를 고르세요. 메서드를 `POST`로 설정하세요. **Headers**에 `Authorization` 헤더를 추가하세요.
+
+#### IFTTT [#ifttt]
+
+| `verify` | 시크릿 위치 | 시크릿 출처 |
+| - | - | - |
+| `path` | `/hooks/<id>/<secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
+
+URL만 호출할 수 있는 발신자에는 경로 검증을 사용하세요. SwB가 임의 경로 시크릿을 만듭니다. 등록 링크에 한 번 표시됩니다.
+
+URL 끝의 `<secret>`을 그 시크릿으로 바꾸세요. URL 전체를 시크릿처럼 다루세요. SwB는 접근 로그에서 경로 시크릿을 가립니다.
+
+IFTTT에서 [**Make a web request**](https://ifttt.com/maker_webhooks/actions/make_web_request)를 고르세요. 메서드를 `POST`로 설정하세요. 전체 URL을 입력하세요.
+
+#### 사용자 지정 스크립트 [#사용자-지정-스크립트]
+
+| `verify` | 헤더 | 시크릿 출처 |
+| - | - | - |
+| `hmac-sha256` | `X-Signature-256` | 이 웹훅용으로 직접 만든 임의 시크릿 |
+
+HMAC은 공유 시크릿으로 본문에서 서명을 계산합니다. `header`는 `X-Signature-256`, `encoding`은 `hex`, `prefix`는 `sha256=`으로 설정하세요.

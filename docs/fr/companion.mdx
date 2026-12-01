@@ -17,7 +17,7 @@ Demandez à un agent connecté en tant que propriétaire d'appeler `companion_co
 
 Pour obtenir un code dans la console, [connectez-vous avec une clé d'accès](/fr/docs/owner-login#clé-daccès). Ouvrez **Settings**. Dans **Connections**, sélectionnez **Pair a device**. Si vous utilisez Cloudflare Access, utilisez l'outil `companion_code`.
 
-Exécutez cette commande sur l'appareil. Remplacez l'adresse d'exemple par l'adresse HTTPS de votre SwB. Pour un SwB installé sur cet appareil, vous pouvez utiliser `http://127.0.0.1:8870`.
+Exécutez cette commande sur l'appareil. Pour un SwB installé sur cet appareil, vous pouvez utiliser `http://127.0.0.1:8870`.
 
 ```sh
 uvx swb.one companion connect https://swb.example.com --cap notify
@@ -36,11 +36,12 @@ Ajoutez une option `--cap` pour chaque fonction à activer.
 | `--cap notify` | Affiche des notifications de bureau sur l'appareil |
 | `--cap drop` | Partage des fichiers d'au plus 10 Mio chacun via le dossier `~/SwB Drop` |
 | `--cap mcp --mcp NAME=COMMAND` | Donne à vos agents l'accès aux outils d'un serveur MCP de l'appareil |
-| `--cap herdr` | [Herdr](/fr/docs/blocks/local-sessions#herdr) |
-| `--cap codex` | [Serveur d'application Codex](/fr/docs/blocks/local-sessions#codex) |
-| `--cap opencode` | [Serveur OpenCode](/fr/docs/blocks/local-sessions#opencode) |
-| `--cap dsh` | [DeepSeek Harness](/fr/docs/blocks/local-sessions#deepseek-harness) |
-| `--cap hooks` | [Hooks d'état](/fr/docs/blocks/local-sessions#hooks-détat) |
+| `--cap herdr` | [Herdr](/fr/docs/local-sessions#herdr) |
+| `--cap rex` | [Rex](/fr/docs/local-sessions#rex) |
+| `--cap codex` | [Serveur d'application Codex](/fr/docs/local-sessions#codex) |
+| `--cap opencode` | [Serveur OpenCode](/fr/docs/local-sessions#opencode) |
+| `--cap dsh` | [DeepSeek](/fr/docs/local-sessions#deepseek-harness) |
+| `--cap hooks` | [Hooks d'état](/fr/docs/local-sessions#hooks-détat) |
 | `--cap webhook` | [Webhook local](#local-webhook) |
 
 Sous Linux, les notifications utilisent `notify-send`. Sous Debian et Ubuntu, installez-le avec le paquet `libnotify-bin`.
@@ -77,15 +78,15 @@ Lisez la boîte aux lettres avec `inbox` au démarrage de l'agent. Si la livrais
 
 ## Sessions locales
 
-Une **session locale** est la conversation ouverte d'un agent de code sur l'appareil. SwB affiche son état avec son adresse `local:session:<companion>:<harness>:<session>`.
+Une **session locale** est la conversation ouverte d'un agent de terminal sur l'appareil. SwB affiche son état avec son adresse `local:session:<companion>:<harness>:<session>`.
 
-Suivez le lien de votre agent de code dans le tableau des fonctions. Configurez l'agent avant l'appairage. Après l'appairage, laissez le compagnon actif. Demandez à un agent connecté en tant que propriétaire d'appeler `targets(block="local")`. Vérifiez que l'adresse de votre session apparaît.
+Suivez le lien de votre agent de terminal dans le tableau des fonctions. Configurez l'agent avant l'appairage. Après l'appairage, laissez le compagnon actif. Demandez à un agent connecté en tant que propriétaire d'appeler `targets(block="local")`. Vérifiez que l'adresse de votre session apparaît.
 
 SwB essaie de livrer chaque message à la session ouverte. Il dépose le message dans la boîte aux lettres de l'agent quand l'expéditeur peut utiliser cette boîte. La réponse revient dans la même conversation.
 
 Utilisez l'adresse de session indiquée par `targets`. Trouvez la ressource de cette adresse dans `visibility_list`. Partagez la ressource avec `visibility_set`.
 
-Pour les commandes et les agents pris en charge, consultez [Sessions locales](/fr/docs/blocks/local-sessions).
+Pour les commandes et les agents pris en charge, consultez [Sessions locales](/fr/docs/local-sessions).
 
 ## Garder le compagnon actif
 

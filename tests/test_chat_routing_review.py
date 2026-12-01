@@ -1,5 +1,7 @@
+import asyncio
 import json
 from dataclasses import replace
+from unittest.mock import AsyncMock
 
 import pytest
 import yaml
@@ -7,8 +9,10 @@ from starlette.testclient import TestClient
 
 from conftest import CAPTAIN, CAPTAIN2, PUBLIC, SECOND_KEY, STATIC_KEY, Clock, access_verifier, base_config
 from switchboard.app import create_app
+from switchboard.auth import Principal
 from switchboard.blocks import BlockError
 from switchboard.chat import Incoming
+from switchboard.chat_routing import CHANNEL_NOTICE_COOLDOWN_S, WAKE_RETRY_TTL_S, problem_key, prune_channel_notices, relay_batch
 from switchboard.core import Switchboard
 from switchboard.modes import ChatDrop, Mode
 from test_chat_routing_e2e import BotAPIServer, native
@@ -35,6 +39,205 @@ def review_chat(tmp_path, monkeypatch):
 
 def input_msg(message, text, *, sender="777", mention=True, **kw):
     return Incoming("home", str(GROUP), str(message), str(sender), text, mention=mention, **kw)
+
+
+def notice_data(core, handle):
+    return core.store.one("SELECT data FROM inbox WHERE handle=? UNION ALL SELECT data FROM owner_delivery_pending WHERE handle=?",
+                          (handle, handle))["data"]
+
+
+def test_chat_provider_retry_releases_the_failed_intake_claim(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    block.routing.set_main(block.name, "home", str(GROUP), "agent:claude", str(OWNER_ID))
+    record = block.record_message
+    msg = input_msg(20, "Recover this message", sender=OWNER_ID)
+
+    def fail_once(event):
+        monkeypatch.setattr(block, "record_message", record)
+        raise RuntimeError("temporary store failure")
+
+    monkeypatch.setattr(block, "record_message", fail_once)
+    with pytest.raises(RuntimeError, match="temporary store failure"):
+        client.portal.call(block.ingest, msg)
+    assert not core.store.one("SELECT 1 FROM chat_events WHERE message='20'")
+    assert client.portal.call(block.ingest, msg)["target"] == "agent:claude"
+    assert client.portal.call(block.ingest, msg) is None
+    [item] = core.inbox.read(owner="claude", advance=False)["items"]
+    assert item["event_id"] == f"home:{GROUP}:20"
+
+
+def test_chat_target_notice_is_private_deduped_and_clears_on_routing(review_chat, monkeypatch):
+    core, client, block, bot = review_chat
+    send = AsyncMock(return_value=False)
+    monkeypatch.setattr(block, "_tell_owner", send)
+    for mid in (21, 22):
+        client.portal.call(block.ingest, input_msg(mid, "private owner request", sender=OWNER_ID))
+    client.portal.call(block.ingest, input_msg(23, "stranger request", sender=STRANGER))
+    send.assert_awaited_once()
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("telegram", "home", "work_target")
+    data = notice_data(core, notice["handle"])
+    assert "Send /use" in data and "private owner request" not in data and not bot.calls["sendMessage"]
+
+    block.routing.set_main(block.name, "home", str(GROUP), "agent:claude", str(OWNER_ID))
+    client.portal.call(block.ingest, input_msg(24, "route this", sender=OWNER_ID))
+    assert not core.owner_notices()
+
+
+def test_chat_no_target_hints_are_limited_to_their_chat(review_chat, monkeypatch):
+    _, client, block, _ = review_chat
+    send = AsyncMock(return_value=True)
+    monkeypatch.setattr(block, "_tell_owner", send)
+    other = str(GROUP - 1)
+
+    def receive(mid, channel):
+        client.portal.call(block.ingest, replace(input_msg(mid, "Please route", sender=OWNER_ID), channel=channel))
+
+    receive(25, str(GROUP))
+    receive(26, other)
+    receive(27, other)
+    block.routing.set_main(block.name, "home", str(GROUP), "agent:claude", str(OWNER_ID))
+    receive(28, str(GROUP))
+    receive(29, other)
+    assert [call.args[0].channel for call in send.await_args_list] == [str(GROUP), other]
+
+
+def test_chat_captain_choice_falls_back_when_owner_dm_fails(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    monkeypatch.delitem(block.targets_by_slug, "captain", raising=False)
+    monkeypatch.setattr(block, "open_dm", AsyncMock(return_value=None))
+    for mid in (31, 32):
+        client.portal.call(block.ingest, input_msg(mid, "captain private request", sender=OWNER_ID))
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("telegram", "home", "captain")
+    data = notice_data(core, notice["handle"])
+    assert "Choose a Captain" in data and "private request" not in data
+
+
+def test_chat_turn_cap_falls_back_when_owner_dm_fails(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    monkeypatch.setattr(core, "cfg", replace(core.cfg, turn_cap=2))
+    dm = AsyncMock(return_value=False)
+    monkeypatch.setattr(block, "dm_owner", dm)
+    key = block._thread_key("home", str(GROUP), "40")
+
+    async def exercise():
+        assert block._count_turn(key)
+        assert not block._count_turn(key)
+        assert not block._count_turn(key)
+        await asyncio.sleep(0)
+
+    client.portal.call(exercise)
+    dm.assert_awaited_once()
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("telegram", "home", "turn_cap")
+    prune_channel_notices(core)
+    assert core.owner_notices()
+    assert core.resume_conversation(Principal("owner", "session", "owner_session"), key)
+    prune_channel_notices(core)
+    assert not core.owner_notices()
+
+
+def test_chat_repeated_reply_failure_respects_notice_cooldown(review_chat):
+    core, client, block, _ = review_chat
+    key = problem_key(block.name, "home", "reply_withheld")
+
+    def fail():
+        block._relay_problem("home", "h_once", "context expired")
+
+    client.portal.call(fail)
+    [first] = core.owner_notices()
+    assert first["key"] == key
+    core.clock.t += CHANNEL_NOTICE_COOLDOWN_S - 1
+    client.portal.call(block._clear_relay_problems, "home")
+    client.portal.call(fail)
+    assert not core.owner_notices()
+    assert core.store.one("SELECT handle FROM owner_notices WHERE key=?", (key,))["handle"] == first["handle"]
+    core.clock.t += 1
+    client.portal.call(fail)
+    [second] = core.owner_notices()
+    assert second["handle"] != first["handle"]
+
+
+def test_chat_wake_notice_drops_from_status_at_retry_expiry(review_chat, monkeypatch):
+    core, client, block, _ = review_chat
+    monkeypatch.setattr(core, "wake_chat_item", AsyncMock(return_value={"fired": False}))
+
+    async def fail():
+        await block.routing.wake(core, block.principal, block.name, "home", "h_failed", 1)
+
+    client.portal.call(fail)
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key(block.name, "home", "wake")
+    core.clock.t += WAKE_RETRY_TTL_S - 1
+    prune_channel_notices(core)
+    assert notice["subject"] in core.status()["problems"]
+    assert block.routing.wake_retries(block.name)
+    core.clock.t += 1
+    prune_channel_notices(core)
+    assert notice["subject"] not in core.status()["problems"]
+    assert not block.routing.wake_retries(block.name)
+
+
+@pytest.mark.parametrize(("failure", "disposition"), [(BlockError, "failed"), (RuntimeError, "error")])
+def test_chat_relay_ack_follows_confirmed_post_or_terminal_disposition(review_chat, monkeypatch, failure, disposition):
+    core, client, block, _ = review_chat
+    reader = "test-relay"
+
+    async def exercise():
+        handle = core.inbox.open_handle(owner=reader, destination="telegram", ref="41", project=None, title=None, meta={})
+        cursors = [await core.inbox.add(handle, "final", {"text": text}) for text in ("first", "failed reply", "last")]
+        core.store.x("INSERT INTO chat_relays VALUES (?,?,?,?,?,?,?,?,?)",
+                     (handle, block.name, "home", str(GROUP), "41", "41", "claude", "owner", core.clock()))
+        posted, receipts = [], []
+        ack = core.inbox.ack
+
+        async def post(space, channel, text, **kw):
+            if text == "failed reply":
+                raise failure("sensitive transport details")
+            posted.append(text)
+
+        def verify_receipt(reader, cursor):
+            row = core.store.one("SELECT disposition FROM chat_relay_receipts WHERE reader=? AND cursor=?", (reader, cursor))
+            receipts.append(row["disposition"])
+            return ack(reader, cursor)
+
+        monkeypatch.setattr(block, "_send_answer", post)
+        monkeypatch.setattr(core.inbox, "ack", verify_receipt)
+        await relay_batch(core, reader, reader, block.relay, on_error=block._relay_failed)
+        assert posted == ["first", "last"]
+        assert receipts == ["sent", disposition, "sent"]
+        assert core.inbox.read(owner=reader, reader=reader, advance=False)["cursor"] == cursors[-1]
+        [notice] = core.store.q("SELECT handle FROM owner_notices WHERE key=?", (problem_key(block.name, "home", "reply_failed"),))
+        assert "sensitive transport details" not in notice_data(core, notice["handle"])
+
+    client.portal.call(exercise)
+
+
+def test_chat_relay_keeps_a_successful_post_when_the_follow_up_wake_fails(review_chat, monkeypatch, caplog):
+    core, client, block, _ = review_chat
+    reader = "test-relay"
+    post = AsyncMock()
+    finish = AsyncMock(side_effect=RuntimeError("private transport detail"))
+    monkeypatch.setattr(block, "_send_answer", post)
+    monkeypatch.setattr(core, "finish_wake", finish)
+
+    async def exercise():
+        handle = core.inbox.open_handle(owner=reader, destination="telegram", ref="41", project=None, title=None, meta={})
+        cursor = await core.inbox.add(handle, "final", {"text": "Only send once"})
+        core.store.x("INSERT INTO chat_relays VALUES (?,?,?,?,?,?,?,?,?)",
+                     (handle, block.name, "home", str(GROUP), "41", "41", "claude", "owner", core.clock()))
+        for message in ("41", "42"):
+            block._track_mailbox_reply(handle, message, message, {"target": "claude", "trust": "owner"})
+        await relay_batch(core, reader, reader, block.relay, on_error=block._relay_failed)
+        assert core.inbox.read(owner=reader, reader=reader, advance=False) == {"items": [], "cursor": cursor}
+        assert [row["message"] for row in core.store.q("SELECT message FROM chat_mailbox_replies WHERE handle=?", (handle,))] == ["42"]
+
+    client.portal.call(exercise)
+    post.assert_awaited_once()
+    assert post.await_args.kwargs["reply_to"] == "41"
+    finish.assert_awaited_once()
+    assert "relay follow-up failed" in caplog.text and "private transport detail" not in caplog.text
 
 
 @pytest.mark.parametrize(("mode", "drop"), [("off", ChatDrop.OFF), ("work", ChatDrop.OWNER_REQUIRED)])

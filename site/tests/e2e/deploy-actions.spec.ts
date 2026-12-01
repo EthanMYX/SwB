@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { localize, type Locale } from '../../lib/i18n';
+import { locales, localize, type Locale } from '../../lib/i18n';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -41,20 +41,29 @@ async function expectActionRow(row: Locator) {
   expect(geometry.delta).toBeLessThanOrEqual(1);
 }
 
-test('landing deploy guides align with their block titles', async ({ page }) => {
+test('landing deploy guides sit in matching rows under each column', async ({ page }) => {
   await page.goto('/');
   const deploy = page.locator('section[aria-labelledby="landing-deploy"]');
-  const headers = deploy.locator('[data-block-header]').filter({ has: page.locator('a') });
-  await expect(headers).toHaveCount(2);
-  for (const header of await headers.all()) await expectGuideInHeader(header);
-  await expect(deploy.getByRole('link', { name: 'Compose' })).toHaveAttribute('href', '/docs/deploy#docker-compose');
+  await expect(deploy.locator('[data-block-header]')).toHaveCount(0);
+  await expect(deploy.getByRole('link', { name: 'Docker Compose Guide', exact: true })).toHaveAttribute('href', '/docs/deploy#docker-compose');
+  await expect(deploy.getByRole('link', { name: 'Local Install Guide', exact: true })).toHaveAttribute('href', '/docs/install');
   await expect(deploy.locator('[data-deploy-tunnel] [data-provider-arrow]')).toBeVisible();
 });
 
-test('the landing Deploy guide row links to the current page in every locale', async ({ page }) => {
+test('the landing run section ends with its three columns in every locale', async ({ page }) => {
+  for (const locale of locales) {
+    await page.goto(localize(locale, '/'));
+    const deploy = page.locator('section[aria-labelledby="landing-deploy"]');
+    await expect(deploy.locator('[data-deploy-grid]')).toBeVisible();
+    await expect(deploy.locator('[data-deploy-grid] ~ *')).toHaveCount(0);
+    await expect(deploy.locator('a[href$="/docs/get-started#deploy-swb"]')).toHaveCount(0);
+  }
+});
+
+test('the landing Cloud Deploy Guide row links to the current page in every locale', async ({ page }) => {
   const labels = [
-    ['en', 'Deploy guide'], ['zh-Hans', '部署指南'], ['zh-Hant', '部署指南'], ['es', 'Guía de despliegue'],
-    ['fr', 'Guide de déploiement'], ['de', 'Anleitung zur Bereitstellung'], ['ko', '배포 가이드'], ['ja', 'デプロイガイド'],
+    ['en', 'Cloud Deploy Guide'], ['zh-Hans', '云端部署指南'], ['zh-Hant', '雲端部署指南'], ['es', 'Guía de despliegue en la nube'],
+    ['fr', 'Guide de déploiement cloud'], ['de', 'Cloud-Bereitstellungsanleitung'], ['ko', '클라우드 배포 가이드'], ['ja', 'クラウドデプロイガイド'],
   ] as const satisfies ReadonlyArray<readonly [Locale, string]>;
   for (const [locale, label] of labels) {
     await page.goto(localize(locale, '/'));
@@ -63,52 +72,30 @@ test('the landing Deploy guide row links to the current page in every locale', a
   }
 });
 
-test('landing shows uvx and pipx together with every deploy column the same height', async ({ page }) => {
-  for (const width of [1440, 1024]) for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'es', 'fr', 'de', 'ko', 'ja'] as const) {
-    if (page.viewportSize()!.width >= 900) await page.setViewportSize({ width, height: 900 });
-    await page.goto(localize(locale, '/'));
-    await page.evaluate(() => document.fonts.ready);
-    const grid = page.locator('[data-deploy-grid]');
-    await expect(grid.locator('summary, details, [role="tab"]')).toHaveCount(0);
-    const local = grid.locator('[data-deploy-option]').first();
-    await expect(local.locator('code')).toHaveText(['uvx swb.one up', 'pipx install swb.one && swb up']);
-    await expect(local.getByRole('button', { name: /./ })).toHaveCount(2);
-    if (page.viewportSize()!.width < 900) continue;
-    const layout = await grid.evaluate((node) => ({
-      options: [...node.querySelectorAll('[data-deploy-option]')].map((option) => option.getBoundingClientRect().height),
-      primary: [...node.querySelectorAll('[data-deploy-primary] > *')].map((option) => { const { top, bottom } = option.getBoundingClientRect(); return `${top} ${bottom}`; }),
-      secondary: [...node.querySelectorAll('[data-deploy-secondary] > *')].map((option) => { const { top, bottom } = option.getBoundingClientRect(); return `${top} ${bottom}`; }),
-    }));
-    expect(new Set(layout.options).size, locale).toBe(1);
-    expect(new Set(layout.primary).size, locale).toBe(1);
-    expect(new Set(layout.secondary).size, locale).toBe(1);
-  }
-});
-
 test('landing commands use matching copy controls and copy the exact text', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/');
   const grid = page.locator('[data-deploy-grid]');
   const commands = grid.locator('[data-deploy-command]');
-  await expect(grid.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(3);
+  await expect(grid.getByRole('button', { name: 'Copy', exact: true })).toHaveCount(2);
   for (const command of await commands.all()) {
     const copy = command.getByRole('button', { name: 'Copy', exact: true });
     const measure = () => command.evaluate((node) => {
-      const { top, right } = node.querySelector('pre')!.getBoundingClientRect();
-      const button = node.querySelector('button')!.getBoundingClientRect();
+      const { top, right } = node.getBoundingClientRect();
+      const button = node.querySelector('button:not([role="tab"])')!.getBoundingClientRect();
       return { top: button.top - top, right: right - button.right, width: button.width, height: button.height };
     });
     const position = { top: 4, right: 4, width: 24, height: 24 };
     expect(await measure()).toEqual(position);
     await copy.click();
     await expect(command.getByRole('status')).toHaveText('Copied');
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await command.locator('code').textContent());
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await command.locator('pre:not(.invisible) code').textContent());
     expect(await measure()).toEqual(position);
   }
 });
 
 test('Get started uses one width and aligned actions for every run location', async ({ page }) => {
-  await page.goto('/docs/get-started');
+  await page.goto('/docs/v1.1/get-started');
   const run = page.getByRole('region', { name: 'Where SwB runs' });
   const field = run.getByRole('textbox', { name: 'Your SwB address' });
   const switcher = run.getByRole('group', { name: 'Where SwB runs' });
@@ -134,7 +121,7 @@ test('Get started uses one width and aligned actions for every run location', as
 
 test('provider tiles share one design and visible deploy affordances on landing and docs', async ({ page }) => {
   let chrome: unknown;
-  for (const [path, selector] of [['/', 'section[aria-labelledby="landing-deploy"]'], ['/docs/get-started?run=cloud', '[data-start-run="cloud"]'], ['/docs/deploy', '.swb-mdx']]) {
+  for (const [path, selector] of [['/', 'section[aria-labelledby="landing-deploy"]'], ['/docs/v1.1/get-started?run=cloud', '[data-start-run="cloud"]'], ['/docs/deploy', '.swb-mdx']]) {
     await page.goto(path);
     const grid = page.locator(selector).locator('[data-deploy-providers]');
     const tiles = grid.getByRole('link');

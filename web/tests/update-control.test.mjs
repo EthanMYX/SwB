@@ -73,6 +73,21 @@ test("shows a manual action as text and links only to fixed SwB docs", () => {
   assert.doesNotMatch(unknown, /example\.test/)
 })
 
+test("formats a manual action using its server message key and literal arguments", () => {
+  const manual = {
+    ...status,
+    available: "2.0.0",
+    reason: "major",
+    action: "Legacy update action",
+    action_key: "server.update.action.run",
+    action_args: { command: "uvx swb.one==2.0.0 up" },
+  }
+  assert.match(render({ update: manual }), />Run uvx swb\.one==2\.0\.0 up\.<\/span>/)
+  assert.doesNotMatch(render({ update: manual }), /Legacy update action/)
+  assert.match(render({ update: { ...manual, action_key: "server.update.action.future" } }), />Legacy update action<\/span>/)
+  assert.match(render({ update: { ...manual, action_args: { command: [] } } }), />Legacy update action<\/span>/)
+})
+
 test("polls for the version only while the update is active", () => {
   assert.equal(updateQuery.refetchInterval({ state: { data: status } }), false)
   assert.equal(updateQuery.refetchInterval({ state: { data: { ...status, started: true } } }), 5_000)

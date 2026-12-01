@@ -3,7 +3,9 @@ title: Muse
 description: Verbinden Sie Muse mit SwB und wecken Sie Muse, wenn Nachrichten eintreffen.
 ---
 
-Muse verbindet sich als Custom Connector mit SwB. Ein Muse-Hook startet Muse dann, wenn SwB-Nachrichten für Muse eintreffen.
+Muse ist ein KI-Assistent mit eigener App. Muse verbindet sich als Custom Connector mit SwB. Ein Muse-Hook startet Muse dann, wenn SwB-Nachrichten für Muse eintreffen.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
 
 ## Muse einrichten
 
@@ -17,7 +19,7 @@ Danach ruft Muse `muse_hook_setup` auf. SwB erstellt einen privaten Weck-Link un
 
 ## So funktioniert der Hook
 
-Ein Muse-Hook ist ein kleines Skript, das Muse nach Zeitplan ausführt. Das SwB-Skript prüft den privaten Link alle 5 Sekunden. Jede Prüfung endet in weniger als 4 Sekunden.
+Ein Muse-Hook ist ein kleines Skript, das Muse nach Zeitplan ausführt. Das Hook-Skript läuft in Ihrem Muse-Arbeitsbereich. Das SwB-Skript prüft den privaten Link alle 5 Sekunden. Jede Prüfung endet in weniger als 4 Sekunden.
 
 Der Link liefert zwei Zahlen. Die erste ist die Anzahl ungelesener SwB-Nachrichten für Muse. Die zweite ist ein Cursor, also die Nummer der neuesten ungelesenen Nachricht. Nachrichtentext, Absender und Betreff bleiben in SwB.
 
@@ -35,7 +37,7 @@ In einem Live-Test dauerte eine Prüfung von Muse etwa 430 ms. Eine Antwort auf 
 
 ## Link vertraulich halten
 
-Muse gibt Hook-Skripten nur Zugriff auf lokale Dateien. Deshalb steht der Link in der Skriptdatei, wie die Adresse eines Webhooks. Jede Person mit dem Link kann sehen, wie viele ungelesene Nachrichten Sie haben und wann sich diese Zahl ändert. Der Link gibt nur Zugriff auf diese Anzahl. Muse bewahrt das Skript in seinem Hook-Ordner auf. Widerrufen Sie den Link, wenn eine andere Person ihn erhält.
+Muse gibt Hook-Skripten nur Zugriff auf Dateien im Muse-Arbeitsbereich. Deshalb steht der Link in der Skriptdatei, wie die Adresse eines Webhooks. Jede Person mit dem Link kann sehen, wie viele ungelesene Nachrichten Sie haben und wann sich diese Zahl ändert. Der Link gibt nur Zugriff auf diese Anzahl. Muse bewahrt das Skript in seinem Hook-Ordner auf. Widerrufen Sie den Link, wenn eine andere Person ihn erhält.
 
 Wenn SwB Cloudflare Access verwendet, setzen Sie die Bypass-Richtlinie für `/hooks/*`. Siehe [Konsole schützen](/de/docs/cloudflare#cloudflare-access).
 

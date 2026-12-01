@@ -7,8 +7,8 @@ const bookmarks = {
   '/docs/cloudflare': ['quick-tunnel', 'named-tunnel', 'trusted-proxies', 'cloudflare-access'],
   '/docs/operate': ['backups-and-upgrades', 'export-memory'],
 };
-const movedPaths = Object.keys(bookmarks);
-const retiredPath = /\/docs\/(?:self-hosting|setup\/cloudflare)(?=[#?)\s<]|\.mdx?\b|$)/;
+const movedPaths = [...Object.keys(bookmarks), '/docs/connect', '/docs/local-sessions', '/docs/inbox-and-wakes', '/docs/notices-and-recovery', '/docs/setup/claude-code', '/docs/setup/codex', '/docs/setup/antigravity-cli', '/docs/setup/webhooks', '/docs/setup/herdr', '/docs/setup/connect-another-app'];
+const retiredPath = /\/docs\/(?:self-hosting|setup\/cloudflare|setup\/connect-another-agent-app)(?=[#?)\s<]|\.mdx?\b|$)/;
 
 test('the sitemap and llms index advertise the new routes in every locale', async ({ request }) => {
   const [sitemap, index] = await Promise.all(['/sitemap.xml', '/llms.txt'].map((path) => request.get(path)));
@@ -23,7 +23,9 @@ test('the sitemap and llms index advertise the new routes in every locale', asyn
     }
   }
   expect(xml).not.toMatch(retiredPath);
+  expect(xml).not.toMatch(/<loc>https:\/\/swb\.one(?:\/[^/<]+)?\/docs\/blocks(?:\/|<)/);
   expect(text).not.toMatch(retiredPath);
+  expect(text).not.toMatch(/\]\(https:\/\/swb\.one(?:\/[^/]+)?\/docs\/blocks(?:\/|\))/);
 });
 
 for (const locale of locales) {
@@ -68,7 +70,7 @@ test('long docs headings and their copy links fit at 320px', async ({ page }) =>
   for (const [path, id] of [
     ['/ja/docs/install', 'インストールして起動する'],
     ['/ja/docs/setup/github', 'セットアップ用プロンプトをコピーする'],
-    ['/zh-Hans/docs', '每个智能体都在自己的应用里工作'],
+    ['/zh-Hans/docs/overview', '每个智能体都在自己的应用里工作'],
     ['/zh-Hant/docs/faq', '其他人可以使用我的代理嗎'],
     ['/de/docs/memory', 'gedächtnissynchronisierung'],
   ]) {

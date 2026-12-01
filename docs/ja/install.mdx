@@ -9,9 +9,11 @@ SwB は Linux、macOS、Windows で動きます。ソースから SwB をビル�
 
 インストール済みの場合は、[更新ガイド](/ja/docs/updating)に従ってください。
 
+インストールは、最初の段階[SwB をデプロイする](/ja/docs/get-started#deploy-swb)の一部です。SwB が動いたら、[アプリを接続](/ja/docs/get-started#connect-your-apps)してください。
+
 ## インストールして起動する
 
-SwB のファイル用に空のフォルダーを用意してください。`swb` コマンドは、オーナーキーを使ってオーナーとしてサインインします。
+SwB 用に空のフォルダーを用意してください。`swb` コマンドは、オーナーキーを使ってオーナーとしてサインインします。
 
 <Tabs items={['uvx', 'pipx', 'Docker']}>
   <Tab value="uvx">
@@ -45,13 +47,13 @@ SwB のファイル用に空のフォルダーを用意してください。`swb
       ghcr.io/zhehanzhang/swb:latest
     ```
 
-    これらのコマンドは、非公開の `.env` ファイルを作成してコンテナーを起動します。イメージはデータを `/data` に保存します。サインインリンクは `docker exec swb swb login-link` で取得できます。コンテナー内でほかの SwB コマンドを実行するときは、`docker exec -it swb swb` に続けて入力してください。
+    最初のコマンドで非公開の `.env` ファイルを作成します。次のコマンドでコンテナーを起動します。イメージはデータを `/data` に保存します。サインインリンクは `docker exec swb swb login-link` で取得できます。コンテナー内でほかの SwB コマンドを実行するときは、`docker exec -it swb swb` に続けて入力してください。
   </Tab>
 </Tabs>
 
-初めてローカルで起動すると、`swb up` がインスタンスフォルダーに `.env`、`config/switchboard.yaml`、`data/` を作成します。あとで新しいリンクを取得するときは `swb login-link` を実行してください。
+初めてローカルで起動すると、`swb up` がインスタンスフォルダーに `.env`、`config/swb.yaml`、`data/` を作成します。あとで新しいリンクを取得するときは `swb login-link` を実行してください。
 
-サーバーを起動する前にファイルを作成するときは、`swb init` を実行します。次に `swb up` を実行します。同じフォルダーで別のターミナルを開き、`swb login-link` を実行してください。
+ファイルを先に作る場合は、`swb init` を実行してください。続けて `swb up` を実行してください。同じフォルダーを別のターミナルで開いてください。そこで `swb login-link` を実行してください。
 
 `swb up` は、既定で `127.0.0.1` のポート `8870` で待ち受けます。ローカル MCP アドレスの既定値は `http://localhost:8870/mcp` です。別のポートを使うときは、シェルか `.env` で `SWB_PORT` を設定してください。
 
@@ -98,4 +100,4 @@ curl -fsS https://swb.example.com/healthz
 
 {/* prepublication */}
 
-PyPI が `swb.one` パッケージを配布します。GitHub Container Registry が `ghcr.io/zhehanzhang/swb` イメージを配布します。特定のリリースを選ぶときは、`1.0.0` のようにバージョンを指定してください。イメージタグ `latest` は最新の安定版リリースを指します。
+PyPI が `swb-one` パッケージを配布します。GitHub Container Registry が `ghcr.io/zhehanzhang/swb` イメージを配布します。特定のリリースを選ぶときは、`1.1.0` のようにバージョンを指定してください。イメージタグ `latest` は最新の安定版リリースを指します。

@@ -5,6 +5,10 @@ export function Field({ label, children, className }: { label: ReactNode; childr
   return <label className={cn("grid gap-1 text-label-sm", className)}><span>{label}</span>{children}</label>
 }
 
+export function Textarea({ className, ...props }: ComponentProps<"textarea">) {
+  return <textarea className={cn("field-sizing-content min-h-16 max-h-40 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body-md placeholder:text-muted-foreground", className)} {...props} />
+}
+
 export function Input({ className, ...props }: ComponentProps<"input">) {
   return <input className={cn("h-control w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body-md placeholder:text-muted-foreground", className)} {...props} />
 }

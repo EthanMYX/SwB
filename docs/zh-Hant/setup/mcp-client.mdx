@@ -1,17 +1,19 @@
 ---
 title: MCP 用戶端
-description: 用本機擁有者金鑰或配對碼連接 MCP 用戶端。
+description: 用本機擁有者金鑰或配對碼設定 MCP 用戶端連線。
 ---
 
-MCP 是應用程式使用外部工具的標準方式。這份指南用金鑰把應用程式與 SwB 配對。
+MCP 用戶端將應用程式連接到 SwB 等工具。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 開始之前
 
-應用程式要支援以 Streamable HTTP 連接遠端 MCP。這種方式讓應用程式經由網路呼叫工具。應用程式還需要支援自訂請求標頭，用來帶入金鑰。你需要一個 SwB 擁有者用戶端，或 SwB 所在電腦上的終端機。
+使用支援 Streamable HTTP 遠端 MCP 的應用程式。將授權標頭儲存在應用程式的私有設定中。
 
 如果要在應用程式所在的同一台電腦上啟動 SwB，在空資料夾中執行 `uvx swb.one up`，再開啟終端機顯示的一次性登入連結。更多選項見[安裝](/zh-Hant/docs/install)。
 
-Claude、ChatGPT、Grok 和程式開發代理各有專屬頁面，採用 OAuth 登入。這些應用程式依照各自的頁面設定。
+若要連接 Claude、ChatGPT、Grok 或[終端機代理](/zh-Hant/docs/setup/coding-agent)，請參閱對應的應用程式指南。
 
 ## 複製設定提示詞
 
@@ -35,7 +37,7 @@ Claude、ChatGPT、Grok 和程式開發代理各有專屬頁面，採用 OAuth �
 請以擁有者身分登入的代理呼叫 `connect_code`，並提供應用程式名稱。也可以在 SwB 執行個體資料夾中執行 `uvx swb.one connect mcp-client --choose agent=notes-bot`，並把 `notes-bot` 換成你的應用程式名稱。
 ### 取得金鑰
 
-在執行應用程式的電腦上，用終端機開啟一個私有資料夾。把 `https://swb.example.com` 換成你的 SwB 網址，並保留結尾的 `/connect`。如果是本機 SwB，使用 `http://localhost:8870/connect`，連接埠換成啟動時顯示的值。看到提示後，在 10 分鐘內輸入配對碼，輸入的內容會隱藏。
+在執行應用程式的電腦上，用終端機開啟一個私有資料夾。保留結尾的 `/connect`。如果是本機 SwB，使用 `http://localhost:8870/connect`，連接埠換成啟動時顯示的值。看到提示後，在 10 分鐘內輸入配對碼，輸入的內容會隱藏。
 
 ```bash
 bash -c '
@@ -53,10 +55,14 @@ bash -c '
 用本機的編輯器私下開啟 `.swb-pairing.json`。上面的指令會以檔案模式 `0600` 儲存回應。把其中的 `key` 用在應用程式設定中。SwB 只回傳這把金鑰一次。
 ### 把 SwB 加入應用程式
 
-在應用程式的 MCP 設定中新增一個名為 `swb` 的伺服器，並選取 Streamable HTTP。如果是公開的 SwB 伺服器，使用檔案中的 `mcp_url`。如果是本機 SwB，使用啟動時顯示的 MCP 網址。
+在應用程式的 MCP 設定新增名為 `swb` 的伺服器。選取 Streamable HTTP。若使用公開的 SwB 伺服器，請用檔案中的 `mcp_url`。若使用本機 SwB，請用啟動時顯示的 MCP 網址。
 ### 加入金鑰
 
 在應用程式的私有設定中加入標頭 `Authorization: Bearer <key>`。儲存金鑰後，刪除 `.swb-pairing.json`。
+
+## 檢查連線
+
+請新代理呼叫 `setup_test`。請以擁有者身分登入的代理呼叫 `connect_list`，查看新金鑰上次呼叫的時間。再請新代理用 `inbox` 讀取測試訊息，並用 `reply` 回覆。
 
 ## 代理會做什麼
 
@@ -74,10 +80,6 @@ SwB 會為這個名稱產生一組配對碼，並回傳 `POST /connect` 步驟�
 | 代理金鑰 | `POST /connect` 的回應，只顯示一次 | 以 `swb_` 開頭 | 應用程式私有設定中的 `Authorization` 標頭 |
 
 把金鑰儲存在應用程式的私有設定中。SwB 只儲存金鑰的雜湊值。
-
-## 檢查連線
-
-請新代理呼叫 `inbox`。請以擁有者身分登入的代理呼叫 `connect_list`，查看新金鑰上次呼叫的時間。請擁有者代理傳送一則測試訊息到 `agent:notes-bot`，再請新代理用 `inbox` 讀取，並用 `reply` 回覆。
 
 ## 疑難排解
 

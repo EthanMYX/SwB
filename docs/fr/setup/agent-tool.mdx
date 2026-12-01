@@ -1,9 +1,11 @@
 ---
-title: Outil pour agents
-description: Connectez un outil pour agents à SwB par MCP ou par une session locale.
+title: Appairer une application
+description: Appairez une application avec SwB pour utiliser les messages et la mémoire partagée.
 ---
 
-Un outil pour agents exécute un ou plusieurs agents. MCP permet à un agent d'utiliser des outils externes. Une session locale est une conversation ouverte avec un agent sur un appareil appairé.
+Toute application peut rejoindre SwB. MCP permet aux applications d’utiliser les outils d’un autre service.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
 
 ## Copier le prompt de configuration [#setup-prompt]
 
@@ -26,7 +28,7 @@ Saisissez le code à usage unique lors de l'appairage de l'appareil. Demandez à
 </Tab>
 </Tabs>
 
-## Agents personnels [#personal-agents]
+## Notifications de nouveaux messages [#personal-agents]
 
 MCP Events envoie un avis à chaque nouveau message. Une adresse de rappel reçoit les avis.
 
@@ -69,7 +71,21 @@ Indiquez le nom de l'agent dans `name`. Dans `available`, indiquez une commande 
 
 Chaque commande utilise un tableau `argv`. Le premier élément est le programme à exécuter. Chaque élément suivant est un argument. Dans `send`, utilisez `{session}` pour choisir la session ouverte. Placez `{text}` juste après l'argument littéral `--` ou envoyez le texte sur l'entrée standard avec `"stdin": "text"`.
 
-Utilisez `check` pour confirmer que la session peut recevoir une tâche. Utilisez `send.reply` pour lire la réponse de la commande d'envoi. Pour une commande de lecture séparée, utilisez `read` et définissez son champ `reply`. Utilisez `wait` si l'outil dispose d'une commande pour attendre la réponse. Consultez les [exemples fournis](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+Utilisez `check` pour confirmer que la session peut recevoir une tâche. Utilisez `send.reply` pour lire la réponse de la commande d'envoi. Pour une commande de lecture séparée, utilisez `read` et définissez son champ `reply`. Utilisez `wait` si l'outil dispose d'une commande pour attendre la réponse. Consultez les [exemples fournis](https://github.com/ZhehanZhang/SwB/tree/main/src/switchboard/companion/caps/ade_presets).
+
+Cet exemple montre le réglage d’envoi `without_caller` de l’exemple fourni pour Paseo.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
 
 [Appairez l'appareil](/fr/docs/companion#appairer-un-appareil) avec la fonction de pilote.
 
@@ -94,3 +110,5 @@ Utilisez le nom de l'agent appairé dans `swb hook <name>`. Passez un objet JSON
 Utilisez `start`, `working`, `blocked`, `idle`, `done` ou `ended` comme événement. Mettez la réponse dans `text` pour l'événement `done`.
 
 Lancez `swb hook <name> --wakes <session>` pour lire les tâches destinées à cette session. Chaque ligne contient un objet JSON avec `text` et `conversation`. Transmettez le texte à la session ouverte par l'interface de l'outil. SwB renvoie la réponse à l'expéditeur.
+
+Suivez le [guide pour connecter une autre application](/fr/docs/setup/connect-another-app) afin de prendre en charge votre application.

@@ -15,7 +15,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 
 ## SwB をデプロイする
 
-このプロンプトを Claude Code や Codex などのコーディングエージェントに貼り付けてください。エージェントが SwB のセットアップを手伝います。
+このプロンプトを Claude Code や Codex などのターミナルエージェントに貼り付けてください。エージェントが SwB のセットアップを手伝います。
 
 <SetupPrompt name="deploy" lang="ja" />
 
@@ -23,10 +23,10 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 
 ### Docker Compose [#docker-compose]
 
-Docker Compose 2.24 以降をインストールしてください。Docker Compose は、SwB をコンテナーで実行します。これらのコマンドは、データフォルダーを所有するユーザーとして実行してください。
+Docker Compose 2.24 以降をインストールしてください。Docker Compose は、SwB をコンテナーで実行します。次のコマンドは、データフォルダーを所有するユーザーとして実行してください。
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -53,7 +53,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## クラウドで実行する
 
-`/data` にディスクをマウントした SwB のインスタンスを 1 つ使ってください。インスタンスが再起動しても、ディスクにデータが残ります。プラットフォームごとのテンプレートとスクリプトは、[デプロイガイド](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy)にあります。
+`/data` にディスクをマウントした SwB のインスタンスを 1 つ使ってください。インスタンスが再起動しても、ディスクにデータが残ります。プラットフォームごとのテンプレートとスクリプトは、[デプロイガイド](https://github.com/ZhehanZhang/SwB/tree/main/deploy)にあります。
 
 <span id="ワンクリックでデプロイする" />
 
@@ -75,7 +75,7 @@ SwB のフォルダーで `sh deploy/fly.sh my-swb` を実行してください�
 
 ### Render [#render]
 
-[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0) を開いてください。Blueprint は、有料の Web サービスと 1 GB のディスクを作成します。サービスの **Environment** を開いてください。`SWB_SETUP_CODE` をコピーしてください。
+[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB) を開いてください。Blueprint は、有料の Web サービスと 1 GB のディスクを作成します。サービスの **Environment** を開いてください。`SWB_SETUP_CODE` をコピーしてください。
 
 ### Railway [#railway]
 

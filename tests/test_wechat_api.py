@@ -188,7 +188,7 @@ async def test_redirect_host_must_be_a_bare_trusted_host(make_api, host):
     (200, b'{"ret": -1, "errcode": 999, "errmsg": "synthetic response secret"}', 999),
     (200, b'{"ret": 102, "errmsg": "synthetic response secret"}', 102),
 ))
-async def test_errors_are_safe_and_send_is_never_retried(make_api, status, payload, code):
+async def test_errors_are_safe_and_only_definite_rate_limits_are_retried(make_api, status, payload, code):
     calls = []
 
     def handle(request):
@@ -203,7 +203,8 @@ async def test_errors_are_safe_and_send_is_never_retried(make_api, status, paylo
         await api.send(SESSION, "synthetic context secret", "synthetic message secret")
     assert caught.value.status_code == status
     assert caught.value.code == code
-    assert len(calls) == 1
+    assert len(calls) == (2 if status == 429 else 1)
+    assert len({json.loads(request.content)["msg"]["client_id"] for request in calls}) == 1
     assert caught.value.__context__ is None
     assert "synthetic" not in str(caught.value)
     assert str(calls[0].url) not in str(caught.value)

@@ -1,153 +1,81 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type RefObject } from 'react';
-import type { Locale } from '@/lib/i18n';
-import { heroApps as nodes, PAIR_LEG_MS } from '@/lib/live';
-import { getStartedHref } from '@/lib/setup';
+import type { CSSProperties } from 'react';
+import { Terminal } from 'lucide-react';
+import capy from '../../src/switchboard/slack/avatars/capy.png';
+import { localize, type Locale } from '@/lib/i18n';
+import { HERO_SLOTS, type HeroCell } from '@/lib/hero-cycle';
+import { heroHref, heroLabel, type HeroApp } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
-import { MarkTile } from './mark-tile';
+import { MarkTile, markTone } from './mark-tile';
 
-const BEND = 0.14;
-const layouts = {
-  wide: { W: 1000, H: 820, r: 282, pulse: 5.5 },
-  tall: { W: 1000, H: 1000, r: 338, pulse: 4.5 },
-};
-type Layout = keyof typeof layouts;
 
-const angle = (i: number) => (i / nodes.length) * Math.PI * 2 - Math.PI / 2 + Math.PI / nodes.length;
-
-function place(layout: Layout, i: number) {
-  const { W, H, r } = layouts[layout];
-  return { x: W / 2 + r * Math.cos(angle(i)), y: H / 2 + r * Math.sin(angle(i)) };
+export function HeroMark({ kind, className = '' }: { kind: HeroApp; className?: string }) {
+  if (kind === 'capy') {
+    return <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone('slack-avatars/capy.png')} aria-hidden="true"><img src={capy.src} alt="" /></span>;
+  }
+  if (kind === 'mcp') {
+    return <span className={`swb-mark-tile ${className}`} aria-hidden="true"><Terminal className="swb-mark-glyph [stroke-width:2.5]" /></span>;
+  }
+  return <MarkTile kind={kind} className={className} />;
 }
 
-function cord(layout: Layout, i: number) {
-  const { W, H } = layouts[layout];
-  const { x, y } = place(layout, i);
-  const dx = x - W / 2;
-  const dy = y - H / 2;
-  return { x, y, qx: W / 2 + dx / 2 - dy * BEND, qy: H / 2 + dy / 2 + dx * BEND };
-}
-
-function side(i: number) {
-  const c = Math.cos(angle(i));
-  const s = Math.sin(angle(i));
-  if (Math.abs(c) < 0.35) return s < 0 ? 'top' : 'bottom';
-  return c < 0 ? 'left' : 'right';
-}
-
-const pct = (value: number, total: number) => `${(value / total) * 100}%`;
-
-function useCords(overlay: RefObject<SVGSVGElement | null>, layout: Layout, motion: ReturnType<typeof useHeroMotion>) {
-  const snapshot = useRef(motion);
-  const sync = useRef<(() => void) | null>(null);
-  useLayoutEffect(() => {
-    snapshot.current = motion;
-    sync.current?.();
-  }, [motion]);
-
-  useEffect(() => {
-    const element = overlay.current;
-    if (!element) return;
-    const { W, H, pulse: radius } = layouts[layout];
-    const curves = nodes.map((_, i) => cord(layout, i));
-    const spokes = element.querySelectorAll<SVGPathElement>('.swb-transit');
-    const pulse = element.querySelector<SVGCircleElement>('.swb-hub-pulse')!;
-    let flowing = -1;
-    let visible = false;
-    const resize = () => {
-      const { width } = element.getBoundingClientRect();
-      if (width) pulse.setAttribute('r', String(radius * W / width));
-    };
-
-    const redraw = () => {
-      const { pair, startedAt } = snapshot.current;
-      const progress = visible && startedAt !== null ? (performance.now() - startedAt - 220) / PAIR_LEG_MS : 2;
-      const moving = progress >= 0 && progress < 2;
-      const entering = progress < 1;
-      const spoke = moving ? nodes.findIndex(({ kind }) => kind === (entering ? pair.a : pair.b)) : -1;
-      if (spoke !== flowing) {
-        spokes[flowing]?.removeAttribute('data-flow');
-        spokes[spoke]?.setAttribute('data-flow', '');
-        flowing = spoke;
-      }
-      pulse.toggleAttribute('data-flow', moving);
-      if (moving) {
-        const t = entering ? 1 - progress : progress - 1;
-        const u = 1 - t;
-        const { x, y, qx, qy } = curves[spoke];
-        pulse.setAttribute('cx', String(u * u * W / 2 + 2 * u * t * qx + t * t * x));
-        pulse.setAttribute('cy', String(u * u * H / 2 + 2 * u * t * qy + t * t * y));
-      }
-      return progress < 2;
-    };
-
-    let frame = 0;
-    const tick = () => {
-      if (redraw()) frame = requestAnimationFrame(tick);
-    };
-    const update = () => {
-      cancelAnimationFrame(frame);
-      tick();
-    };
-    const viewWatch = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
-      update();
-    });
-    const sizeWatch = new ResizeObserver(resize);
-    resize();
-    sync.current = update;
-    viewWatch.observe(element);
-    sizeWatch.observe(element);
-    return () => {
-      sync.current = null;
-      cancelAnimationFrame(frame);
-      sizeWatch.disconnect();
-      viewWatch.disconnect();
-    };
-  }, [overlay, layout]);
-}
-
-function Board({ layout, className, lang }: { layout: Layout; className: string; lang: Locale }) {
-  const { W, H } = layouts[layout];
-  const overlay = useRef<SVGSVGElement>(null);
-  const motion = useHeroMotion();
-  useCords(overlay, layout, motion);
+export function HeroFaces({ cell: { kind, prev }, className }: { cell: HeroCell<HeroApp>; className?: string }) {
   return (
-    <div className={`swb-board swb-board-${layout} ${className}`} style={{ aspectRatio: `${W} / ${H}` }}>
-      <svg ref={overlay} viewBox={`0 0 ${W} ${H}`} className="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
-        {nodes.map(({ kind }, i) => {
-          const { x, y, qx, qy } = cord(layout, i);
-          return <path key={kind} className="swb-transit" data-app={kind}
-            data-active={motion.active && (kind === motion.pair.a || kind === motion.pair.b) ? '' : undefined}
-            d={`M ${W / 2} ${H / 2} Q ${qx} ${qy} ${x} ${y}`} vectorEffect="non-scaling-stroke" />;
-        })}
-        <circle className="swb-hub-pulse" vectorEffect="non-scaling-stroke" />
-      </svg>
-      <img className="swb-hub" src="/avatars/swb.png" alt="" />
-      {nodes.map((node, i) => {
-        const { x, y } = place(layout, i);
-        return (
-          <Link key={node.kind} href={getStartedHref(lang, [node.kind])} prefetch={false}
-            className={`swb-node swb-node-${side(i)}${node.kind === 'claude' ? ' swb-node-invite' : ''}`}
-            style={{ left: pct(x, W), top: pct(y, H), '--drift-delay': `-${i * 0.83}s`, '--drift-duration': `${8 + i % 4}s` } as CSSProperties}
-            aria-label={node.label}>
-            <MarkTile kind={node.kind} />
-            <span className="swb-node-label">{node.label}</span>
-          </Link>
-        );
-      })}
+    <>
+      {prev && <span key={'out-' + prev} className="swb-cell-face swb-cell-out" data-mark={prev}><HeroMark kind={prev} className={className} /></span>}
+      <span key={kind} className={prev ? 'swb-cell-face swb-cell-in' : 'swb-cell-face'} data-mark={kind} data-face><HeroMark kind={kind} className={className} /></span>
+    </>
+  );
+}
+
+function Node({ cell, index, lang, style }: { cell: HeroCell<HeroApp>; index: number; lang: Locale; style: CSSProperties }) {
+  const { kind } = cell;
+  return (
+    <Link href={heroHref(localize(lang, ''), kind)} prefetch={false} className="swb-cell" data-cell={index} style={style}
+      aria-label={heroLabel(kind)}>
+      <HeroFaces cell={cell} />
+    </Link>
+  );
+}
+
+function Hub({ style }: { style?: CSSProperties }) {
+  return <img className="swb-cell-hub" src="/avatars/swb.png" alt="" style={style} />;
+}
+
+function rosette(mark: number, gap: number, turn: number) {
+  const count = 13, pitch = mark + gap, step = 2 * Math.PI / count;
+  const inner = pitch / (2 * Math.sin(step / 2)), hub = 2 * (inner - mark / 2 - gap);
+  const c = Math.cos(step / 2), outer = inner * c + Math.sqrt(inner * inner * c * c - inner * inner + pitch * pitch);
+  const at = (radius: number, angle: number) => ({ x: radius * Math.cos(turn + angle), y: radius * Math.sin(turn + angle) });
+  const cells = [
+    ...Array.from({ length: count }, (_, k) => at(inner, step / 2 + k * step)),
+    ...Array.from({ length: count }, (_, k) => at(outer, k * step)),
+  ];
+  const xs = cells.map(({ x }) => x), ys = cells.map(({ y }) => y);
+  const mid = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: (Math.min(...ys) + Math.max(...ys)) / 2 };
+  const w = (Math.max(...xs) - Math.min(...xs) + mark) / 2, h = (Math.max(...ys) - Math.min(...ys) + mark) / 2;
+  return { cells: cells.map(({ x, y }) => ({ x: x - mid.x, y: y - mid.y })), hub, mid, w, h };
+}
+
+function HexBoard({ marks, lang, layout }: { marks: HeroCell<HeroApp>[]; lang: Locale; layout: 'wide' | 'tall' }) {
+  const [mark, gap] = layout === 'wide' ? [76, 14] : [36, 10];
+  const { cells, hub, mid, w, h } = rosette(mark, gap, layout === 'wide' ? Math.PI : -Math.PI / 2);
+  return (
+    <div className="swb-hex" style={{ width: 2 * w, height: 2 * h, '--cell-mark': `${mark}px`, '--cell-hub': `${hub}px` } as CSSProperties}>
+      <Hub style={{ left: `calc(50% - ${mid.x.toFixed(2)}px)`, top: `calc(50% - ${mid.y.toFixed(2)}px)` }} />
+      {marks.map((cell, i) => <Node key={i} cell={cell} index={i} lang={lang} style={{ left: `calc(50% + ${cells[i].x.toFixed(2)}px)`, top: `calc(50% + ${cells[i].y.toFixed(2)}px)` }} />)}
     </div>
   );
 }
 
-export function SwitchboardHero({ label, hint, lang }: { label: string; hint: string; lang: Locale }) {
+export function SwitchboardHero({ label, lang }: { label: string; lang: Locale }) {
+  const marks = useHeroMotion().tiles.slice(HERO_SLOTS);
   return (
     <figure className="swb-hero" aria-label={label}>
-      <Board layout="wide" className="hidden sm:block" lang={lang} />
-      <Board layout="tall" className="sm:hidden" lang={lang} />
-      <figcaption className="text-center text-sm text-fd-muted-foreground">{hint}</figcaption>
+      <div className="hidden sm:contents"><HexBoard marks={marks} lang={lang} layout="wide" /></div>
+      <div className="contents sm:hidden"><HexBoard marks={marks} lang={lang} layout="tall" /></div>
     </figure>
   );
 }

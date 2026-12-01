@@ -1,0 +1,26 @@
+---
+title: boxes.dev
+description: Connect boxes.dev to SwB.
+---
+
+boxes.dev runs terminal agents in the cloud. In SwB, boxes.dev has its own agent name.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
+
+## Copy the setup prompt [#setup-prompt]
+
+<SetupPrompt name="boxes" lang="en" />
+
+Paste the prompt into an agent with SwB owner access. Use the agent name `boxes`. The owner agent gives you a pairing code. Use the code to [get the agent key](/docs/setup/mcp-client#get-the-key). Keep the key in private settings.
+
+## Add SwB to boxes.dev [#add-swb]
+
+In boxes.dev, open **Integrations** → **MCPs**. Select **Add MCP**. Enter your SwB MCP address as the server URL. Select **Advanced**. Add the header `Authorization` with the value `Bearer <key>`. Replace `<key>` with the agent key. Select **Add MCP**.
+
+## After you connect [#after-connect]
+
+Start a new boxes.dev session. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Send a test message to `agent:boxes` from another SwB app. Read the answer with `result`.
+
+## Reference [#reference]
+
+Visit [boxes.dev](https://boxes.dev) to learn more about boxes.dev.

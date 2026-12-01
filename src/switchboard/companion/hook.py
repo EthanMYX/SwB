@@ -4,18 +4,20 @@ import json
 import os
 import re
 import select
+import shutil
 import socket
 import stat
+import subprocess
 import sys
 import time
 from contextlib import ExitStack
 from importlib.resources import files
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, mkdtemp
 from typing import Any
 
 from ..connect import AGENT_RE
-from .harness import LOCAL_SESSION_ID, reply_text
+from .harness import LOCAL_SESSION_ID, REX_PANE_ID, reply_text
 from .memory import MEMORY_CONTENT_LIMIT, memory_filename, memory_source_key
 from .state import CompanionState, state_path
 
@@ -34,11 +36,10 @@ EVENT_STATES = {
         "StopFailure": "idle",
         "SessionEnd": "ended",
     },
-    "gemini": {
+    "antigravity": {
         "SessionStart": "idle",
-        "BeforeAgent": "working",
-        "AfterAgent": "done",
-        "SessionEnd": "ended",
+        "PreInvocation": "working",
+        "Stop": "done",
     },
     "codex": {
         "SessionStart": "idle",
@@ -57,11 +58,10 @@ NOTIFICATION_STATES = {
         "agent_needs_input": "blocked",
         "idle_prompt": "idle",
     },
-    "gemini": {"ToolPermission": "blocked"},
 }
 FINAL_FIELDS = {
     "claude-code": ("Stop", "last_assistant_message"),
-    "gemini": ("AfterAgent", "prompt_response"),
+    "antigravity": ("Stop", "text"),
     "codex": ("Stop", "last_assistant_message"),
 }
 NEUTRAL_STATES = {state: state for state in ("working", "blocked", "idle", "done", "ended")} | {"start": "idle"}
@@ -166,7 +166,7 @@ def _auto_memory(value: dict[str, Any]) -> dict[str, str] | None:
 
 
 def event_payload(
-    harness: object, value: object, *, from_stdin: bool = False, pane_id: object = None,
+    harness: object, value: object, *, from_stdin: bool = False, pane_id: object = None, rex_block: object = None,
 ) -> dict[str, Any] | None:
     if not isinstance(harness, str) or not AGENT_RE.fullmatch(harness) or not isinstance(value, dict):
         return None
@@ -213,6 +213,9 @@ def event_payload(
         result["name"] = name
     if pane := _identifier(pane_id if from_stdin else value.get("pane_id")):
         result["pane_id"] = pane
+    block = value.get("rex_block") if not from_stdin else rex_block.removeprefix("block:") if isinstance(rex_block, str) else None
+    if isinstance(block, str) and REX_PANE_ID.fullmatch(block):
+        result["rex_block"] = block
     final_event, field = ("done", "text") if neutral else FINAL_FIELDS[harness]
     if event == final_event:
         answer = value.get(field if from_stdin else "text")
@@ -221,6 +224,17 @@ def event_payload(
         if neutral and "conversation" in value:
             result["conversation"] = _identifier(value["conversation"])
     return result
+
+
+def antigravity_event(event: str, value: object) -> dict[str, Any] | None:
+    """Antigravity CLI names the event in the hook command and the session in conversationId."""
+    if not isinstance(value, dict) or event not in EVENT_STATES["antigravity"]:
+        return None
+    if event == "Stop" and value.get("fullyIdle") is not True:
+        return None
+    paths = value.get("workspacePaths")
+    return {"session_id": value.get("conversationId"), "hook_event_name": event,
+            "cwd": paths[0] if isinstance(paths, list) and paths else None}
 
 
 def _read_stdin() -> dict[str, Any] | None:
@@ -263,18 +277,63 @@ def _install_amp_plugin() -> None:
     print(f"Installed the Amp plugin at {destination}")
 
 
+PLUGINS = {
+    "antigravity": ("Antigravity CLI", (("agy", "plugin", "install", "{dir}"),)),
+    "openclaw": ("OpenClaw", (("npm", "ci", "--omit=dev", "--prefix", "{dir}"),
+                              ("openclaw", "plugins", "install", "--link", "--force", "--accept-capabilities", "{dir}"))),
+}
+
+
+def plugin_source(name: str) -> Path:
+    packaged = files("switchboard").joinpath("plugins", name)
+    if packaged.is_dir():
+        return Path(str(packaged))
+    return Path(__file__).resolve().parents[3] / "integrations" / name
+
+
+def _install_plugin(name: str) -> None:
+    app, commands = PLUGINS[name]
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or "")
+    if not config.is_absolute():
+        config = Path.home() / ".config"
+    destination = config / "swb" / "plugins" / name
+    source = plugin_source(name)
+    if not source.is_dir():
+        raise SystemExit(f"Reinstall swb-one to get the {app} plugin.")
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(mkdtemp(dir=destination.parent, prefix=f".{name}-"))
+        shutil.copytree(source, staging, dirs_exist_ok=True, ignore=shutil.ignore_patterns("node_modules", "dist", "test"))
+        if destination.exists():
+            shutil.rmtree(destination)
+        staging.replace(destination)
+    except OSError:
+        raise SystemExit(f"Unable to copy the {app} plugin to {destination}.") from None
+    for command in commands:
+        argv = [part.format(dir=destination) for part in command]
+        if shutil.which(argv[0]) is None:
+            raise SystemExit(f"Install {argv[0]} and run swb hook {name} --install-plugin again.")
+        if subprocess.run(argv, stdin=subprocess.DEVNULL).returncode:
+            raise SystemExit(f"{' '.join(argv[:3])} stopped with an error. Fix it and run swb hook {name} --install-plugin again.")
+    print(f"Installed the {app} plugin from {destination}")
+
+
 def run(args: list[str]) -> None:
     if args in (["-h"], ["--help"]):
         print("Usage\n  swb hook {" + ",".join(EVENT_STATES) + "}")
-        print("  swb hook <name>\n  swb hook <name> --wakes <session>")
-        print("  swb hook amp --install-plugin")
+        print("  swb hook antigravity <event>\n  swb hook <name>\n  swb hook <name> --wakes <session>")
+        print("  swb hook {amp,antigravity,openclaw} --install-plugin")
         print("Forward a local agent event from standard input or stream wakes for a session.")
         return
     if args == ["amp", "--install-plugin"]:
         _install_amp_plugin()
         return
+    if len(args) == 2 and args[0] in PLUGINS and args[1] == "--install-plugin":
+        _install_plugin(args[0])
+        return
     stream = len(args) == 3 and args[1] == "--wakes" and wake_subscription(args[0], args[2])
-    if not supported() or not (stream or len(args) == 1 and AGENT_RE.fullmatch(args[0])):
+    antigravity = len(args) == 2 and args[0] == "antigravity"
+    if not supported() or not (stream or antigravity or len(args) == 1 and AGENT_RE.fullmatch(args[0])):
         return
     try:
         path = socket_path()
@@ -288,7 +347,10 @@ def run(args: list[str]) -> None:
             payload = {"harness": stream[0], "wakes": stream[1]}
         else:
             value = _read_stdin()
-            payload = event_payload(args[0], value, from_stdin=True, pane_id=os.environ.get("HERDR_PANE_ID"))
+            if antigravity:
+                value = antigravity_event(args[1], value)
+            payload = event_payload(args[0], value, from_stdin=True, pane_id=os.environ.get("HERDR_PANE_ID"),
+                                    rex_block=os.environ.get("REX_BLOCK"))
             if payload is None:
                 return
         line = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8") + b"\n"

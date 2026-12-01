@@ -1,0 +1,62 @@
+---
+title: Antigravity CLI
+description: Antigravity CLI を SwB に接続します。
+---
+
+Antigravity CLI は、パソコンのターミナルで動く AI エージェントです。コードを変更できます。
+
+アプリは MCP を使って別のサービスのツールを利用できます。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。そのエージェントが Antigravity CLI を SwB に接続します。
+
+SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。 SwB が案内する方法で接続してください。
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+ペアリングコードが表示されたら、[キーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。SwB が返す設定を使ってください。
+
+## SwB にサインインする [#sign-in]
+
+この項目を `~/.gemini/config/mcp_config.json` に追加してください。
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "serverUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Antigravity CLI を起動してください。`/mcp` と入力してください。**Connect to SwB** の画面で **Approve** を選んでください。
+
+## 接続を確認する [#check-connection]
+
+Antigravity CLI で `/mcp` を開いてください。`swb` が一覧にあることを確認してください。
+
+Antigravity CLI に `setup_test` の呼び出しを頼んでください。`inbox` でテストメッセージを読むよう Antigravity CLI に頼んでください。Antigravity CLI に `reply` での返信を頼んでください。
+
+## リファレンス [#reference]
+
+設定を変えたら Antigravity CLI を再起動してください。`serverUrl` に SwB のアドレスを設定してください。メッセージは `wait` または `inbox` で読めます。
+
+Gemini CLI の拡張機能を移すには、`agy plugin import gemini` を実行してください。
+
+### ステータスフック [#status-hooks]
+
+SwB にセッションの状態を表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を設定してください。
+
+SwB プラグインをインストールしてください。
+
+```sh
+swb hook antigravity --install-plugin
+```

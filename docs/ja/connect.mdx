@@ -1,27 +1,23 @@
 ---
-title: エージェントを接続する
+title: 接続
 description: エージェントに SwB を追加して、各アプリとの接続を設定します。
 ---
+
+接続すると、アプリが SwB とつながります。その後、アプリはメッセージを送受信し、メモリを共有します。各行は、アプリの接続方法、メッセージの届き方、実行場所を示します。アプリを選ぶと、セットアップガイドが開きます。
+
+エージェントは、SwB のメッセージを読み取って送信できる AI です。
+
+<AppCompat lang="ja" />
+
+アプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。複数のアプリを 1 つのプロンプトで接続するときは、[アプリを接続する](/ja/docs/get-started#connect-your-apps)を使ってください。
 
 ## エージェントに SwB を追加する
 
 SwB と同じパソコンにあるアプリでは、[オーナー権限かペアリング](/ja/docs/setup/mcp-client)を選んでください。サーバーで動くアプリでは、SwB をリモート MCP サーバーとして追加してください。`https://swb.example.com/mcp` のような公開 MCP アドレスを使ってください。SwB のページで、そのアプリの [OAuth サインイン](/ja/docs/owner-login#エージェントのサインイン)を承認してください。
 
-| アプリ | SwB を追加する場所 |
-| - | - |
-| [ローカル MCP クライアント](/ja/docs/setup/mcp-client) | オーナーキーを使うか、コードでペアリングします。SwB のパソコンでは `http://localhost:8870/mcp` を使います。 |
-| Claude と Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI などのコーディングエージェント | `swb connect coding-agent --choose agent=codex` |
-
-コーディングエージェントで使える名前は、`swb connect coding-agent` を実行すると一覧できます。`codex` を、その一覧にある名前に置き換えてください。
-
 ## エージェントに頼む
 
-オーナー権限を持つエージェントは、ほかの接続を設定できます。ペアリング済みのキーを使うエージェントは、オーナー専用の各手順でターミナルコマンドを示します。
+ほかの接続は、オーナー権限を持つエージェントに設定を頼めます。ペアリング済みのキーで接続したエージェントは、オーナー権限が必要な手順で、あなたが実行するコマンドを案内します。
 
 オーナー権限には、オーナーが承認した OAuth サインインか、`SWB_KEY_<NAME>` のキーが必要です。スコープ、ツール、送信先のすべてにアクセスできる認証情報を使ってください。設定の `auth.key_scopes`、`auth.key_tools`、`auth.key_targets` がこのアクセスを制限します。
 
@@ -50,7 +46,7 @@ On every wake, call swb_guide and follow its guidance.
 | エージェント | スキル |
 | - | - |
 | Capy Captain またはコーディネーター | `swb-captain` |
-| コーディングエージェント | `swb-coding-agent` |
+| ターミナルエージェント | `swb-coding-agent` |
 | ルーティンやその他のエージェント | `swb-routine` |
 
 エージェントに `swb_guide(trigger="setup")` を呼び出してもらい、SwB のバージョンに合ったインストール方法を確認してください。
@@ -62,11 +58,11 @@ Claude Code でスキルを使うには、SwB プラグインを追加してく�
 /plugin install swb@swb
 ```
 
-Codex、Gemini CLI、Cursor を使う場合は、アプリに合うコマンドをターミナルで実行してください。
+Codex、Antigravity CLI、Cursor を使う場合は、アプリに合うコマンドをターミナルで実行してください。
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 
@@ -102,7 +98,7 @@ swb connect grok
 
 `POST /connect` は `inbox_events_url` を返します。これは `GET /inbox/events` の URL です。ペアリング済みエージェントのキーを使い、`Authorization: Bearer <key>` を付けてこの URL を開いてください。SwB は、キーのアクセス範囲にあるそのエージェントのインボックスのメッセージを送ります。このサーバー送信イベント（SSE）は、接続が開いている間に届きます。Watch のダイジェストとコンテキスト項目は、`inbox` で読み取ってください。
 
-ストリームは `ready` イベントから始まります。各 `item` イベントには、`cursor`、会話の `handle`、メッセージのデータを含む JSON データがあります。イベント ID はカーソルです。カーソルはストリーム内の位置を示します。
+ストリームは `ready` イベントから始まります。各 `item` イベントの JSON には、`cursor`、会話を識別する `handle`、メッセージデータが入ります。イベント ID はカーソルです。カーソルはストリーム内の位置を示します。
 
 ストリームは、既定では最新の位置から始まります。続きから再開するときは、最後のイベント ID を `Last-Event-ID` ヘッダーか `after` クエリパラメーターで送ってください。`reply` と `get_message` の入力については[メッセージ](/ja/docs/tools#メッセージ)をご覧ください。
 
@@ -117,8 +113,10 @@ swb connect grok
 | `setup-claude` | `swb://setup/claude` | [/docs/setup/claude](/ja/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/docs/setup/claude-project](/ja/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/docs/setup/coding-agent](/ja/docs/setup/coding-agent) |
+| `setup-openclaw` | `swb://setup/openclaw` | [/docs/setup/openclaw](/ja/docs/setup/openclaw) |
 | `setup-orca` | `swb://setup/orca` | [/docs/setup/orca](/ja/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/docs/setup/paseo](/ja/docs/setup/paseo) |
+| `setup-rex` | `swb://setup/rex` | [/docs/setup/rex](/ja/docs/setup/rex) |
 | `setup-amp` | `swb://setup/amp` | [/docs/setup/amp](/ja/docs/setup/amp) |
 | `setup-conductor` | `swb://setup/conductor` | [/docs/setup/conductor](/ja/docs/setup/conductor) |
 | `setup-agent-tool` | `swb://setup/agent-tool` | [/docs/setup/agent-tool](/ja/docs/setup/agent-tool) |
@@ -130,11 +128,36 @@ swb connect grok
 | `setup-github` | `swb://setup/github` | [/docs/setup/github](/ja/docs/setup/github) |
 | `setup-grok` | `swb://setup/grok` | [/docs/setup/grok](/ja/docs/setup/grok) |
 | `setup-grok-bot` | `swb://setup/grok-bot` | [/docs/setup/grok-bot](/ja/docs/setup/grok-bot) |
+| `setup-imessage` | `swb://setup/imessage` | [/docs/setup/imessage](/ja/docs/setup/imessage) |
 | `setup-mcp-client` | `swb://setup/mcp-client` | [/docs/setup/mcp-client](/ja/docs/setup/mcp-client) |
 | `setup-muse` | `swb://setup/muse` | [/docs/setup/muse](/ja/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/docs/setup/slack](/ja/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/docs/setup/telegram](/ja/docs/setup/telegram) |
+| `setup-lark` | `swb://setup/lark` | [/docs/setup/lark](/ja/docs/setup/lark) |
+| `setup-matrix` | `swb://setup/matrix` | [/docs/setup/matrix](/ja/docs/setup/matrix) |
 | `setup-wechat` | `swb://setup/wechat` | [/docs/setup/wechat](/ja/docs/setup/wechat) |
+| `setup-agent-of-empires` | `swb://setup/agent-of-empires` | [/docs/setup/agent-of-empires](/ja/docs/setup/agent-of-empires) |
+| `setup-antigravity-cli` | `swb://setup/antigravity-cli` | [/docs/setup/antigravity-cli](/ja/docs/setup/antigravity-cli) |
+| `setup-bb` | `swb://setup/bb` | [/docs/setup/bb](/ja/docs/setup/bb) |
+| `setup-boxes` | `swb://setup/boxes` | [/docs/setup/boxes](/ja/docs/setup/boxes) |
+| `setup-claude-code` | `swb://setup/claude-code` | [/docs/setup/claude-code](/ja/docs/setup/claude-code) |
+| `setup-claude-squad` | `swb://setup/claude-squad` | [/docs/setup/claude-squad](/ja/docs/setup/claude-squad) |
+| `setup-cmux` | `swb://setup/cmux` | [/docs/setup/cmux](/ja/docs/setup/cmux) |
+| `setup-codex` | `swb://setup/codex` | [/docs/setup/codex](/ja/docs/setup/codex) |
+| `setup-devin` | `swb://setup/devin` | [/docs/setup/devin](/ja/docs/setup/devin) |
+| `setup-emdash` | `swb://setup/emdash` | [/docs/setup/emdash](/ja/docs/setup/emdash) |
+| `setup-factory` | `swb://setup/factory` | [/docs/setup/factory](/ja/docs/setup/factory) |
+| `setup-happy` | `swb://setup/happy` | [/docs/setup/happy](/ja/docs/setup/happy) |
+| `setup-herdr` | `swb://setup/herdr` | [/docs/setup/herdr](/ja/docs/setup/herdr) |
+| `setup-hoplite` | `swb://setup/hoplite` | [/docs/setup/hoplite](/ja/docs/setup/hoplite) |
+| `setup-maestro` | `swb://setup/maestro` | [/docs/setup/maestro](/ja/docs/setup/maestro) |
+| `setup-monocode` | `swb://setup/monocode` | [/docs/setup/monocode](/ja/docs/setup/monocode) |
+| `setup-multica` | `swb://setup/multica` | [/docs/setup/multica](/ja/docs/setup/multica) |
+| `setup-openchamber` | `swb://setup/openchamber` | [/docs/setup/openchamber](/ja/docs/setup/openchamber) |
+| `setup-orchestrator` | `swb://setup/orchestrator` | [/docs/setup/orchestrator](/ja/docs/setup/orchestrator) |
+| `setup-paradev` | `swb://setup/paradev` | [/docs/setup/paradev](/ja/docs/setup/paradev) |
+| `setup-tembo` | `swb://setup/tembo` | [/docs/setup/tembo](/ja/docs/setup/tembo) |
+| `setup-traycer` | `swb://setup/traycer` | [/docs/setup/traycer](/ja/docs/setup/traycer) |
 
 ## コンパニオン
 

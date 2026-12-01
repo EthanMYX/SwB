@@ -1,0 +1,40 @@
+---
+title: iMessage
+description: 将 Mac 上的「信息」连接到 SwB。
+---
+
+SwB Companion 通过 Mac 上的「信息」接收你的消息。它也通过「信息」发送智能体的回复。SwB 仅接收来自设置中所列所有者电话号码或 Apple ID 邮箱地址的消息。
+
+在 Mac 上用另一个 Apple ID 登录「信息」。用 iPhone 向该账号发一条消息。你也可以在 Mac 上用自己的 Apple ID 登录。这时请用 iPhone 给自己的号码发消息。
+
+将设置提示词发给有 SwB 所有者权限的智能体。它会连接你的 Mac 并设置消息去向。
+
+<SetupPrompt name="imessage" lang="zh-Hans" />
+
+也可以在 SwB 中使用 `setup-imessage` 提示词。在 Mac 上运行 `swb companion connect` 时加入 `--cap imessage --no-run`。运行 `swb companion service install`。关于配对码和服务命令，请参阅 [Companion 指南](/zh-Hans/docs/companion)。
+
+在 Mac 上打开「系统设置」。在「隐私与安全性」中打开「完全磁盘访问权限」。添加或启用 `~/Applications/SwB Companion.app`，让它读取收到的消息。运行 `swb companion service stop`。再运行 `swb companion service start`。
+
+用 iPhone 发送一条文字消息。第一条回复就绪时，macOS 会显示自动化权限提示。允许 SwB Companion 控制「信息」。在同一对话中查看回复。让 Mac 保持唤醒和登录状态，以便收发消息。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
+## 参考
+
+### 选择回复者 [#choose-who-answers]
+
+在 iMessage 连接页面的 Answers here 中选择智能体。
+
+[选择聊天中的回复者](/zh-Hans/docs/chat-answers)
+
+### 设置 [#block-settings]
+
+| 键 | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage 设置 |
+| `blocks.imessage.use` | 设为 `imessage` |
+| `blocks.imessage.enabled` | 设为 `true` 以打开连接 |
+| `blocks.imessage.handles` | 填写一至八项所有者的联系方式。可用带国家或地区代码的电话号码或 Apple ID 邮箱地址。 |
+| `blocks.imessage.companion` | 可选的 Companion 名称或设备 ID |
+| `blocks.imessage.project` | 可选的 SwB 聊天项目 |
+| `blocks.imessage.default_target` | 可选的默认智能体地址 |

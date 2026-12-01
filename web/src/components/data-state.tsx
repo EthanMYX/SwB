@@ -1,5 +1,7 @@
 import { LoaderCircle } from "lucide-react"
+import { ReportIssueButton } from "@/components/issue-report-button"
 import { Button } from "@/components/ui/button"
+import { useT } from "@/i18n"
 import { cn } from "@/lib/utils"
 
 export type DataStateProps = (
@@ -8,10 +10,11 @@ export type DataStateProps = (
   | { kind: "empty"; message?: string }
 ) & { className?: string }
 
-const messages = { loading: "Loading…", error: "Data unavailable.", empty: "0 results" }
+const messages = { loading: "common.loading", error: "errors.dataUnavailable", empty: "common.emptyResults" } as const
 
 export function DataState(props: DataStateProps) {
-  const { kind, className, message = messages[kind] } = props
+  const t = useT()
+  const { kind, className, message = t(messages[kind]) } = props
   return (
     <div className={cn("flex flex-wrap items-center gap-2 py-5 text-body-sm text-muted-foreground", className)}>
       <span className="flex items-center gap-2" role={kind === "error" ? "alert" : "status"}>
@@ -19,8 +22,9 @@ export function DataState(props: DataStateProps) {
         {message}
       </span>
       {props.kind === "error" && props.onRetry && (
-        <Button variant="outline" onClick={props.onRetry}>Retry</Button>
+        <Button variant="outline" onClick={props.onRetry}>{t("common.retry")}</Button>
       )}
+      {kind === "error" && <ReportIssueButton compact />}
     </div>
   )
 }

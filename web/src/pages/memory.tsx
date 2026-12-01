@@ -1,3 +1,4 @@
+import { useFormat, useT } from "../i18n"
 import { useEffect, useRef, useState } from "react"
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { Search, X } from "lucide-react"
@@ -12,16 +13,16 @@ import { cn } from "@/lib/utils"
 import { fetchMemoryList, type MemoryNote } from "./memory/api"
 import { MemoryBackup } from "./memory/backup"
 import { Time } from "@/components/time"
-import { Author, scopeName } from "./memory/display"
+import { Author, useScopeName } from "./memory/display"
 import { MemorySync } from "./memory/header"
 import { NoteInspector } from "./memory/inspector"
 
 const pageSize = 50
 const scopeGroups = [
-  { label: "Shared", matches: (scope: string) => scope === "general" },
-  { label: "Projects", matches: (scope: string) => scope.startsWith("project:") },
-  { label: "Agents", matches: (scope: string) => scope.startsWith("agent:") },
-]
+  { id: "shared", label: "memory.group.shared", matches: (scope: string) => scope === "general" },
+  { id: "projects", label: "memory.group.projects", matches: (scope: string) => scope.startsWith("project:") },
+  { id: "agents", label: "memory.group.agents", matches: (scope: string) => scope.startsWith("agent:") },
+] as const
 
 function NotesTable({ scope, notes, state, onOpen }: {
   scope: string
@@ -29,9 +30,11 @@ function NotesTable({ scope, notes, state, onOpen }: {
   state?: DataStateProps
   onOpen: (note: MemoryNote, trigger: HTMLButtonElement) => void
 }) {
+  const t = useT()
+  const scopeName = useScopeName()
   return (
     <table role="table" className="block w-full text-left lg:table lg:table-fixed">
-      <caption className="sr-only">Notes in {scopeName(scope)}</caption>
+      <caption className="sr-only">{t("memory.notesInScope", { scope: scopeName(scope) })}</caption>
       <colgroup className="hidden lg:table-column-group">
         <col className="w-9/40" />
         <col className="w-193/400" />
@@ -40,8 +43,8 @@ function NotesTable({ scope, notes, state, onOpen }: {
       </colgroup>
       <thead role="rowgroup" className="sr-only lg:not-sr-only lg:table-header-group">
         <tr role="row" className="border-b text-label-sm font-medium text-muted-foreground">
-          {["Key", "Summary", "Written by", "Updated"].map((label) => (
-            <th role="columnheader" key={label} scope="col" className="pb-2 font-medium">{label}</th>
+          {(["memory.key", "memory.summary", "memory.writtenBy", "memory.updated"] as const).map((label) => (
+            <th role="columnheader" key={label} scope="col" className="pb-2 font-medium">{t(label)}</th>
           ))}
         </tr>
       </thead>
@@ -50,7 +53,7 @@ function NotesTable({ scope, notes, state, onOpen }: {
           <tr role="row" className="block lg:table-row">
             <td role="cell" colSpan={4} className="block lg:table-cell">
               {state.kind === "loading"
-                ? <LoadingSkeleton message={state.message ?? "Loading…"}>{[0, 1, 2, 3].map(row => <div key={row} className="flex h-row items-center border-b"><Skeleton className="h-3 w-2/3" /></div>)}</LoadingSkeleton>
+                ? <LoadingSkeleton message={state.message ?? t("memory.loading")}>{[0, 1, 2, 3].map(row => <div key={row} className="flex h-row items-center border-b"><Skeleton className="h-3 w-2/3" /></div>)}</LoadingSkeleton>
                 : <DataState {...state} />}
             </td>
           </tr>
@@ -88,6 +91,9 @@ function NotesTable({ scope, notes, state, onOpen }: {
 }
 
 export function MemoryPage() {
+  const t = useT()
+  const format = useFormat()
+  const scopeName = useScopeName()
   const { data: session } = useQuery(sessionQuery)
   const csrf = session?.signed_in ? session.csrf : null
   const [params, setParams] = useSearchParams()
@@ -127,12 +133,13 @@ export function MemoryPage() {
   const rows = notes.data?.pages.flatMap((page) => page.items) ?? []
   const showMore = notes.hasNextPage && (!!query || rows.length < scopeCount)
   const noteTotal = query ? rows.length : scopeCount
-  const resultText = query ? `${noteTotal} shown` : `${noteTotal} ${noteTotal === 1 ? "note" : "notes"}`
+  const count = format.number(noteTotal, { useGrouping: false })
+  const resultText = query ? t("memory.notesShown", { count }) : t.plural("memory.noteCount", noteTotal, { count })
   const state: DataStateProps | undefined = !scopeCounts && scopes.isError
-    ? { kind: "error", message: "Notes unavailable." }
-    : notes.isPending ? { kind: "loading", message: "Loading notes…" }
-    : notes.isError && !notes.data ? { kind: "error", message: "Notes unavailable.", onRetry: () => void notes.refetch() }
-    : !rows.length ? { kind: "empty", message: query ? "0 results" : "0 notes" }
+    ? { kind: "error", message: t("memory.unavailable") }
+    : notes.isPending ? { kind: "loading", message: t("memory.loadingNotes") }
+    : notes.isError && !notes.data ? { kind: "error", message: t("memory.unavailable"), onRetry: () => void notes.refetch() }
+    : !rows.length ? { kind: "empty", message: query ? t.plural("memory.resultCount", 0) : t.plural("memory.noteCount", 0) }
     : undefined
 
   useEffect(() => { if (searchOpen && !showBackup) searchInput.current?.focus() }, [searchOpen, showBackup])
@@ -174,15 +181,15 @@ export function MemoryPage() {
   return (
     <div className="grid min-w-0 gap-y-4 md:grid-cols-memory md:gap-x-6 lg:min-h-memory lg:grid-cols-memory-wide lg:gap-x-8">
       {csrf && <PageHeaderActions><MemorySync csrf={csrf} /></PageHeaderActions>}
-      <nav aria-label="Memory scopes" className="space-y-3 border-b pb-3 md:border-r md:border-b-0 md:pr-4 md:pb-0 lg:-ml-2 lg:pt-2">
+      <nav aria-label={t("memory.scopes")} className="space-y-3 border-b pb-3 md:border-r md:border-b-0 md:pr-4 md:pb-0 lg:-ml-2 lg:pt-2">
         {scopeCounts ? (
-          scopeGroups.map(({ label, matches }) => {
+          scopeGroups.map(({ id, label, matches }) => {
             const group = counts.filter(({ name }) => matches(name))
             if (!group.length) return null
-            const heading = `memory-scope-${label.toLowerCase()}`
+            const heading = `memory-scope-${id}`
             return (
-              <section key={label} aria-labelledby={heading}>
-                <h2 id={heading} className="px-2.5 text-caption font-medium text-muted-foreground">{label}</h2>
+              <section key={id} aria-labelledby={heading}>
+                <h2 id={heading} className="px-2.5 text-caption font-medium text-muted-foreground">{t(label)}</h2>
                 <ul className="mt-0.5 grid gap-0.5">
                   {group.map(({ name, count }) => {
                     const pressed = !showBackup && activeScope === name
@@ -193,7 +200,7 @@ export function MemoryPage() {
                             pressed && "bg-muted")}
                           title={scopeName(name)} onClick={() => { if (!pressed) selectScope(name) }}>
                           <span className="truncate">{scopeName(name)}</span>
-                          <span className="text-muted-foreground">{count}</span>
+                          <span className="text-muted-foreground">{format.number(count, { useGrouping: false })}</span>
                         </button>
                       </li>
                     )
@@ -203,13 +210,13 @@ export function MemoryPage() {
             )
           })
         ) : scopes.isPending ? (
-          <DataState kind="loading" message="Loading scopes…" className="px-2.5 py-2" />
-        ) : <DataState kind="error" message="Scopes unavailable." onRetry={() => void scopes.refetch()} className="py-2" />}
+          <DataState kind="loading" message={t("memory.loadingScopes")} className="px-2.5 py-2" />
+        ) : <DataState kind="error" message={t("memory.scopesUnavailable")} onRetry={() => void scopes.refetch()} className="py-2" />}
         {csrf && (
           <div className="border-t pt-2">
             <button type="button" aria-pressed={showBackup}
               className={cn("flex min-h-8 w-full items-center rounded-md px-2.5 text-left text-label-sm hover:bg-muted", showBackup && "bg-muted")}
-              onClick={() => { if (!showBackup) selectBackup() }}>Backup</button>
+              onClick={() => { if (!showBackup) selectBackup() }}>{t("memory.backup")}</button>
           </div>
         )}
       </nav>
@@ -225,10 +232,10 @@ export function MemoryPage() {
                 variant="ghost"
                 size="icon"
                 className="size-7 text-muted-foreground"
-                aria-label="Search notes"
+                aria-label={t("memory.searchNotes")}
                 aria-expanded={searchOpen}
                 aria-controls={searchOpen ? "memory-search" : undefined}
-                title="Search notes"
+                title={t("memory.searchNotes")}
                 onClick={() => searchOpen ? closeSearch() : setSearchOpen(true)}
               >
                 <Search aria-hidden strokeWidth={1.5} />
@@ -240,7 +247,7 @@ export function MemoryPage() {
             <form
               id="memory-search"
               role="search"
-              aria-label="Memory"
+              aria-label={t("memory.label")}
               className="mb-3 flex items-center gap-2"
               onSubmit={(event) => { event.preventDefault(); setQuery(searchText.trim()) }}
               onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); closeSearch() } }}
@@ -254,12 +261,12 @@ export function MemoryPage() {
                   setSearchText(event.target.value)
                   if (!event.target.value.trim()) setQuery("")
                 }}
-                aria-label={`Search notes in ${scopeName(activeScope)}`}
-                placeholder="Search notes"
+                aria-label={t("memory.searchNotesInScope", { scope: scopeName(activeScope) })}
+                placeholder={t("memory.searchNotes")}
                 className="min-w-0 flex-1 sm:max-w-70"
               />
-              <Button type="submit" size="sm" variant="outline">Search</Button>
-              <Button variant="ghost" size="icon" className="size-9" aria-label="Close search" onClick={closeSearch}>
+              <Button type="submit" size="sm" variant="outline">{t("memory.search")}</Button>
+              <Button variant="ghost" size="icon" className="size-9" aria-label={t("memory.closeSearch")} onClick={closeSearch}>
                 <X aria-hidden strokeWidth={1.5} />
               </Button>
             </form>
@@ -271,9 +278,9 @@ export function MemoryPage() {
           {showMore && (
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <Button variant="outline" size="sm" disabled={notes.isFetchingNextPage} onClick={() => void notes.fetchNextPage()}>
-                {notes.isFetchingNextPage ? "Loading…" : notes.isFetchNextPageError ? "Retry" : "Load more"}
+                {notes.isFetchingNextPage ? t("memory.loading") : notes.isFetchNextPageError ? t("memory.retry") : t("memory.loadMore")}
               </Button>
-              {notes.isFetchNextPageError && <span role="alert" className="text-body-sm text-muted-foreground">Loading more notes failed.</span>}
+              {notes.isFetchNextPageError && <span role="alert" className="text-body-sm text-muted-foreground">{t("memory.loadMoreFailed")}</span>}
             </div>
           )}
         </section>

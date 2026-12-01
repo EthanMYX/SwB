@@ -1,0 +1,119 @@
+---
+title: Matrix
+description: ボットのアカウントで Matrix のルームを SwB に接続します。
+---
+
+Matrix は、人とボットがルームでメッセージをやり取りするオープンなチャットネットワークです。
+
+SwB は、ボットのアカウントを通じて Matrix とやり取りします。ホームサーバーは Matrix アカウントを管理するサーバーです。SwB はホームサーバーに新しいメッセージを問い合わせます。SwB は非公開のアドレスでも使えます。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## 始める前に
+
+Matrix のアカウントを使ってください。ホームサーバーの HTTPS アドレスと Matrix ユーザー ID を確認してください。ユーザー ID の例は `@alex:matrix.example.org` です。オーナーとして SwB にサインインしてください。
+
+## セットアップ用プロンプトをコピーする
+
+<SetupPrompt name="matrix" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つクライアントに貼り付けてください。ルームで返信するエージェントの名前を伝えてください。
+
+## Matrix ボットを設定する
+
+### ルームを作成する
+
+オーナーのアカウントで非公開のルームを作成してください。作成時にルームの暗号化をオフにしてください。
+
+### ルーム ID を確認する
+
+Element で `Room Settings > Advanced > Internal Room ID` を開いてください。ルーム ID をエージェントに伝えてください。
+
+### ボットのアカウントを作成する
+
+ホームサーバーでボット専用のアカウントを作成してください。別のブラウザープロファイルで、そのアカウントを使って Element にサインインしてください。ボットのサインインを維持してください。
+
+### アクセストークンをコピーする
+
+`Settings > Help & About > Advanced > Access Token` を開いてください。アクセストークンをコピーしてください。SwB はこのトークンでボットのアカウントにアクセスします。
+
+### トークンを保存する
+
+エージェントから届いた SwB の受け取りリンクを開いてください。そのページにアクセストークンを貼り付けてください。SwB がトークンを非公開で保存します。
+
+### ボットを招待する
+
+Matrix でオーナーのセッションに戻ってください。そのアカウントからボットを招待すると、ボットがルームに参加します。
+
+## エージェントの動作
+
+エージェントは `connect(what="matrix")` を呼び出します。必要に応じて Matrix を有効にします。接続が有効になると、`connect` か `matrix_provision` がアクセストークン用の受け取りリンクを返します。
+
+トークンを保存すると、エージェントは `matrix_status` を呼び出します。ボットのユーザー ID は `setup.bot_user_id` にあります。
+
+エージェントは、`config/swb.yaml` の `blocks.matrix.spaces` でスペースを設定します。スペースは、ルームのまとまりを SwB のプロジェクトに結び付けます。ルームの ID を `rooms` に設定してください。自分の Matrix ユーザー ID を `owner_ids` に設定してください。ファイルを編集したら、SwB を再起動してください。エージェントは `chat_main_set` でルームのメインエージェントを選びます。
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## 認証情報
+
+| トークン | Matrix で表示される場所 | 形式 | 入力する場所 |
+| --- | --- | --- | --- |
+| アクセストークン | Element の `Settings > Help & About > Advanced > Access Token` | 英数字の長い文字列 | SwB の受け取りリンク |
+
+## 接続を確認する
+
+もう一度 `connect` を呼び出すよう、エージェントに頼んでください。セットアップが完了すると、`connected` と報告します。
+
+オーナーのアカウントで、ルームに短いテキストメッセージを送ってください。グループルームではボットをメンションしてください。同じルームにエージェントの返信が届くことを確認してください。
+
+## 問題を解決する
+
+ルームで暗号化を使っている場合は、暗号化をオフにした新しいルームを作成してください。SwB は、オーナーとの非公開のルームに通知を 1 回投稿します。
+
+ボットをルームに参加させるときは、`owner_ids` にあるアカウントから招待してください。
+
+1 つのアクセストークンにつき、有効な接続は 1 つにしてください。
+
+## リファレンス
+
+### Matrix から送る
+
+ボットのいるルームでメッセージを送ります。グループルームではボットをメンションします。応答に返信すると、元のエージェントに届きます。SwB は同じルームかスレッドに返信します。SwB は起動後に送られたメッセージを読み取ります。
+
+### 応答するエージェントを選ぶ
+
+`/use name` でルームのメインエージェントを選びます。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+### 設定
+
+Settings で Matrix を開くと、ホームサーバーとボットのユーザー ID を確認できます。
+
+| キー | 用途 |
+| - | - |
+| `blocks.matrix` | Matrix 接続の設定 |
+| `blocks.matrix.use` | 値を `matrix` に設定 |
+| `blocks.matrix.enabled` | ブロックを読み込むには `true` に設定 |
+| `blocks.matrix.homeserver` | ボットのアカウントを管理するサーバーの HTTPS アドレス |
+| `blocks.matrix.token_env` | アクセストークンを格納する環境変数の名前 |
+| `blocks.matrix.project` | Matrix メッセージを受け取る SwB プロジェクト |
+| `blocks.matrix.default_target` | 既定のエージェントアドレス。例は `agent:claude` |
+| `blocks.matrix.agents` | 各エージェントが投稿やイベントの受信を行うスペース |
+| `blocks.matrix.spaces` | 同じ設定を使うルームのグループ |
+| `blocks.matrix.spaces.*.rooms` | スペースに含まれる Matrix ルームの ID |
+| `blocks.matrix.spaces.*.owner_ids` | SwB がオーナーとして扱う Matrix ユーザー ID |
+| `blocks.matrix.spaces.*.known` | 既知の利用者の Matrix ユーザー ID と名前 |
+| `blocks.matrix.spaces.*.project` | このスペースで使うプロジェクト |
+| `blocks.matrix.spaces.*.default_target` | このスペースで使う既定のエージェントアドレス |

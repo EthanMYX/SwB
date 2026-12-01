@@ -1,0 +1,36 @@
+---
+title: Matrix
+description: Connect a Matrix room to your agent in SwB.
+---
+
+A homeserver is the server that hosts your Matrix account. Find its HTTPS address and your Matrix user ID, such as `@alex:matrix.example.org`.
+
+Sign in to SwB as the owner. Give this prompt to an agent with owner access.
+
+<SetupPrompt name="matrix" lang="en" />
+
+The agent calls `connect(what="matrix")` to get the setup instructions. Tell it which agent should answer in your room.
+
+## Room
+
+Create a private room from your owner account in Matrix. Set room encryption to **Off** when you create the room.
+
+Open `Room Settings > Advanced > Internal Room ID` in Element. Give your agent the room ID.
+
+## Bot account
+
+Create a separate account for the bot on your Matrix homeserver. Sign in to Element with that account in a separate browser profile.
+
+Keep the bot account signed in.
+
+Open `Settings > Help & About > Advanced > Access Token`. Copy the access token, which gives SwB access to the bot account.
+
+Open the SwB claim link from your agent. Paste the access token there.
+
+## Test the room
+
+Return to your owner session in Matrix. Invite the bot from your owner account.
+
+Send a short text message. Mention the bot in a group room. Look for your agent’s reply in the same room.
+
+[Matrix block](/docs/blocks/matrix)

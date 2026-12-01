@@ -4,7 +4,7 @@ See [Deploy](https://swb.one/docs/deploy) to choose where to run SwB.
 
 Use one instance with a volume at `/data`. A volume keeps your data when the instance restarts. [Back up the volume](https://swb.one/docs/operate#backups-and-upgrades) before an update.
 
-These deployments build the repository Dockerfile. Use `ghcr.io/zhehanzhang/swb:1.1.0` with a volume UID 10001 can write to.
+These deployments build the repository Dockerfile. Use `ghcr.io/zhehanzhang/swb:latest` with a volume UID 10001 can write to.
 
 ## Sign in
 
@@ -16,7 +16,7 @@ Use `/healthz` to check service health.
 
 ## Render
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB)
 
 The [Blueprint](../render.yaml) creates one web service and one 1 GB disk. Use a Hobby workspace. The [512 MB service](https://render.com/docs/compute-plans) costs $7 per month. The [disk](https://render.com/pricing) adds $0.25 per month. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
 
@@ -71,7 +71,7 @@ For a public address through Cloudflare, see [Named tunnel](https://swb.one/docs
 Run the update on the Docker host. Install [uv](https://docs.astral.sh/uv/). Replace the example version with the release you want.
 
 ```sh
-UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev python deploy/compose/update.py --layout root --version 1.1.0
+UV_NO_INSTALL_PROJECT=1 uv run --locked --no-dev python deploy/compose/update.py --layout root --version 1.1.1
 ```
 
 Use `--layout caddy` for the Caddy setup. The host checks the image digest and SwB version. It keeps the previous image and private backups. A failed update restores the previous image and data. Keep the backup paths shown by the command.

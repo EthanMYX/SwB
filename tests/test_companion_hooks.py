@@ -32,11 +32,9 @@ from switchboard.companion.state import CompanionState
     ("claude-code", "Stop", "", "done"),
     ("claude-code", "StopFailure", "", "idle"),
     ("claude-code", "SessionEnd", "", "ended"),
-    ("gemini", "SessionStart", "", "idle"),
-    ("gemini", "BeforeAgent", "", "working"),
-    ("gemini", "AfterAgent", "", "done"),
-    ("gemini", "Notification", "ToolPermission", "blocked"),
-    ("gemini", "SessionEnd", "", "ended"),
+    ("antigravity", "SessionStart", "", "idle"),
+    ("antigravity", "PreInvocation", "", "working"),
+    ("antigravity", "Stop", "", "done"),
     ("codex", "SessionStart", "", "idle"),
     ("codex", "UserPromptSubmit", "", "working"),
     ("codex", "PreToolUse", "", "working"),
@@ -44,7 +42,8 @@ from switchboard.companion.state import CompanionState
     ("codex", "Stop", "", "done"),
     ("codex", "Interrupt", "", "idle"),
     ("codex", "SessionEnd", "", "ended"),
-    ("gemini", "Notification", "permission_prompt", None),
+    ("antigravity", "PostToolUse", "", None),
+    ("gemini", "BeforeAgent", "", None),
     ("claude-code", "SubagentStop", "", None),
     ("codex", "Notification", "permission_prompt", None),
 ])
@@ -66,7 +65,6 @@ def test_hook_registry_supports_linux_and_macos_only(monkeypatch, tmp_path, plat
 
 @pytest.mark.parametrize(("agent", "event", "answer_field"), [
     ("claude-code", "Stop", "last_assistant_message"),
-    ("gemini", "AfterAgent", "prompt_response"),
     ("codex", "Stop", "last_assistant_message"),
 ])
 def test_hook_retains_only_documented_final_text(agent, event, answer_field):
@@ -147,9 +145,9 @@ async def send(path, wire):
             await writer.wait_closed()
 
 
-async def run_cli(agent, data):
+async def run_cli(agent, data, *extra):
     proc = await asyncio.create_subprocess_exec(
-        sys.executable, "-m", "switchboard", "hook", agent,
+        sys.executable, "-m", "switchboard", "hook", agent, *extra,
         stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE,
     )
     assert await asyncio.wait_for(proc.communicate(data), 5) == (b"", b"")
@@ -323,8 +321,9 @@ async def test_hook_help_prints_usage(flag):
     )
     out, err = await asyncio.wait_for(proc.communicate(), 5)
     assert proc.returncode == 0 and not err
-    assert b"Usage" in out and b"swb hook {claude-code,gemini,codex}" in out
-    assert b"swb hook amp --install-plugin" in out
+    assert b"Usage" in out and b"swb hook {claude-code,antigravity,codex}" in out
+    assert b"swb hook antigravity <event>" in out
+    assert b"swb hook {amp,antigravity,openclaw} --install-plugin" in out
 
 
 @pytest.mark.parametrize("xdg", [False, True])
@@ -419,17 +418,24 @@ async def test_hook_cli_wire_discards_sensitive_fields_and_uses_env_pane(hook_ho
     async with await asyncio.start_unix_server(receive, path=path):
         path.chmod(0o600)
         monkeypatch.setenv("HERDR_PANE_ID", "w1:p2")
-        await run_cli("gemini", json.dumps({
-            "session_id": "123", "hook_event_name": "BeforeAgent", "cwd": "/private/work",
-            "prompt": "private", "transcript_path": "/private/log.json",
-            "prompt_response": "not a final answer", "pane_id": "untrusted:pane", "model": "ignored",
-        }).encode())
+        await run_cli("antigravity", json.dumps({
+            "conversationId": "ec33ebf9-0cba-4100-8142-c61503f6c587", "workspacePaths": ["/private/work"],
+            "lastUserInput": "private", "transcriptPath": "/private/transcript.jsonl",
+            "hook_event_name": "Stop", "pane_id": "untrusted:pane", "modelName": "ignored",
+        }).encode(), "PreInvocation")
         message = await asyncio.wait_for(frames.get(), 2)
         assert message.count(b"\n") == 1
-        assert json.loads(message) == {"harness": "gemini", "session_id": "123", "hook_event_name": "BeforeAgent",
-                                       "dir": "work", "pane_id": "w1:p2"}
+        assert json.loads(message) == {"harness": "antigravity", "session_id": "ec33ebf9-0cba-4100-8142-c61503f6c587",
+                                       "hook_event_name": "PreInvocation", "dir": "work", "pane_id": "w1:p2"}
+        await run_cli("antigravity", b'{"conversationId":"123","fullyIdle":false}', "Stop")
+        await run_cli("antigravity", b'{"conversationId":"123","fullyIdle":true}', "Stop")
+        message = await asyncio.wait_for(frames.get(), 2)
+        assert json.loads(message) == {"harness": "antigravity", "session_id": "123", "hook_event_name": "Stop",
+                                       "pane_id": "w1:p2"}
+        await run_cli("antigravity", b'{"conversationId":"123"}', "PostToolUse")
+        await run_cli("antigravity", b'{"conversationId":"123"}')
         path.chmod(0o666)
-        await run_cli("gemini", b'{"session_id":"123","hook_event_name":"BeforeAgent"}')
+        await run_cli("antigravity", b'{"conversationId":"123"}', "PreInvocation")
         assert frames.empty()
 
 
@@ -475,6 +481,7 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
     release = asyncio.Event()
     capability = HooksCapability()
     writers = []
+    health = []
 
     async def emit(kind, payload):
         emitted.put_nowait(payload["session"])
@@ -497,7 +504,8 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
             "harness": "amp", "session_id": f"event-{index}", "hook_event_name": "start",
         }).encode() + b"\n"
 
-    async with receiver(hook_home, CompanionContext("companion", emit), capability=capability) as path:
+    async with receiver(hook_home, CompanionContext("companion", emit, lambda *report: health.append(report)),
+                        capability=capability) as path:
         try:
             for index in range(32):
                 await subscribe(path, index)
@@ -512,12 +520,14 @@ async def test_hook_wake_subscriptions_do_not_reduce_event_capacity(hook_home, m
                 writer.write(event(index))
             await asyncio.wait_for(asyncio.gather(*(reader.read() for reader, _ in clients)), 2)
             await send(path, event(65))
+            assert health[-1] == ("hook_queue", True)
             release.set()
             assert {await asyncio.wait_for(emitted.get(), 2) for _ in range(64)} == {
                 f"event-{index}" for index in range(1, 65)
             }
             await send(path, event(66))
             assert await asyncio.wait_for(emitted.get(), 2) == "event-66"
+            assert health[-1] == ("hook_queue", False)
 
             writers[0].close()
             async with asyncio.timeout(2):
@@ -567,7 +577,6 @@ async def test_hook_completion_must_follow_a_wake_for_the_matching_agent(hook_ho
 @pytest.mark.parametrize(("harness", "filename", "events"), [
     ("claude-code", "channel/hooks/hooks.json",
      "SessionStart UserPromptSubmit PreToolUse PostToolUse PermissionRequest Notification Stop StopFailure SessionEnd"),
-    ("gemini", "integrations/gemini/hooks/hooks.json", "SessionStart BeforeAgent AfterAgent Notification SessionEnd"),
     ("codex", "integrations/codex/hooks.json",
      "SessionStart UserPromptSubmit PreToolUse PermissionRequest Stop Interrupt SessionEnd"),
 ])
@@ -578,13 +587,23 @@ def test_hook_package_commands(harness, filename, events):
     for event, groups in hooks.items():
         assert groups[0]["hooks"] == [{
             "type": "command", "command": f"sh -c 'test -S \"${{SWB_COMPANION_HOME:-$HOME/.config/swb}}/hooks.sock\" && swb hook {harness}; exit 0'",
-            "timeout": 1000 if harness == "gemini" else 1,
+            "timeout": 1,
             **({"async": True} if event == "PostToolUse" else {}),
         }]
-    if harness == "gemini":
-        assert json.loads((root / "integrations/gemini/gemini-extension.json").read_text())["name"] == "swb"
     if harness == "claude-code":
         assert hooks["PostToolUse"][0]["matcher"] == "Write|Edit|MultiEdit"
+
+
+def test_antigravity_plugin_hook_commands():
+    root = Path(__file__).resolve().parents[1] / "integrations" / "antigravity"
+    assert json.loads((root / "plugin.json").read_text())["name"] == "swb"
+    hooks = json.loads((root / "hooks.json").read_text())["swb"]
+    assert set(hooks) == {"SessionStart", "PreInvocation", "Stop"}
+    for event, handlers in hooks.items():
+        assert handlers == [{
+            "type": "command", "timeout": 1,
+            "command": f"sh -c 'test -S \"${{SWB_COMPANION_HOME:-$HOME/.config/swb}}/hooks.sock\" && swb hook antigravity {event}; echo {{}}'",
+        }]
 
 
 @pytest.fixture
@@ -613,7 +632,7 @@ def test_auto_memory_uses_resolved_file_and_sends_only_relative_path(claude_home
         "harness": "claude-code", "session_id": "test-123", "hook_event_name": "PostToolUse", "dir": "SwB",
         "memory": {"path": "-workspace-test/detail.md", "content": "Read the current file.", "kind": "auto-memory"},
     }
-    assert event_payload("gemini", memory_event(file, tool), from_stdin=True) is None
+    assert event_payload("antigravity", memory_event(file, tool), from_stdin=True) is None
     assert event_payload("claude-code", memory_event(file, "Read"), from_stdin=True) is None
 
 
@@ -724,3 +743,37 @@ async def test_auto_memory_opt_out_and_hook_failure_are_silent(claude_home, hook
         await run_cli("claude-code", b'{"session_id":"test-123","hook_event_name":"SessionStart"}')
         assert await asyncio.wait_for(emitted.get(), 2) == "hooks.session"
         assert emitted.empty()
+
+
+REX_PANE = "01a228fd-1b76-7a41-9088-ebf4cf265b06"
+
+
+@pytest.mark.parametrize(("value", "kept"), [
+    (f"block:{REX_PANE}", REX_PANE), (REX_PANE, REX_PANE), ("block:not-a-uuid", None),
+    (f"session:{REX_PANE}", None), (f"block:{REX_PANE.upper()}", None), (None, None),
+])
+def test_hook_keeps_only_a_rex_block_id_from_the_environment(value, kept):
+    raw = {"session_id": "abc", "hook_event_name": "Stop", "last_assistant_message": "done", "rex_block": REX_PANE}
+    assert event_payload("claude-code", raw, from_stdin=True, rex_block=value).get("rex_block") == kept
+    assert event_payload("claude-code", {**raw, "text": "done"}).get("rex_block") == REX_PANE
+
+
+async def test_hook_reply_reaches_a_rex_wake(hook_home, monkeypatch):
+    shared = Harness()
+    monkeypatch.setattr("switchboard.companion.caps.hooks.harness", lambda: shared)
+    emitted = asyncio.Queue()
+
+    async def emit(kind, value):
+        emitted.put_nowait((kind, value))
+        return {}
+
+    async with receiver(hook_home, CompanionContext("companion", emit)) as path:
+        shared.expect([f"rex:{REX_PANE}"], REX_PANE, "conversation", "claude-code")
+        line = json.dumps({"harness": "claude-code", "session_id": "abc", "hook_event_name": "Stop",
+                           "text": "Review done.", "rex_block": REX_PANE}).encode()
+        await send(path, line + b"\n")
+        assert (await asyncio.wait_for(emitted.get(), 2))[0] == "hooks.session"
+        assert await asyncio.wait_for(emitted.get(), 2) == (
+            "hooks.reply", {"session": REX_PANE, "conversation": "conversation", "agent": "claude-code", "text": "Review done."},
+        )
+        assert not shared.wakes

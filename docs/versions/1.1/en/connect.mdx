@@ -15,7 +15,8 @@ For an app on the SwB computer, choose [owner access or pairing](/docs/setup/mcp
 | Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
 | Capy | Settings → MCP & plugins → Add a custom MCP server |
 | Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex, Gemini CLI and other coding agents | `swb connect coding-agent --choose agent=codex` |
+| [OpenClaw](/docs/setup/openclaw) | `swb connect openclaw` |
+| Codex, Antigravity CLI and other coding agents | `swb connect coding-agent --choose agent=codex` |
 
 For a coding agent, run `swb connect coding-agent` to list the supported names. Replace `codex` with the name from that list.
 
@@ -62,11 +63,11 @@ In Claude Code, add the SwB plugin for the skills.
 /plugin install swb@swb
 ```
 
-For Codex, Gemini CLI or Cursor, run the command for your app in a terminal.
+For Codex, Antigravity CLI or Cursor, run the command for your app in a terminal.
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 
@@ -117,6 +118,7 @@ Agents can read setup text as an MCP prompt or resource. A prompt is text to giv
 | `setup-claude` | `swb://setup/claude` | [/docs/setup/claude](/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/docs/setup/claude-project](/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/docs/setup/coding-agent](/docs/setup/coding-agent) |
+| `setup-openclaw` | `swb://setup/openclaw` | [/docs/setup/openclaw](/docs/setup/openclaw) |
 | `setup-orca` | `swb://setup/orca` | [/docs/setup/orca](/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/docs/setup/paseo](/docs/setup/paseo) |
 | `setup-amp` | `swb://setup/amp` | [/docs/setup/amp](/docs/setup/amp) |
@@ -134,6 +136,7 @@ Agents can read setup text as an MCP prompt or resource. A prompt is text to giv
 | `setup-muse` | `swb://setup/muse` | [/docs/setup/muse](/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/docs/setup/slack](/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/docs/setup/telegram](/docs/setup/telegram) |
+| `setup-lark` | `swb://setup/lark` | [/docs/setup/lark](/docs/setup/lark) |
 | `setup-wechat` | `swb://setup/wechat` | [/docs/setup/wechat](/docs/setup/wechat) |
 
 ## Companion

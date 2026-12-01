@@ -3,19 +3,20 @@ import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 
-const start = '/docs/get-started';
+const start = '/docs/v1.1/get-started';
+const latestStart = '/docs/get-started';
 const deploy = '/docs/deploy';
-const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0';
+const renderBlueprint = `https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB`;
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
-  'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'OpenClaw', 'Claude Code', 'Codex', 'Gemini CLI', 'Slack', 'Discord', 'Telegram', 'WeChat ClawBot', 'GitHub', 'Webhooks',
+  'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
+  'Claude Code', 'Codex', 'Antigravity CLI', 'Capy Captain', 'Slack', 'Discord', 'Telegram', 'Feishu / Lark', 'Matrix', 'WeChat ClawBot', 'iMessage', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');
 const tile = (page: Page, name: string) => setup(page).getByRole('button', { name, exact: true });
 const agent = (page: Page, name: string) => setup(page).getByRole('region', { name, exact: true });
-const sourcePrompt = (name: string) => readFileSync(resolve(__dirname, `../../../docs/prompts/${name}.md`), 'utf8');
+const sourcePrompt = (name: string) => readFileSync(resolve(__dirname, `../../../docs/versions/1.1/prompts/${name}.md`), 'utf8');
 const connectPrompt = (section: ReturnType<typeof agent>) => section.locator('[data-connect-prompt]');
 const wakePrompt = (section: ReturnType<typeof agent>) => section.locator('[data-wake-prompt]');
 const expectedWake = 'You are <agent>.\nYour SwB project is <project>.\nOn every wake, call swb_guide and follow its guidance.';
@@ -89,15 +90,21 @@ test('switches run locations and copies the release install commands', async ({ 
 
 test('browser Back leaves the flow and Forward restores the replaced URL', async ({ page }) => {
   await page.goto('/docs');
-  await page.locator('a.swb-button-primary[href="/docs/get-started"]').click();
-  await expect(page).toHaveURL(`/docs/get-started`);
+  await expect(page.locator('#nd-page h1')).toHaveText('Get started');
+  await expect(page.locator('[data-app-setup-picker]')).toBeVisible();
+  await page.goto('/docs/v1.1');
+  const mobile = page.viewportSize()!.width < 768;
+  if (mobile) await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();
+  const sidebar = page.locator(mobile ? '#nd-sidebar-mobile' : '#nd-sidebar');
+  await sidebar.getByRole('link', { name: 'Get started', exact: true }).click();
+  await expect(page).toHaveURL(start);
   const length = await page.evaluate(() => history.length);
   await tile(page, 'Claude').click();
   await tile(page, 'On your server').click();
   expect(await page.evaluate(() => history.length)).toBe(length);
 
   await page.goBack();
-  await expect(page).toHaveURL('/docs');
+  await expect(page).toHaveURL('/docs/v1.1');
   await page.goForward();
   await expect(page).toHaveURL(/agents=claude&run=server$/);
   await expect(tile(page, 'Claude')).toHaveAttribute('aria-pressed', 'true');
@@ -190,11 +197,11 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`${start}?agents=claude-project,claude,grok-bot,claude-code,codex,gemini,capy,slack`);
   const cases = [
-    ['Claude Project', 'claude-project'],
+    ['Claude Projects', 'claude-project'],
     ['Grok Bot', 'grok-bot'],
     ['Claude Code', 'coding-agent'],
     ['Codex', 'coding-agent'],
-    ['Gemini CLI', 'coding-agent'],
+    ['Antigravity CLI', 'coding-agent'],
     ['Capy Captain', 'capy-captain'],
   ];
   for (const [name, source] of cases) {
@@ -203,8 +210,8 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
     await expect(connectPrompt(section).locator('pre')).toHaveText(sourcePrompt(source));
     expect(await wake.locator('pre').textContent()).toBe(expectedWake);
   }
-  const routine = wakePrompt(agent(page, 'Claude Project'));
-  await expect(agent(page, 'Claude Project')).toContainText('Enable the SwB connector for the routine.');
+  const routine = wakePrompt(agent(page, 'Claude Projects'));
+  await expect(agent(page, 'Claude Projects')).toContainText('Enable the SwB connector for the routine.');
   await routine.getByRole('button', { name: 'Copy wake prompt' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expectedWake);
   await expect(wakePrompt(agent(page, 'Claude'))).toHaveCount(0);
@@ -212,7 +219,7 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
   await expect(agent(page, 'Slack').locator('[data-agent-after]')).toHaveText(
     'SwB can post an agent’s answer in the original Slack thread.',
   );
-  await expect(agent(page, 'Claude Project').locator('[data-agent-after]')).toHaveCount(0);
+  await expect(agent(page, 'Claude Projects').locator('[data-agent-after]')).toHaveCount(0);
 });
 
 test('distributes skills through install commands and documentation', async ({ page, context }) => {
@@ -222,7 +229,7 @@ test('distributes skills through install commands and documentation', async ({ p
   for (const [name, commands] of [
     ['Claude Code', ['/plugin marketplace add ZhehanZhang/SwB', '/plugin install swb@swb']],
     ['Codex', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex']],
-    ['Gemini CLI', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli']],
+    ['Antigravity CLI', ['npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli']],
   ] as const) {
     const install = agent(page, name).locator('[data-skill-install]');
     await expect(install.locator('pre')).toHaveText(commands);
@@ -231,7 +238,7 @@ test('distributes skills through install commands and documentation', async ({ p
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(command);
     }
   }
-  for (const name of ['Claude Project', 'Claude', 'Grok Bot', 'Capy Captain', 'Slack']) {
+  for (const name of ['Claude Projects', 'Claude', 'Grok Bot', 'Capy Captain', 'Slack']) {
     await expect(agent(page, name).locator('[data-skill-install]')).toHaveCount(0);
   }
   for (const name of ['Grok Bot', 'Slack']) {
@@ -240,7 +247,7 @@ test('distributes skills through install commands and documentation', async ({ p
   await expect(setup(page).locator('a[href^="/downloads/"], a[href$=".zip"]')).toHaveCount(0);
   await agent(page, 'Claude').getByRole('link', { name: 'SwB plugin guide' }).click();
   await expect(page).toHaveURL('/docs/connect');
-  await expect(page.getByRole('heading', { level: 1, name: 'Connect your agents' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Connect', exact: true })).toBeVisible();
 });
 
 test('retires the skill archive routes', async ({ request }) => {
@@ -271,7 +278,7 @@ test('personalizes preview, open link and copy while the source prompt stays unc
   const open = await agent(page, 'Claude').getByRole('link', { name: 'Open in Claude' }).getAttribute('href');
   expect(new URL(open!).searchParams.get('q')).toBe(sourcePrompt('claude').replaceAll('https://swb.example.com', origin));
   const packaged = await page.request.get('/prompts/claude.md');
-  expect(await packaged.text()).toBe(sourcePrompt('claude'));
+  expect(await packaged.text()).toBe(readFileSync(resolve(__dirname, '../../../docs/prompts/claude.md'), 'utf8'));
 
   await page.goto(`${start}?agents=claude`);
   await expect(address).toHaveValue(origin);
@@ -315,9 +322,9 @@ for (const [prefix, title, cloud, pick, guide] of [
     await expect(setup(page).getByRole('link', { name: /^Fly\.io / }))
       .toHaveAttribute('href', `${prefix}${deploy}#fly`);
 
-    await page.goto(`${prefix}/docs/setup`);
+    await page.goto(`${prefix}/docs/v1.1/setup`);
     await expect(page.locator('article p').filter({ hasText: 'MCP' }).first()).toBeVisible();
-    await expect(page.locator(`article p a[href="${prefix}${start}"]`)).toHaveText(title);
+    await expect(page.locator(`article p a[href="${prefix}${latestStart}"]`)).toHaveText(title);
   });
 
   test(`${prefix.slice(1) || 'en'} keeps all run and agent labels on one line`, async ({ page }) => {
@@ -364,7 +371,7 @@ for (const [prefix, copy, plugin, captain, routine] of [
 ]) {
   test(`${prefix.slice(1) || 'en'} localizes the wake controls and skill guides`, async ({ page }) => {
     await page.goto(`${prefix}${start}?agents=claude-project,claude,capy`);
-    const section = agent(page, 'Claude Project');
+    const section = agent(page, 'Claude Projects');
     await expect(section).toContainText(routine);
     await expect(wakePrompt(section).getByRole('button', { name: copy, exact: true })).toBeVisible();
     await expect(wakePrompt(section).getByRole('link', { name: plugin, exact: true }))
@@ -403,7 +410,7 @@ test('publishes Get started in llms.txt and the sitemap and preserves startup li
     const response = await request.get(suffix);
     expect(response.ok()).toBe(true);
     const text = await response.text();
-    for (const prefix of ['', '/zh-Hans', '/zh-Hant']) expect(text).toContain(`https://swb.one${prefix}${start}`);
+    for (const prefix of ['', '/zh-Hans', '/zh-Hant']) expect(text).toContain(`https://swb.one${prefix}${latestStart}`);
   }
   for (const path of ['/docs/first-run', '/docs/install', '/docs/setup/claude']) expect((await request.get(path)).ok()).toBe(true);
 });

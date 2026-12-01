@@ -185,7 +185,9 @@ def test_forward_cannot_retry_after_routine_message_reaches_mailbox(tmp_path, mo
 
         with monkeypatch.context() as patch:
             patch.setattr(core.blocks["claude-routine"].http, "post", fail)
-            assert "wake failed" in error_text(call(client, KEY_FULL, "send", args))
+            result = tool(client, "send", args)
+            assert result["delivered"] and not result["fired"]
+            assert result["outcome"] == "ambiguous" and result["reason"] == "provider error"
         (delivered,) = [i for i in core.inbox.read(owner="full", since=0)["items"] if i.get("text") == "Check uptime"]
         retry = call(client, KEY_FULL, "send", args)
         assert retry.get("isError") and "has already been forwarded" in error_text(retry)
@@ -217,7 +219,7 @@ def test_private_routine_without_owner_message_replies_in_owner_dm(tmp_path):
         tool(client, "reply", {"conversation": item["handle"], "text": "Up 3 days"})
         (post,) = posts(world, client)
         assert post["channel"] == "DAPPROVER" and post.get("thread_ts") is None
-        assert post["text"] == "Reply from claude (Claude routine) to a message in a shared channel:\n\nUp 3 days"
+        assert post["text"] == "Reply from claude (Claude routine) to a message in a shared channel\n\nUp 3 days"
 
 
 def test_shared_non_owner_slack_message_does_not_upgrade_or_forward(tmp_path):

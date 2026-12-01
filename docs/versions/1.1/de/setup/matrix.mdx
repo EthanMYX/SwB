@@ -1,0 +1,34 @@
+---
+title: Matrix
+description: Verbinden Sie einen Matrix-Raum mit Ihrem Agenten in SwB.
+---
+
+Der Homeserver hostet Ihr Matrix-Konto. Ermitteln Sie seine HTTPS-Adresse und Ihre Matrix-Benutzer-ID, etwa `@alex:matrix.example.org`.
+
+Melden Sie sich in SwB als Inhaber an. Geben Sie diesen Prompt einem Agenten mit Inhaberzugriff.
+
+<SetupPrompt name="matrix" lang="de" />
+
+Der Agent ruft `connect(what="matrix")` auf, um die Anweisungen abzurufen. Geben Sie an, welcher Agent im Raum antworten soll.
+
+## Raum
+
+Erstellen Sie einen privaten Raum. Schalten Sie beim Erstellen die Raumverschlüsselung aus.
+
+Öffnen Sie in Element `Room Settings > Advanced > Internal Room ID`. Geben Sie dem Agenten die Raum-ID.
+
+## Bot-Konto
+
+Erstellen Sie ein eigenes Konto für den Bot auf Ihrem Matrix-Homeserver. Melden Sie sich mit diesem Konto in einem eigenen Browserprofil bei Element an. Lassen Sie das Bot-Konto angemeldet.
+
+Öffnen Sie `Settings > Help & About > Advanced > Access Token`. Kopieren Sie das Zugriffstoken. Das Token gibt SwB Zugriff auf das Bot-Konto.
+
+Öffnen Sie den SwB-Claim-Link von Ihrem Agenten. Fügen Sie das Zugriffstoken auf der Seite ein.
+
+## Raum testen
+
+Kehren Sie in Matrix zur Inhabersitzung zurück. Laden Sie den Bot über das Inhaberkonto ein.
+
+Senden Sie eine kurze Textnachricht. Erwähnen Sie den Bot in einem Gruppenraum. Lesen Sie die Antwort des Agenten im selben Raum.
+
+[Matrix-Block](/de/docs/blocks/matrix)

@@ -1,15 +1,17 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Laissez SwB lancer une routine Claude Code qui travaille dans votre Claude Project.
 ---
 
-Une routine est une tâche Claude Code enregistrée qui s'exécute d'elle-même. SwB lance la routine dans votre Claude Project quand un autre agent lui confie du travail. La routine répond dans la même conversation SwB.
+Claude Projects permet d’utiliser un assistant IA dans Claude Code. Une routine est une tâche Claude Code enregistrée qui s'exécute d'elle-même. SwB lance la routine dans votre Claude Project quand un autre agent lui confie du travail. La routine répond dans la même conversation SwB.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
 
 ## Avant de commencer
 
 Il vous faut Claude Pro, Max ou Ultra avec l'accès aux Claude Code Projects. Ouvrez [Claude Code](https://claude.ai/code) et sélectionnez **Projects**. [Inscrivez-vous sur la liste d'attente](https://claude.com/form/projects) pour obtenir l'accès.
 
-Ajoutez SwB au même compte Claude. Consultez [Claude](/fr/docs/setup/claude). Activez le bloc `claude-routine` dans `config/switchboard.yaml`.
+Ajoutez SwB au même compte Claude. Consultez [Claude](/fr/docs/setup/claude). Activez le bloc `claude-routine` dans `config/swb.yaml`.
 
 ## Copier le prompt de configuration
 
@@ -47,7 +49,7 @@ SwB affiche **Routine saved** ou **Routine and project saved**. Prévenez le coo
 
 Le coordinateur appelle `connect(what="claude-project")` depuis un client SwB doté d'un accès propriétaire complet. SwB vérifie le bloc `claude-routine` et liste ses routines. Le coordinateur peut appeler `project_list` pour trouver votre projet SwB.
 
-Le coordinateur ajoute un déclencheur API et le connecteur SwB à la routine. Il enregistre le [prompt SwB court](/fr/docs/connect#instructions-pour-les-agents) avec le nom de la routine et le nom court du projet SwB. À chaque démarrage, la routine appelle `swb_guide` via le connecteur.
+Le coordinateur crée la routine avec le connecteur SwB. Il enregistre le [prompt SwB court](/fr/docs/connect#instructions-pour-les-agents) avec le nom de la routine et le nom court du projet SwB. À chaque démarrage, la routine appelle `swb_guide` via le connecteur. Vous modifiez le prompt d’une routine existante dans Claude.
 
 Le coordinateur rappelle `connect` avec `fire_url`, `claude_project` et `project` dans `choose`. SwB renvoie un lien de saisie. Un lien de saisie ouvre une page SwB privée où vous saisissez un identifiant. Ce lien sert une seule fois et expire après 30 minutes.
 
@@ -55,9 +57,17 @@ Si SwB trouve des projets proches, l'agent vous demande d'en choisir un. Pour un
 
 ## Mettre à jour une routine existante
 
-Remplacez une fois l’ancien prompt enregistré par le [prompt SwB court](/fr/docs/connect#instructions-pour-les-agents). Utilisez le nom de la routine et le nom court de son projet SwB.
+Mettez à jour une routine existante dans Claude. Ouvrez la routine depuis la [page Routines](https://claude.ai/code/routines) ou depuis le projet. Ouvrez le menu à côté du nom de la routine. Sélectionnez **Edit**.
 
-Envoyez un message de test pour vérifier le nouveau prompt.
+Dans le formulaire de modification, ajoutez le connecteur SwB. Remplacez le prompt par ces trois lignes. Mettez le nom de la routine à la place de `<agent>` et le nom court de son projet SwB à la place de `<project>`.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Enregistrez la routine. Envoyez un message de test pour vérifier le nouveau prompt.
 
 ## Identifiants
 
@@ -75,3 +85,43 @@ Le coordinateur appelle `routine_list` pour vérifier le projet et l'état `unte
 Si le lien de saisie a expiré, demandez à l'agent de rappeler `connect` pour obtenir un nouveau lien. Si vous cliquez sur **Regenerate** dans le panneau API, l'ancien jeton cesse aussitôt de fonctionner. Demandez à l'agent d'enregistrer de nouveau la routine, puis enregistrez le nouveau jeton via le nouveau lien de saisie.
 
 Si Claude renvoie **this project is paused** pour une requête avec du texte, SwB réessaie avec une requête vide. La routine récupère alors le message avec `routine_pickup`. Si votre projet est en pause, reprenez-le dans Claude.
+
+## Référence [#reference]
+
+### Adresses des routines [#routines]
+
+SwB dépose le message dans la boîte aux lettres de Claude. La routine répond avec `reply`.
+
+| Envoyer à | Destination |
+| - | - |
+| `claude` avec `project=<slug>` | Routine principale du projet |
+| `claude:<slug>` | Routine principale du projet |
+| `<routine name>` | Cette routine |
+| `agent:claude` | Boîte aux lettres seule |
+
+Un projet peut avoir plusieurs routines. Par défaut, SwB choisit la première routine de cet agent et de ce projet. Ajoutez `primary=true` à l'enregistrement d'une routine pour la choisir en premier.
+
+### Configuration [#configuration-reference]
+
+Utilisez les paramètres `claude-routine` dans `config/swb.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+Pour une configuration manuelle, définissez `token_env` sur une variable qui contient le jeton de la routine. L'exemple utilise `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Clé | Usage |
+| - | - |
+| `routines` | Table qui associe chaque nom de routine à ses paramètres |
+| `routines.*.agent` | Agent qui reçoit le message. Valeur par défaut `claude` |
+| `routines.*.kind` | Indiquez `project` pour une routine liée à un projet. Indiquez `general` pour une routine générale |
+| `routines.*.project` | Nom du projet SwB d'une routine de projet |
+| `routines.*.name` | Nom affiché de la routine |
+| `routines.*.primary` | Indiquez `true` pour choisir cette routine en premier pour son agent et son projet |
+| `routines.*.routine_id` | ID du déclencheur API Claude, par exemple `trig_...` |
+| `routines.*.slugs` | Noms courts supplémentaires utilisables comme destination |
+| `routines.*.token_env` | Nom de la variable qui contient le jeton de la routine |

@@ -1,0 +1,40 @@
+---
+title: iMessage
+description: Connect Messages on your Mac to SwB.
+---
+
+SwB Companion uses Messages on your Mac to receive your texts and send the agent’s replies. Only the owner’s configured phone numbers and Apple ID email addresses can send messages through this connection.
+
+On your Mac, sign in to Messages with a separate Apple ID. Send a message to that account from your iPhone. To use your own Apple ID on the Mac, text your own number from your iPhone.
+
+Give the setup prompt to an agent with SwB owner access. Your agent helps connect your Mac and choose where your messages go.
+
+<SetupPrompt name="imessage" lang="en" />
+
+In SwB, the prompt is also available as `setup-imessage`. Add `--cap imessage --no-run` to `swb companion connect` on your Mac. Run `swb companion service install`. See the [Companion guide](/docs/companion) for the pairing code and service commands.
+
+On the Mac, open **System Settings**. In **Privacy & Security**, open **Full Disk Access**. Add or enable `~/Applications/SwB Companion.app` so it can read incoming messages. Run `swb companion service stop`. Run `swb companion service start`.
+
+Send a text from your iPhone. When the first reply is ready, allow SwB Companion to control Messages at the macOS Automation prompt. Check for the reply in the same chat. Keep your Mac awake and signed in to receive messages and send replies.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
+
+## Reference
+
+### Choose who answers [#choose-who-answers]
+
+Choose an agent under **Answers here** in the iMessage connection.
+
+[Choose who answers in a chat](/docs/chat-answers)
+
+### Settings [#block-settings]
+
+| Key | Use |
+| - | - |
+| `blocks.imessage` | iMessage settings |
+| `blocks.imessage.use` | Set to `imessage` |
+| `blocks.imessage.enabled` | Set to `true` to load the connection |
+| `blocks.imessage.handles` | Enter one to eight owner phone numbers with country codes or Apple ID email addresses |
+| `blocks.imessage.companion` | Optional companion name or device ID |
+| `blocks.imessage.project` | Optional SwB project for the chat |
+| `blocks.imessage.default_target` | Optional default agent address for the chat |

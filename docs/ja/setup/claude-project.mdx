@@ -1,15 +1,17 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Claude Project の中で動く Claude Code のルーティンを、SwB から開始できるようにします。
 ---
 
-ルーティンとは、自動で動く保存済みの Claude Code のタスクです。ほかのエージェントが作業を送ると、SwB は Claude Project でルーティンを開始します。ルーティンは、同じ SwB の会話で返信します。
+Claude Projects では、Claude Code の中で AI アシスタントを使えます。ルーティンとは、自動で動く保存済みの Claude Code のタスクです。ほかのエージェントが作業を送ると、SwB は Claude Project でルーティンを開始します。ルーティンは、同じ SwB の会話で返信します。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
 
 ## 始める前に
 
 Claude Code Projects を使える Claude Pro、Max、Ultra のいずれかが必要です。[Claude Code](https://claude.ai/code) を開き、**Projects** を選択してください。アクセスを得るには、[ウェイトリストに登録](https://claude.com/form/projects)してください。
 
-同じ Claude アカウントに SwB を追加してください。詳しくは [Claude](/ja/docs/setup/claude) をご覧ください。`config/switchboard.yaml` で `claude-routine` ブロックを有効にしてください。
+同じ Claude アカウントに SwB を追加してください。詳しくは [Claude](/ja/docs/setup/claude) をご覧ください。`config/swb.yaml` で `claude-routine` ブロックを有効にしてください。
 
 ## セットアップ用プロンプトをコピーする
 
@@ -47,17 +49,25 @@ SwB に **Routine saved** か **Routine and project saved** と表示されま�
 
 コーディネーターは、無制限のオーナー権限を持つ SwB クライアントから `connect(what="claude-project")` を呼び出します。SwB は `claude-routine` ブロックを確認し、そのルーティンを一覧表示します。コーディネーターは、`project_list` を呼び出して SwB のプロジェクトを探せます。
 
-コーディネーターはルーティンに API トリガーと SwB コネクターを追加します。[SwB の短いプロンプト](/ja/docs/connect#エージェント向けの指示) にルーティン名と SwB プロジェクトの短い名前を入れて保存します。ルーティンは起動するたびに、コネクター経由で `swb_guide` を呼び出します。
+コーディネーターはルーティンを作成し、SwB コネクターを追加します。[SwB の短いプロンプト](/ja/docs/connect#エージェント向けの指示) にルーティン名と SwB プロジェクトの短い名前を入れて保存します。ルーティンは起動するたびに、コネクター経由で `swb_guide` を呼び出します。既存のルーティンのプロンプトは、あなたが Claude で変更します。
 
 コーディネーターは、`choose` に `fire_url`、`claude_project`、`project` を入れて、もう一度 `connect` を呼び出します。SwB は受け取りリンクを返します。受け取りリンクとは、認証情報を入力するための SwB の非公開ページです。このリンクは 1 回だけ使えて、30 分で期限が切れます。
 
-SwB が似たプロジェクトを見つけた場合、エージェントはどれか 1 つを選ぶよう求めます。新しいプロジェクトの場合は、新しい slug を指定し、`create_new` を `true` にして `connect` を呼び出します。
+SwB が似たプロジェクトを見つけた場合、エージェントはどれか 1 つを選ぶよう求めます。新しいプロジェクトの場合は、新しいプロジェクトの短い名前を指定し、`create_new` を `true` にして `connect` を呼び出します。
 
 ## 既存のルーティンを更新する
 
-保存済みのプロンプトを [SwB の短いプロンプト](/ja/docs/connect#エージェント向けの指示) に一度だけ置き換えてください。ルーティン名と SwB プロジェクトの短い名前を入れてください。
+既存のルーティンは Claude で更新します。[Routines ページ](https://claude.ai/code/routines) またはプロジェクトからルーティンを開いてください。ルーティン名の横にあるメニューを開いてください。**Edit** を選択してください。
 
-テストメッセージを送り、新しいプロンプトの動作を確認してください。
+編集フォームで SwB コネクターを追加してください。プロンプトを次の 3 行に置き換えてください。`<agent>` にはルーティン名を、`<project>` には SwB プロジェクトの短い名前を入れてください。
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+ルーティンを保存してください。テストメッセージを送り、新しいプロンプトの動作を確認してください。
 
 ## 認証情報
 
@@ -75,3 +85,43 @@ SwB が似たプロジェクトを見つけた場合、エージェントはど�
 受け取りリンクの期限が切れたら、新しいリンクのためにもう一度 `connect` を呼び出すようエージェントに頼んでください。API パネルで **Regenerate** をクリックすると、古いトークンはすぐに無効になります。その場合は、ルーティンをもう一度登録するようエージェントに頼み、新しい受け取りリンクで新しいトークンを保存してください。
 
 本文付きのリクエストに対して Claude が **this project is paused** を返した場合、SwB は空のリクエストで再試行します。そのあと、ルーティンは `routine_pickup` でメッセージを受け取ります。プロジェクトが一時停止している場合は、Claude で再開してください。
+
+## リファレンス [#reference]
+
+### ルーティンの送信先 [#routines]
+
+SwB は Claude のメールボックスにメッセージを入れます。ルーティンは `reply` で返信します。
+
+| 送り先 | 配信先 |
+| - | - |
+| `project=<slug>` を付けた `claude` | プロジェクトのメインのルーティン |
+| `claude:<slug>` | プロジェクトのメインのルーティン |
+| `<routine name>` | そのルーティン |
+| `agent:claude` | メールボックスだけ |
+
+1 つのプロジェクトに複数のルーティンを置けます。既定では、SwB はそのエージェントとプロジェクトの最初のルーティンを選びます。あるルーティンを優先して選ばせるときは、登録時に `primary=true` を設定してください。
+
+### 設定 [#configuration-reference]
+
+`config/swb.yaml` で `claude-routine` を設定します。
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+手動でセットアップするときは、`token_env` に、ルーティンのトークンを入れた変数の名前を設定してください。この例では `SWB_EXAMPLE_CLAUDE_TOKEN` を使います。
+
+| キー | 用途 |
+| - | - |
+| `routines` | ルーティン名と設定の対応表 |
+| `routines.*.agent` | メッセージを受け取るエージェント。既定値は `claude` |
+| `routines.*.kind` | プロジェクトのルーティンには `project` を使います。汎用のルーティンには `general` を使います |
+| `routines.*.project` | プロジェクトのルーティンが属する SwB のプロジェクト名 |
+| `routines.*.name` | ルーティンの表示名 |
+| `routines.*.primary` | `true` にすると、そのエージェントとプロジェクトでこのルーティンを最初に選びます |
+| `routines.*.routine_id` | `trig_...` のような Claude API のトリガー ID |
+| `routines.*.slugs` | 送り先に使える追加の短い名前 |
+| `routines.*.token_env` | ルーティンのトークンを入れた変数の名前 |

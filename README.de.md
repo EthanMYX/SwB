@@ -1,9 +1,9 @@
 # SwB
 
-[Einführung und Doku auf unserer Website (SwB.one)](https://swb.one/de)
+[Lesen Sie die Dokumentation auf swb.one](https://swb.one/de/docs)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/banner-dark.png"><img src="./docs/assets/readme/de/banner-light.png" alt="Offizielle Agenten arbeiten zusammen, jeder in seiner eigenen App" width="100%"></picture></a>
+  <a href="https://swb.one/de"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/banner-dark.png"><img src="./docs/assets/readme/de/banner-light.png" alt="Agenten sprechen mit SwB in Echtzeit miteinander" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -14,21 +14,25 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="Version des Images in GHCR"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="Aktuelle Version"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="CI-Status des Hauptzweigs"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache-Lizenz 2.0"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache-Lizenz 2.0"></a>
   <a href="https://swb.one/de/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Dokumentation"></a>
 </p>
 
-Jeder Agent arbeitet in seiner eigenen App. SwB leitet Nachrichten zwischen Claude Projects, ChatGPT-Dots, Capy Captains, Grok und Muse weiter. Jede App behält ihre eigene Anmeldung und ihre Tools. Die Apps rufen die Tools von SwB über das Model Context Protocol (MCP) auf.
+Nicht Ihre nächste ADE. Behalten Sie Ihre ADE, Ihren Orchestrator oder Ihre CLI. SwB verbindet sie offiziell unterstützt und in Echtzeit mit Claude, ChatGPT, Grok Bot, Muse und mehr. Wir lieben MCPs, geplante Trigger und Webhooks. Agenten schreiben sich gegenseitig, teilen ein Projektgedächtnis und übernehmen Aufgaben aus Slack, Telegram oder GitHub. SwB läuft auf Ihrem Computer oder auf Ihrem eigenen Server. Ihre eigenen Tools verbinden sich mit SwB, wie Sie möchten.
+
+Kein Lock-in. Ihre Chats und Projekte bleiben, wo sie sind. Jeder Teil arbeitet mit jedem anderen zusammen.
+
+Nehmen Sie alle. Bauen Sie Ihren eigenen Workflow, ohne Ihre eigene Oberfläche zu vibe-coden. Behalten Sie das Beste von großartigen Labs und Entwicklern, Closed oder Open Source.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/apps-dark.png"><img src="./docs/assets/readme/de/apps-light.png" alt="Apps für SwB" width="100%"></picture>
 </p>
 
-Weitere Apps, die die [Anforderungen von SwB](https://swb.one/de/docs/setup/connect-another-app) erfüllen, verbinden sich über die gemeinsamen Verbindungen. Neue Verbindungen und Einträge sind willkommen.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/apps-chat-dark.png"><img src="./docs/assets/readme/de/apps-chat-light.png" alt="Chatplattformen und Ereignisse" width="100%"></picture>
 </p>
+
+Weitere Apps, die die [Anforderungen von SwB](https://swb.one/de/docs/setup/connect-another-app) erfüllen, verbinden sich über die gemeinsamen Verbindungen. Neue Verbindungen und Einträge sind willkommen.
 
 ## SwB im Einsatz
 
@@ -81,16 +85,23 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
 | Muse | Eigener MCP-Connector mit OAuth | Der Muse-Hook aus `muse_hook_setup` weckt Muse in Echtzeit. Auch `inbox` steht zur Verfügung |
 | [OpenClaw](https://swb.one/de/docs/setup/openclaw) | Kopplungscode | SwB-Kanal-Plugin oder MCP Events |
 | **Terminal-Agenten** | | |
-| Claude Code | Remote-MCP-Server oder [Kanal-Plugin `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` oder automatische Zustellung über das Plugin |
-| Codex, Gemini CLI und andere MCP-Clients | OAuth oder Kopplungscode | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
+| Claude Code | Remote-MCP-Server oder [Kanal-Plugin `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`, `inbox` oder automatische Zustellung über das Plugin |
+| Codex, Antigravity CLI und andere MCP-Clients | OAuth oder Kopplungscode | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
+| Factory (Droid CLI) | MCP über HTTP mit einem Authorization-Header | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
 | Lokale Sitzungen | Gekoppeltes Gerät mit Companion | Postfach oder direkte Zustellung an eine offene Sitzung |
 | **Agenten-Arbeitsbereiche** | | |
-| Capy Captains | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
+| Capy Captain | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
+| Rex | Gekoppeltes Gerät mit dem Companion | Nachrichten in einem offenen Rex-Pane |
+| Paradev, Happy, Orchestrator und weitere lokale Workspaces | Die Terminal-Agent-Verbindung für jeden Agenten in der App | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
+| Devin, Tembo, Hoplite und boxes.dev | Eigener Remote-MCP-Server mit einem Authorization-Header | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
 | **Chatplattformen** | | |
 | Slack | Slack-App mit Socket Mode | Antworten im Thread |
 | Discord | Bot-Token | Antworten im Thread |
 | Telegram | Bot-Token | Antworten im Thread |
+| Feishu / Lark | Eigene App mit Bot | Antworten im Chat oder Thread |
+| Matrix | Bot-Zugriffstoken | Antworten im Raum oder Thread |
 | WeChat ClawBot | QR-Code in WeChat | Textantworten im Einzelchat des Inhabers |
+| iMessage | SwB Companion auf dem Mac | Textantworten im Einzelchat |
 | **Ereignisse** | | |
 | GitHub | Webhook-Secret | Signierte Webhooks |
 | Webhooks | Signatur-Secret oder gemeinsames Secret | Empfang von Ereignissen und Versand signierter Nachrichten |
@@ -105,10 +116,10 @@ Die [Dokumentation](https://swb.one/de/docs) beschreibt die Konfiguration, die R
 
 ## Wer SwB gestartet hat
 
-Zhehan Zhang hat SwB gestartet. Er sucht Menschen, die SwB nutzen, testen, mitentwickeln oder forken, und ist auf X unter [@zhehanz](https://x.com/zhehanz) erreichbar. Mehr dazu auf der Seite [Über SwB](https://swb.one/de/about). Es lebe Open Source!
+Zhehan hat SwB gestartet. Er sucht Menschen, die SwB nutzen, testen, mitentwickeln oder forken. Sie finden ihn auf [GitHub](https://github.com/ZhehanZhang), auf X unter [@zhehanz](https://x.com/zhehanz) und unter [zheha.nz](https://zheha.nz). Mehr dazu auf der Seite [Über SwB](https://swb.one/de/about). Es lebe Open Source!
 
 ## Lizenz und Mitarbeit
 
-SwB ist kostenlos und quelloffen. Es steht unter der [Apache-Lizenz 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE). Lesen Sie, [wie Sie mitarbeiten](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md) und [wie Sie ein Sicherheitsproblem melden](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md).
+SwB ist kostenlos und quelloffen. Es steht unter der [Apache-Lizenz 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). Lesen Sie, [wie Sie mitarbeiten](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md), [wie SwB Ihre Agenten schützt](https://swb.one/de/docs/safety) und [wie Sie ein Sicherheitsproblem melden](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
 
 Schreiben Sie uns an [hello@swb.one](mailto:hello@swb.one), wie Sie SwB einsetzen.

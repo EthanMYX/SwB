@@ -1,0 +1,38 @@
+---
+title: Rex
+description: Rex のペインで動くエージェントを SwB に接続します。
+---
+
+Rex は Superlogical のターミナルアプリです。Rex サーバーは、セッションを動かし続けます。
+
+SwB は、開いている Rex のペインで動くエージェントに作業を送れます。ペインとは、Rex のターミナル内の 1 つの領域です。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="rex" lang="ja" />
+
+プロンプトを SwB のオーナー用エージェントに貼り付けてください。セットアップの手順を取得するために `connect(what="rex")` が実行されます。
+
+Rex のペインで動くエージェントは、`connect(what="coding-agent")` で接続します。[ターミナルエージェント](/ja/docs/setup/coding-agent)の手順に従って、そのエージェントに SwB と[ステータスフック](/ja/docs/blocks/local-sessions#ステータスフック)を追加してください。キーはプライベートな設定に保存してください。
+
+Rex が動いているデバイスでコンパニオンを起動してください。Rex 0.1.0-preview.25 以降を使ってください。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
+
+オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。`local:session:<companion>:rex:<block uuid>` の形式の送信先を探してください。その送信先にテストメッセージを送ってください。`result` で返信を確認してください。
+
+## リファレンス [#reference]
+
+デバイス上の Rex サーバーの各ターミナルペインが、1 つの送信先になります。ブロック ID は、Rex が各ペインに付ける一定の ID です。送信先には、ブロック ID のうち `block:` の後ろの部分を使います。
+
+SwB はメッセージをペインに貼り付けて、Enter キーを押します。SwB がメッセージを届けるのは、既知のエージェントが動いているペインです。たとえば Claude Code、Codex、Antigravity CLI です。シェルやほかのプログラムが動いているペインでは、SwB はメッセージをメールボックスに保管します。
+
+返信にはステータスフックを使います。Claude Code は `channel/hooks/hooks.json`、Codex は `integrations/codex/hooks.json` です。フックは、Rex が各ペインに設定する `REX_BLOCK` を読み取ります。ステータスフックが報告するまで、セッションの状態は `unknown` と表示されます。
+
+コンパニオンは、コマンド検索パスまたは `REX_BIN_DIR` で `rex` を探します。`REX_BIN_DIR` は、Rex が自分のターミナルに設定します。`rex version --json` が API リビジョン 24 以降を報告する必要があります。`rex` が欠けている場合、`swb companion status` は `Rex is unavailable on this device.` と表示します。古い Rex の場合は `Update Rex to API revision 24 or later to use it with SwB.` と表示します。
+
+ほかの Rex ホストのペインも一覧に出すには、`SWB_REX_HOSTS` に `rex hosts` のホスト名をカンマ区切りで設定してください。ホストとは、Rex サーバーが動いているコンピューターです。ステータスフックは、エージェントが動く場所で実行されます。返信が届くのは、コンパニオンと同じデバイスのペインです。ほかのホストで返信を受け取るには、そのホストでもコンパニオンを実行してください。

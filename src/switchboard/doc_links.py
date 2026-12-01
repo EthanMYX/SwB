@@ -79,8 +79,13 @@ def doc_link(path: str, public_url: str | None = None, *, lang: str = "en") -> s
     return f'{link}{separator}swb={quote(origin, safe="")}' if origin else link
 
 
+EXAMPLE_ORIGIN = "https://swb.example.com"
+
+
 def rewrite_doc_links(text: str, public_url: str | None = None, *, version: str | None = None) -> str:
     origin = public_origin(public_url)
+    if origin:
+        text = text.replace(EXAMPLE_ORIGIN, origin)
     suffix = f'#swb={quote(origin, safe="")}' if origin else ""
     version = docs_version() if version is None else version
 

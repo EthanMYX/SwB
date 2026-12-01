@@ -27,3 +27,92 @@ Copyright (c) 2026 OpenClaw Foundation
 The OpenClaw favicon is rendered as a PNG at 512 pixels square.
 https://github.com/openclaw/openclaw/blob/664f66d66337cd840317e3072528a6732b475dda/ui/public/favicon.svg
 The MIT license accompanies this file in OPENCLAW-LICENSE.txt.
+
+Conductor
+The Conductor letter mark is from the official Conductor brand kit at https://www.conductor.build/brandkit.
+https://www.conductor.build/brandkit/conductor-letter-light.svg
+The SVG is rendered unchanged in white on a round tile in the color of the Conductor app icon. Conductor retains its trademark rights.
+
+Herdr
+The Herdr mark is the official app icon from https://herdr.dev/assets/logo.png.
+The icon is clipped to a circle with transparent corners. The pixels inside the circle are unchanged. Herdr retains its trademark rights.
+
+Rex
+The Rex app icon is from Superlogical's Rex docs. It is cropped and clipped to a circle. Superlogical retains its trademark rights.
+https://www.superlogical.com/rex/docs/Icon@3x.webp
+
+Antigravity
+The Google Antigravity full-color icon is from the Antigravity documentation site. The PNG is placed on a white tile at 512 pixels square.
+https://antigravity.google/assets/image/brand/antigravity-icon__full-color.png
+
+Paradev
+The Paradev mark is the official GitHub organization avatar from https://github.com/ParadevAI.png.
+The bracket glyph is cropped and scaled onto its own dark background and clipped to a circle. Colors are unchanged. Paradev retains its trademark rights.
+
+Hoplite
+The Hoplite mark is the official favicon from https://hoplite.sh/favicon.svg.
+The icon is scaled to 80 percent on its own red background and clipped to a circle. Colors are unchanged. Hoplite retains its trademark rights.
+
+Happy
+The Happy mark is the official favicon from https://happy.engineering/favicon.svg.
+The icon is clipped to a circle. Colors are unchanged. Happy retains its trademark rights.
+
+Orchestrator
+The Orchestrator mark is the official favicon from https://orchestrator.inc/favicon.svg.
+The icon is clipped to a circle. Colors are unchanged. Orchestrator.inc retains its trademark rights.
+
+Factory
+The Factory mark is the official favicon from https://factory.ai/favicon.svg.
+The icon is clipped to a circle. Colors are unchanged. Factory retains its trademark rights.
+
+Tembo
+The Tembo mark is the official favicon from https://www.tembo.io/favicon.svg.
+The icon is clipped to a circle. Colors are unchanged. Tembo retains its trademark rights.
+
+Devin
+The Devin mark is the official app icon from https://devin.ai/icon.png.
+The icon is clipped to a circle. Colors are unchanged. Cognition retains its trademark rights in Devin.
+
+Agent of Empires
+The Agent of Empires mark is the official logo from https://www.agent-of-empires.com/assets/logo.svg.
+The logo is centered on a white round tile. Colors are unchanged. Agent of Empires retains its trademark rights.
+
+bb
+The bb mark is the official GitHub organization avatar from https://github.com/get-bb.png.
+The icon is clipped to a circle. Colors are unchanged. bb retains its trademark rights.
+
+boxes.dev
+The boxes.dev mark is the official app icon from https://boxes.dev/apple-touch-icon-180.png.
+The icon is scaled and clipped to a circle. Colors are unchanged. boxes.dev retains its trademark rights.
+
+Claude Squad
+The Claude Squad mark is the official GitHub organization avatar from https://github.com/smtg-ai.png.
+The glyph is centered on a white round tile. Colors are unchanged. Its authors retain their trademark rights.
+
+cmux
+The cmux mark is the official GitHub organization avatar from https://github.com/manaflow-ai.png.
+The icon is clipped to a circle. Colors are unchanged. Manaflow retains its trademark rights in cmux.
+
+Emdash
+The Emdash mark is the official icon from https://emdash.com/icon.svg.
+The icon is centered on a white round tile. Colors are unchanged. General Action retains its trademark rights in Emdash.
+
+Maestro
+The Maestro mark is the official app icon from https://runmaestro.ai/assets/icon.png.
+The icon is clipped to a circle. Colors are unchanged. Maestro retains its trademark rights.
+
+MonoCode
+The MonoCode mark is the app icon from https://github.com/hardbeat920/monocode/blob/main/src-tauri/icons/icon.png.
+The icon is scaled and clipped to a circle. Colors are unchanged. MonoCode retains its trademark rights.
+
+Multica
+The Multica mark is the official favicon from https://multica.ai/favicon.svg.
+The icon is clipped to a circle. Colors are unchanged. Multica retains its trademark rights.
+
+OpenChamber
+The OpenChamber mark is the official favicon from https://openchamber.dev/favicon.svg.
+The icon is centered on a white round tile. Colors are unchanged. OpenChamber retains its trademark rights.
+
+Traycer
+The Traycer mark is the official GitHub organization avatar from https://github.com/traycerai.png.
+The icon is clipped to a circle. Colors are unchanged. Traycer AI retains its trademark rights.

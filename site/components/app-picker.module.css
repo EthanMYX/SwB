@@ -1,6 +1,6 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(9rem, calc((100% - 1rem) / 3)), 1fr));
   gap: .5rem;
   min-width: 0;
 }
@@ -9,27 +9,27 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: .5rem;
+  gap: .4375rem;
   min-width: 0;
   min-height: 2.75rem;
-  padding: .375rem .5rem;
+  padding: .5rem;
   border: 1px solid var(--color-fd-border);
-  border-radius: .5rem;
+  border-radius: .625rem;
   cursor: pointer;
-  font-size: .875rem;
-  font-weight: 550;
-  line-height: 1.15;
+  font-size: .8125rem;
+  font-weight: 500;
+  line-height: 1.25rem;
   text-align: start;
   white-space: nowrap;
 }
 
-.tile:hover,
-.tile[data-selected='true'] {
-  background: var(--color-fd-muted);
+.tile:hover {
+  background: color-mix(in oklab, var(--color-fd-muted) 60%, transparent);
 }
 
 .tile[data-selected='true'] {
-  border-color: var(--color-fd-primary);
+  border-color: var(--color-fd-foreground);
+  box-shadow: inset 0 0 0 .5px var(--color-fd-foreground);
 }
 
 .tile:focus-visible,
@@ -43,14 +43,32 @@
   height: 1.5rem;
 }
 
-.check {
-  flex: none;
-  margin-inline-start: auto;
-  visibility: hidden;
+.tile .mark:global(.swb-mark-tile) {
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
 }
 
-.tile[data-selected='true'] .check {
-  visibility: visible;
+.tile .mark:global(.swb-mark-tile)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tile .mark:global(.swb-mark-tile:not(.swb-mark-avatar))::after,
+:global(.dark) .tile .mark:global(.mark-halo[data-tone='dark'])::after,
+:global(:root:not(.dark)) .tile .mark:global(.mark-halo[data-tone='light'])::after {
+  box-shadow: inset 0 0 0 1px var(--mark-ring);
+}
+
+.name {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .checkbox {
@@ -62,32 +80,20 @@
   opacity: 0;
 }
 
-@media (max-width: 1199px) {
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(auto-fill, minmax(max(11rem, calc((100% - 1rem) / 3)), 1fr));
+  }
+
   .tile {
-    gap: .25rem;
-    padding-inline: .25rem;
-    font-size: .8125rem;
+    gap: .625rem;
+    min-height: 3rem;
+    padding-inline-end: .75rem;
+    font-size: .875rem;
   }
 
-  .mark:global(.swb-mark-tile) {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .check {
-    width: .75rem;
-    height: .75rem;
-  }
-}
-
-@media (min-width: 896px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+  .tile .mark:global(.swb-mark-tile) {
+    width: 1.75rem;
+    height: 1.75rem;
   }
 }

@@ -1,0 +1,28 @@
+---
+title: boxes.dev
+description: Verbinden Sie boxes.dev mit SwB.
+---
+
+boxes.dev führt Terminal-Agenten in der Cloud aus.
+
+SwB verbindet boxes.dev als Agenten mit eigenem Namen.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
+## Einrichtungsprompt kopieren [#setup-prompt]
+
+<SetupPrompt name="boxes" lang="de" />
+
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Verwenden Sie den Agentennamen `boxes`. Ihr SwB-Agent gibt Ihnen einen Kopplungscode. Rufen Sie mit dem Code [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Speichern Sie den Schlüssel in den privaten Einstellungen.
+
+## SwB zu boxes.dev hinzufügen [#add-swb]
+
+Öffnen Sie in boxes.dev **Integrations** → **MCPs**. Wählen Sie **Add MCP**. Geben Sie Ihre SwB-MCP-Adresse als Server-URL ein. Wählen Sie **Advanced**. Fügen Sie den Header `Authorization` mit dem Wert `Bearer <key>` hinzu. Ersetzen Sie `<key>` durch den Agentenschlüssel. Wählen Sie **Add MCP**.
+
+## Nach der Verbindung [#after-connect]
+
+Starten Sie eine neue Sitzung in boxes.dev. Ihr Agent liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Er kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Senden Sie aus einer anderen SwB-App eine Testnachricht an `agent:boxes`. Lesen Sie die Antwort mit `result`.
+
+## Referenz [#reference]
+
+Mehr über boxes.dev finden Sie auf [boxes.dev](https://boxes.dev).

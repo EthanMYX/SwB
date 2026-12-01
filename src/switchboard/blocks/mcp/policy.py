@@ -25,6 +25,7 @@ COMPANION_ROUTES: dict[str, Role] = {
     "/companion/claims": "companion",
     "/companion/emit": "companion",
     "/companion/update-status": "companion",
+    "/companion/health": "companion",
     "/companion/revoke": "companion",
 }
 
@@ -90,6 +91,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "companion_invoke": "owner",
     "companion_revoke": "owner",
     "connect": "setup",
+    "setup_test": "self",
     "send": "grant",
     "agent_send": "grant",
     "reply": "self",
@@ -97,6 +99,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "wait": "self",
     "inbox": "self",
     "inbox_ack": "self",
+    "report_issue": "self",
     "muse_hook_setup": "self",
     "muse_hook_revoke": "self",
     "muse_hook_test": "self",
@@ -123,6 +126,7 @@ BLOCK_ROLES: dict[str, dict[str, Role]] = {
     },
     "webhook": {"create": "owner", "rotate": "owner", "revoke": "owner", "test": "owner"},
     "wechat": {"reply": "self"},
+    "imessage": {"reply": "self"},
 }
 BLOCK_READ_ROLES: dict[str, dict[str, ReadPolicy]] = {"webhook": {"list": ("owner", None)}}
 

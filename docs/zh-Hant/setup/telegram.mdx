@@ -1,9 +1,13 @@
 ---
 title: Telegram
-description: 用機器人把 Telegram 聊天和群組連接到 SwB。
+description: 透過機器人將 Telegram 聊天和群組連線至 SwB。
 ---
 
+Telegram 是讓人們互相傳送訊息的聊天平台。
+
 SwB 用你在 BotFather 建立的機器人與 Telegram 通訊。新訊息由 SwB 主動向 Telegram 索取，所以 SwB 伺服器可以留在私有網址上。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 開始之前
 
@@ -20,6 +24,7 @@ SwB 用你在 BotFather 建立的機器人與 Telegram 通訊。新訊息由 SwB
 ### 開啟 BotFather
 
 用 Telegram 開啟 https://t.me/BotFather 連結。如果是第一次與 BotFather 聊天，點一下 **Start**。
+
 ### 建立機器人
 
 傳送 `/newbot`，再回覆一個顯示名稱。
@@ -27,34 +32,50 @@ SwB 用你在 BotFather 建立的機器人與 Telegram 通訊。新訊息由 SwB
 ### 選擇使用者名稱
 
 回覆一個以 `bot` 結尾的使用者名稱，BotFather 會回覆權杖。
+
 ### 儲存權杖
 
-開啟代理提供的 SwB 認領連結，把權杖貼到欄位中。
+開啟代理提供的 SwB 認領連結。將權杖貼到欄位中。SwB 會將權杖存入私人設定。
+
 ### 開始私人聊天
 
 在與機器人的私人聊天中點一下 **Start**，再傳送一則訊息，讓 SwB 能找到你的使用者 ID。
+
 ### 把機器人加入群組
 
-開啟代理提供的群組連結，選取群組。
+開啟代理提供的群組連結。選取你希望代理回覆的群組。
 
 ### 傳送設定指令
 
 在群組中傳送 `/swb@<bot username>`，SwB 隨即得知群組 ID。
+
 ### 讀取群組的所有訊息
 
 如果機器人需要讀取群組中的每則訊息，向 BotFather 傳送 `/setprivacy`，選擇你的機器人，再選取 **Disable**。
 
 ### 重新加入機器人
 
-把機器人從每個群組中移除，再重新加入群組。
+把機器人從每個群組中移除，再重新加入群組。 重新加入後，Telegram 會套用新的隱私設定。
 
 ## 代理會做什麼
 
-代理呼叫 `connect(what="telegram")`，必要時會啟用 `telegram` 模組。模組啟用後，`connect` 或 `telegram_provision` 會回傳 Bot 權杖的認領連結。
+代理呼叫 `connect(what="telegram")`，必要時會啟用 Telegram 連線。連線啟用後，`connect` 或 `telegram_provision` 會回傳 Bot 權杖的認領連結。
 
 你儲存權杖後，代理呼叫 `telegram_status`，檢查機器人和隱私模式。群組邀請連結在 `setup.add_to_group_url` 中，最近的聊天 ID 在 `setup.seen_chats` 中。
 
-代理在 `config/switchboard.yaml` 的 `blocks.telegram.spaces` 下設定一個空間。空間（space）把一組聊天對應到一個 SwB 專案。在 `chats` 中填入群組 ID，在 `owner_ids` 中填入你的使用者 ID。編輯檔案後，重新啟動 SwB。
+代理會給你一個群組的核准連結。開啟連結，選取 **Approve**。SwB 會把群組加入為空間（space），把你設為擁有者，並授予代理存取權。空間把一組聊天對應到一個 SwB 專案。SwB 會立即使用這個空間。
+
+```yaml
+blocks:
+  telegram:
+    use: telegram
+    agents: {claude: [home]}
+    spaces:
+      home:
+        chats: [-100111222]
+        owner_ids: [222222]
+        default_target: claude
+```
 
 ## 憑證
 
@@ -72,4 +93,56 @@ SwB 用你在 BotFather 建立的機器人與 Telegram 通訊。新訊息由 SwB
 
 如果機器人在群組中只讀取指令，到 BotFather 關閉隱私模式，再把機器人移除後重新加入。
 
+每枚 Telegram 機器人權杖只用於一條使用中的連線。
+
 每個 Telegram 機器人只會把訊息送給一個程式。如果其他程式已在使用你的機器人，請到 BotFather 為 SwB 建立新的機器人。
+
+## 參考
+
+### 從 Telegram 傳送 [#send-from-telegram]
+
+傳送一則私人訊息給機器人。在群組聊天中標註機器人。直接回覆一則訊息，就能聯絡原本的代理。啟用 `persona_prefix` 後，回覆可以用粗體顯示代理名稱。
+
+### 選擇回覆者 [#choose-who-answers]
+
+用 `/use name` 選擇聊天的主要代理。在群組中用 `/use@botname name` 將指令傳給指定的機器人。如果其他應用程式已在使用 Telegram 機器人，請為 SwB 另外連接一個機器人。
+
+[選擇聊天中的回覆者](/zh-Hant/docs/chat-answers)
+
+### 設定 [#block-settings]
+
+在 **Settings** 中開啟 Telegram，即可修改機器人的名稱與頭像。Telegram 在所有聊天室中使用同一組名稱與頭像。
+
+| 鍵 | 用途 |
+| - | - |
+| `blocks.telegram` | Telegram 機器人及其空間的設定 |
+| `blocks.telegram.use` | 載入 Telegram 連線 |
+| `blocks.telegram.enabled` | 設為 `true` 啟用連線，設為 `false` 則關閉 |
+| `blocks.telegram.token_env` | 存放 Bot 權杖的環境變數名稱 |
+| `blocks.telegram.dm_space` | 私人聊天套用這個空間的路由和擁有者設定。預設為第一個已設定的空間 |
+| `blocks.telegram.dm_mode` | 其他人私人訊息的模式。`watch` 收集成摘要，`off` 略過私人訊息 |
+| `blocks.telegram.ack_reaction` | 表情符號，用來標示已收到寫給機器人的訊息。設為 `null` 可關閉這個回應 |
+| `blocks.telegram.persona_prefix` | 設為 `true` 時，在第一行用粗體顯示代理使用的名稱 |
+| `blocks.telegram.refresh_minutes` | 更新目標清單的間隔，單位為分鐘。預設為 `30` |
+| `blocks.telegram.target_aliases` | 把額外的目標名稱對應到現有目標 |
+| `blocks.telegram.agents` | 每個代理可以發文並接收事件的空間。`*` 代表所有空間 |
+
+用[頻道模式](/zh-Hant/docs/channel-modes)經由專案路由喚醒代理。
+
+### 空間與群組 [#spaces-and-groups]
+
+| 鍵 | 用途 |
+| - | - |
+| `blocks.telegram.spaces` | 把 SwB 中使用的名稱對應到各組 Telegram 群組的設定 |
+| `blocks.telegram.spaces.*.chats` | 這個空間中的群組聊天 ID，使用負整數。每個群組只放在一個空間中 |
+| `blocks.telegram.spaces.*.owner_ids` | 視為擁有者的 Telegram 使用者 ID |
+| `blocks.telegram.spaces.*.known` | 把已知的 Telegram 使用者 ID 對應到顯示名稱 |
+| `blocks.telegram.spaces.*.default_target` | 新訊息寫給 SwB 且省略目標名稱時使用的目標 |
+| `blocks.telegram.spaces.*.project` | 這個空間的預設 SwB 專案 |
+| `blocks.telegram.spaces.*.channel_projects` | 依群組聊天 ID 設定 SwB 專案 |
+| `blocks.telegram.spaces.*.mode` | 空間的模式。群組的模式可以覆寫它 |
+| `blocks.telegram.spaces.*.channels` | 依群組聊天 ID 設定模式或更詳細的設定 |
+| `blocks.telegram.spaces.*.channels.*.mode` | 單一群組的模式 |
+| `blocks.telegram.spaces.*.channels.*.project` | 單一群組的 SwB 專案。優先於空間的專案 |
+| `blocks.telegram.spaces.*.listen` | 舊版設定，列出使用 `assist` 模式的群組聊天 ID |
+| `blocks.telegram.spaces.*.bot_posts_per_hour` | 每個主題 1 小時內的機器人貼文數上限。預設為 `20` |

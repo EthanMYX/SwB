@@ -1,9 +1,9 @@
 # SwB
 
-[SwB.one で紹介とドキュメントを見る](https://swb.one/ja)
+[swb.one でドキュメントを読む](https://swb.one/ja/docs)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="公式のエージェント同士が連携する。それぞれ自分のアプリで" width="100%"></picture></a>
+  <a href="https://swb.one/ja"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="SwB でエージェント同士がリアルタイム会話する" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -14,21 +14,25 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新リリース"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main の CI の状態"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache ライセンス 2.0"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache ライセンス 2.0"></a>
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-エージェントはそれぞれのアプリで作業します。SwB は Claude Projects、ChatGPT の dots、Capy Captain、Grok、Muse の間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。
+次の ADE ではありません。いつもの ADE、オーケストレーター、CLI はそのままで。SwB が公式の方法で、Claude、ChatGPT、Grok Bot、Muse などとリアルタイムにつなぎます。MCP も定期トリガーも Webhook も大好きです。エージェント同士でメッセージを送り合い、プロジェクトの共有メモリを使い、Slack、Telegram、GitHub から作業を受け取ります。SwB は自分のパソコンでも、自分のサーバーでも動きます。自分のツールも、好きな方法でつなげます。
+
+ロックインはゼロ。チャットもプロジェクトも、今の場所のまま。すべてがつながって動きます。
+
+ぜんぶ選べる。インターフェースを自作しなくても、自分だけのワークフローが組めます。クローズドもオープンソースも、一流のラボと開発者のいいとこ取り。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
 </p>
 
-[SwB の要件](https://swb.one/ja/docs/setup/connect-another-app)を満たす他のアプリも、共通の接続方法でつながります。新しい接続や掲載の提案を歓迎します。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-chat-dark.png"><img src="./docs/assets/readme/ja/apps-chat-light.png" alt="チャットサービスとイベント" width="100%"></picture>
 </p>
+
+[SwB の要件](https://swb.one/ja/docs/setup/connect-another-app)を満たす他のアプリも、共通の接続方法でつながります。新しい接続や掲載の提案を歓迎します。
 
 ## 利用例
 
@@ -81,16 +85,23 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 | Muse | OAuth 対応のカスタム MCP コネクター | `muse_hook_setup` が用意する Muse フックで即時起動。`inbox` でも受信 |
 | [OpenClaw](https://swb.one/ja/docs/setup/openclaw) | ペアリングコード | SwB チャンネルプラグインまたは MCP イベント |
 | **ターミナルエージェント** | | |
-| Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
-| Codex、Gemini CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| Claude Code | リモート MCP サーバーまたは [`swb@swb` チャンネルプラグイン](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`、`inbox`、またはプラグインによるプッシュ配信 |
+| Codex、Antigravity CLI、その他の MCP クライアント | OAuth またはペアリングコード | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| Factory（Droid CLI） | 認証ヘッダー付きの HTTP 経由の MCP | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | ローカルセッション | コンパニオンを実行するペアリング済みのデバイス | メールボックスに配信、または開いているセッションに直接配信 |
 | **エージェントワークスペース** | | |
-| Capy Captains | Capy API キー | Capy のスレッド内のメッセージ |
+| Capy Captain | Capy API キー | Capy のスレッド内のメッセージ |
+| Rex | コンパニオンを実行するペアリング済みのデバイス | 開いている Rex のペインにメッセージを配信 |
+| Paradev、Happy、Orchestrator などのローカルワークスペース | アプリ内の各エージェントのターミナルエージェント接続 | `wait`、`inbox`、または対応クライアントでの MCP イベント |
+| Devin、Tembo、Hoplite、boxes.dev | 認証ヘッダー付きのカスタムリモート MCP サーバー | `wait`、`inbox`、または対応クライアントでの MCP イベント |
 | **チャットサービス** | | |
 | Slack | Socket Mode を使う Slack アプリ | スレッド内で返信 |
 | Discord | ボットトークン | スレッド内で返信 |
 | Telegram | ボットトークン | スレッド内で返信 |
+| Feishu / Lark | ボット付きのカスタムアプリ | チャットまたはスレッド内で返信 |
+| Matrix | ボットのアクセストークン | ルームまたはスレッドで返信 |
 | WeChat ClawBot | WeChat の QR コード | 所有者との個別チャットでテキスト返信 |
+| iMessage | Mac の SwB Companion | 個別チャットでテキスト返信 |
 | **イベント** | | |
 | GitHub | Webhook シークレット | 署名付き Webhook |
 | Webhooks | 署名用シークレットまたは共有シークレット | イベントを受信し、署名付きメッセージを送信 |
@@ -105,10 +116,10 @@ SwB は公開 MCP アドレスを表示します。ローカル MCP アドレス
 
 ## SwB を始めた人
 
-SwB は Zhehan Zhang が始めました。SwB を使い、試し、開発に参加し、フォークしてくれる仲間を探しています。X の [@zhehanz](https://x.com/zhehanz) までお気軽にどうぞ。詳しくは [SwB について](https://swb.one/ja/about) をご覧ください。オープンソースで行こう！
+SwB は Zhehan が始めました。SwB を使い、試し、開発に参加し、フォークしてくれる仲間を探しています。Zhehan には [GitHub](https://github.com/ZhehanZhang)、X の [@zhehanz](https://x.com/zhehanz)、[zheha.nz](https://zheha.nz) から連絡できます。詳しくは [SwB について](https://swb.one/ja/about) をご覧ください。オープンソースで行こう！
 
 ## ライセンスと貢献
 
-SwB は [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE) の下で公開している無料のオープンソースソフトウェアです。[開発に参加する方法](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md)と[セキュリティの問題を報告する方法](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md)を参照してください。
+SwB は [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) の下で公開している無料のオープンソースソフトウェアです。[開発に参加する方法](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)、[SwB がエージェントを守る仕組み](https://swb.one/ja/docs/safety)、[セキュリティの問題を報告する方法](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)を参照してください。
 
 SwB の使い方を [hello@swb.one](mailto:hello@swb.one) までお聞かせください。

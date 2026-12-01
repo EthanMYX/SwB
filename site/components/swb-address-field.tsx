@@ -14,7 +14,7 @@ export function SwbAddressField({ id, label, error, onEdit, popover }: {
   popover?: {
     labels: { save: string; saved: string; clear: string };
     clear: () => void;
-    copy: ReactNode;
+    copy: ReactNode | null;
   };
 }) {
   const generatedId = useId();

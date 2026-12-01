@@ -15,7 +15,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 
 ## 部署 SwB
 
-把下面的提示詞貼給 Claude Code 或 Codex 這類程式開發代理。代理會協助你設定 SwB。
+將提示詞貼給你的終端機代理，例如 Claude Code 或 Codex。代理會協助你設定 SwB。
 
 <SetupPrompt name="deploy" lang="zh-Hant" />
 
@@ -26,7 +26,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 安裝 Docker Compose 2.24 或更新版本，用它在容器中執行 SwB。以資料目錄所屬的使用者身分執行下面的指令。
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -45,7 +45,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 瀏覽器透過 `http://localhost:8870` 登入，容器內的指令則使用 `8000` 連接埠。Compose 把資料存放在 `./data`。變更 `.env` 後，執行 `docker compose up -d`。
 
-對 `/healthz` 的匿名請求只會回傳 `status` 和 `version`。要取得完整的健康狀態資訊，使用擁有者工作階段或擁有者金鑰。
+`/healthz` 對公開請求回傳 `status` 和 `version`。若要查看完整狀態，請使用擁有者工作階段或擁有者金鑰。
 
 ### <ProviderMark name="cloudflare" /> Cloudflare Tunnel [#cloudflare-tunnel]
 
@@ -53,7 +53,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## 在雲端執行
 
-使用單一 SwB 執行個體，並在 `/data` 掛載一個磁碟。執行個體重新啟動後，資料仍保留在這個磁碟上。各平台的範本和指令碼見[部署指南](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy)。
+使用單一 SwB 執行個體，並在 `/data` 掛載一個磁碟。執行個體重新啟動後，資料仍保留在這個磁碟上。各平台的範本和指令碼見[部署指南](https://github.com/ZhehanZhang/SwB/tree/main/deploy)。
 
 <span id="一鍵部署" />
 
@@ -75,7 +75,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ### Render [#render]
 
-開啟 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)。Blueprint 會建立一個付費 Web 服務和一個 1 GB 的磁碟。在服務中開啟 **Environment**，複製 `SWB_SETUP_CODE`。
+開啟 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB)。Blueprint 會建立一個付費 Web 服務和一個 1 GB 的磁碟。在服務中開啟 **Environment**，複製 `SWB_SETUP_CODE`。
 
 ### Railway [#railway]
 
@@ -91,6 +91,6 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## 連接你的代理
 
-先[把 SwB 連接到一個代理](/zh-Hant/docs/connect)，再把下面的提示詞貼給這個代理，請它連接你的其他應用程式。
+先[將一個代理連線至 SwB](/zh-Hant/docs/connect)。將提示詞貼給該代理。請它設定與其他應用程式的連線。
 
 <SetupPrompt name="coordinator" lang="zh-Hant" />

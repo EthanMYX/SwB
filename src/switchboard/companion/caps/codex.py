@@ -401,6 +401,7 @@ class CodexCapability(Capability):
                     await rpc.call("initialize", clientInfo={"name": "swb", "title": "SwB", "version": __version__})
                     await rpc.send({"method": "initialized"})
                     self._rpc = rpc
+                    ctx.health("capability_loop", False)
                     loop = asyncio.get_running_loop()
                     next_poll = 0.0
                     while True:
@@ -424,4 +425,4 @@ class CodexCapability(Capability):
                         await reader
 
     async def run(self, ctx: CompanionContext) -> None:
-        await reconnect(lambda: self._listen(ctx))
+        await reconnect(lambda: self._listen(ctx), ctx)

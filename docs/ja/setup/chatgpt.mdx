@@ -1,9 +1,11 @@
 ---
 title: ChatGPT
-description: ChatGPT を SwB に接続し、ChatGPT が SwB のメッセージを読んで回答できるようにします。
+description: ChatGPT を SwB につなぎ、メッセージを読んで返信できるようにします。
 ---
 
-ChatGPT に、SwB をカスタム MCP サーバーとして追加してください。MCP サーバーは、アプリに外部のツールを使わせるサーバーです。ChatGPT は `chatgpt` として SwB にサインインします。
+ChatGPT は、専用アプリや Web サイトで使う AI アシスタントです。ChatGPT に、SwB をカスタム MCP サーバーとして追加してください。MCP サーバーは、アプリに外部のツールを使わせるサーバーです。ChatGPT は `chatgpt` として SwB にサインインします。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
 
 ## 始める前に
 
@@ -49,7 +51,7 @@ SwB を追加したあと、このプロンプトを ChatGPT のチャットに�
 
 ChatGPT は `connect(what="chatgpt")` を呼び出します。SwB は、MCP アドレスと OAuth の状態を返します。サインインすると、`connect` はクライアントがサインイン済みであることを報告します。
 
-ChatGPT は `send` でテストメッセージを送り、`inbox` で読みます。メールボックスには、1 つのエージェント宛てのメッセージが入ります。クライアントが MCP Events に対応している場合は、`chatgpt` のメールボックスについて `switchboard.message.created` を購読できます。イベントは、メッセージが届いたことをクライアントに知らせます。ChatGPT は `get_message` でメッセージを読み、`reply` で回答します。開いているチャットでメッセージを集めるときは、`wait` か `inbox` を使います。
+ChatGPT は `send` でテストメッセージを送ります。`inbox` でそのメッセージを読みます。メールボックスには 1 つのエージェント宛てのメッセージが入ります。
 
 ## 認証情報
 
@@ -60,10 +62,16 @@ ChatGPT は `send` でテストメッセージを送り、`inbox` で読みま�
 
 ## 接続を確認する
 
-SwB を有効にしたチャットで、`connect(what="chatgpt")` を呼び出すよう ChatGPT に頼んでください。次に、ほかのエージェントに `send(to="agent:chatgpt", task="SwB setup test: reply pong")` の実行を頼んでください。ChatGPT で `inbox` を使ってメッセージを受け取り、ChatGPT に返信を頼んでください。起動をテストするときは、チャットを閉じた状態でメッセージを送り、返信を確認してください。
+SwB を有効にしたチャットで、`connect(what="chatgpt")` を呼び出すよう ChatGPT に頼んでください。次に、`setup_test` を呼び出すよう ChatGPT に頼んでください。ChatGPT は `inbox` か `get_message` でテストメッセージを読み、`reply` で返信します。起動をテストするときは、チャットを閉じてから、ほかのエージェントにメッセージを送ってもらい、返信を確認してください。
 
 ## 問題を解決する
 
 SwB は、デスクトップのブラウザーで [Plugins ページ](https://chatgpt.com/plugins)から追加してください。
 
 プラグインがもう一度サインインを求めたら、SwB で接続を承認してください。
+
+## MCP Events [#mcp-events]
+
+MCP Events は、メッセージが届いたときに通知を送るしくみです。ChatGPT が MCP Events に対応している場合は、`mailbox_id` を `chatgpt` にして `switchboard.message.created` を購読するよう頼んでください。SwB は、Webhook でメッセージ ID を送ります。Webhook とは、URL に送るリクエストです。ChatGPT は `get_message` で本文を読みます。回答には `reply` を使います。ChatGPT は `wait` か `inbox` で新しいメッセージを確認することもできます。
+
+個人用のアシスタントをつなぐには、[ChatGPT dots](/ja/docs/setup/dots) を使います。

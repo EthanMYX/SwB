@@ -15,7 +15,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 
 ## 部署 SwB
 
-把下面的提示词粘贴到 Claude Code、Codex 等编程智能体中。它会帮你完成 SwB 的设置。
+把下面的提示词粘贴到 Claude Code、Codex 等终端智能体中。它会帮你完成 SwB 的设置。
 
 <SetupPrompt name="deploy" lang="zh-Hans" />
 
@@ -26,7 +26,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 安装 Docker Compose 2.24 或更高版本，用它在容器中运行 SwB。以数据目录所属的用户身份运行下面的命令。
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -53,7 +53,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## 在云端运行
 
-只运行一个 SwB 实例，并在 `/data` 挂载一块磁盘。实例重启后，数据仍保存在这块磁盘上。各平台的模板和脚本见[部署指南](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy)。
+只运行一个 SwB 实例，并在 `/data` 挂载一块磁盘。实例重启后，数据仍保存在这块磁盘上。各平台的模板和脚本见[部署指南](https://github.com/ZhehanZhang/SwB/tree/main/deploy)。
 
 <span id="一键部署" />
 
@@ -67,7 +67,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 绑定一张支付卡后，[Fly.io 免费套餐](https://docs.fly.io/about/free-plan)每月提供 5 美元的用量。在你的个人组织（personal organization）下使用这个套餐。5 美元用满后，Fly 按标准价格收取整月的费用。这套配置在 Ashburn 运行 30 天约需 3.84 美元，数据传输费用另计。
 
-在 SwB 文件夹中运行 `sh deploy/fly.sh my-swb`，把 `my-swb` 换成一个唯一的应用名称。脚本用 `fly deploy --ha=false` 启动一台 Machine，再检查 Machine、卷和 IP 地址。
+在 SwB 文件夹中运行 `sh deploy/fly.sh my-swb`。把 `my-swb` 换成唯一的应用名称。脚本用 `fly deploy --ha=false` 启动一台 Machine。脚本随后检查这台 Machine、存储卷和 IP 地址。
 
 打开应用的登录页面。从 SwB 文件夹中的 `.env.swb-setup-fly-my-swb` 复制 `SWB_SETUP_CODE`，填入 **Setup code**。登录后删除这个文件。
 
@@ -75,7 +75,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ### Render [#render]
 
-打开 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)。Blueprint 会创建一个付费 Web 服务和一块 1 GB 的磁盘。在服务中打开 **Environment**，复制 `SWB_SETUP_CODE`。
+打开 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB)。Blueprint 会创建一个付费 Web 服务和一块 1 GB 的磁盘。在服务中打开 **Environment**，复制 `SWB_SETUP_CODE`。
 
 ### Railway [#railway]
 
@@ -87,7 +87,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## 登录
 
-在服务日志中找到登录地址并打开。从服务设置或部署命令指明的私有文件中复制 `SWB_SETUP_CODE`，粘贴到 **Setup code**。选择 **Sign in**。再添加一个[通行密钥](/zh-Hans/docs/owner-login#通行密钥)，供以后登录使用。
+打开服务日志中显示的登录地址。从服务设置或部署命令指明的私有文件中复制 `SWB_SETUP_CODE`。将它粘贴到 **Setup code**。选择 **Sign in**。添加[通行密钥](/zh-Hans/docs/owner-login#通行密钥)，供以后登录使用。
 
 ## 连接你的智能体
 

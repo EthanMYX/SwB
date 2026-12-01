@@ -3,13 +3,17 @@ title: Capy Captain
 description: Route SwB work to a Capy Captain and bring the replies back.
 ---
 
-A Capy Captain is a Capy agent that directs a group of threads. SwB sends tasks to the Captain and returns each reply to the sender.
+Capy is an app where you run and direct a team of agents. A Captain directs a group of threads. SwB sends tasks to the Captain and returns each reply to the sender.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
 ## Before you start
 
 You need a Capy account, a project and a Captain in the same organization. A service user is a Capy account for software.
 
 Enable the `capy` block. In Capy, add SwB under **Settings** → **MCP & plugins**. Use a SwB client with full owner access.
+
+Capy signs in to SwB with OAuth as `capy`.
 
 ## Copy the setup prompt
 
@@ -31,10 +35,6 @@ Create a personal API key with access to your Captain. Copy the key while Capy s
 
 Open the claim link from your agent. Paste the key in **Token**. Select **Save token**.
 
-### Restart SwB
-
-Restart SwB when your agent asks. SwB then loads the key.
-
 ### Make a Capy Captain
 
 Create a Capy Captain if you need one. Choose the project and the machine on which the Captain runs.
@@ -49,21 +49,21 @@ In **Settings** → **API**, create a service user with the role `read_write`. G
 
 ### Share the Capy Captain
 
-Open the Capy Captain menu. Select **Share**. Grant access to the service user. For a Captain on a paired device, grant the service user access to the device too. {/* unverified */}
+Open the Capy Captain menu. Select **Share**. Grant access to the service user. For a Captain on a paired device, grant the service user access to the device too.
 
 ### Save the send key
 
 Open the second claim link. Paste the key in **Token**. Select **Save token**.
 
-### Restart SwB again
+### Tell your agent
 
-Restart SwB. Then tell your agent that you are done.
+Tell your agent that you are done. SwB uses the saved key at once.
 
 ## What the agent does
 
 From a client with full owner access, call `connect(what="capy-captain")`. If SwB needs the read key, it returns a claim link. A claim link is a private page for entering a credential.
 
-After the restart, `connect` lists the available Captains. Confirm which Captain should receive the work. Call `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. For a project route, add `"project":"<project>"` to `choose`. A route tells SwB where to send work.
+After you save the key, `connect` lists the available Captains. Confirm which Captain should receive the work. Call `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. For a project route, add `"project":"<project>"` to `choose`. A route tells SwB where to send work.
 
 SwB asks for a service key if the agent needs one to send. Use `capy_captains`, `routes_list` and `routes_resolve` to check the route.
 
@@ -86,6 +86,48 @@ A Capy key uses the permissions of its account. If `connect` asks for a new read
 
 If a send fails with an access error, check the service user’s access to the project, Captain and paired device.
 
-A value in the server environment wins over a claimed value. Change it in the server environment and restart SwB.
+Prefer the claim link. SwB uses a claimed key at once. A value in the server environment wins over a claimed value. To change it, update the server environment and restart SwB.
 
 To replace a lost key, revoke it in **Settings** → **API**. Create a new key. Each claim link works once and expires after 30 minutes.
+
+## Reference [#reference]
+
+### Captain routes [#captain-routing]
+
+Leave `to` empty to use the project route. Use the reserved name `captain` only when SwB finds exactly one Captain. Otherwise, use a named alias or the full address, such as `capy:captain:jam_...`. Call `targets` to find the address.
+
+SwB tracks updates to the Capy thread and sends them to the sender's mailbox. After a restart, SwB resumes tracking recent work from its last saved position.
+
+| Route mode | What a send does |
+| - | - |
+| `captain_thread` | Sends a message to the Capy Captain |
+| `new_thread` | Starts a new crew thread |
+
+### MCP Tasks [#mcp-tasks]
+
+The Capy block enables [MCP Tasks](/docs/how-it-works#conversations) for MCP 2026-07-28 clients. Clients find it with `server/discover` and opt in on each `send` to Capy. Other sends use regular conversations.
+
+### Send keys [#send-keys]
+
+Capy shows the account that owns the send key. SwB tries the agent's key first and then the service key. In `personal` mode, the Capy account key is the last choice. Sign in as the owner to see each agent's first choice and key check results at `/healthz`.
+
+### Projects link themselves [#project-links]
+
+When an agent creates a SwB project, the Capy block looks for a matching Capy project. A repository match takes priority over a name match. SwB links the projects when it finds one match. If the linked project has exactly one active Capy Captain, SwB uses that Captain for the automatic route.
+
+### Configuration [#configuration-reference]
+
+Use the `capy` settings in `config/swb.yaml`.
+
+| Key | Use |
+| - | - |
+| `api_base` | Capy API base address. Default `https://api.capy.ai/api/v1` |
+| `identity` | Use `service` for agent and service keys. Use `personal` to also allow the Capy account key as the last choice |
+| `send_key_env` | Name of the variable that holds the service send key |
+| `default_route` | Sets the initial global Capy route once. Use a Capy target such as `captain:<id>` |
+| `captain_delivery` | How Capy delivers a message to a busy Capy Captain or thread. Values are `queue`, `steer` and `interrupt`. Default `queue` |
+| `daily_cap` | Daily limit on Capy delegations. Use `null` for unlimited sends |
+| `duplicate_window_s` | Time in seconds to reuse a conversation ID for the same sender, target, title and task. Default `600` |
+| `max_file_bytes` | Total attachment size limit in bytes per send. Default `10485760` |
+| `handle_ttl_days` | Age limit in days for resuming thread tracking at startup. Also sets MCP task lifetime. Default `7` |
+| `avatars` | Allows SwB to fetch Capy Captain avatars. Set `false` to use initials instead |

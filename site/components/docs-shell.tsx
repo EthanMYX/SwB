@@ -5,10 +5,11 @@ import type { Separator } from 'fumadocs-core/page-tree';
 import { TreeContextProvider, useTreeContext } from 'fumadocs-ui/contexts/tree';
 import { DocsLayout, type DocsLayoutProps } from 'fumadocs-ui/layouts/notebook';
 import {
-  Sidebar, SidebarCollapseTrigger, SidebarProvider, SidebarTrigger, useSidebar, type SidebarProps,
+  Sidebar, SidebarCollapseTrigger, SidebarTrigger, useSidebar, type SidebarProps,
 } from 'fumadocs-ui/layouts/notebook/slots/sidebar';
 import { useMemo } from 'react';
-import { docsVersionAtPath, latestDocsVersion } from '@/lib/docs-version';
+import { docsVersionAtPath, latestDocsKey } from '@/lib/docs-version';
+import { DocsDrawerPassthrough } from './docs-drawer';
 import { isLocale, localize, type Locale } from '@/lib/i18n';
 
 const blocksOverview = {
@@ -31,13 +32,18 @@ function DocsSidebar(props: SidebarProps) {
   const { full } = useTreeContext();
   const [, prefix] = usePathname().split('/');
   const lang = isLocale(prefix) ? prefix : 'en';
-  const overview = localize(lang, '/docs/blocks');
+  const pathname = usePathname();
+  const overview = localize(lang, '/docs/v1.1/blocks');
+  const start = localize(lang, '/docs/get-started');
+  const root = localize(lang, '/docs');
   const tree = useMemo(() => ({
     ...full,
-    children: full.children.map((item) => item.type === 'page' && item.url === overview
-      ? { ...item, name: blocksOverview[lang] }
-      : item),
-  }), [full, lang, overview]);
+    children: full.children.map((item) => {
+      if (item.type === 'page' && item.url === overview) return { ...item, name: blocksOverview[lang] };
+      if (item.type === 'folder' && item.index?.url === start && pathname === root) return { ...item, index: { ...item.index, url: root } };
+      return item;
+    }),
+  }), [full, lang, overview, start, root, pathname]);
   return <TreeContextProvider tree={tree}><Sidebar {...props} /></TreeContextProvider>;
 }
 
@@ -46,11 +52,11 @@ export function DocsShell({ trees, children }: Pick<DocsLayoutProps, 'children'>
   const version = docsVersionAtPath(usePathname());
   const layoutProps: DocsLayoutProps = {
     children,
-    tree: trees[version] ?? trees[latestDocsVersion],
+    tree: trees[version] ?? trees[latestDocsKey],
     nav: { enabled: false, mode: 'top' },
     sidebar: { components: { Separator: DocsGroup } },
     slots: { sidebar: {
-      provider: SidebarProvider, root: DocsSidebar, trigger: SidebarTrigger, collapseTrigger: SidebarCollapseTrigger, useSidebar,
+      provider: DocsDrawerPassthrough, root: DocsSidebar, trigger: SidebarTrigger, collapseTrigger: SidebarCollapseTrigger, useSidebar,
     } },
     themeSwitch: { enabled: false },
     i18n: false,

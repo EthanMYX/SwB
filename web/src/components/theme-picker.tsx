@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react"
 import { RadioGroup } from "radix-ui"
+import { useT } from "@/i18n"
 
 const themes = ["light", "dark", "system"] as const
 type Theme = typeof themes[number]
@@ -16,9 +17,10 @@ function subscribe(listener: () => void) {
 }
 
 export function ThemePicker() {
+  const t = useT()
   const preference = useSyncExternalStore(subscribe, () => window.swbTheme?.get() ?? "system")
   return (
-    <RadioGroup.Root aria-label="Theme" orientation="horizontal" value={preference} disabled={!window.swbTheme}
+    <RadioGroup.Root aria-label={t("theme.label")} orientation="horizontal" value={preference} disabled={!window.swbTheme}
       onValueChange={value => {
         const theme = themes.find(theme => theme === value)
         if (theme) window.swbTheme?.set(theme)
@@ -29,7 +31,7 @@ export function ThemePicker() {
         <RadioGroup.Item key={theme} value={theme}
           className="rounded-sm px-3 py-1 text-label-sm text-muted-foreground capitalize data-[state=checked]:bg-surface data-[state=checked]:text-foreground data-[state=checked]:shadow-xs"
         >
-          {theme}
+          {t(`theme.${theme}`)}
         </RadioGroup.Item>
       ))}
     </RadioGroup.Root>

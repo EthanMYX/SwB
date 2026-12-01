@@ -99,7 +99,7 @@ SwB 把浏览器登录失败记录在 **Audit** 下。每一行都显示失败�
 | `link_used` | 链接过期前已有人用它登录。 |
 | `link_expired` | 链接已过期。 |
 | `link_invalid` | SwB 拒绝了这个链接。 |
-| `setup_failed` | 设置码格式有误，或与 `SWB_SETUP_CODE` 不同。 |
+| `setup_failed` | 设置码格式有误，或与 `SWB_SETUP_CODE` 匹配失败。 |
 | `setup_closed` | 设置码登录已关闭。改用其他登录方式。 |
 | `passkey_failed` | 通行密钥的设置或验证失败。 |
 | `last_method` | OIDC 和 Cloudflare Access 都处于停用状态时，SwB 会保留最后一个通行密钥。 |

@@ -25,7 +25,7 @@ SwB は環境変数だけでも動きます。MCP ブロックは既定で起動
 
 `SWB_HOST` を上書きするときは `--host` を使います。`--host 0.0.0.0` やローカルネットワークのアドレスを使う前に、公開 URL を設定してください。
 
-`swb up --dir ./my-swb` を使うと、そのフォルダーから `.env` と `config/switchboard.yaml` を読みます。`swb init` にも同じ `--dir` を付けてください。`swb up` だけを使う場合は、`SWB_CONFIG` で別の設定ファイルを選べます。
+`swb up --dir ./my-swb` を使うと、そのフォルダーから `.env` と `config/swb.yaml` を読みます。`swb init` にも同じ `--dir` を付けてください。`swb up` だけを使う場合は、`SWB_CONFIG` で別の設定ファイルを選べます。
 
 `swb status`、`swb login-link`、`swb connect`、`swb claim` は、`--dir` で `.env` を探します。サーバーのアドレスは `--url` で選びます。
 
@@ -45,9 +45,26 @@ SwB は環境変数だけでも動きます。MCP ブロックは既定で起動
 
 Linux と macOS では、SwB はデータフォルダーの権限を `0700` に、データベースファイルの権限を `0600` に設定します。どちらも所有者だけがアクセスできる権限です。
 
-## ブロック
+## 接続の設定 [#blocks]
 
-一部のブロックは、環境にある認証情報から起動できます。セットアップについては[ブロック](/ja/docs/blocks)をご覧ください。名前付きのワークスペースとルーティンで使う認証情報の名前は、[リリースの環境変数の例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)にあります。
+一部のブロックは、環境にある認証情報から起動できます。セットアップについては[接続](/ja/docs/connect)をご覧ください。名前付きのワークスペースとルーティンで使う認証情報の名前は、[リリースの環境変数の例](https://github.com/ZhehanZhang/SwB/blob/main/.env.example)にあります。
+
+### アシスタントの接続
+
+`use` に接続の種類を指定してください。接続を停止するには `enabled` を `false` に設定してください。
+
+| アプリ | 種類のキー | 種類の値 | 有効化のキー |
+| - | - | - | - |
+| [Capy Captain](/ja/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/ja/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/ja/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/ja/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| ルーティンのキー | 用途 |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | プロジェクト用には `project`、全体用には `general` を指定します |
+| `blocks.claude-routine.routines.*.slugs` | このルーティン宛てにメッセージを送るときに使える追加の短い名前 |
+| `blocks.grok-routine.routines.*.primary` | プロジェクトでこのルーティンを優先するには `true` を設定します |
 
 ### Conductor Cloud [#conductor]
 
@@ -69,9 +86,8 @@ blocks:
 | `blocks.conductor.enabled` | `true` で有効 |
 | `blocks.conductor.agent` | 新しいワークスペースで使うエージェント。`codex`、`claude`、`cursor` から選択 |
 | `blocks.conductor.model` | 選んだエージェントで使うモデルの ID |
-| `CONDUCTOR_API_KEY` | Conductor API キー |
 
-`connect(what="conductor")` が返すリンク先の非公開フォームにキーを保存してください。サーバーの環境変数 `CONDUCTOR_API_KEY` でも設定できます。
+`connect(what="conductor")` が返す非公開の受け取りリンクで、Conductor の API キーを保存してください。サーバーの環境変数 `CONDUCTOR_API_KEY` でも設定できます。
 
 ## オーナー宛てのメッセージ [#owner-messages]
 
@@ -95,7 +111,7 @@ SwB を起動する前にファイルを作成するときは、`swb init` を�
 swb init
 ```
 
-どちらのコマンドも、既定で `config/switchboard.yaml` に `version: 2` を書き込みます。アドレスをそこに保存するときは、`swb init --public-url` にアドレスを渡します。初回の実行で、`swb up` は `--public-url` か `SWB_PUBLIC_URL` のアドレスを保存します。読み込むブロックを選ぶときは `blocks` を追加してください。`CAPTAIN_ID` を、実際の Capy Captain の ID に置き換えてください。
+どちらのコマンドも、既定で `config/swb.yaml` に `version: 2` を書き込みます。アドレスをそこに保存するときは、`swb init --public-url` にアドレスを渡します。初回の実行で、`swb up` は `--public-url` か `SWB_PUBLIC_URL` のアドレスを保存します。読み込むブロックを選ぶときは `blocks` を追加してください。`CAPTAIN_ID` を、実際の Capy Captain の ID に置き換えてください。
 
 ```yaml
 version: 2
@@ -115,7 +131,7 @@ routes:
 
 ## オーバーレイ
 
-オーバーレイとは、インスタンス固有の設定を入れる YAML ファイルです。ベースの設定ファイルと同じ場所に `local.yaml` として保存するか、`SWB_OVERLAY` でパスを設定してください。オーバーレイはベースのファイルより優先されます。ベースのファイルは、環境の既定値より優先されます。名前でまとめた設定はマージされます。リストはオーバーレイの内容で置き換わります。
+オーバーレイとは、インスタンス固有の設定を入れる YAML ファイルです。ベースの設定ファイルと同じ場所に `local.yaml` として保存するか、`SWB_OVERLAY` でパスを設定してください。オーバーレイの値は、ベースのファイルより優先されます。ベースのファイルは、環境の既定値より優先されます。SwB は、同じ名前の設定をまとめます。リストにはオーバーレイの内容を使います。
 
 キーの中の `*` は、項目の名前かリストの要素を表します。
 
@@ -127,7 +143,9 @@ routes:
 | `public_url` | MCP とサインインの公開アドレス。OAuth を使うと、アプリはオーナーの承認を得てサインインできます |
 | `data_dir` | データフォルダーのパス。ここか `SWB_DATA_DIR` で設定します |
 | `timezone` | 日ごとの集計と上限に使うタイムゾーン。既定値は `UTC` |
+| `locale` | オーナー宛てのメッセージとメールの言語。オーナーが最後に保存した選択より優先されます。既定値は `en` |
 | `turn_cap` | SwB が会話を一時停止するまでのターン数。既定値は `200`。上限を外すときは `null` を設定します |
+| `stuck_handle_s` | SwB がルーティンの起動やメールボックスからの受け取りを待つ秒数。待ち時間を過ぎると、エージェントに通知します。同じ時間だけさらに待つと、オーナーに通知します。既定値は `900` |
 | `blocks` | 読み込むブロック。種類か独自のラベルで名前を付けます |
 | `agents` | 名前ごとのエージェントの定義 |
 | `agents.*.label` | エージェントの表示名 |
@@ -149,7 +167,7 @@ routes:
 | `auth.cloudflare_access.aud` | Access アプリケーションを識別する Audience タグ |
 | `auth.redirect_uris` | 許可する OAuth の戻り先アドレス。このリストは組み込みの値を置き換えます。パスとその下位のパスに一致させるときは `/*` を使います |
 | `auth.source_names` | OAuth のホスト名かクライアント名の一部を、サインインに使うエージェント名に対応付けます |
-| `auth.key_scopes` | キー名かエージェント名ごとのアクセススコープ。例は `[project:example]`。これらのスコープは、ルート、メッセージ、会話を制限します。設定済みのキーと OAuth クライアントがメモリを使うときも制限します。ペアリング済みのキーでは、SwB がペアリング時に、指定したメモリスコープをグラントに追加します |
+| `auth.key_scopes` | キー名かエージェント名ごとのアクセススコープ。例は `[project:example]`。これらのスコープは、ルート、メッセージ、会話を制限します。設定済みのキーと OAuth クライアントがメモリを使うときも制限します。ペアリング済みのキーでは、SwB がペアリング時に、指定したメモリスコープへのアクセスを許可します |
 | `auth.key_tools` | キー名を、許可する MCP ツールに対応付けます。例は `[send]` |
 | `auth.key_targets` | キー名ごとに許可するメッセージの送信先。例は `[agent:claude]`。この制限があるキーは、許可された送信先を指定する必要があります |
 | `auth.inbox_keys` | キー名を、インボックスを読める 1 つのエージェントに対応付けます。組み込みの項目は `channel: claude-code` です |
@@ -177,7 +195,7 @@ Slack では、`channel:home/#agents` はチャンネルのルールです。Git
 | `blocks.github.owner_ids` | オーナーとして信頼する、数値の GitHub ユーザー ID の既定のリスト |
 | `blocks.github.spaces.*.owner_ids` | このスペースで既定のリストを置き換える、数値の GitHub ユーザー ID のリスト |
 
-GitHub は `owner` と `external` の信頼レベルを使います。Slack、Discord、Telegram では、`known` を使って、SwB が受け入れるメッセージの送信者を選びます。ほかの送信者からのメッセージは `external` のままです。Work モードの設定については[オーナーのアカウント](/ja/docs/blocks/github#オーナーのアカウント)をご覧ください。
+GitHub は `owner` と `external` の信頼レベルを使います。Slack、Discord、Telegram では、`known` を使って、SwB が受け入れるメッセージの送信者を選びます。ほかの送信者からのメッセージは `external` のままです。Work モードの設定については[オーナーのアカウント](/ja/docs/setup/github#owner-accounts)をご覧ください。
 
 ## MCP
 
@@ -203,10 +221,6 @@ GitHub は `owner` と `external` の信頼レベルを使います。Slack、Di
 | `memory.mirror` | Markdown コピーを管理します。更新を止めるときは `false` を設定します |
 | `memory.mirror_dir` | Markdown コピーのフォルダー |
 | `memory.mirror_debounce_s` | メモリの変更からコピーを書き込むまでの待ち時間（秒）。既定値は `2` |
-| `memory.sync` | エージェントが `memory_sync` で自分のメモリを SwB にコピーできるようにします。既定値は `true`。コンソールの **Memory sync** のスイッチが優先されます |
-| `memory.backup` | メモリの Git バックアップの設定 |
-| `memory.backup.debounce_s` | メモリの変更からバックアップのコミットまでの待ち時間（秒）。既定値は `30` |
-| `memory.backup.max_delay_s` | 変更が続くときに、バックアップのコミットを待つ最長の時間（秒）。既定値は `300` |
 | `memory.sync` | エージェントが `memory_sync` で自分のメモリを SwB にコピーできるようにします。既定値は `true`。コンソールの **Memory sync** スイッチがこの値より優先されます |
 | `memory.backup` | メモリの Git バックアップの設定 |
 | `memory.backup.debounce_s` | メモリの変更からバックアップのコミットまでの待ち時間（秒）。既定値は `30` |
@@ -236,4 +250,4 @@ branding:
 
 ## 完全なリファレンス
 
-注釈付きの YAML の例は [config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/release/1.0/config/switchboard.example.yaml) にあります。
+注釈付きの YAML の例は [config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) にあります。

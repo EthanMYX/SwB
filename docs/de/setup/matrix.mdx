@@ -1,0 +1,119 @@
+---
+title: Matrix
+description: Verbinden Sie Matrix-Räume über ein Bot-Konto mit SwB.
+---
+
+Matrix ist ein offenes Chatnetzwerk, in dem Menschen und Bots in Räumen Nachrichten austauschen.
+
+SwB nutzt ein Bot-Konto für Matrix. Ein Homeserver betreibt ein Matrix-Konto. SwB ruft neue Nachrichten beim Homeserver ab. Ihr SwB-Server kann eine private Adresse behalten.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
+## Voraussetzungen
+
+Verwenden Sie ein Matrix-Konto. Ermitteln Sie die HTTPS-Adresse seines Homeservers und Ihre Matrix-Benutzer-ID, etwa `@alex:matrix.example.org`. Melden Sie sich als Inhaber bei SwB an.
+
+## Einrichtungsprompt kopieren
+
+<SetupPrompt name="matrix" lang="de" />
+
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Sagen Sie ihm, welcher Agent im Raum antworten soll.
+
+## Matrix-Bot einrichten
+
+### Raum erstellen
+
+Erstellen Sie mit Ihrem Inhaberkonto einen privaten Raum. Schalten Sie beim Erstellen die Raumverschlüsselung aus.
+
+### Raum-ID finden
+
+Öffnen Sie in Element `Room Settings > Advanced > Internal Room ID`. Geben Sie dem Agenten die Raum-ID.
+
+### Bot-Konto erstellen
+
+Erstellen Sie ein eigenes Konto für den Bot auf Ihrem Homeserver. Melden Sie sich mit diesem Konto in einem eigenen Browserprofil bei Element an. Lassen Sie das Bot-Konto angemeldet.
+
+### Zugriffstoken kopieren
+
+Öffnen Sie `Settings > Help & About > Advanced > Access Token`. Kopieren Sie das Zugriffstoken. Das Token gibt SwB Zugriff auf das Bot-Konto.
+
+### Token speichern
+
+Öffnen Sie den Claim-Link, den Ihnen Ihr Agent gibt. Fügen Sie dort das Zugriffstoken ein. SwB speichert das Token geschützt.
+
+### Bot einladen
+
+Kehren Sie in Matrix zur Inhabersitzung zurück. Laden Sie den Bot über das Inhaberkonto ein. Der Bot tritt dem Raum bei, wenn ein Inhaberkonto ihn einlädt.
+
+## Das macht der Agent
+
+Der Agent ruft `connect(what="matrix")` auf. Bei Bedarf aktiviert er Matrix. Bei aktiver Verbindung geben `connect` oder `matrix_provision` einen Claim-Link für das Zugriffstoken zurück.
+
+Nachdem Sie das Token gespeichert haben, ruft der Agent `matrix_status` auf. Die Bot-Benutzer-ID steht in `setup.bot_user_id`.
+
+Der Agent konfiguriert einen Bereich unter `blocks.matrix.spaces` in `config/swb.yaml`. Ein Bereich verbindet eine Gruppe von Räumen mit einem SwB-Projekt. Tragen Sie die Raum-IDs in `rooms` ein. Tragen Sie Ihre Matrix-Benutzer-ID in `owner_ids` ein. Starten Sie SwB nach der Bearbeitung der Datei neu. Der Agent wählt den Hauptagenten des Raums mit `chat_main_set`.
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## Zugangsdaten
+
+| Token | Wo Matrix es anzeigt | Format | Wohin es gehört |
+| --- | --- | --- | --- |
+| Zugriffstoken | `Settings > Help & About > Advanced > Access Token` in Element | Eine lange Folge aus Buchstaben und Ziffern | Claim-Link von SwB |
+
+## Verbindung prüfen
+
+Bitten Sie den Agenten, `connect` erneut aufzurufen. Nach abgeschlossener Einrichtung meldet er `connected`.
+
+Senden Sie mit Ihrem Inhaberkonto eine kurze Textnachricht im Raum. Erwähnen Sie den Bot in einem Gruppenraum. Prüfen Sie die Antwort Ihres Agenten im selben Raum.
+
+## Probleme beheben
+
+Wenn der Raum Verschlüsselung nutzt, erstellen Sie einen neuen Raum mit ausgeschalteter Verschlüsselung. SwB sendet einen Hinweis in einem privaten Raum mit dem Inhaber.
+
+Damit der Bot einem Raum beitritt, senden Sie die Einladung von einem Konto aus `owner_ids`.
+
+Verwenden Sie jedes Zugriffstoken für eine aktive Verbindung.
+
+## Referenz
+
+### Aus Matrix senden
+
+Senden Sie eine Nachricht in einem Raum mit dem Bot. Erwähnen Sie den Bot in einem Gruppenraum. Antworten Sie auf eine Nachricht, um ihren Agenten zu erreichen. SwB antwortet im selben Raum oder Thread. SwB liest Nachrichten, die nach dem Start eintreffen.
+
+### Agenten zum Antworten wählen
+
+Wählen Sie mit `/use name` den Hauptagenten des Raums.
+
+[Wer im Chat antwortet](/de/docs/chat-answers)
+
+### Einstellungen
+
+Öffnen Sie unter **Settings** den Eintrag Matrix, um Homeserver und Bot-Benutzer-ID zu sehen.
+
+| Schlüssel | Zweck |
+| - | - |
+| `blocks.matrix` | Einstellungen für die Matrix-Verbindung |
+| `blocks.matrix.use` | Setzen Sie den Wert auf `matrix` |
+| `blocks.matrix.enabled` | Setzen Sie den Wert auf `true`, um den Block zu laden |
+| `blocks.matrix.homeserver` | HTTPS-Adresse des Servers für das Bot-Konto |
+| `blocks.matrix.token_env` | Name der Umgebungsvariable für das Zugriffstoken |
+| `blocks.matrix.project` | SwB-Projekt für Matrix-Nachrichten |
+| `blocks.matrix.default_target` | Standardadresse des Agenten, etwa `agent:claude` |
+| `blocks.matrix.agents` | Bereiche, in denen Agenten posten und Ereignisse empfangen können |
+| `blocks.matrix.spaces` | Gruppen von Räumen mit gemeinsamen Einstellungen |
+| `blocks.matrix.spaces.*.rooms` | Matrix-Raum-IDs in diesem Bereich |
+| `blocks.matrix.spaces.*.owner_ids` | Matrix-Benutzer-IDs, die SwB als Inhaber behandelt |
+| `blocks.matrix.spaces.*.known` | Matrix-Benutzer-IDs und Namen bekannter Personen |
+| `blocks.matrix.spaces.*.project` | Projekt für diesen Bereich |
+| `blocks.matrix.spaces.*.default_target` | Standardadresse des Agenten für diesen Bereich |

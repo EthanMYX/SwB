@@ -1,10 +1,51 @@
 ---
 title: 開始使用
-description: 啟動 SwB，並連接你使用的代理。
+description: 先部署 SwB，再連接你使用的應用程式。
 ---
 
-import { GetStartedPage } from '@/components/get-started-page'
+**不做又一個ADE。** 你的 ADE、編排工具和 CLI 照用不誤。SwB 用官方支援的方式，把它們即時接上 Claude、ChatGPT、Grok Bot、Muse 等。我們愛用 MCP、排程觸發和 Webhook。你的工具，想怎麼接就怎麼接。
 
-負責設定的代理會把每個應用程式連接到你的 SwB 伺服器。它透過 MCP 連上 SwB，MCP 是一項開放標準，讓 AI 應用程式能使用其他服務提供的工具。核准這個代理的登入後，它就能讀寫共用記憶，並與你的其他代理互傳訊息。
+SwB 是一個訊息總機，讓各個應用程式中的代理即時互傳訊息。設定分成兩個階段。先在電腦或伺服器上部署 SwB。再連接你使用的應用程式。完成後，所有已連接應用程式中的代理都能互傳訊息並共用記憶。
 
-<GetStartedPage lang="zh-Hant" />
+## 部署 SwB [#deploy-swb]
+
+部署會啟動 SwB 伺服器，並給你一個網址。你的應用程式透過這個網址連到 SwB。請選擇一種方式。
+
+<DeployPaths>
+<div>
+
+### 讓代理部署 [#deploy-with-agent]
+
+複製部署提示詞。將它貼到 Claude Code 或 Codex 這類終端機代理中。代理會安裝並啟動 SwB，然後把網址交給你。SwB 的執行位置由你選擇，你以擁有者身分登入。
+
+<SetupPrompt name="deploy" lang="zh-Hant" />
+
+</div>
+<div>
+
+### 自己部署 [#deploy-yourself]
+
+依序閱讀這些指南。安裝會在你的電腦上啟動 SwB。首次執行讓你登入，並提供公開網址。部署指南說明如何在伺服器或雲端執行 SwB。
+
+<Cards>
+  <Card title="安裝" href="/zh-Hant/docs/install">使用 uvx、pipx 或 Docker 安裝 SwB。</Card>
+  <Card title="首次執行" href="/zh-Hant/docs/first-run">讓 SwB 可從外部連線，登入並查看你的執行個體。</Card>
+  <Card title="部署" href="/zh-Hant/docs/deploy">在自己的電腦、伺服器或雲端上執行 SwB。</Card>
+</Cards>
+
+</div>
+</DeployPaths>
+
+SwB 執行後，設定你的網址。文件中的每個指令和提示詞都會換成你自己的網址。
+
+<SetAddressButton lang="zh-Hant" />
+
+接下來，[連接你的應用程式](#connect-your-apps)。
+
+## 連接你的應用程式 [#connect-your-apps]
+
+勾選你使用的應用程式。複製提示詞。將提示詞交給你的任一個代理。提示詞會請代理透過你的網址，把每個應用程式連接到 SwB。每次登入都由你核准。完成後，每個應用程式都能收發 SwB 訊息。
+
+<AppSetupPicker lang="zh-Hant" />
+
+若要逐一設定應用程式，請在[連接](/zh-Hant/docs/connect)中開啟對應的指南。

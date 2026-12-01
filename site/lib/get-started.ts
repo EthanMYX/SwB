@@ -4,9 +4,10 @@ import { setupChoices, type SetupChoice } from './setup-picker';
 export const runLocations = ['local', 'server', 'cloud'] as const;
 export type RunLocation = (typeof runLocations)[number];
 
-const aliases: Partial<Record<SetupChoice, 'chatgpt-dots' | 'capy' | 'gemini'>> = {
-  dots: 'chatgpt-dots', 'capy-captain': 'capy', 'gemini-cli': 'gemini',
+const aliases: Partial<Record<SetupChoice, 'chatgpt-dots' | 'capy' | 'antigravity'>> = {
+  dots: 'chatgpt-dots', 'capy-captain': 'capy', 'antigravity-cli': 'antigravity',
 };
+const replacements: Readonly<Record<string, string>> = { ...aliases, 'gemini-cli': 'antigravity', gemini: 'antigravity' };
 
 export const getStartedAgents = setupChoices.map((choice) => {
   const id = aliases[choice.id] ?? choice.id;
@@ -35,7 +36,7 @@ export const guideSetup: Partial<Record<GetStartedAgent, GuideSetup>> = {
     installCommands: ['/plugin marketplace add ZhehanZhang/SwB', '/plugin install swb@swb'],
   },
   codex: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} codex`] },
-  gemini: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} gemini-cli`] },
+  antigravity: { wake: 'codingAgent', installCommands: [`${codingSkillCommand} antigravity-cli`] },
   capy: { wake: 'captain', skillGuide: 'captainGuide' },
 };
 
@@ -52,12 +53,12 @@ function parseSelection<Id extends string>(
 }
 
 export function readGetStartedSelection(search: string) {
-  return parseSelection(search, getStartedAgentIds, aliases);
+  return parseSelection(search, getStartedAgentIds, replacements);
 }
 
 export function initialGetStartedScript() {
   return `(() => {
-    const { run, agents } = (${parseSelection.toString()})(location.search, ${JSON.stringify(getStartedAgentIds)}, ${JSON.stringify(aliases)});
+    const { run, agents } = (${parseSelection.toString()})(location.search, ${JSON.stringify(getStartedAgentIds)}, ${JSON.stringify(replacements)});
     const sheet = document.getElementById(${JSON.stringify(getStartedStyleId)})?.sheet;
     if (!sheet) return;
     sheet.insertRule('[data-get-started] [data-start-agent] { display: none; }');
@@ -71,7 +72,7 @@ export function initialGetStartedScript() {
 
 export const computerCommand = 'uvx swb.one up';
 export const pipxCommand = 'pipx install swb.one\nswb up';
-export const serverCommand = String.raw`git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+export const serverCommand = String.raw`git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {

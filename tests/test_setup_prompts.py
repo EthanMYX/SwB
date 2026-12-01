@@ -30,6 +30,7 @@ def test_setup_prompts_and_resources_match_docs(make):
     assert set(prompts) == {f"setup-{path.stem}" for path in sources}
     assert set(resources) == {f"swb://setup/{path.stem}" for path in sources}
     assert prompts["setup-grok-bot"]["title"] == "Set up Grok Bot"
+    assert prompts["setup-matrix"]["title"] == "Set up Matrix"
     assert prompts["setup-openclaw"]["title"] == "Set up OpenClaw"
     for path in sources:
         text = rewrite_doc_links(path.read_bytes().decode("utf-8"))
@@ -49,7 +50,7 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
     assert "https://swb.one/docs/deploy#docker-compose" in text
     version = docs_version()
     text = rewrite_doc_links(text, "https://switchboard.example.test")
-    assert f"https://swb.one/docs/v{version}/deploy#swb=https%3A%2F%2Fswitchboard.example.test." in text
+    assert f"https://swb.one/docs/v{version}/deploy#swb=https%3A%2F%2Fswitchboard.example.test for reference." in text
     assert f"https://swb.one/docs/v{version}/deploy#docker-compose." in text
     prompt = rpc(client, STATIC_KEY, "prompts/get", {"name": name}).json()["result"]
     assert prompt["messages"] == [{"role": "user", "content": {"type": "text", "text": text}}]
@@ -58,7 +59,8 @@ def test_setup_prompt_and_resource_links_carry_the_public_url(make):
 
 
 @pytest.mark.parametrize(("what", "kind"), [
-    ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("webhook", "webhook"), ("openclaw", "openclaw"),
+    ("grok-bot", "grok-bot"), ("grok-routine", "grok-bot"), ("deploy", "deploy"), ("matrix", "matrix"), ("webhook", "webhook"),
+    ("openclaw", "openclaw"),
 ])
 def test_connect_returns_setup_guide(make, what, kind):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
@@ -82,7 +84,7 @@ def test_connect_wechat_keeps_an_existing_binding_and_suggests_a_main_after_conn
     args = {"what": "wechat"}
     first = payload(call(client, STATIC_KEY, "connect", args))
     assert first["complete"] is False
-    assert "another agent tool already uses this ClawBot" in first["next"][0]["do"]
+    assert "another app already uses this ClawBot" in first["next"][0]["do"]
     assert "link" not in first["next"][0]
     kept = payload(call(client, STATIC_KEY, "connect", {**args, "choose": {"existing_binding": True}}))
     assert kept["complete"] is False
@@ -110,7 +112,7 @@ def test_connect_wechat_keeps_an_existing_binding_and_suggests_a_main_after_conn
 def test_connect_wechat_asks_about_the_binding_before_enabling_the_block(make):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     first = payload(call(client, STATIC_KEY, "connect", {"what": "wechat"}))
-    assert "another agent tool already uses this ClawBot" in first["next"][0]["do"]
+    assert "another app already uses this ClawBot" in first["next"][0]["do"]
     separate = payload(call(client, STATIC_KEY, "connect", {"what": "wechat", "choose": {"existing_binding": False}}))
     assert "use: wechat" in separate["next"][0]["snippet"]
 
@@ -126,6 +128,9 @@ def test_new_chat_connect_uses_the_selected_project(make, what):
         assert first["next"][0]["call"]["arguments"]["project"] == "project:example"
         choose["existing_binding"] = False
     setup = payload(call(client, STATIC_KEY, "connect", {**args, "choose": choose}))
+    if what in ("discord", "slack", "telegram"):
+        assert setup["next"][0]["link"] and setup["next"][1]["call"]["arguments"]["what"] == what
+        return
     assert "project: example" in setup["next"][0]["snippet"]
 
 
@@ -150,10 +155,10 @@ def test_setup_guidance_asks_which_agent_answers(make):
     _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     guide = payload(call(client, STATIC_KEY, "swb_guide", {"trigger": "setup"}))["text"]
     assert "ask who answers here" in guide and "`chat_main`" in guide
-    for block in ("slack", "discord", "telegram", "wechat"):
+    for block in ("slack", "discord", "telegram", "matrix", "wechat"):
         out = rpc(client, STATIC_KEY, "prompts/get", {"name": f"setup-{block}"}).json()["result"]
         text = out["messages"][0]["content"]["text"]
-        assert "which agent answers here" in text and "`chat_main_set`" in text
+        assert "which agent answers here" in text.lower() and "`chat_main_set`" in text
 
 
 def test_sync_setup_prompts_check_and_repair(tmp_path):

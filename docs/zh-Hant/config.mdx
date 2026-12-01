@@ -25,7 +25,7 @@ SwB 只靠環境變數就能執行。MCP 模組預設會啟動，有些模組則
 
 用 `--host` 覆寫 `SWB_HOST`。使用 `--host 0.0.0.0` 或區域網路上的位址之前，先設定公開網址。
 
-用 `swb up --dir ./my-swb` 從該資料夾讀取 `.env` 和 `config/switchboard.yaml`。執行 `swb init` 時加上相同的 `--dir`。單獨執行 `swb up` 時，用 `SWB_CONFIG` 指定其他設定檔。
+用 `swb up --dir ./my-swb` 從該資料夾讀取 `.env` 和 `config/swb.yaml`。執行 `swb init` 時加上相同的 `--dir`。單獨執行 `swb up` 時，用 `SWB_CONFIG` 指定其他設定檔。
 
 `swb status`、`swb login-link`、`swb connect` 和 `swb claim` 依 `--dir` 尋找 `.env`，依 `--url` 決定伺服器網址。
 
@@ -33,7 +33,7 @@ SwB 只靠環境變數就能執行。MCP 模組預設會啟動，有些模組則
 
 單獨執行 `swb serve` 時，SwB 會讀取 shell 環境和設定檔。其他伺服器指令預設使用目前的資料夾。
 
-用 `swb config migrate [file]` 以第 2 版格式印出設定。傳入 `file` 可指定某個設定檔，否則 SwB 會使用 `--dir`、`SWB_CONFIG` 或預設路徑中的設定。
+用 `swb config migrate [file]` 以第 2 版格式輸出設定。傳入 `file` 可指定設定檔。省略檔名時，SwB 會使用 `--dir`、`SWB_CONFIG` 或預設路徑中的設定。
 
 ## 資料目錄
 
@@ -45,9 +45,26 @@ SwB 只靠環境變數就能執行。MCP 模組預設會啟動，有些模組則
 
 在 Linux 和 macOS 上，SwB 會把資料目錄設為私有模式 `0700`，把資料庫檔案設為私有模式 `0600`。
 
-## 模組
+## 連線設定 [#blocks]
 
-有些模組只要環境中有憑證就能啟動，設定方式見[模組](/zh-Hant/docs/blocks)。[發行版本的環境範例](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)列出了具名工作空間和 routine 的憑證名稱。
+有些模組只要環境中有憑證就能啟動，設定方式見[連接](/zh-Hant/docs/connect)。[發行版本的環境範例](https://github.com/ZhehanZhang/SwB/blob/main/.env.example)列出了具名工作空間和 routine 的憑證名稱。
+
+### 助理連線
+
+將 `use` 設為連線類型。將 `enabled` 設為 `false` 可停用連線。
+
+| 應用程式 | 類型欄位 | 類型值 | 啟用欄位 |
+| - | - | - | - |
+| [Capy Captain](/zh-Hant/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/zh-Hant/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/zh-Hant/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/zh-Hant/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| Routine 欄位 | 用途 |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | 專案 routine 用 `project`。一般 routine 用 `general` |
+| `blocks.claude-routine.routines.*.slugs` | 接收該 routine 訊息的其他短名稱 |
+| `blocks.grok-routine.routines.*.primary` | 設為 `true`，優先使用這個 routine 處理該專案的訊息 |
 
 ### Conductor Cloud [#conductor]
 
@@ -69,11 +86,12 @@ blocks:
 | `blocks.conductor.enabled` | 設為 `true` 即可啟用 |
 | `blocks.conductor.agent` | 新工作區使用的代理，可選 `codex`、`claude` 或 `cursor` |
 | `blocks.conductor.model` | 所選代理使用的模型 ID |
-| `CONDUCTOR_API_KEY` | Conductor API 金鑰 |
 
 開啟 `connect(what="conductor")` 回傳的認領連結。將金鑰儲存在連結中的私密表單。也可以用伺服器環境變數 `CONDUCTOR_API_KEY` 設定金鑰。
 
-## 傳給擁有者的訊息
+<span id="傳給擁有者的訊息" />
+
+## 傳給擁有者的訊息 [#owner-messages]
 
 SwB 先嘗試過去 30 分鐘內以擁有者身分登入、且最近有活動的代理。接著嘗試專案路由或 `default_target` 指定的主要代理。最後使用擁有者的全域路由。
 
@@ -95,7 +113,7 @@ routes_set(agent="owner", target="agent:claude")
 swb init
 ```
 
-這兩個指令預設都會在 `config/switchboard.yaml` 中寫入 `version: 2`。把網址傳給 `swb init --public-url`，就能存進這個檔案。`swb up` 第一次執行時，會儲存 `--public-url` 或 `SWB_PUBLIC_URL` 提供的網址。加上 `blocks` 可選擇要載入哪些模組。把 `CAPTAIN_ID` 換成你的 Capy Captain ID。
+這兩個指令預設都會在 `config/swb.yaml` 中寫入 `version: 2`。把網址傳給 `swb init --public-url`，就能存進這個檔案。`swb up` 第一次執行時，會儲存 `--public-url` 或 `SWB_PUBLIC_URL` 提供的網址。加上 `blocks` 可選擇要載入哪些模組。把 `CAPTAIN_ID` 換成你的 Capy Captain ID。
 
 ```yaml
 version: 2
@@ -127,7 +145,9 @@ routes:
 | `public_url` | MCP 和登入使用的公開網址。OAuth 讓應用程式在你核准後登入 |
 | `data_dir` | 資料目錄的路徑。在這裡設定，或用 `SWB_DATA_DIR` 設定 |
 | `timezone` | 計算每日次數和限制時使用的時區。預設為 `UTC` |
+| `locale` | 擁有者訊息與電子郵件的語言。此設定優先於擁有者上次儲存的選擇。預設為 `en` |
 | `turn_cap` | 對話進行幾輪後由 SwB 暫停。預設為 `200`。設為 `null` 可關閉這項限制 |
+| `stuck_handle_s` | 等待喚醒或讀取信箱訊息的秒數。達到時限時，SwB 通知代理。再等同樣的時間後，SwB 通知擁有者。預設為 `900` |
 | `blocks` | 要載入的模組，以類型或你自訂的標籤命名 |
 | `agents` | 依名稱列出的代理定義 |
 | `agents.*.label` | 代理的顯示名稱 |
@@ -154,7 +174,7 @@ routes:
 | `auth.key_targets` | 依金鑰名稱列出允許的訊息目標，例如 `[agent:claude]`。受此限制的金鑰需要指定一個允許的目標 |
 | `auth.inbox_keys` | 金鑰名稱與代理的對應表，每把金鑰只能讀取這一個代理的收件匣。內建項目是 `channel: claude-code` |
 
-使用 Cloudflare Access 登入時，SwB 採用 `Cf-Access-Jwt-Assertion` 標頭中的權杖。如果標頭是空的，或請求缺少這個標頭，SwB 會改從 `CF_Authorization` Cookie 讀取權杖。Cookie 是瀏覽器隨請求送出的一個值。SwB 用 `team_domain` 提供的公開金鑰檢查 RS256 簽章。權杖的核發者必須與 `team_domain` 的 HTTPS 網址相符。權杖的對象（audience）必須包含 `aud`。權杖如果帶有核發時間、生效時間和到期時間，SwB 會一併檢查。SwB 把電子郵件地址轉成小寫後，再與 `owner_emails` 比對。
+使用 Cloudflare Access 登入時，SwB 優先讀取 `Cf-Access-Jwt-Assertion` 標頭中的權杖。標頭省略或留空時，SwB 改讀取 `CF_Authorization` Cookie。Cookie 是瀏覽器隨請求送出的值。SwB 用 `team_domain` 的公開金鑰檢查 RS256 簽章。權杖的核發者須與 `team_domain` 的 HTTPS 網址相符。權杖的對象（audience）須包含 `aud`。SwB 會檢查權杖提供的核發、生效和到期時間。SwB 會將電子郵件地址轉成小寫，再與 `owner_emails` 比對。
 
 ## 可見性
 
@@ -179,7 +199,7 @@ routes:
 | `blocks.github.owner_ids` | 視為擁有者的 GitHub 使用者數字 ID 清單，作為預設值 |
 | `blocks.github.spaces.*.owner_ids` | GitHub 使用者數字 ID 清單，在這個空間中取代預設值 |
 
-GitHub 使用 `owner` 和 `external` 兩種信任等級。在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。其他傳送者的訊息，信任等級仍為 `external`。Work 模式的設定見[擁有者帳號](/zh-Hant/docs/blocks/github#擁有者帳號)。
+GitHub 使用 `owner` 和 `external` 兩種信任等級。在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。其他傳送者的訊息，信任等級仍為 `external`。Work 模式的設定見[擁有者帳號](/zh-Hant/docs/setup/github#owner-accounts)。
 
 ## MCP
 
@@ -232,6 +252,8 @@ branding:
 | `branding.logo_assets_dir` | 存放自訂標誌檔案的資料夾 |
 | `branding.public_identity` | 內部欄位，在這個版本中固定為 `swb` |
 
+主控台使用 `default.png` 作為備用頭像。
+
 ## 完整參考
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/release/1.0/config/switchboard.example.yaml) 提供附註解的 YAML 範例。
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) 提供附註解的 YAML 範例。

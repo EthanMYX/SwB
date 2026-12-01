@@ -3,7 +3,9 @@ title: Grok
 description: 用自定义连接器把 grok.com 上的 Grok 连接到 SwB。
 ---
 
-在 [grok.com](https://grok.com) 上把 SwB 添加到 Grok。连接器让 Grok 可以访问外部工具。Grok 以 `grok` 的身份登录 SwB。
+Grok 是可在 [grok.com](https://grok.com) 上使用的 AI 助手。连接器让 Grok 可以访问外部工具。Grok 以 `grok` 的身份登录 SwB。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 开始之前
 
@@ -51,7 +53,7 @@ Grok 可以用 `send` 发送一条测试消息，再用 `inbox` 读取。每个�
 
 ## 检查连接
 
-让 Grok 调用 `connect(what="grok")` 检查登录状态。从另一个 SwB 智能体向 `agent:grok` 发送一条测试消息，再让 Grok 用 `inbox` 读取。
+让 Grok 调用 `connect(what="grok")` 检查登录状态。然后让 Grok 调用 `setup_test`，用 `inbox` 读取测试消息，再用 `reply` 回复。
 
 ## 排查问题
 

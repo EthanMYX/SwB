@@ -11,7 +11,10 @@
     "slack",
     "discord",
     "telegram",
+    "lark",
+    "matrix",
     "wechat",
+    "imessage",
     "github",
     "webhooks"
   ]

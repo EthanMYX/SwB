@@ -3,6 +3,16 @@ title: Exploiter SwB
 description: Sauvegardez et mettez à jour SwB, ou exportez sa mémoire.
 ---
 
+## Réessayer de réveiller une routine
+
+Depuis le compte qui exécute SwB, lancez `swb routine wake HANDLE` sur l’hôte SwB. Remplacez `HANDLE` par la référence d’un message livré dans la boîte aux lettres. SwB conserve le message et écarte les réveils qui ont déjà réussi.
+
+Exécutez `swb status` pour repérer les messages bloqués. Exécutez `swb routine stuck` sur l’hôte SwB pour lister leurs références.
+
+Exécutez `swb trace HANDLE` pour voir les résultats des réveils et les accusés de transmission. Un accusé indique un envoi par flux, une réponse à une demande de nouveaux messages ou une réponse positive d’un webhook.
+
+Exécutez `swb routine wake --stuck` sur l’hôte SwB pour relancer les réveils possibles. Pour éviter les doublons, SwB écarte les réveils dont le résultat est incertain.
+
 <span id="sauvegardes-et-mises-à-jour" />
 
 ## Sauvegardes et mises à jour [#backups-and-upgrades]
@@ -11,7 +21,7 @@ Exécutez `swb backup` pendant que SwB fonctionne ou après son arrêt. La comma
 
 L'archive contient une copie de la base de données, de ses fichiers de clés et de la copie Git locale de votre mémoire. Les fichiers de clés comprennent `block-secrets-key`, `claim-key` et `mcp-events.key`. Gardez l'archive privée.
 
-Ajoutez `--include-env` pour inclure la configuration de l'instance et `.env` dans l'archive. Ces fichiers peuvent contenir votre clé de propriétaire. Sauvegardez séparément les variables de la plateforme et les autres fichiers de configuration.
+Ajoutez `--include-env` pour inclure la configuration de l’instance et `.env` dans l’archive. Ces fichiers peuvent contenir votre clé propriétaire. Sauvegardez séparément les variables de la plateforme et les autres fichiers de configuration.
 
 ### Installation locale [#local-backup]
 
@@ -136,11 +146,11 @@ Ajoutez `--tunnel cloudflare` ou `--tunnel tailscale` pour démarrer le tunnel a
 
 ## Suivre un message
 
-Exécutez `swb trace HANDLE` avec la référence d'un envoi ou d'un élément de la boîte de réception. Vérifiez la route et les résultats de livraison. Utilisez la clé du propriétaire.
+Exécutez `swb trace HANDLE` avec la référence d’un envoi ou d’un élément de la boîte de réception. Vérifiez la route et les résultats de livraison. Utilisez la clé propriétaire.
 
 ## Renommer un agent appairé
 
-Exécutez `swb rename-agent OLD NEW` avec la clé du propriétaire. SwB conserve les clés, les routes, la mémoire et la boîte aux lettres de l'agent.
+Exécutez `swb rename-agent OLD NEW` avec la clé propriétaire. SwB conserve les clés, les routes, la mémoire et la boîte aux lettres de l’agent.
 
 Si une variable d'environnement définit le nom de l'agent, renommez sa variable `SWB_KEY_<NAME>` à la place.
 

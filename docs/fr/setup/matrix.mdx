@@ -1,0 +1,119 @@
+---
+title: Matrix
+description: Connectez des salons Matrix à SwB avec un compte de bot.
+---
+
+Matrix est un réseau de discussion ouvert où les personnes et les bots échangent des messages dans des salons.
+
+SwB communique avec Matrix par le compte du bot. Le serveur d’accueil héberge le compte Matrix. SwB lui demande les nouveaux messages. Votre serveur SwB peut garder son adresse privée.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
+## Avant de commencer
+
+Utilisez un compte Matrix. Relevez l’adresse HTTPS de son serveur d’accueil et votre identifiant Matrix, par exemple `@alex:matrix.example.org`. Connectez-vous à SwB en tant que propriétaire.
+
+## Copier le prompt de configuration
+
+<SetupPrompt name="matrix" lang="fr" />
+
+Collez le prompt dans votre agent SwB avec accès propriétaire. Indiquez-lui quel agent doit répondre dans le salon.
+
+## Configurer le bot Matrix
+
+### Créer un salon
+
+Créez un salon privé avec votre compte propriétaire. Désactivez le chiffrement lors de la création.
+
+### Trouver l’identifiant du salon
+
+Ouvrez `Room Settings > Advanced > Internal Room ID` dans Element. Donnez l’identifiant du salon à l’agent.
+
+### Créer le compte du bot
+
+Créez un compte réservé au bot sur votre serveur d’accueil. Connectez-vous à Element avec ce compte dans un autre profil du navigateur. Laissez la session du bot ouverte.
+
+### Copier le jeton d’accès
+
+Ouvrez `Settings > Help & About > Advanced > Access Token`. Copiez le jeton d’accès. Le jeton donne à SwB accès au compte du bot.
+
+### Enregistrer le jeton
+
+Ouvrez le lien de saisie SwB donné par votre agent. Collez le jeton d’accès dans la page. SwB garde le jeton privé.
+
+### Inviter le bot
+
+Revenez à la session du propriétaire dans Matrix. Invitez le bot depuis ce compte. Le bot rejoint le salon quand un compte propriétaire l’invite.
+
+## Ce que fait l'agent
+
+L’agent appelle `connect(what="matrix")`. Si besoin, il active Matrix. Quand la connexion est active, `connect` ou `matrix_provision` renvoie un lien de saisie pour le jeton d’accès.
+
+Après l’enregistrement du jeton, l’agent appelle `matrix_status`. L’identifiant du bot se trouve dans `setup.bot_user_id`.
+
+L’agent configure un espace sous `blocks.matrix.spaces` dans `config/swb.yaml`. Un espace associe un ensemble de salons à un projet SwB. Indiquez les identifiants de salon dans `rooms`. Indiquez votre identifiant Matrix dans `owner_ids`. Redémarrez SwB après la modification du fichier. L’agent choisit l’agent principal du salon avec `chat_main_set`.
+
+```yaml
+blocks:
+  matrix:
+    use: matrix
+    enabled: true
+    homeserver: https://matrix.example.org
+    spaces:
+      home:
+        rooms: ["!room:matrix.example.org"]
+        owner_ids: ["@owner:matrix.example.org"]
+```
+
+## Identifiants
+
+| Jeton | Où Matrix l'affiche | Format | Destination |
+| --- | --- | --- | --- |
+| Jeton d’accès | `Settings > Help & About > Advanced > Access Token` dans Element | Une longue suite de lettres et de chiffres | Lien de saisie SwB |
+
+## Vérifier la connexion
+
+Demandez à l’agent d’appeler de nouveau `connect`. Il indique `connected` quand la configuration est terminée.
+
+Envoyez un court message dans le salon depuis votre compte propriétaire. Dans un salon de groupe, mentionnez le bot. Retrouvez la réponse de votre agent dans le même salon.
+
+## Résoudre les problèmes
+
+Si le salon utilise le chiffrement, créez un nouveau salon avec le chiffrement désactivé. SwB publie un avis dans un salon privé avec le propriétaire.
+
+Pour que le bot rejoigne un salon, envoyez l’invitation depuis un compte listé dans `owner_ids`.
+
+Gardez une seule connexion active par jeton d’accès.
+
+## Référence
+
+### Envoyer depuis Matrix
+
+Envoyez un message dans un salon où se trouve le bot. Dans un salon de groupe, mentionnez le bot. Répondez à un message pour écrire à son agent. SwB répond dans le même salon ou fil. SwB lit les messages envoyés après son démarrage.
+
+### Choisir qui répond
+
+Choisissez l’agent principal du salon avec `/use name`.
+
+[Choisir qui répond dans un chat](/fr/docs/chat-answers)
+
+### Paramètres
+
+Ouvrez Matrix dans Settings pour voir le serveur d’accueil et l’identifiant du bot.
+
+| Clé | Usage |
+| - | - |
+| `blocks.matrix` | Paramètres de la connexion Matrix |
+| `blocks.matrix.use` | Réglez sur `matrix` |
+| `blocks.matrix.enabled` | Réglez sur `true` pour charger le bloc |
+| `blocks.matrix.homeserver` | Adresse HTTPS du serveur qui héberge le compte du bot |
+| `blocks.matrix.token_env` | Nom de la variable d’environnement du jeton d’accès |
+| `blocks.matrix.project` | Projet SwB pour les messages Matrix |
+| `blocks.matrix.default_target` | Adresse de l’agent par défaut, par exemple `agent:claude` |
+| `blocks.matrix.agents` | Espaces où chaque agent peut publier et recevoir des événements |
+| `blocks.matrix.spaces` | Groupes de salons aux paramètres communs |
+| `blocks.matrix.spaces.*.rooms` | Identifiants des salons Matrix de cet espace |
+| `blocks.matrix.spaces.*.owner_ids` | Identifiants Matrix reconnus comme propriétaires par SwB |
+| `blocks.matrix.spaces.*.known` | Identifiants Matrix et noms des personnes connues |
+| `blocks.matrix.spaces.*.project` | Projet pour cet espace |
+| `blocks.matrix.spaces.*.default_target` | Adresse de l’agent par défaut de cet espace |

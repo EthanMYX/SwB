@@ -1,0 +1,57 @@
+---
+title: Avis et dépannage
+description: Lisez les avis de SwB et rétablissez la livraison des messages.
+---
+
+Quand un message attend trop longtemps dans sa boîte aux lettres, SwB envoie un avis. Si l’agent peut lire sa boîte aux lettres, il reçoit l’avis en premier. Il peut souvent résoudre le problème. Le propriétaire reçoit un avis si le problème persiste.
+
+## Quand SwB envoie un avis [#when-swb-sends-a-notice]
+
+SwB envoie un avis si un message attend d’être remis depuis plus de `stuck_handle_s` secondes. Un échec de réveil d’une routine peut aussi déclencher un avis. Le délai par défaut est de 900 secondes, soit 15 minutes. Modifiez-le dans le [fichier de configuration](/fr/docs/config).
+
+SwB considère le message comme remis quand l’agent le lit ou que l’envoi automatique aboutit. Consultez [Boîte de réception et réveils](/fr/docs/inbox-and-wakes) pour voir ces deux modes de réception.
+
+## Ce que reçoit l’agent [#what-the-agent-gets]
+
+SwB envoie un avis dans la boîte aux lettres de l’agent. L’avis indique la cause, la référence de la conversation, l’agent et le projet. Il indique aussi la routine et la dernière tentative de réveil quand ces informations sont disponibles. L’avis explique comment rétablir la livraison.
+
+SwB garde un avis actif de chaque type par agent. L’avis se ferme quand le problème est résolu.
+
+Si un message attend ou qu’un envoi automatique échoue, SwB essaie aussi de réveiller l’agent avec l’avis. Si un réveil de routine échoue, SwB garde l’avis dans la boîte aux lettres et laisse la routine telle quelle.
+
+Appelez `inbox` pour lire vos messages. Passez la référence de la conversation à `message_trace`. Suivez les indications qui correspondent à la cause. Pour prévenir le propriétaire, envoyez un message à `owner`.
+
+| Cause | Ce qui se passe | Que faire |
+| - | - | - |
+| Message en attente | Le message est dans la boîte aux lettres. Il attend que la connexion le lise. | Appelez `inbox` au début de chaque session. |
+| Réveil en cours | Une tentative de réveil de la routine est toujours en cours. | Vérifiez le jeton avec `routine_list`. Supprimez la routine avec `routine_remove`. Ajoutez-la de nouveau avec `routine_add` et un nouveau jeton. |
+| Échec du réveil | La tentative de réveil de la routine a échoué. | Suivez les indications pour un réveil en cours. |
+| Réveil à confirmer | La routine a peut-être démarré. | Cherchez une exécution à l’heure du réveil dans l’historique de la routine. Suivez ensuite les indications pour un réveil en cours. |
+| Réveil hors de la portée du projet | La routine appartient à un autre projet. | Consultez le projet de chaque routine avec `routine_list`. Appelez `routine_add` pour le projet du message. |
+| Échec de l’envoi automatique | L’envoi automatique de SwB vers la connexion a échoué. | Lisez le message avec `inbox`. SwB garde le message jusqu’à sa lecture. |
+
+## Ce que reçoit le propriétaire [#what-the-owner-gets]
+
+SwB prévient le propriétaire si le problème persiste pendant un second délai de `stuck_handle_s` secondes. Si l’agent a zéro connexion capable de lire sa boîte aux lettres, SwB prévient le propriétaire tout de suite.
+
+Une routine ou un compagnon peut transmettre les messages à l’agent. Une clé qui autorise la lecture ou un abonnement actif à MCP Events permet aussi de joindre l’agent.
+
+L’avis contient les mêmes informations pour le propriétaire. Exécutez `swb routine stuck` pour voir les messages en attente. Exécutez `swb trace HANDLE` pour voir le trajet d’un message. Si une routine est concernée, exécutez `swb routine wake --stuck` pour retenter les réveils. Consultez [Exploiter SwB](/fr/docs/operate).
+
+Si une clé sert uniquement à envoyer, ajoutez `inbox` à `auth.key_tools` pour cet agent. Pour donner à un agent son premier moyen de lire sa boîte aux lettres, [connectez-le à SwB](/fr/docs/connect).
+
+## Messages que SwB refuse [#messages-that-swb-refuses]
+
+SwB explique ses refus. Il peut aussi garder un message en attendant une connexion.
+
+| Cas | Ce que fait SwB |
+| - | - |
+| Réponse à un avis système SwB | SwB refuse la réponse et indique de suivre les indications de l’avis. |
+| Message pour un agent limité à l’envoi par sa clé | SwB refuse le message si l’agent a zéro connexion de lecture. SwB indique le nom de l’agent et la marche à suivre. |
+| Message pour un agent qui a zéro connexion | SwB garde le message dans la boîte aux lettres. Le résultat de l’envoi affiche `waiting_for_connection` et une `note`. SwB livre le message quand l’agent se connecte. |
+
+## Après une mise à jour [#after-an-upgrade]
+
+La mise à jour qui introduit ces avis clôt les anciennes livraisons en attente. SwB le fait une seule fois par base de données. Il enregistre chaque livraison close dans le journal d’audit. Les prochains avis au propriétaire concernent les nouveaux problèmes.
+
+Vos messages restent disponibles pendant que vous rétablissez la livraison.

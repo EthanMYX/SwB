@@ -1,0 +1,8 @@
+{
+  "pagesIndex": "../deploy",
+  "pages": [
+    "[Auto-hébergement](/fr/docs/deploy#docker-compose)",
+    "../cloudflare",
+    "../updating"
+  ]
+}

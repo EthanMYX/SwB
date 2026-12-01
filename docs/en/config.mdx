@@ -25,7 +25,7 @@ Use `swb up --public-url https://swb.example.com` to set the public URL on the c
 
 Use `--host` to override `SWB_HOST`. Set a public URL before you use `--host 0.0.0.0` or an address on your local network.
 
-Use `swb up --dir ./my-swb` to read `.env` and `config/switchboard.yaml` from that folder. Use the same `--dir` with `swb init`. With plain `swb up`, use `SWB_CONFIG` to select a different config file.
+Use `swb up --dir ./my-swb` to read `.env` and `config/swb.yaml` from that folder. Use the same `--dir` with `swb init`. With plain `swb up`, use `SWB_CONFIG` to select a different config file.
 
 `swb status`, `swb login-link`, `swb connect` and `swb claim` use `--dir` to find `.env`. They use `--url` to select the server address.
 
@@ -45,9 +45,26 @@ Plain `swb up` keeps existing config files. If the instance has a config file, S
 
 On Linux and macOS, SwB sets the data folder to private mode `0700`. It sets database files to private mode `0600`.
 
-## Blocks
+## Connections [#blocks]
 
-Some blocks can start from credentials in the environment. See [Blocks](/docs/blocks) for setup. The [release environment example](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example) shows the credential names for named workspaces and routines.
+Some blocks can start from credentials in the environment. See [Connect](/docs/connect) for setup. The [release environment example](https://github.com/ZhehanZhang/SwB/blob/main/.env.example) shows the credential names for named workspaces and routines.
+
+### Assistant connections
+
+Set `use` to the connection type. Set `enabled` to `false` to turn off a connection.
+
+| App | Type key | Type value | Enable key |
+| - | - | - | - |
+| [Capy Captain](/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| Routine key | Use |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | Use `project` for a project routine or `general` for a general routine |
+| `blocks.claude-routine.routines.*.slugs` | Extra short names that receive messages for the routine |
+| `blocks.grok-routine.routines.*.primary` | Set `true` to select this routine first for its project |
 
 ### Conductor Cloud [#conductor]
 
@@ -72,7 +89,7 @@ blocks:
 
 Save the API key through the private claim link from `connect(what="conductor")`. For environment setup, set `CONDUCTOR_API_KEY` on the SwB server.
 
-## Owner messages
+## Owner messages [#owner-messages]
 
 SwB first tries the agent with the most recent activity under an owner sign-in in the last 30 minutes. It then tries the project's main agent, set by the project route or `default_target`. The global owner route is the last choice.
 
@@ -94,7 +111,7 @@ Run `swb init` to create the files before you start SwB.
 swb init
 ```
 
-Both commands write `version: 2` to `config/switchboard.yaml` by default. Pass an address to `swb init --public-url` to save it there. On its first run, `swb up` saves the address from `--public-url` or `SWB_PUBLIC_URL`. Add `blocks` to choose which blocks to load. Replace `CAPTAIN_ID` with your Capy Captain ID.
+Both commands write `version: 2` to `config/swb.yaml` by default. Pass an address to `swb init --public-url` to save it there. On its first run, `swb up` saves the address from `--public-url` or `SWB_PUBLIC_URL`. Add `blocks` to choose which blocks to load. Replace `CAPTAIN_ID` with your Capy Captain ID.
 
 ```yaml
 version: 2
@@ -126,7 +143,9 @@ In a key, `*` stands for an entry name or a list item.
 | `public_url` | Public address for MCP and sign-in. OAuth lets an app sign in with your approval |
 | `data_dir` | Path to the data folder. Set it here or with `SWB_DATA_DIR` |
 | `timezone` | Time zone for daily counts and limits. Default `UTC` |
+| `locale` | Language for owner messages and email. It takes priority over the owner's last saved choice. SwB uses `en` by default. |
 | `turn_cap` | Turns before SwB pauses a conversation. Default `200`. Set `null` to turn off the limit |
+| `stuck_handle_s` | Seconds to wait for a wake or mailbox pickup before SwB tells the agent. SwB tells the owner after a second wait of the same length. Default `900` |
 | `blocks` | Blocks to load, named by type or by your own label |
 | `agents` | Agent definitions by name |
 | `agents.*.label` | Display name for an agent |
@@ -178,7 +197,7 @@ Use `private` for the owner and their agents. Use `shared` to open access. List 
 | `blocks.github.owner_ids` | Default list of numeric GitHub user IDs trusted as owners |
 | `blocks.github.spaces.*.owner_ids` | List of numeric GitHub user IDs that replaces the default for this space |
 
-GitHub uses `owner` and `external` trust. On Slack, Discord and Telegram, `known` helps SwB choose whose messages to accept. Messages from other senders keep `external` trust. See [Owner accounts](/docs/blocks/github#owner-accounts) for Work mode setup.
+GitHub uses `owner` and `external` trust. On Slack, Discord and Telegram, `known` helps SwB choose whose messages to accept. Messages from other senders keep `external` trust. See [Owner accounts](/docs/setup/github#owner-accounts) for Work mode setup.
 
 ## MCP
 
@@ -231,6 +250,8 @@ branding:
 | `branding.logo_assets_dir` | Folder for custom logo files |
 | `branding.public_identity` | Internal field fixed at `swb` in this release |
 
+The console uses `default.png` as a fallback avatar.
+
 ## Full reference
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/release/1.0/config/switchboard.example.yaml) has a YAML example with notes.
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) has a YAML example with notes.

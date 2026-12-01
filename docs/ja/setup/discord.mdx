@@ -3,7 +3,11 @@ title: Discord
 description: ボットを使って、Discord のサーバーを SwB に接続します。
 ---
 
+Discord は、メッセージをやり取りするためのチャットサービスです。
+
 SwB はボットとして Discord にサインインします。新しいメッセージは Discord Gateway で受け取ります。Discord Gateway とは、SwB が Discord に対して開く接続です。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
 
 ## 始める前に
 
@@ -15,39 +19,63 @@ SwB はボットとして Discord にサインインします。新しいメッ�
 
 このプロンプトを、SwB のオーナー用クライアントに貼り付けてください。
 
+<span id="ボットを作成する" />
+
 ## Discord のボットを設定する
 
 ### アプリケーションを作成する
 
 https://discord.com/developers/applications を開いてください。**New Application** をクリックしてください。
+
 ### アプリケーションに名前を付ける
 
 名前を入力してください。**Create** をクリックしてください。
+
 ### ボットトークンをリセットする
 
-**Bot** → **Reset Token** をクリックしてください。リセットを確定してください。
+**Bot** → **Reset Token** をクリックしてください。リセットを確定してください。 SwB はこのトークンを使ってボットとしてサインインします。
 
 ### ボットトークンをコピーする
 
 Discord にトークンが表示されている間に、**Copy** をクリックしてください。トークンが表示されるのは 1 回だけです。
+
 ### Message Content Intent を有効にする
 
-**Bot** ページの **Privileged Gateway Intents** で、**Message Content Intent** を有効にしてください。**Save Changes** をクリックしてください。
+**Bot** ページの **Privileged Gateway Intents** で、**Message Content Intent** を有効にしてください。**Save Changes** をクリックしてください。 ボットがメッセージ本文と追加の返信を読めるようになります。
 
 ### トークンを保存する
 
-エージェントから届いた SwB の受け取りリンクを開いてください。欄にトークンを貼り付けてください。
+エージェントから届いた SwB の受け取りリンクを開いてください。欄にトークンを貼り付けてください。 リンク先でトークンを安全に保存できます。
+
+<span id="ボットをサーバーに追加する" />
+
 ### ボットを招待する
 
-エージェントから届いた招待リンクを開いてください。Discord に求められたら、接続するサーバーを選んでください。**Authorize** をクリックしてください。
+エージェントから届いた招待リンクを開いてください。Discord に求められたら、接続するサーバーを選んでください。**Authorize** をクリックしてください。 認証すると、ボットがサーバーにアクセスできます。
 
 ## エージェントの動作
 
-エージェントは `connect(what="discord")` を呼び出します。必要に応じて `discord` ブロックを有効にします。ブロックが有効になると、`connect` か `discord_provision` がボットトークン用の受け取りリンクを返します。
+エージェントは `connect(what="discord")` を呼び出します。必要に応じて Discord を有効にします。接続が有効になると、`connect` か `discord_provision` がボットトークン用の受け取りリンクを返します。
 
 トークンを保存すると、エージェントは `discord_status` を呼び出します。ボット、Gateway の接続、サーバーを確認します。そして、`setup.invite_url` の招待リンクを渡します。
 
-エージェントは、`config/switchboard.yaml` の `blocks.discord.spaces` でサーバーを設定します。スペースは、サーバーを SwB のプロジェクトに結び付けます。エージェントは `guild_id` と `owner_ids` を設定します。エージェントに `discord_post` を使わせるときは、`blocks.discord.agents` でアクセスを与えてください。ファイルを編集したら、SwB を再起動してください。
+エージェントは、サーバーの承認リンクを渡します。リンクを開いて、**Approve** を選択してください。SwB はサーバーをスペースとして追加し、あなたをオーナーにして、エージェントにアクセスを与えます。スペースは、サーバーを SwB のプロジェクトに結び付けます。SwB はそのスペースをすぐに使います。
+
+`discord_status` の `discovered.guilds` でサーバー ID を確認してください。そのサーバー ID を、設定ファイルのスペースに追加してください。スペースには、1 つの Discord サーバーの設定が入ります。
+
+```yaml
+blocks:
+  discord:
+    use: discord
+    spaces:
+      home:
+        guild_id: "100000000000000001"
+        owner_ids: ["100000000000000002"]
+        default_target: claude
+    agents: {claude: [home]}
+```
+
+オーナーを設定するときは、ボットにダイレクトメッセージを送ってください。`discord_status` の `discovered.dm_users` で、自分のユーザー ID を確認してください。その ID を `owner_ids` に入れてください。
 
 ## 認証情報
 
@@ -68,4 +96,66 @@ Gateway のコード `4014` が出たら、**Message Content Intent** を有効�
 
 Gateway のコード `4004` が出たら、Discord のボットトークンをリセットしてください。トークンをサーバーの環境で設定している場合は、そこで置き換えて SwB を再起動してください。受け取りリンクで保存した場合は、新しい受け取りリンクを使ってください。
 
-ボットがサーバーにいるのに、チャンネルで黙ったままの場合は、そのチャンネルの権限を確認してください。
+チャンネルでボットからの返信を受け取るには、そのチャンネルでボットに必要な権限を設定してください。
+
+## リファレンス
+
+### Discord から送る [#send-from-discord]
+
+`@swb claude check the build` のように、ボットをメンションして送信先の短い名前を書いてください。スレッドを有効にすると、SwB は送られたメッセージからスレッドを始め、送信者をそのスレッドに追加できます。SwB はそこに回答を投稿します。続きのメッセージでは、スレッドの送信先を使い回せます。ペルソナを有効にすると、対象の返信にはエージェントの名前と画像が付きます。
+
+### 応答するエージェントを選ぶ [#choose-who-answers]
+
+`/use name` でチャットのメインエージェントを選びます。スレッドのエージェントを選ぶには、そのスレッドでコマンドを使います。Discord はコマンドを使った本人にだけ結果を表示します。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+### ほかの人と共有する [#share-with-other-people]
+
+チャンネルと送信先は、既定で非公開です。ほかの人にアクセスを与えるときは、チャンネルと送信先の両方を共有してください。`channel:<space>/<channel id>` と `target:<slug>` を使います。特定のユーザーにアクセスを与えるときは、アクセスリストに `discord:<user id>` を追加してください。
+
+### 設定 [#block-settings]
+
+ボットの名前と画像を変えるときは、Settings で Discord を開いてください。特定のサーバーでは、スペース用のプロフィールを使ってください。サーバーでの名前を設定するには、ボットに Change Nickname の権限を与えてください。
+
+そのサーバーでのエージェントの返信すべてにスペースのプロフィールを使うときは、**Post every agent as this bot** をオンにしてください。各返信を送ったエージェントは Audit に表示されます。
+
+| キー | 用途 |
+| - | - |
+| `blocks.discord` | Discord のボットとそのスペースの設定 |
+| `blocks.discord.use` | Discordを読み込みます |
+| `blocks.discord.enabled` | `true` で接続を読み込み、`false` で止めます |
+| `blocks.discord.token_env` | ボットトークンの環境変数の名前 |
+| `blocks.discord.application_id` | 招待リンク用の Discord のアプリケーション ID。SwB は Discord から ID を読むこともできます |
+| `blocks.discord.connect` | `true` にすると、Discord からリアルタイムのイベントを受け取ります。API の呼び出しだけをテストするときは `false` を設定します |
+| `blocks.discord.message_content` | `true` にすると、スレッドの続きのメッセージも含めて本文を読みます。Developer Portal で Message Content Intent を有効にしてください |
+| `blocks.discord.threads` | `true` にすると、サーバーのテキストチャンネルでの返信のために公開スレッドを始めます |
+| `blocks.discord.personas` | `true` にすると、Webhook で送るサーバーの投稿にエージェントの名前と画像を使います。ボットに Manage Webhooks の権限を与えてください |
+| `blocks.discord.avatar` | ボットのプロフィールの画像のファイル名 |
+| `blocks.discord.ack_reaction` | ボット宛てのメッセージの受信を示す絵文字。このリアクションを止めるときは `null` を設定します |
+| `blocks.discord.dm_space` | ダイレクトメッセージにルーティングとオーナーの設定を適用するスペース。既定値は、最初に設定したスペースです |
+| `blocks.discord.dm_mode` | ほかの人からのダイレクトメッセージのモード。ダイジェストにまとめるときは `watch`、破棄するときは `off` を使います |
+| `blocks.discord.daily_cap` | ツールで投稿や返信をする各操作の 1 日あたりの上限。上限を外すときは `null` を設定します |
+| `blocks.discord.refresh_minutes` | 送信先の一覧を更新する間隔（分）。既定値は `30` です |
+| `blocks.discord.target_aliases` | 追加の送信先の名前を、既存の送信先に対応付けます |
+| `blocks.discord.agents` | 各エージェントが投稿とイベントの受信をできるスペース。すべてのスペースには `*` を使います |
+
+プロジェクトのルートを通じてエージェントを起こすときは、[チャンネルモード](/ja/docs/channel-modes)を使ってください。
+
+### スペースとチャンネル [#spaces-and-channels]
+
+| キー | 用途 |
+| - | - |
+| `blocks.discord.spaces` | SwB で使う名前を、Discord サーバーの設定に対応付けます |
+| `blocks.discord.spaces.*.guild_id` | Discord のサーバー ID。1 つのスペースで省略すると、自動で照合します。その場合、スペースのオーナーが所有する使えるサーバーが、ちょうど 1 つ必要です |
+| `blocks.discord.spaces.*.owner_ids` | オーナーとして扱う Discord のユーザー ID。既定値は Discord アプリの所有者です |
+| `blocks.discord.spaces.*.known` | 既知の Discord のユーザー ID を表示名に対応付けます |
+| `blocks.discord.spaces.*.default_target` | 送信先の名前を省略して SwB 宛てに送った新しいメッセージの送信先 |
+| `blocks.discord.spaces.*.project` | このスペースの既定の SwB プロジェクト |
+| `blocks.discord.spaces.*.channel_projects` | チャンネル ID か、`#` で始まる名前ごとに SwB のプロジェクトを設定します |
+| `blocks.discord.spaces.*.mode` | スペースのモード。チャンネルかスレッドのモードで上書きできます |
+| `blocks.discord.spaces.*.channels` | チャンネルかスレッドの ID ごとに、モードや詳しい設定を指定します |
+| `blocks.discord.spaces.*.channels.*.mode` | 1 つのチャンネルかスレッドのモード |
+| `blocks.discord.spaces.*.channels.*.actions` | `triage` モードで許可する操作。`reply` や `notify_owner` などです |
+| `blocks.discord.spaces.*.listen` | `assist` モードを使うチャンネルかスレッドの ID を指定する、以前の設定 |
+| `blocks.discord.spaces.*.bot_posts_per_hour` | 1 時間に 1 つのスレッドでボットが投稿できる最大の数。既定値は `20` です |

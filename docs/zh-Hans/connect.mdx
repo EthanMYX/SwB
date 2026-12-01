@@ -1,29 +1,25 @@
 ---
-title: 连接你的智能体
+title: 连接
 description: 把 SwB 添加到智能体，并设置它们的连接。
 ---
 
+连接就是把应用与 SwB 关联起来。之后，应用可以收发消息并共享记忆。每一行说明应用如何连接、消息如何送达，以及应用在哪里运行。选择应用即可打开它的设置指南。
+
+智能体是能读取和发送 SwB 消息的 AI。
+
+<AppCompat lang="zh-Hans" />
+
+部署 SwB 后再连接应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。要用一个提示词连接多个应用，请使用[连接你的应用](/zh-Hans/docs/get-started#connect-your-apps)。
+
 ## 把 SwB 添加到智能体
 
-如果应用与 SwB 在同一台电脑上，选择[所有者权限或配对](/zh-Hans/docs/setup/mcp-client)。如果应用运行在服务器上，把 SwB 添加为远程 MCP 服务器，并填写你的公网 MCP 地址，例如 `https://swb.example.com/mcp`。然后在 SwB 页面上批准这个应用的 [OAuth 登录](/zh-Hans/docs/owner-login#智能体登录)。
-
-| 应用 | 添加 SwB 的位置 |
-| - | - |
-| [本地 MCP 客户端](/zh-Hans/docs/setup/mcp-client) | 使用所有者密钥，或用配对码配对。在运行 SwB 的电脑上使用 `http://localhost:8870/mcp`。 |
-| Claude 和 Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex、Gemini CLI 和其他编程智能体 | `swb connect coding-agent --choose agent=codex` |
-
-如果是编程智能体，运行 `swb connect coding-agent` 列出支持的名称，再把 `codex` 换成列表中的名称。
+应用与 SwB 在同一台电脑上时，选择[所有者权限或配对](/zh-Hans/docs/setup/mcp-client)。应用在服务器上运行时，把 SwB 添加为远程 MCP 服务器。填写你的公网 MCP 地址，例如 `https://swb.example.com/mcp`。然后在 SwB 页面上批准该应用的 [OAuth 登录](/zh-Hans/docs/owner-login#智能体登录)。
 
 ## 问你的智能体
 
 拥有所有者权限的智能体可以设置其他连接。使用配对密钥的智能体遇到仅限所有者执行的步骤时，会给你一条终端命令。
 
-所有者权限有两种来源，一是经所有者批准的 OAuth 登录，二是 `SWB_KEY_<NAME>` 中的密钥。凭据要对范围、工具和目标都有完整的访问权限。`auth.key_scopes`、`auth.key_tools` 和 `auth.key_targets` 这三项设置会限制这种访问权限。
+要获得所有者权限，请用经所有者批准的 OAuth 登录或 `SWB_KEY_<NAME>` 中的密钥。请使用对范围、工具和目标都有完整访问权限的凭据。`auth.key_scopes`、`auth.key_tools` 和 `auth.key_targets` 可以限制访问权限。
 
 | 你的请求 | 智能体的操作 |
 | - | - |
@@ -33,7 +29,7 @@ description: 把 SwB 添加到智能体，并设置它们的连接。
 | 把这个发给我的 Capy Captain。 | 发送任务并等待回复 |
 | 你可以发送到哪些目标？ | 列出这个智能体可以发送到的目标 |
 
-智能体调用 `connect` 工具，SwB 返回该平台的下一步。如果某一步需要令牌，SwB 会给出一个一次性认领链接。打开链接，把令牌粘贴进去。认领链接的说明见[凭据](/zh-Hans/docs/credentials)。
+智能体调用 `connect` 工具。SwB 返回该平台的下一步操作。需要令牌时，SwB 会提供一次性认领链接。打开链接。在页面中粘贴令牌。认领链接的说明见[凭据](/zh-Hans/docs/credentials)。
 
 ## 智能体指引
 
@@ -50,7 +46,7 @@ On every wake, call swb_guide and follow its guidance.
 | 智能体 | 技能 |
 | - | - |
 | Capy Captain 或协调者 | `swb-captain` |
-| 编程智能体 | `swb-coding-agent` |
+| 终端智能体 | `swb-coding-agent` |
 | routine 或其他智能体 | `swb-routine` |
 
 让智能体调用 `swb_guide(trigger="setup")`，获取与你的 SwB 版本对应的安装指引。
@@ -62,11 +58,11 @@ On every wake, call swb_guide and follow its guidance.
 /plugin install swb@swb
 ```
 
-使用 Codex、Gemini CLI 或 Cursor 时，在终端运行对应的命令。
+使用 Codex、Antigravity CLI 或 Cursor 时，在终端运行对应的命令。
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 
@@ -76,7 +72,7 @@ npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 
 ## 在终端中连接
 
-在 SwB 实例文件夹中运行 `swb connect PLATFORM`，把 `PLATFORM` 换成平台名称，例如 `slack`。这条命令使用 `.env` 中的所有者密钥，默认连接本地的 SwB 地址。用 `--dir` 指定实例文件夹，用 `--url` 设置 SwB 地址。运行 `swb login-link` 可以获取一次性的所有者登录链接。
+在 SwB 实例文件夹中运行 `swb connect PLATFORM`。把 `PLATFORM` 换成平台名称，例如 `slack`。命令使用 `.env` 中的所有者密钥。它默认连接本地 SwB 地址。用 `--dir` 指定实例文件夹。用 `--url` 设置 SwB 地址。运行 `swb login-link` 获取一次性的所有者登录链接。
 
 ```bash
 swb connect mcp-client
@@ -86,9 +82,9 @@ swb connect grok
 
 ## 用配对码连接
 
-配对会为新智能体生成一个专属密钥。让一个以所有者身份登录的智能体调用 `connect_code`，并告诉它新智能体的名称。配对码只能使用一次，有效期为 10 分钟。新智能体调用 `POST /connect`，用配对码换取自己的密钥。完整的配对流程见 [MCP 客户端](/zh-Hans/docs/setup/mcp-client)。
+配对会为新智能体生成专属密钥。让以所有者身份登录的智能体调用 `connect_code`。告诉它新智能体的名称。配对码为一次性使用，有效期为 10 分钟。新智能体通过 `POST /connect` 用配对码换取自己的密钥。完整的配对流程见 [MCP 客户端](/zh-Hans/docs/setup/mcp-client)。
 
-要在控制台中生成配对码，打开 **Tokens**，再打开 **Pairing code**。输入智能体名称，选择 **Create code**。SwB 会把表单提交到 `POST /pairing/code`。
+要在控制台中生成配对码，打开 **Tokens** → **Pairing code**。输入智能体名称。选择 **Create code**。SwB 会把表单提交到 `POST /pairing/code`。
 
 配对会授予 `agent:<name>` 的记忆访问权限，以及 `auth.key_scopes` 中为该智能体设置的各个范围。如果配对码指定了项目，还会授予该项目的记忆范围。
 
@@ -100,9 +96,9 @@ swb connect grok
 
 ## 收件箱事件流
 
-`POST /connect` 返回 `inbox_events_url`，也就是 `GET /inbox/events` 的 URL。请求这个 URL 时带上 `Authorization: Bearer <key>`，其中的密钥是配对智能体的密钥。SwB 会在密钥的访问权限内发送该智能体的收件箱消息。只要连接保持打开，这些服务器发送事件（SSE）就会持续到达。Watch 摘要和上下文条目改用 `inbox` 读取。
+`POST /connect` 返回 `inbox_events_url`，也就是 `GET /inbox/events` 的地址。访问这个地址时带上 `Authorization: Bearer <key>`。使用配对智能体的密钥。SwB 按密钥的访问权限发送该智能体的收件箱消息。连接保持打开时，服务器会持续发送事件（SSE）。用 `inbox` 读取 Watch 摘要和上下文条目。
 
-事件流以一个 `ready` 事件开始。每个 `item` 事件携带一份 JSON 数据，其中包含 `cursor`、对话的 `handle` 和消息数据。事件 ID 就是 cursor，它标记事件流中的一个位置。
+事件流从 `ready` 事件开始。每个 `item` 事件的 JSON 数据包含 `cursor`、对话标识 `handle` 和消息数据。事件 ID 与 cursor 相同，用于标记事件流中的位置。
 
 事件流默认从最新位置开始。要从中断处继续，在 `Last-Event-ID` 请求头或 `after` 查询参数中发送最后一个事件 ID。`reply` 和 `get_message` 的输入参数见[消息](/zh-Hans/docs/tools#消息)。
 
@@ -117,8 +113,10 @@ swb connect grok
 | `setup-claude` | `swb://setup/claude` | [/zh-Hans/docs/setup/claude](/zh-Hans/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/zh-Hans/docs/setup/claude-project](/zh-Hans/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/zh-Hans/docs/setup/coding-agent](/zh-Hans/docs/setup/coding-agent) |
+| `setup-openclaw` | `swb://setup/openclaw` | [/zh-Hans/docs/setup/openclaw](/zh-Hans/docs/setup/openclaw) |
 | `setup-orca` | `swb://setup/orca` | [/zh-Hans/docs/setup/orca](/zh-Hans/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/zh-Hans/docs/setup/paseo](/zh-Hans/docs/setup/paseo) |
+| `setup-rex` | `swb://setup/rex` | [/zh-Hans/docs/setup/rex](/zh-Hans/docs/setup/rex) |
 | `setup-amp` | `swb://setup/amp` | [/zh-Hans/docs/setup/amp](/zh-Hans/docs/setup/amp) |
 | `setup-conductor` | `swb://setup/conductor` | [/zh-Hans/docs/setup/conductor](/zh-Hans/docs/setup/conductor) |
 | `setup-agent-tool` | `swb://setup/agent-tool` | [/zh-Hans/docs/setup/agent-tool](/zh-Hans/docs/setup/agent-tool) |
@@ -130,12 +128,37 @@ swb connect grok
 | `setup-github` | `swb://setup/github` | [/zh-Hans/docs/setup/github](/zh-Hans/docs/setup/github) |
 | `setup-grok` | `swb://setup/grok` | [/zh-Hans/docs/setup/grok](/zh-Hans/docs/setup/grok) |
 | `setup-grok-bot` | `swb://setup/grok-bot` | [/zh-Hans/docs/setup/grok-bot](/zh-Hans/docs/setup/grok-bot) |
+| `setup-imessage` | `swb://setup/imessage` | [/zh-Hans/docs/setup/imessage](/zh-Hans/docs/setup/imessage) |
 | `setup-mcp-client` | `swb://setup/mcp-client` | [/zh-Hans/docs/setup/mcp-client](/zh-Hans/docs/setup/mcp-client) |
 | `setup-muse` | `swb://setup/muse` | [/zh-Hans/docs/setup/muse](/zh-Hans/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/zh-Hans/docs/setup/slack](/zh-Hans/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/zh-Hans/docs/setup/telegram](/zh-Hans/docs/setup/telegram) |
+| `setup-lark` | `swb://setup/lark` | [/zh-Hans/docs/setup/lark](/zh-Hans/docs/setup/lark) |
+| `setup-matrix` | `swb://setup/matrix` | [/zh-Hans/docs/setup/matrix](/zh-Hans/docs/setup/matrix) |
 | `setup-wechat` | `swb://setup/wechat` | [/zh-Hans/docs/setup/wechat](/zh-Hans/docs/setup/wechat) |
+| `setup-agent-of-empires` | `swb://setup/agent-of-empires` | [/docs/setup/agent-of-empires](/zh-Hans/docs/setup/agent-of-empires) |
+| `setup-antigravity-cli` | `swb://setup/antigravity-cli` | [/docs/setup/antigravity-cli](/zh-Hans/docs/setup/antigravity-cli) |
+| `setup-bb` | `swb://setup/bb` | [/docs/setup/bb](/zh-Hans/docs/setup/bb) |
+| `setup-boxes` | `swb://setup/boxes` | [/docs/setup/boxes](/zh-Hans/docs/setup/boxes) |
+| `setup-claude-code` | `swb://setup/claude-code` | [/docs/setup/claude-code](/zh-Hans/docs/setup/claude-code) |
+| `setup-claude-squad` | `swb://setup/claude-squad` | [/docs/setup/claude-squad](/zh-Hans/docs/setup/claude-squad) |
+| `setup-cmux` | `swb://setup/cmux` | [/docs/setup/cmux](/zh-Hans/docs/setup/cmux) |
+| `setup-codex` | `swb://setup/codex` | [/docs/setup/codex](/zh-Hans/docs/setup/codex) |
+| `setup-devin` | `swb://setup/devin` | [/docs/setup/devin](/zh-Hans/docs/setup/devin) |
+| `setup-emdash` | `swb://setup/emdash` | [/docs/setup/emdash](/zh-Hans/docs/setup/emdash) |
+| `setup-factory` | `swb://setup/factory` | [/docs/setup/factory](/zh-Hans/docs/setup/factory) |
+| `setup-happy` | `swb://setup/happy` | [/docs/setup/happy](/zh-Hans/docs/setup/happy) |
+| `setup-herdr` | `swb://setup/herdr` | [/docs/setup/herdr](/zh-Hans/docs/setup/herdr) |
+| `setup-hoplite` | `swb://setup/hoplite` | [/docs/setup/hoplite](/zh-Hans/docs/setup/hoplite) |
+| `setup-maestro` | `swb://setup/maestro` | [/docs/setup/maestro](/zh-Hans/docs/setup/maestro) |
+| `setup-monocode` | `swb://setup/monocode` | [/docs/setup/monocode](/zh-Hans/docs/setup/monocode) |
+| `setup-multica` | `swb://setup/multica` | [/docs/setup/multica](/zh-Hans/docs/setup/multica) |
+| `setup-openchamber` | `swb://setup/openchamber` | [/docs/setup/openchamber](/zh-Hans/docs/setup/openchamber) |
+| `setup-orchestrator` | `swb://setup/orchestrator` | [/docs/setup/orchestrator](/zh-Hans/docs/setup/orchestrator) |
+| `setup-paradev` | `swb://setup/paradev` | [/docs/setup/paradev](/zh-Hans/docs/setup/paradev) |
+| `setup-tembo` | `swb://setup/tembo` | [/docs/setup/tembo](/zh-Hans/docs/setup/tembo) |
+| `setup-traycer` | `swb://setup/traycer` | [/docs/setup/traycer](/zh-Hans/docs/setup/traycer) |
 
 ## Companion
 
-按 [Companion 指南](/zh-Hans/docs/companion)配对设备，并选择智能体可以使用的功能。
+按 [Companion 指南](/zh-Hans/docs/companion)配对设备。选择智能体可以使用的功能。

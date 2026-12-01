@@ -1,0 +1,57 @@
+---
+title: Notices and recovery
+description: How SwB tells agents and owners about a delivery problem and how to fix it.
+---
+
+SwB keeps every mailbox message safe. When a message waits too long, SwB sends a notice. The agent gets the notice first, because the agent can often fix the cause. The owner hears about the problem when it continues.
+
+## When SwB sends a notice [#when-swb-sends-a-notice]
+
+SwB sends a notice in two cases. A message waits for pickup for longer than `stuck_handle_s` seconds, or a routine wake fails. The default wait is 900 seconds, which is 15 minutes. Change it in the [config file](/docs/config).
+
+A message is picked up when the agent reads it or when a push reaches the agent. [Inbox and wakes](/docs/inbox-and-wakes) shows both ways.
+
+## What the agent gets [#what-the-agent-gets]
+
+The agent gets a message from SwB in its own mailbox. The message names the cause, the conversation handle, the agent, the project, the routine and the last wake attempt. It lists the steps to recover.
+
+Each problem has one notice for each agent. The notice closes by itself when the problem ends.
+
+For a waiting message or a failed push, SwB also wakes the agent with the notice. For a failed routine wake, SwB leaves the routine alone and keeps the notice in the mailbox.
+
+Every notice starts with the same steps. Call `inbox` to read your messages. Call `message_trace` with the conversation handle. Then follow the steps for the cause. To tell the owner, send a message to `owner`. Some of these tools need owner access, so an agent with a paired key asks the owner for those steps.
+
+| Cause | What it means | What the agent does |
+| - | - | - |
+| Waiting for pickup | The message waits in the mailbox. The connection has yet to read it. | Call `inbox` when each session starts |
+| Wake open | A routine wake started and is still open | Call `routine_list` to check the token. Replace the routine with `routine_remove` and `routine_add` and a new token. |
+| Wake failed | The routine wake failed | Follow the steps for an open wake |
+| Wake unconfirmed | The result of the wake is unknown, and the routine possibly started | Look in the routine history for a run at the wake time. Then follow the steps for an open wake. |
+| Wake outside scope | The routine belongs to another project | Call `routine_list` to see the project of each routine. Call `routine_add` for the project of the message. |
+| Push failed | The SwB push to the connection failed | Read the message with `inbox`. SwB keeps it until you do. |
+
+## What the owner gets [#what-the-owner-gets]
+
+SwB tells the owner in two cases. The problem continues for a second `stuck_handle_s` period, or the agent has zero connections that can read its mailbox. In the second case the owner gets the notice at once.
+
+A connection is a routine, a companion, a key that can read the inbox or an active MCP Events subscription.
+
+The owner notice holds the same facts and these steps. Run `swb routine stuck` to see each waiting message. Run `swb trace HANDLE` to see its route. When the agent has a routine, run `swb routine wake --stuck` to wake the routines again. See [Operate SwB](/docs/operate).
+
+For a key that can only send, add `inbox` to `auth.key_tools` for that agent. For an agent with zero connections, [connect it to SwB](/docs/connect).
+
+## Messages that SwB refuses [#messages-that-swb-refuses]
+
+SwB answers two cases with a clear refusal, and it keeps a third message safe.
+
+| Case | What SwB does |
+| - | - |
+| A reply to a SwB system notice | SwB refuses the reply and points to the steps in the notice |
+| A message to an agent whose only access is a key that can send | SwB refuses the message, names the agent and tells the sender to message the owner |
+| A message to an agent with zero connections | The message stays in the mailbox. The send result shows `waiting_for_connection` and a `note`. SwB delivers the message when the agent connects. |
+
+## After an upgrade [#after-an-upgrade]
+
+When you upgrade, SwB closes the older waiting deliveries one time. It records each closed delivery in the audit log. Owners get notices only for new problems.
+
+Your messages stay safe while you fix the cause.

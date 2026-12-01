@@ -23,14 +23,14 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto(path);
         await page.evaluate(() => document.fonts.ready);
         const boxes = await headerBoxes(page);
-        expect(Object.keys(boxes), `${width}px ${path}`).toContain('version');
+        expect(Object.keys(boxes), `${width}px ${path}`).toContain(width < 768 ? 'menu' : 'version');
         reference ??= boxes;
         expect(boxes, `${width}px ${path}`).toEqual(reference);
       }
       if (width < 640) return;
       await page.goto('/');
       await page.evaluate(() => document.fonts.ready);
-      for (const [item, url] of [['docs', /\/docs$/], ['about', /\/about$/], ['setup', /\/docs\/setup$/]] as const) {
+      for (const [item, url] of [['docs', /\/docs$/], ['about', /\/about$/], ['setup', /\/docs\/connect$/]] as const) {
         await page.locator(`#nd-nav [data-header-item="${item}"]`).click();
         await expect(page).toHaveURL(url);
         await page.waitForTimeout(300);

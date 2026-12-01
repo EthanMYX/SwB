@@ -1,0 +1,73 @@
+---
+title: Claude Code
+description: 将 Claude Code 接入 SwB。
+---
+
+Claude Code 是在你电脑的终端中运行、可以修改代码的 AI 智能体。
+
+应用可以通过 MCP 使用其他服务的工具。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="claude-code" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会把 Claude Code 连接到 SwB。
+
+请具有 SwB 所有者权限的智能体执行下面的调用。选用 SwB 返回的授权方式。
+
+```text
+connect(what="coding-agent", choose={"agent":"claude-code"})
+```
+
+如果 SwB 返回配对码，请用它[换取密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。使用 SwB 返回的设置。
+
+## 登录 SwB [#sign-in]
+
+在终端中运行下面的命令。
+
+```bash
+claude mcp add --transport http --scope user swb https://swb.example.com/mcp
+```
+
+启动 Claude Code。输入 `/mcp`。选择 **swb** 并按回车键。选择 **Authenticate**。在授权页面确认客户端为 Claude Code。在 **Connect to SwB** 页面点击 **Approve**。
+
+## 检查连接 [#check-connection]
+
+运行下面的命令，确认列表中有 `swb`。
+
+```sh
+claude mcp list
+```
+
+请 Claude Code 调用 `setup_test`。请 Claude Code 用 `inbox` 读取测试消息。请 Claude Code 用 `reply` 回复。
+
+## Claude Code 频道 [#claude-code-channel]
+
+频道把 `claude-code` 邮箱中的消息发送到打开的 Claude Code 会话。Claude Code 频道目前是研究预览版。
+
+生成一个至少 24 个字符的随机密钥，以 `SWB_KEY_CHANNEL` 为名保存到服务器的私有 `.env` 文件中。重启 SwB 以加载密钥。这个密钥拥有 `claude-code` 邮箱的读取权限。然后安装 [Bun](https://bun.sh)，并在 Claude Code 中添加插件。
+
+```text
+/plugin marketplace add ZhehanZhang/SwB
+/plugin install swb@swb
+```
+
+在 **SwB URL** 中填你的 SwB 基础地址。在 **Channel key** 中填 `SWB_KEY_CHANNEL` 的值。用下面的命令启动 Claude Code 并加载频道。
+
+```bash
+claude --dangerously-load-development-channels plugin:swb@swb
+```
+
+首次运行时，频道从新消息开始接收。之后每次运行，它从保存的位置继续。要通过 SwB 回复，使用另一条 MCP 连接中的 `reply`。
+
+## 参考 [#reference]
+
+用 `wait` 等待消息。
+
+### 状态钩子 [#status-hooks]
+
+设置[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，在 SwB 中查看会话状态。
+
+将 `channel/hooks/hooks.json` 中的 `hooks` 合并到 `~/.claude/settings.json`。SwB 插件已包含这些钩子。

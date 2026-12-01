@@ -1,0 +1,28 @@
+---
+title: Paradev
+description: Paradev のエージェントを SwB に接続します。
+---
+
+Paradev では、複数のターミナルエージェントをチームとして動かせます。SwB は、そこで使うエージェントに接続します。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="paradev" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。そのエージェントが、Paradev で使うターミナルエージェントの設定を取得します。
+
+## エージェントを接続する [#connect-agent]
+
+<CodingAgentSteps app="paradev" lang="ja" />
+
+## 接続したあと [#after-connect]
+
+Paradev で新しいセッションを開いてください。エージェントは SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。
+
+セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
+
+## リファレンス [#reference]
+
+Paradev の詳細は [paradev.com](https://paradev.com) をご覧ください。

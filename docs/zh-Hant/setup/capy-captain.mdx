@@ -3,13 +3,17 @@ title: Capy Captain
 description: 把 SwB 的工作路由給 Capy Captain，再把回覆帶回來。
 ---
 
-Capy Captain 是負責指揮一組討論串的 Capy 代理。SwB 把任務傳送給 Captain，再把每則回覆送回傳送者。
+Capy 是執行並指揮一組代理的應用程式。Captain 指揮一組討論串。SwB 把任務傳送給 Captain，再把每則回覆送回傳送者。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 開始之前
 
 需要同一個組織中的 Capy 帳號、專案和 Captain。服務使用者是供軟體使用的 Capy 帳號。
 
 啟用 `capy` 模組。在 Capy 的 **Settings** → **MCP & plugins** 中加入 SwB。使用具備完整擁有者存取權的 SwB 用戶端。
+
+Capy 透過 OAuth 以 `capy` 的身分登入 SwB。
 
 ## 複製設定提示詞
 
@@ -31,10 +35,6 @@ Capy Captain 是負責指揮一組討論串的 Capy 代理。SwB 把任務傳送
 
 開啟代理提供的認領連結，把金鑰貼到 **Token**，再選取 **Save token**。
 
-### 重新啟動 SwB
-
-代理要求時，重新啟動 SwB，SwB 隨後會載入金鑰。
-
 ### 建立 Capy Captain
 
 如有需要，建立一個 Capy Captain。選擇專案，以及要執行 Captain 的機器。
@@ -49,21 +49,21 @@ Capy Captain 是負責指揮一組討論串的 Capy 代理。SwB 把任務傳送
 
 ### 分享 Capy Captain
 
-開啟 Capy Captain 的選單，選取 **Share**，把存取權授予服務使用者。如果 Captain 在已配對裝置上執行，也把該裝置的存取權授予服務使用者。 {/* unverified */}
+開啟 Capy Captain 的選單，選取 **Share**，把存取權授予服務使用者。如果 Captain 在已配對裝置上執行，也把該裝置的存取權授予服務使用者。
 
 ### 儲存傳送金鑰
 
 開啟第二個認領連結，把金鑰貼到 **Token**，再選取 **Save token**。
 
-### 再次重新啟動 SwB
+### 告訴代理
 
-重新啟動 SwB，然後告訴代理你已完成。
+告訴代理你已完成。SwB 會立即使用儲存的金鑰。
 
 ## 代理會做什麼
 
 從具備完整擁有者存取權的用戶端呼叫 `connect(what="capy-captain")`。如果 SwB 需要讀取金鑰，會回傳一個認領連結。認領連結是用來輸入憑證的私有頁面。
 
-重新啟動後，`connect` 會列出可用的 Captain。確認由哪個 Captain 接收工作，再呼叫 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。如果要建立專案路由，在 `choose` 中加入 `"project":"<project>"`。路由告訴 SwB 要把工作送到哪裡。
+儲存金鑰後，`connect` 會列出可用的 Captain。確認由哪個 Captain 接收工作，再呼叫 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。如果要建立專案路由，在 `choose` 中加入 `"project":"<project>"`。路由告訴 SwB 要把工作送到哪裡。
 
 如果代理需要服務金鑰才能傳送，SwB 會要求提供。用 `capy_captains`、`routes_list` 和 `routes_resolve` 檢查路由。
 
@@ -86,6 +86,48 @@ Capy 金鑰沿用所屬帳號的權限。如果 `connect` 要求新的讀取金�
 
 如果傳送失敗並出現存取錯誤，檢查服務使用者對專案、Captain 和已配對裝置的存取權。
 
-伺服器環境中的值優先於用認領連結儲存的值。到伺服器環境中修改，再重新啟動 SwB。
+建議使用認領連結。SwB 會立即使用以認領連結儲存的金鑰。伺服器環境中的值優先於以認領連結儲存的值。如果要修改這個值，更新伺服器環境，再重新啟動 SwB。
 
 如果要更換遺失的金鑰，在 **Settings** → **API** 中撤銷它，再建立新金鑰。每個認領連結只能使用一次，30 分鐘後過期。
+
+## 參考 [#reference]
+
+### 傳送給 Captain [#captain-routing]
+
+將 `to` 留空即可使用專案路由。只有在 SwB 恰好找到一位 Captain 時，才可使用保留名稱 `captain`。其餘情況使用已命名的別名或完整位址，例如 `capy:captain:jam_...`。呼叫 `targets` 查詢位址。
+
+SwB 會追蹤 Capy 討論串的更新，並把更新送到傳送者的信箱。重新啟動後，SwB 會從上次儲存的位置繼續追蹤近期的工作。
+
+| 路由模式 | 傳送時的行為 |
+| - | - |
+| `captain_thread` | 傳送一則訊息給 Capy Captain |
+| `new_thread` | 開啟一個新的團隊討論串 |
+
+### MCP Tasks [#mcp-tasks]
+
+Capy 模組會為 MCP 2026-07-28 用戶端啟用 [MCP Tasks](/zh-Hant/docs/how-it-works#對話)。用戶端用 `server/discover` 找到這項功能，並在每次 `send` 給 Capy 時自行選用。其他情況都使用一般對話。
+
+### 傳送用的金鑰 [#send-keys]
+
+Capy 會顯示傳送用的金鑰屬於哪個帳號。SwB 先嘗試代理的金鑰，再嘗試服務金鑰。在 `personal` 模式下，Capy 帳號金鑰是最後的選擇。以擁有者身分登入後，可在 `/healthz` 查看每個代理的首選金鑰和金鑰檢查結果。
+
+### 專案自動連結 [#project-links]
+
+代理建立 SwB 專案時，Capy 模組會尋找相符的 Capy 專案。存放庫相符優先於名稱相符。只找到一個相符專案時，SwB 會連結這兩個專案。如果連結的專案正好只有一個使用中的 Capy Captain，SwB 的自動路由會使用這個 Captain。
+
+### 設定 [#configuration-reference]
+
+在 `config/swb.yaml` 中設定 `capy`。
+
+| 鍵 | 用途 |
+| - | - |
+| `api_base` | Capy API 的基底網址。預設為 `https://api.capy.ai/api/v1` |
+| `identity` | `service` 使用代理金鑰和服務金鑰。`personal` 另外允許把 Capy 帳號金鑰當作最後的選擇 |
+| `send_key_env` | 存放服務傳送金鑰的變數名稱 |
+| `default_route` | 一次性設定初始的全域 Capy 路由。填入 Capy 目標，例如 `captain:<id>` |
+| `captain_delivery` | Capy Captain 或討論串忙碌時，Capy 傳遞訊息的方式。可用的值為 `queue`、`steer` 和 `interrupt`。預設為 `queue` |
+| `daily_cap` | Capy 委派的每日上限。設為 `null` 可取消上限 |
+| `duplicate_window_s` | 傳送者、目標、標題和任務都相同時，重複使用同一個對話識別碼的秒數。預設為 `600` |
+| `max_file_bytes` | 每次傳送的附件總大小上限，單位為位元組。預設為 `10485760` |
+| `handle_ttl_days` | 啟動時恢復討論串追蹤的天數上限，同時決定 MCP 任務的存留時間。預設為 `7` |
+| `avatars` | 允許 SwB 擷取 Capy Captain 的頭像。設為 `false` 時改用名稱首字母 |

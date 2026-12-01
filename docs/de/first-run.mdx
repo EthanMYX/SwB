@@ -9,11 +9,11 @@ description: Machen Sie SwB erreichbar, melden Sie sich an und rufen Sie Ihre In
 
 Führen Sie `uvx swb.one up` in einem leeren Ordner aus. Öffnen Sie innerhalb von fünf Minuten den Einmal-Anmeldelink aus Ihrem Terminal. SwB verwendet standardmäßig `http://localhost:8870`. Wenn Sie `SWB_PORT` setzen, verwendet SwB diesen Port in der Adresse. Weitere Startmethoden, auch einen Build aus dem Quellcode, beschreibt [Installation](/de/docs/install).
 
-## Öffentliche Adresse erhalten
+## Öffentliche Adresse erhalten [#get-a-public-address]
 
 Claude, ChatGPT und Grok laufen in der Cloud. Sie brauchen eine öffentliche HTTPS-Adresse, um SwB zu erreichen. Ein Tunnel gibt Ihrem lokalen SwB-Server eine öffentliche Adresse.
 
-Installieren Sie [cloudflared](https://developers.cloudflare.com/tunnel/downloads/). Stellen Sie sicher, dass Ihr Terminal `cloudflared --version` ausführen kann. Wenn SwB läuft, beenden Sie es zuerst. Führen Sie diesen Befehl in Ihrem SwB-Instanzordner aus.
+Installieren Sie [cloudflared](https://developers.cloudflare.com/tunnel/downloads/). Prüfen Sie die Installation im Terminal mit `cloudflared --version`. Beenden Sie eine laufende SwB-Instanz. Führen Sie diesen Befehl in Ihrem SwB-Instanzordner aus.
 
 ```bash
 uvx swb.one up --tunnel cloudflare
@@ -21,7 +21,7 @@ uvx swb.one up --tunnel cloudflare
 
 SwB öffnet einen Cloudflare Quick Tunnel und gibt die öffentliche MCP-Adresse aus. Jeder Neustart mit dieser Option erzeugt eine neue Adresse. Aktualisieren Sie die Adresse in Ihren Apps.
 
-Für Tailscale [installieren Sie Tailscale](https://tailscale.com/download). Melden Sie sich bei Tailscale an. Aktivieren Sie [Funnel](https://tailscale.com/docs/features/tailscale-funnel). Stellen Sie sicher, dass Ihr Terminal `tailscale version` ausführen kann. Verwenden Sie im obigen Befehl `--tunnel tailscale`.
+[Installieren Sie Tailscale](https://tailscale.com/download), wenn Sie diesen Dienst für den Tunnel nutzen möchten. Melden Sie sich bei Tailscale an. Aktivieren Sie [Funnel](https://tailscale.com/docs/features/tailscale-funnel). Prüfen Sie die Installation im Terminal mit `tailscale version`. Verwenden Sie im obigen Befehl `--tunnel tailscale`.
 
 Für eine feste Adresse auf Ihrer eigenen Domain lesen Sie [Benannter Tunnel](/de/docs/cloudflare#named-tunnel).
 

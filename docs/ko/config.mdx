@@ -25,7 +25,7 @@ SwB은 환경 변수만으로도 실행할 수 있습니다. MCP 블록은 기�
 
 `SWB_HOST` 대신 다른 값을 쓰려면 `--host`를 사용하세요. `--host 0.0.0.0`이나 로컬 네트워크 주소를 쓰기 전에 공개 URL을 설정하세요.
 
-그 폴더의 `.env`와 `config/switchboard.yaml`을 읽으려면 `swb up --dir ./my-swb`를 사용하세요. `swb init`에도 같은 `--dir`를 사용하세요. `swb up`만 실행할 때 다른 설정 파일을 고르려면 `SWB_CONFIG`를 사용하세요.
+그 폴더의 `.env`와 `config/swb.yaml`을 읽으려면 `swb up --dir ./my-swb`를 사용하세요. `swb init`에도 같은 `--dir`를 사용하세요. `swb up`만 실행할 때 다른 설정 파일을 고르려면 `SWB_CONFIG`를 사용하세요.
 
 `swb status`, `swb login-link`, `swb connect`, `swb claim`은 `--dir`로 `.env`를 찾습니다. 서버 주소는 `--url`로 고릅니다.
 
@@ -41,13 +41,30 @@ SwB은 환경 변수만으로도 실행할 수 있습니다. MCP 블록은 기�
 
 경로를 바꾸려면 설정 파일이나 오버레이에 `data_dir`를 설정하세요. 이 설정이 가장 우선합니다. 그다음 SwB은 `SWB_DATA_DIR`, `SWB_DATA` 순서로 확인합니다. 세 설정이 모두 비어 있으면 기본값을 씁니다.
 
-`swb up`만 실행하면 기존 설정 파일을 그대로 둡니다. 인스턴스에 설정 파일이 있고 `data/`가 없으면 SwB은 `~/.local/share/switchboard`에서 이전 데이터베이스를 찾습니다. 그 데이터베이스를 쓰게 되면 SwB은 안내 메시지를 한 번 남깁니다.
+`swb up`만 실행하면 기존 설정 파일을 그대로 둡니다. SwB은 인스턴스에서 설정 파일과 `data/` 폴더를 확인합니다. 둘 중 설정 파일만 찾으면 `~/.local/share/switchboard`에서 이전 데이터베이스를 찾습니다. 그 데이터베이스를 사용하면 SwB은 안내 메시지를 한 번 남깁니다.
 
 Linux와 macOS에서 SwB은 데이터 폴더를 비공개 모드 `0700`으로 설정합니다. 데이터베이스 파일은 비공개 모드 `0600`으로 설정합니다.
 
-## 블록
+## 연결 설정 [#blocks]
 
-일부 블록은 환경 변수의 자격 증명으로 시작할 수 있습니다. 설정 방법은 [블록](/ko/docs/blocks)을 참고하세요. 이름을 붙인 워크스페이스와 루틴의 자격 증명 이름은 [릴리스 환경 변수 예제](https://github.com/ZhehanZhang/SwB/blob/release/1.0/.env.example)에 나와 있습니다.
+일부 블록은 환경 변수의 자격 증명으로 시작할 수 있습니다. 설정 방법은 [연결](/ko/docs/connect)을 참고하세요. 이름을 붙인 워크스페이스와 루틴의 자격 증명 이름은 [릴리스 환경 변수 예제](https://github.com/ZhehanZhang/SwB/blob/main/.env.example)에 나와 있습니다.
+
+### 어시스턴트 연결
+
+`use`에 연결 유형을 지정하세요. 연결을 끄려면 `enabled`를 `false`로 설정하세요.
+
+| 앱 | 유형 키 | 유형 값 | 사용 여부 키 |
+| - | - | - | - |
+| [Capy Captain](/ko/docs/setup/capy-captain) | `blocks.capy.use` | `capy` | `blocks.capy.enabled` |
+| [Claude Projects](/ko/docs/setup/claude-project) | `blocks.claude-routine.use` | `claude-routine` | `blocks.claude-routine.enabled` |
+| [ChatGPT dots](/ko/docs/setup/dots) | `blocks.dots.use` | `dots` | `blocks.dots.enabled` |
+| [Grok Bot](/ko/docs/setup/grok-bot) | `blocks.grok-routine.use` | `grok-routine` | `blocks.grok-routine.enabled` |
+
+| 루틴 키 | 용도 |
+| - | - |
+| `blocks.claude-routine.routines.*.kind` | 프로젝트 루틴에는 `project`를 사용합니다. 일반 루틴에는 `general`을 사용합니다 |
+| `blocks.claude-routine.routines.*.slugs` | 루틴이 메시지를 받을 때 쓸 추가 짧은 이름 |
+| `blocks.grok-routine.routines.*.primary` | `true`로 설정하면 이 프로젝트에서 해당 루틴을 먼저 선택합니다 |
 
 ### Conductor Cloud [#conductor]
 
@@ -69,7 +86,6 @@ blocks:
 | `blocks.conductor.enabled` | `true`로 블록 켜기 |
 | `blocks.conductor.agent` | 새 워크스페이스에 쓸 에이전트. `codex`, `claude`, `cursor` 중 하나 |
 | `blocks.conductor.model` | 선택한 에이전트의 모델 ID |
-| `CONDUCTOR_API_KEY` | Conductor API 키 |
 
 `connect(what="conductor")`가 돌려준 링크의 비공개 양식에 키를 저장하세요. 서버 환경 변수 `CONDUCTOR_API_KEY`로 키를 설정할 수도 있습니다.
 
@@ -77,7 +93,7 @@ blocks:
 
 SwB은 먼저 지난 30분 동안 소유자 로그인으로 가장 최근에 활동한 에이전트를 시도합니다. 그다음 프로젝트 라우트나 `default_target`으로 정한 프로젝트의 기본 에이전트를 시도합니다. 전역 소유자 라우트는 마지막 선택지입니다.
 
-선택된 에이전트는 받은편지함으로 메시지를 받습니다. 세 선택지가 모두 실패하면 SwB은 상태 정보에 전달 대기를 표시합니다.
+선택된 에이전트는 받은편지함으로 메시지를 받습니다. 세 경로를 모두 시도한 뒤 전달이 보류되면 SwB은 상태 정보에 전달 대기를 표시합니다.
 
 전역 소유자 라우트는 에이전트 주소로 설정하세요.
 
@@ -95,7 +111,7 @@ SwB을 시작하기 전에 파일을 만들려면 `swb init`을 실행하세요.
 swb init
 ```
 
-두 명령 모두 기본적으로 `config/switchboard.yaml`에 `version: 2`를 씁니다. 주소를 그곳에 저장하려면 `swb init --public-url`에 주소를 넘기세요. 처음 실행할 때 `swb up`은 `--public-url`이나 `SWB_PUBLIC_URL`의 주소를 저장합니다. 불러올 블록을 고르려면 `blocks`를 추가하세요. `CAPTAIN_ID`는 내 Capy Captain ID로 바꾸세요.
+두 명령 모두 기본적으로 `config/swb.yaml`에 `version: 2`를 씁니다. 주소를 그곳에 저장하려면 `swb init --public-url`에 주소를 넘기세요. 처음 실행할 때 `swb up`은 `--public-url`이나 `SWB_PUBLIC_URL`의 주소를 저장합니다. 불러올 블록을 고르려면 `blocks`를 추가하세요. `CAPTAIN_ID`는 내 Capy Captain ID로 바꾸세요.
 
 ```yaml
 version: 2
@@ -127,7 +143,9 @@ routes:
 | `public_url` | MCP와 로그인에 쓰는 공개 주소. OAuth는 내 승인을 받아 앱이 로그인하게 합니다 |
 | `data_dir` | 데이터 폴더 경로. 여기서 설정하거나 `SWB_DATA_DIR`로 설정합니다 |
 | `timezone` | 일별 집계와 한도에 쓰는 시간대. 기본값 `UTC` |
+| `locale` | 소유자 메시지와 이메일에 사용할 언어입니다. 소유자가 마지막으로 저장한 언어보다 우선합니다. 기본값은 `en`입니다 |
 | `turn_cap` | SwB이 대화를 일시 중지하기까지의 턴 수. 기본값 `200`. 한도를 끄려면 `null`로 설정합니다 |
+| `stuck_handle_s` | 에이전트가 깨어나거나 우편함에서 메시지를 읽을 때까지 기다리는 시간입니다. 단위는 초입니다. 시간이 지나면 SwB이 에이전트에게 알립니다. 같은 시간만큼 더 기다린 뒤 소유자에게 알립니다. 기본값은 `900`입니다 |
 | `blocks` | 불러올 블록. 유형이나 직접 붙인 이름으로 지정합니다 |
 | `agents` | 이름별 에이전트 정의 |
 | `agents.*.label` | 에이전트의 표시 이름 |
@@ -177,7 +195,7 @@ Slack에서 `channel:home/#agents`는 채널 규칙입니다. GitHub에서 외�
 | `blocks.github.owner_ids` | 소유자로 신뢰할 GitHub 숫자 사용자 ID의 기본 목록 |
 | `blocks.github.spaces.*.owner_ids` | 이 공간에서 기본 목록 대신 쓸 GitHub 숫자 사용자 ID 목록 |
 
-GitHub는 `owner`와 `external` 신뢰 수준을 사용합니다. Slack, Discord, Telegram에서 SwB은 `known`을 보고 어떤 발신자의 메시지를 받을지 고릅니다. 그 밖의 발신자가 보낸 메시지는 계속 `external` 신뢰 수준을 가집니다. Work 모드 설정은 [소유자 계정](/ko/docs/blocks/github#소유자-계정)을 참고하세요.
+GitHub는 `owner`와 `external` 신뢰 수준을 사용합니다. Slack, Discord, Telegram에서 SwB은 `known`을 보고 어떤 발신자의 메시지를 받을지 고릅니다. 그 밖의 발신자가 보낸 메시지는 계속 `external` 신뢰 수준을 가집니다. Work 모드 설정은 [소유자 계정](/ko/docs/setup/github#owner-accounts)을 참고하세요.
 
 ## MCP
 
@@ -232,4 +250,4 @@ branding:
 
 ## 전체 참조
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/release/1.0/config/switchboard.example.yaml)에 설명이 달린 YAML 예제가 있습니다.
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml)에 설명이 달린 YAML 예제가 있습니다.

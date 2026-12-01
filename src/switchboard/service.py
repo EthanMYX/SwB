@@ -20,7 +20,7 @@ def _path() -> str:
     return os.pathsep.join(p for p in os.get_exec_path() if Path(p).is_absolute()) or os.defpath
 
 
-def launch_agent(label: str, argv: list[str], path: str, log: Path, home: Path) -> bytes:
+def launch_agent(label: str, argv: list[str], path: str, log: Path, home: Path, *, bundle_id: str | None = None) -> bytes:
     return plistlib.dumps({
         "Label": label,
         "ProgramArguments": argv,
@@ -33,6 +33,7 @@ def launch_agent(label: str, argv: list[str], path: str, log: Path, home: Path) 
         "StandardOutPath": str(log),
         "StandardErrorPath": str(log),
         "Umask": 0o077,
+        **({"AssociatedBundleIdentifiers": [bundle_id]} if bundle_id else {}),
     })
 
 
@@ -150,18 +151,27 @@ class Service:
         self.working_dir = working_dir
         self.home = Path.home()
         self.platform = sys.platform
+        legacy = "switchboard" + name.removeprefix("swb") if name.startswith("swb") else None
+        self.legacy_units: list[tuple[str, Path]] = []
+        self.legacy_log: Path | None = None
         if self.platform == "darwin":
             self.name = f"one.swb.{name}"
             self.domain = f"gui/{os.getuid()}"
             self.target = f"{self.domain}/{self.name}"
             self.file = self.home / "Library" / "LaunchAgents" / f"{self.name}.plist"
             self.log = self.home / "Library" / "Logs" / "swb" / f"{name}.log"
+            if legacy:
+                self.legacy_units = [(label, self.file.with_name(f"{label}.plist"))
+                                     for label in (f"one.{legacy.split('-', 1)[0]}.{legacy}", f"one.swb.{legacy}")]
+                self.legacy_log = self.home / "Library" / "Logs" / "switchboard" / f"{legacy}.log"
         elif self.platform == "linux":
             self.name = f"{name}.service"
             config_home = Path(os.environ.get("XDG_CONFIG_HOME", ""))
             if not config_home.is_absolute():
                 config_home = self.home / ".config"
             self.file = config_home / "systemd" / "user" / self.name
+            if legacy:
+                self.legacy_units = [(f"{legacy}.service", self.file.with_name(f"{legacy}.service"))]
         elif self.platform == "win32":
             identity = _run("whoami.exe", "/user", "/fo", "csv", "/nh")
             match = re.search(r'"(S-1-(?:[0-9]+-)*[0-9]+)"', identity.stdout)
@@ -217,14 +227,31 @@ class Service:
         print("Service installed" if installed else "Service absent")
         print("Service running" if installed and self._running() else "Service stopped")
 
-    def install(self, argv: list[str], *, restart: bool = False) -> None:
+    def _migrate(self) -> None:
+        for name, file in self.legacy_units:
+            if not file.is_file():
+                continue
+            if self.platform == "darwin":
+                target = f"{self.domain}/{name}"
+                if _run("/bin/launchctl", "print", target).returncode == 0:
+                    _check(_run("/bin/launchctl", "bootout", target), "Check permission to stop the old launchd service.")
+                file.unlink()
+            else:
+                _check(_run("systemctl", "--user", "disable", "--now", name), "Check permission to disable the old systemd service.")
+                file.unlink()
+                _check(_run("systemctl", "--user", "daemon-reload"), "Check permission to reload the systemd user units.")
+            print(f"Replaced the old {name} service with {self.name}.")
+
+    def install(self, argv: list[str], *, restart: bool = False, bundle_id: str | None = None) -> None:
         if self.platform == "linux":
             self._linux_ready()
+        self._migrate()
+        if self.platform == "linux":
             definition = systemd_unit(argv, _path(), self.label)
         elif self.platform == "darwin":
             self.log.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             os.close(private_log(self.log))
-            definition = launch_agent(self.name, argv, _path(), self.log, self.working_dir or self.home)
+            definition = launch_agent(self.name, argv, _path(), self.log, self.working_dir or self.home, bundle_id=bundle_id)
         else:
             definition = scheduled_task(self.sid, [*argv, str(self.log)], self.working_dir or self.home, self.label)
         previous = self.file.read_bytes() if self.file.is_file() else None
@@ -298,9 +325,16 @@ class Service:
             result = _run("journalctl", "--user", "--unit", self.name, "--no-pager", "--lines", "100", "--output", "cat")
             _check(result, "Check access to the systemd journal.")
             output = result.stdout
+            if not output.strip() and self.legacy_units:
+                legacy = _run("journalctl", "--user", "--unit", self.legacy_units[0][0], "--no-pager", "--lines", "100",
+                              "--output", "cat")
+                output = legacy.stdout if legacy.returncode == 0 else ""
         else:
+            log = self.log
+            if self.legacy_log is not None and not log.exists() and self.legacy_log.exists():
+                log = self.legacy_log
             try:
-                with os.fdopen(private_log(self.log, read=True), "rb") as stream:
+                with os.fdopen(private_log(log, read=True), "rb") as stream:
                     size = os.fstat(stream.fileno()).st_size
                     stream.seek(max(0, size - 65_536))
                     output = stream.read(65_536).decode("utf-8", "replace")

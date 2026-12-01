@@ -40,13 +40,13 @@ Install the `swb` command with [pipx](/docs/install). Make `swb` available on th
 | Agent | Event command | Configuration |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | Merge the `hooks` from `channel/hooks/hooks.json` into `~/.claude/settings.json` |
-| Gemini CLI | `swb hook gemini` | Install the SwB extension from the checkout as shown below |
+| Antigravity CLI | `swb hook antigravity <event>` | Install the SwB plugin from the checkout as shown below |
 | Codex | `swb hook codex` | Merge the `hooks` from `integrations/codex/hooks.json` into `~/.codex/hooks.json` |
 
 Use the files from the [SwB release checkout](/docs/deploy#docker-compose). The SwB Claude Code plugin also includes these hooks. For a custom Codex settings folder, use the `hooks.json` in that folder.
 
 ```sh
-gemini extensions install /path/to/SwB/integrations/gemini
+agy plugin install /path/to/SwB/integrations/antigravity
 ```
 
 Open a new session after you set up the hook. Check for its address in `targets(block="local")`. With the hooks capability by itself, sessions receive messages through their mailboxes.

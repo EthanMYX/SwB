@@ -3,6 +3,16 @@ title: SwB betreiben
 description: Sichern und aktualisieren Sie SwB oder exportieren Sie das Gedächtnis.
 ---
 
+## Routine erneut wecken
+
+Führen Sie `swb routine wake HANDLE` auf dem SwB-Host mit dem Konto aus, unter dem SwB läuft. Ersetzen Sie `HANDLE` durch die ID einer zugestellten Nachricht aus dem Postfach. SwB behält die Nachricht und überspringt bereits erfolgreiche Weckvorgänge.
+
+Führen Sie `swb status` aus, um wartende Nachrichten zu erkennen. Führen Sie `swb routine stuck` auf dem SwB-Host aus, um ihre Handles anzuzeigen.
+
+Führen Sie `swb trace HANDLE` aus, um die Ergebnisse der Weckvorgänge und die Belege für die Push-Zustellung zu sehen. Ein Beleg erfasst den Versand über einen Ereignisstrom, die Antwort auf eine Abfrage oder eine erfolgreiche Webhook-Antwort.
+
+Führen Sie `swb routine wake --stuck` auf dem SwB-Host aus, um geeignete Weckvorgänge zu wiederholen. SwB überspringt Weckvorgänge mit unklarem Ergebnis. So vermeidet SwB doppelte Starts.
+
 <span id="sicherungen-und-upgrades" />
 
 ## Sicherungen und Upgrades [#backups-and-upgrades]

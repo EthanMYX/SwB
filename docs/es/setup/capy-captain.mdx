@@ -3,13 +3,17 @@ title: Capy Captain
 description: Envía el trabajo de SwB a un Capy Captain y recibe las respuestas.
 ---
 
-Un Capy Captain es un agente de Capy que dirige un grupo de hilos. SwB envía tareas al Captain y devuelve cada respuesta al remitente.
+Capy es una app donde ejecutas y diriges un equipo de agentes. Cada Captain dirige un grupo de hilos. SwB envía tareas al Captain y devuelve cada respuesta al remitente.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
 
 ## Antes de empezar
 
 Necesitas una cuenta de Capy, un proyecto y un Captain en la misma organización. Un usuario de servicio es una cuenta de Capy para software.
 
 Activa el bloque `capy`. En Capy, añade SwB en **Settings** → **MCP & plugins**. Usa un cliente de SwB con acceso completo de propietario.
+
+Capy inicia sesión en SwB con OAuth como `capy`.
 
 ## Copiar el prompt de configuración
 
@@ -31,10 +35,6 @@ Crea una clave de API personal con acceso a tu Captain. Copia la clave mientras 
 
 Abre el enlace de entrega que te da tu agente. Pega la clave en **Token**. Selecciona **Save token**.
 
-### Reiniciar SwB
-
-Reinicia SwB cuando te lo pida tu agente. Así SwB carga la clave.
-
 ### Crear un Capy Captain
 
 Crea un Capy Captain si lo necesitas. Elige el proyecto y la máquina en la que se ejecuta el Captain.
@@ -49,21 +49,21 @@ En **Settings** → **API**, crea un usuario de servicio con el rol `read_write`
 
 ### Compartir el Capy Captain
 
-Abre el menú del Capy Captain. Selecciona **Share**. Da acceso al usuario de servicio. Para un Captain en un dispositivo emparejado, da también al usuario de servicio acceso al dispositivo. {/* unverified */}
+Abre el menú del Capy Captain. Selecciona **Share**. Da acceso al usuario de servicio. Para un Captain en un dispositivo emparejado, da también al usuario de servicio acceso al dispositivo.
 
 ### Guardar la clave de envío
 
 Abre el segundo enlace de entrega. Pega la clave en **Token**. Selecciona **Save token**.
 
-### Reiniciar SwB otra vez
+### Avisar a tu agente
 
-Reinicia SwB. Después dile a tu agente que has terminado.
+Dile a tu agente que has terminado. SwB usa la clave guardada de inmediato.
 
 ## Lo que hace el agente
 
 Desde un cliente con acceso completo de propietario, llama a `connect(what="capy-captain")`. Si SwB necesita la clave de lectura, devuelve un enlace de entrega. Un enlace de entrega es una página privada para escribir una credencial.
 
-Tras el reinicio, `connect` lista los Captains disponibles. Confirma qué Captain debe recibir el trabajo. Llama a `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. Para una ruta de proyecto, añade `"project":"<project>"` a `choose`. Una ruta indica a SwB adónde enviar el trabajo.
+Después de guardar la clave, `connect` lista los Captains disponibles. Confirma qué Captain debe recibir el trabajo. Llama a `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. Para una ruta de proyecto, añade `"project":"<project>"` a `choose`. Una ruta indica a SwB adónde enviar el trabajo.
 
 SwB pide una clave de servicio si el agente la necesita para enviar. Usa `capy_captains`, `routes_list` y `routes_resolve` para comprobar la ruta.
 
@@ -86,6 +86,48 @@ Una clave de Capy usa los permisos de su cuenta. Si `connect` pide una clave de 
 
 Si un envío falla con un error de acceso, revisa el acceso del usuario de servicio al proyecto, al Captain y al dispositivo emparejado.
 
-Un valor del entorno del servidor tiene prioridad sobre un valor entregado. Cámbialo en el entorno del servidor y reinicia SwB.
+Te recomendamos el enlace de entrega. SwB usa una clave entregada de inmediato. Un valor del entorno del servidor tiene prioridad sobre un valor entregado. Para cambiarlo, actualiza el entorno del servidor y reinicia SwB.
 
 Para sustituir una clave perdida, revócala en **Settings** → **API**. Crea una clave nueva. Cada enlace de entrega funciona una sola vez y caduca a los 30 minutos.
+
+## Referencia [#reference]
+
+### Rutas a los Captains [#captain-routing]
+
+Deja `to` vacío para usar la ruta del proyecto. Usa el nombre reservado `captain` solo cuando SwB encuentre exactamente un Captain. En los demás casos, usa un alias con nombre o la dirección completa, como `capy:captain:jam_...`. Llama a `targets` para encontrar la dirección.
+
+SwB sigue las actualizaciones del hilo de Capy y las envía al buzón del remitente. Tras un reinicio, SwB retoma el seguimiento del trabajo reciente desde su última posición guardada.
+
+| Modo de ruta | Lo que hace un envío |
+| - | - |
+| `captain_thread` | Envía un mensaje al Capy Captain |
+| `new_thread` | Inicia un hilo nuevo del equipo |
+
+### MCP Tasks [#mcp-tasks]
+
+El bloque de Capy activa [MCP Tasks](/es/docs/how-it-works#conversaciones) para los clientes MCP 2026-07-28. Los clientes lo encuentran con `server/discover` y lo activan en cada `send` a Capy. Los demás envíos usan conversaciones normales.
+
+### Claves de envío [#send-keys]
+
+Capy muestra la cuenta propietaria de la clave de envío. SwB prueba primero la clave del agente y después la clave de servicio. En el modo `personal`, la clave de la cuenta de Capy es la última opción. Inicia sesión como propietario para ver en `/healthz` la primera opción de cada agente y el resultado de la comprobación de claves.
+
+### Los proyectos se vinculan solos [#project-links]
+
+Cuando un agente crea un proyecto de SwB, el bloque de Capy busca un proyecto de Capy equivalente. Una coincidencia de repositorio tiene prioridad sobre una coincidencia de nombre. SwB vincula los proyectos cuando encuentra una sola coincidencia. Si el proyecto vinculado tiene exactamente un Capy Captain activo, SwB usa ese Captain para la ruta automática.
+
+### Configuración [#configuration-reference]
+
+Usa los ajustes de `capy` en `config/swb.yaml`.
+
+| Clave | Uso |
+| - | - |
+| `api_base` | Dirección base de la API de Capy. Valor predeterminado `https://api.capy.ai/api/v1` |
+| `identity` | Usa `service` para las claves de agente y de servicio. Usa `personal` para permitir también la clave de la cuenta de Capy como última opción |
+| `send_key_env` | Nombre de la variable que contiene la clave de envío del servicio |
+| `default_route` | Define una vez la ruta global inicial de Capy. Usa un destino de Capy como `captain:<id>` |
+| `captain_delivery` | Cómo entrega Capy un mensaje a un Capy Captain o a un hilo ocupado. Los valores son `queue`, `steer` e `interrupt`. Valor predeterminado `queue` |
+| `daily_cap` | Límite diario de delegaciones a Capy. Usa `null` para envíos ilimitados |
+| `duplicate_window_s` | Tiempo en segundos durante el que se reutiliza un ID de conversación para el mismo remitente, destino, título y tarea. Valor predeterminado `600` |
+| `max_file_bytes` | Límite del tamaño total de adjuntos por envío, en bytes. Valor predeterminado `10485760` |
+| `handle_ttl_days` | Antigüedad máxima en días para retomar el seguimiento de hilos al arrancar. También fija la duración de las tareas MCP. Valor predeterminado `7` |
+| `avatars` | Permite a SwB descargar los avatares de los Capy Captains. Usa `false` para mostrar iniciales en su lugar |

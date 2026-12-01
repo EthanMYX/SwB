@@ -1,0 +1,77 @@
+---
+title: Codex
+description: Codex を SwB に接続します。
+---
+
+Codex は、パソコンのターミナルで動く AI エージェントです。コードを変更できます。
+
+アプリは MCP を使って別のサービスのツールを利用できます。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="codex" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。そのエージェントが Codex を SwB に接続します。
+
+SwB のオーナー権限を持つエージェントに次の呼び出しを頼んでください。 SwB が案内する方法で接続してください。
+
+```text
+connect(what="coding-agent", choose={"agent":"codex"})
+```
+
+ペアリングコードが表示されたら、[キーを取得](/ja/docs/setup/mcp-client#キーを取得する)してください。SwB が返す設定を使ってください。
+
+## SwB にサインインする [#sign-in]
+
+この項目を `~/.codex/config.toml` に追加してください。Codex のエディター拡張機能も同じファイルを使います。
+
+```toml
+[mcp_servers.swb]
+url = "https://swb.example.com/mcp"
+```
+
+`codex mcp login swb` を実行してください。**Connect to SwB** の画面で **Approve** を選んでください。
+
+## 接続を確認する [#check-connection]
+
+このコマンドで `swb` が一覧にあることを確認してください。
+
+```sh
+codex mcp list
+```
+
+Codex に `setup_test` の呼び出しを頼んでください。`inbox` でテストメッセージを読むよう Codex に頼んでください。Codex に `reply` での返信を頼んでください。
+
+## リファレンス [#reference]
+
+設定を変えたら Codex を再起動してください。メッセージは `wait` または `inbox` で読めます。
+
+### ステータスフック [#status-hooks]
+
+SwB にセッションの状態を表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を設定してください。
+
+`integrations/codex/hooks.json` の `hooks` を `~/.codex/hooks.json` に追加してください。設定フォルダーを変更した場合は、そのフォルダーを使ってください。
+
+### ローカルセッションを開く [#local-session]
+
+Codex app server は、開いている Codex のセッションをほかのプログラムから使えるようにするプロセスです。1 つ目のターミナルで起動してください。
+
+```sh
+codex app-server --listen unix://
+```
+
+2 つ目のターミナルでセッションを開いてください。
+
+```sh
+codex --remote unix://
+```
+
+コンパニオンには別のターミナルを使ってください。すべてのターミナルで、同じ Codex の設定フォルダーを使ってください。独自のソケットを使うときは、上の両方のコマンドで `unix://<path>` を使います。コンパニオンのターミナルで、`SWB_CODEX_SOCKET` にそのパスを設定してください。
+
+```sh
+swb companion connect https://swb.example.com --cap codex
+```
+
+コンパニオンは、app server からセッションのイベントを読みます。`local:session:<companion>:codex:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。

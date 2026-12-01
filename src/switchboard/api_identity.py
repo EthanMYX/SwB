@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 class Registrant(TypedDict):
     kind: Literal["owner", "delegate", "agent", "person", "service"]
     name: NotRequired[str]
+    name_key: NotRequired[str]
     mark: NotRequired[str]
 
 
@@ -34,6 +35,8 @@ def registrant(core: Switchboard, source: str | None, *, legacy_delegate: bool =
     kind, sep, actor = source.partition(":")
     if kind in _SERVICES or kind == "service":
         name = display_name(actor) if sep else None
+        if kind == "config" and not name:
+            return {"kind": "service", "name": _SERVICES[kind], "name_key": "server.board.config"}
         return {"kind": "service", "name": name or _SERVICES.get(kind, "SwB")}
     if kind == "person":
         name = display_name(actor)

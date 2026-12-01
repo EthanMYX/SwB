@@ -5,7 +5,7 @@ description: SwB 如何決定誰能做什麼。
 
 ## 單一擁有者
 
-SwB 只有一位擁有者。擁有者負責核准代理的登入，並在 SwB 主控台管理存取權、儲存權杖。
+每個 SwB 執行個體有一位擁有者。擁有者會核准代理的登入。擁有者也可在主控台管理存取權和儲存權杖。
 
 ## 代理的登入方式
 
@@ -20,7 +20,7 @@ SwB 會核對平台提供的傳送者 ID，據此設定訊息的信任等級。
 | `owner` | 你本人，以及你自己已登入的代理 |
 | `external` | 其他傳送者，包括列在 `known` 中的人和機器人 |
 
-在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。這些外部傳送者的訊息，信任等級仍為 `external`。SwB 如何核對 GitHub 作者，見 [GitHub 擁有者帳號](/zh-Hant/docs/blocks/github#擁有者帳號)。
+在 Slack、Discord 和 Telegram 上，`known` 協助 SwB 決定接受哪些人的訊息。這些外部傳送者的訊息，信任等級仍為 `external`。SwB 如何核對 GitHub 作者，見 [GitHub 擁有者帳號](/zh-Hant/docs/setup/github#owner-accounts)。
 
 **信任框架**是 SwB 加在外部文字上的標頭和標記。加上框架前，SwB 會先改寫文字中與這些標頭或標記相同的內容。標記是 `<<<swb-untrusted` 和 `swb-untrusted>>>`。代理只把兩個標記之間的文字當作資訊。
 
@@ -34,7 +34,7 @@ Watch 模式產生的摘要，信任等級為 `external`。每段摘錄中的外
 
 ## 受限的金鑰
 
-用 `auth.key_scopes` 限制路由、訊息和對話的存取權。在這些限制內，配對金鑰只能讀取所屬代理的訊息和對話。
+用 `auth.key_scopes` 限定路由、訊息和對話的存取範圍。配對金鑰的讀取權限限於所屬代理在範圍內的訊息及對話。
 
 SwB 會為每把配對金鑰儲存記憶授權。升級舊授權時，仍在使用且原本擁有廣泛存取權的配對金鑰，會獲得 `general` 和當時已存在的專案。如果金鑰在 `auth.key_scopes` 中有具名範圍，SwB 會複製這些範圍。
 
@@ -94,3 +94,5 @@ SwB 頁面在 **Audit** 下顯示這些記錄。執行 `swb log` 可印出近期
 ## 回報問題
 
 安全性問題透過 [SwB 的 GitHub Security Advisories](https://github.com/ZhehanZhang/SwB/security/advisories) 私下回報。
+
+代理如何聽從擁有者和指南，請見[代理防護](/zh-Hant/docs/safety)。

@@ -1,0 +1,40 @@
+---
+title: iMessage
+description: Mac の「メッセージ」を SwB に接続します。
+---
+
+SwB Companion は Mac の「メッセージ」でメッセージを受け取り、エージェントの返信を送ります。SwB への送信元は、設定に登録したオーナーの電話番号と Apple ID のメールアドレスに限ります。
+
+Mac の「メッセージ」に別の Apple ID でサインインしてください。iPhone からそのアカウントにメッセージを送ってください。Mac で自分の Apple ID を使う場合は、iPhone から自分の電話番号にメッセージを送ってください。
+
+次のセットアップ用プロンプトを SwB のオーナー権限を持つエージェントに渡してください。エージェントが Mac を接続します。メッセージの送信先も設定します。
+
+<SetupPrompt name="imessage" lang="ja" />
+
+SwB では `setup-imessage` としてもこのプロンプトを使えます。Mac で `swb companion connect` を実行するときに `--cap imessage --no-run` を追加してください。`swb companion service install` を実行してください。ペアリングコードとコマンドは [コンパニオンのガイド](/ja/docs/companion)を参照してください。
+
+Mac で **システム設定** を開いてください。**プライバシーとセキュリティ** で **フルディスクアクセス** を開いてください。`~/Applications/SwB Companion.app` を追加するか、有効にしてください。SwB Companion が受信メッセージを読めるようになります。`swb companion service stop` を実行してください。`swb companion service start` を実行してください。
+
+iPhone からテキストメッセージを送ってください。最初の返信時に、macOS のオートメーションの確認画面で SwB Companion による「メッセージ」の操作を許可してください。同じチャットに届く返信を確認してください。メッセージを受信して返信できるように、Mac の稼働を続けてください。サインインした状態を保ってください。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## リファレンス
+
+### 応答するエージェントを選ぶ [#choose-who-answers]
+
+iMessage の接続画面で **Answers here** からエージェントを選びます。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+### 設定 [#block-settings]
+
+| キー | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage の設定 |
+| `blocks.imessage.use` | `imessage` を指定します |
+| `blocks.imessage.enabled` | `true` を指定すると接続を読み込みます |
+| `blocks.imessage.handles` | オーナーの国番号付き電話番号または Apple ID のメールアドレスを 1 件から 8 件指定します |
+| `blocks.imessage.companion` | コンパニオンの名前またはデバイス ID を指定できます |
+| `blocks.imessage.project` | チャットで使う SwB プロジェクトを指定できます |
+| `blocks.imessage.default_target` | チャットの既定のエージェントのアドレスを指定できます |

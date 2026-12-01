@@ -7,11 +7,13 @@ description: 使用 uvx、pipx 或 Docker 安裝 SwB。
 
 SwB 可在 Linux、macOS 和 Windows 上執行。要從原始碼建置 SwB，參閱 [Docker Compose](/zh-Hant/docs/deploy#docker-compose)。
 
-已安裝 SwB？請參閱[更新](/zh-Hant/docs/updating)。
+如果你已安裝 SwB，請參閱[更新](/zh-Hant/docs/updating)。
+
+安裝屬於第一階段[部署 SwB](/zh-Hant/docs/get-started#deploy-swb)。SwB 執行後，請[連接你的應用程式](/zh-Hant/docs/get-started#connect-your-apps)。
 
 ## 安裝並啟動
 
-準備一個空資料夾來存放 SwB 的檔案。有了擁有者金鑰，`swb` 指令就能以你的身分登入。
+先準備一個空資料夾存放 SwB 檔案。`swb` 指令會用擁有者金鑰以你的身分登入。
 
 <Tabs items={['uvx', 'pipx', 'Docker']}>
   <Tab value="uvx">
@@ -45,15 +47,15 @@ SwB 可在 Linux、macOS 和 Windows 上執行。要從原始碼建置 SwB，參
       ghcr.io/zhehanzhang/swb:latest
     ```
 
-    這些指令會建立私有的 `.env` 檔案並啟動容器。映像檔把資料存放在 `/data`。執行 `docker exec swb swb login-link` 取得登入連結。要在容器內執行其他 SwB 指令，以 `docker exec -it swb swb` 開頭。
+    這些指令會建立私有的 `.env` 檔案。接著會啟動容器。映像檔將資料存放在 `/data`。執行 `docker exec swb swb login-link` 取得登入連結。若要在容器內執行其他 SwB 指令，請以 `docker exec -it swb swb` 開頭。
   </Tab>
 </Tabs>
 
-第一次在本機啟動時，`swb up` 會在執行個體資料夾中建立 `.env`、`config/switchboard.yaml` 和 `data/`。之後需要新連結時，執行 `swb login-link`。
+第一次在本機啟動時，`swb up` 會在執行個體資料夾中建立 `.env`、`config/swb.yaml` 和 `data/`。之後需要新連結時，執行 `swb login-link`。
 
-如果要在啟動伺服器前先建立這些檔案，執行 `swb init`，再執行 `swb up`。然後開啟第二個終端機，在同一個資料夾中執行 `swb login-link`。
+若要先建立檔案，請執行 `swb init`。再執行 `swb up` 啟動伺服器。開啟第二個終端機。在同一個資料夾中執行 `swb login-link`。
 
-`swb up` 預設監聽 `127.0.0.1` 的 `8870` 連接埠，本機 MCP 網址預設為 `http://localhost:8870/mcp`。要改用其他連接埠，在 shell 或 `.env` 中設定 `SWB_PORT`。
+`swb up` 預設監聽 `127.0.0.1` 的 `8870` 連接埠。本機 MCP 網址預設為 `http://localhost:8870/mcp`。若要改用其他連接埠，請在 shell 或 `.env` 中設定 `SWB_PORT`。
 
 用 `swb up --dir ./my-swb` 指定執行個體資料夾。執行 `swb init`、`swb status`、`swb login-link`、`swb connect` 和 `swb claim` 時，加上相同的 `--dir`。監聽位址、設定檔和資料目錄的說明見[設定](/zh-Hant/docs/config)。
 
@@ -63,7 +65,7 @@ SwB 可在 Linux、macOS 和 Windows 上執行。要從原始碼建置 SwB，參
 curl -fsS http://127.0.0.1:8870/healthz
 ```
 
-這個請求免登入，會顯示 `status` 和 `version`。執行 `swb status`，或帶著擁有者金鑰呼叫 `/healthz`，可列出各個模組、模組的狀態和缺少的變數。
+這個免登入的請求會顯示 `status` 和 `version`。若要查看模組、狀態和待設定的變數，請執行 `swb status` 或用擁有者金鑰呼叫 `/healthz`。
 
 如果是公開的 SwB 伺服器，使用它的 HTTPS 網址。
 
@@ -98,4 +100,4 @@ curl -fsS https://swb.example.com/healthz
 
 {/* prepublication */}
 
-`swb.one` 套件由 PyPI 提供，`ghcr.io/zhehanzhang/swb` 映像檔由 GitHub Container Registry 提供。要指定某個發行版本，使用 `1.0.0` 這樣的版本號。映像檔標籤 `latest` 會跟著最新的穩定版更新。
+PyPI 提供 `swb-one` 套件。GitHub Container Registry 提供 `ghcr.io/zhehanzhang/swb` 映像檔。若要指定發行版本，請使用版本號，例如 `1.1.0`。映像檔標籤 `latest` 會指向最新的穩定版。

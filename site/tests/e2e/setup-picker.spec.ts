@@ -10,11 +10,11 @@ async function dimensions(locator: Locator) {
 }
 
 test('landing and docs share links, with a menu on narrow screens', async ({ page }) => {
-  const narrow = page.viewportSize()!.width < 640;
+  const narrow = page.viewportSize()!.width < 768;
   for (const path of ['/', '/docs']) {
     await page.goto(path);
     const header = page.locator('#nd-nav');
-    await expect(header.getByRole('link', { name: 'GitHub' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'GitHub' }))[narrow ? 'toBeHidden' : 'toBeVisible']();
     await expect(header.getByRole('button', { name: 'Toggle Theme' })).toHaveCount(0);
     const menu = header.getByRole('button', { name: 'Toggle Menu' });
     if (narrow) {
@@ -24,19 +24,20 @@ test('landing and docs share links, with a menu on narrow screens', async ({ pag
       await expect(menu).toBeHidden();
     }
     const navigation = narrow ? page.getByRole('dialog') : header;
-    for (const [name, href] of [['Docs', '/docs'], ['Set up', '/docs/setup'], ['About', '/about']]) {
+    if (narrow) await expect(navigation.getByRole('link', { name: 'GitHub' })).toBeVisible();
+    for (const [name, href] of [['Docs', '/docs'], ['Connect', '/docs/connect'], ['About', '/about']]) {
       const link = navigation.getByRole('link', { name, exact: true });
       await expect(link).toBeVisible();
       await expect(link).toHaveAttribute('href', href);
     }
-    await navigation.getByRole('link', { name: 'Set up', exact: true }).click();
-    await expect(page).toHaveURL(/\/docs\/setup$/);
+    await navigation.getByRole('link', { name: 'Connect', exact: true }).click();
+    await expect(page).toHaveURL('/docs/connect');
   }
 });
 
 test('the docs picker combines and copies setup prompts without shifting', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/docs/setup');
+  await page.goto('/docs/v1.1/setup');
   await page.evaluate(() => document.fonts.ready.then(() => null));
   const picker = page.locator('[data-setup-picker]');
   const copy = picker.getByRole('button', { name: 'Copy prompt', exact: true });
@@ -85,25 +86,26 @@ test('the docs picker combines and copies setup prompts without shifting', async
   })).toBeGreaterThan(0);
 });
 
-test('the hero CTA and all hub apps link to localized Get started routes', async ({ page }) => {
-  const apps = {
-    Slack: 'slack', Claude: 'claude', 'Capy Captain': 'capy', Dots: 'chatgpt-dots',
-    Discord: 'discord', ChatGPT: 'chatgpt-dots', Codex: 'codex', GitHub: 'github',
-    Gemini: 'gemini', 'Claude Code': 'claude-code', Grok: 'grok',
-    Telegram: 'telegram', 'Grok Bot': 'grok-bot', Muse: 'muse',
+test('the hero CTA and all hub apps link to localized Get started and Connect routes', async ({ page }) => {
+  const apps: Record<string, string> = {
+    Slack: 'slack', Amp: 'amp', Codex: 'codex', Discord: 'discord', Herdr: 'herdr', 'Antigravity CLI': 'antigravity-cli',
+    Orca: 'orca', Telegram: 'telegram', 'ChatGPT dots': 'dots', GitHub: 'github', Rex: 'rex', Grok: 'grok',
+    Paseo: 'paseo', 'Claude Code': 'claude-code', 'WeChat ClawBot': 'wechat', Muse: 'muse', Conductor: 'conductor',
+    'Capy Captain': 'capy-captain', Webhooks: 'webhooks', 'Grok Bot': 'grok-bot', 'MCP client': 'mcp-client', OpenClaw: 'openclaw',
+    Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage', Factory: 'factory',
   };
+
   for (const [prefix, title] of [
     ['', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
     await page.goto(`${prefix}/`);
-    const path = `${prefix}/docs/get-started`;
     const cta = page.getByRole('link', { name: title, exact: true });
-    await expect(cta).toHaveAttribute('href', path);
+    await expect(cta).toHaveAttribute('href', `${prefix}/docs/get-started`);
     await expect(cta.locator('svg.lucide-plug')).toHaveCount(1);
-    const board = page.locator('.swb-board:visible');
+    const board = page.locator('.swb-hex:visible');
     await expect(board.getByRole('link')).toHaveCount(Object.keys(apps).length);
     for (const [name, id] of Object.entries(apps)) {
-      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', `${path}?agents=${id}`);
+      await expect(board.getByRole('link', { name, exact: true })).toHaveAttribute('href', `${prefix}/docs/get-started?agents=${id}`);
     }
     await expect(page.locator('dialog')).toHaveCount(0);
   }
@@ -111,7 +113,7 @@ test('the hero CTA and all hub apps link to localized Get started routes', async
 
 test('the setup picker uses the canonical WeChat mark and copies the QR setup prompt', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/docs/setup');
+  await page.goto('/docs/v1.1/setup');
   const picker = page.locator('[data-setup-picker]');
   const choice = picker.getByRole('checkbox', { name: 'WeChat ClawBot', exact: true });
   await choice.check();
@@ -127,14 +129,13 @@ test('the setup picker uses the canonical WeChat mark and copies the QR setup pr
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(preview);
 });
 
-for (const [locale, path, heading, label] of [
-  ['en', '/docs/setup', 'Set up your apps', 'Setup prompt'],
-  ['zh-Hans', '/zh-Hans/docs/setup', '接入应用', '设置提示词'],
-  ['zh-Hant', '/zh-Hant/docs/setup', '設定應用程式', '設定提示詞'],
+for (const [locale, docs, heading, label] of [
+  ['en', '/docs', 'Set up your apps', 'Setup prompt'],
+  ['zh-Hans', '/zh-Hans/docs', '接入应用', '设置提示词'],
+  ['zh-Hant', '/zh-Hant/docs', '設定應用程式', '設定提示詞'],
 ]) {
-  test(`${locale} coding agent guides show the SwB server and channel names`, async ({ page }) => {
-    const docs = path.replace(/\/setup$/, '');
-    await page.goto(`${docs}/setup/coding-agent`);
+  test(`${locale} terminal agent guides show the SwB server and channel names`, async ({ page }) => {
+    await page.goto(`${docs}/setup/claude-code`);
     await expect(page.locator('pre').filter({ hasText: /^claude mcp add/ })).toContainText('--scope user swb ');
 
     await page.goto(`${docs}/blocks/coding-agents`);
@@ -142,7 +143,7 @@ for (const [locale, path, heading, label] of [
   });
 
   test(`${locale} docs setup page uses the localized picker with an English prompt`, async ({ page }) => {
-    await page.goto(path);
+    await page.goto(`${docs}/v1.1/setup`);
     await expect(page.getByRole('heading', { name: heading, exact: true })).toBeVisible();
     const picker = page.locator('[data-setup-picker]');
     await expect(picker.getByRole('checkbox', { name: 'Companion', exact: true })).toHaveCount(0);
@@ -160,7 +161,7 @@ for (const [locale, path, heading, label] of [
     await expect(preview).toHaveValue(/Call `muse_hook_setup`/);
     expect(await dimensions(picker)).toEqual(start);
 
-    await page.goto(path.replace(/\/setup$/, '/companion'));
+    await page.goto(`${docs}/companion`);
     const companionPrompt = page.locator('.swb-prompt');
     await expect(companionPrompt.locator('pre')).toContainText('Call `companion_code`');
   });

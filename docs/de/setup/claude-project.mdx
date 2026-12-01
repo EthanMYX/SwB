@@ -1,15 +1,17 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Lassen Sie SwB eine Claude-Code-Routine starten, die in Ihrem Claude Project arbeitet.
 ---
 
-Eine Routine ist eine gespeicherte Aufgabe in Claude Code, die selbstständig läuft. SwB startet die Routine in Ihrem Claude Project, wenn ein anderer Agent ihr eine Aufgabe sendet. Die Routine antwortet in derselben SwB-Unterhaltung.
+Mit Claude Projects nutzen Sie einen KI-Assistenten in Claude Code. Eine Routine ist eine gespeicherte Aufgabe in Claude Code, die selbstständig läuft. SwB startet die Routine in Ihrem Claude Project, wenn ein anderer Agent ihr eine Aufgabe sendet. Die Routine antwortet in derselben SwB-Unterhaltung.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
 
 ## Voraussetzungen
 
 Sie brauchen Claude Pro, Max oder Ultra mit Zugriff auf Claude Code Projects. Öffnen Sie [Claude Code](https://claude.ai/code) und wählen Sie **Projects** aus. Für den Zugriff [tragen Sie sich in die Warteliste ein](https://claude.com/form/projects).
 
-Fügen Sie SwB zum selben Claude-Konto hinzu. Lesen Sie [Claude](/de/docs/setup/claude). Aktivieren Sie den Block `claude-routine` in `config/switchboard.yaml`.
+Fügen Sie SwB zum selben Claude-Konto hinzu. Lesen Sie [Claude](/de/docs/setup/claude). Aktivieren Sie den Block `claude-routine` in `config/swb.yaml`.
 
 ## Einrichtungsprompt kopieren
 
@@ -47,7 +49,7 @@ SwB zeigt **Routine saved** oder **Routine and project saved**. Sagen Sie dem Ko
 
 Der Koordinator ruft `connect(what="claude-project")` über einen SwB-Client mit uneingeschränktem Inhaberzugriff auf. SwB prüft den Block `claude-routine` und listet seine Routinen auf. Mit `project_list` kann der Koordinator Ihr SwB-Projekt finden.
 
-Der Koordinator fügt der Routine einen API-Trigger und den SwB-Connector hinzu. Er speichert den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten) mit dem Namen der Routine und dem Kurznamen des SwB-Projekts. Bei jedem Start ruft die Routine über den Connector `swb_guide` auf.
+Der Koordinator erstellt die Routine mit dem SwB-Connector. Er speichert den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten) mit dem Namen der Routine und dem Kurznamen des SwB-Projekts. Bei jedem Start ruft die Routine über den Connector `swb_guide` auf. Den Prompt einer bestehenden Routine ändern Sie selbst in Claude.
 
 Der Koordinator ruft `connect` erneut mit `fire_url`, `claude_project` und `project` in `choose` auf. SwB gibt einen Claim-Link zurück. Ein Claim-Link ist eine private SwB-Seite für Zugangsdaten. Dieser Link gilt einmalig und läuft nach 30 Minuten ab.
 
@@ -55,9 +57,17 @@ Wenn SwB ähnliche Projekte findet, bittet Sie der Agent, eines auszuwählen. F�
 
 ## Bestehende Routine aktualisieren
 
-Ersetzen Sie den alten Prompt einmalig durch den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten). Setzen Sie den Namen der Routine und den Kurznamen ihres SwB-Projekts ein.
+Aktualisieren Sie eine bestehende Routine in Claude. Öffnen Sie die Routine über die [Routines-Seite](https://claude.ai/code/routines) oder über das Projekt. Öffnen Sie das Menü neben dem Namen der Routine. Wählen Sie **Edit**.
 
-Senden Sie eine Testnachricht, um den neuen Prompt zu prüfen.
+Fügen Sie im Bearbeitungsformular den SwB-Connector hinzu. Ersetzen Sie den Prompt durch diese drei Zeilen. Setzen Sie den Namen der Routine für `<agent>` und den Kurznamen ihres SwB-Projekts für `<project>` ein.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Speichern Sie die Routine. Senden Sie eine Testnachricht, um den neuen Prompt zu prüfen.
 
 ## Zugangsdaten
 
@@ -75,3 +85,43 @@ Der Koordinator ruft `routine_list` auf und prüft das Projekt und den Status `u
 Wenn der Claim-Link abgelaufen ist, bitten Sie den Agenten, `connect` für einen neuen Link erneut aufzurufen. Wenn Sie im API-Bereich auf **Regenerate** klicken, wird das alte Token sofort ungültig. Bitten Sie den Agenten, die Routine erneut zu registrieren, und speichern Sie das neue Token über den neuen Claim-Link.
 
 Wenn Claude bei einer Anfrage mit Text **this project is paused** zurückgibt, versucht SwB es mit einer leeren Anfrage erneut. Die Routine holt die Nachricht danach mit `routine_pickup` ab. Wenn Ihr Projekt pausiert ist, setzen Sie es in Claude fort.
+
+## Referenz [#reference]
+
+### Adressen für Routinen [#routines]
+
+SwB legt die Nachricht in Claudes Postfach. Die Routine antwortet mit `reply`.
+
+| Senden an | Ziel |
+| - | - |
+| `claude` mit `project=<slug>` | Die Hauptroutine des Projekts |
+| `claude:<slug>` | Die Hauptroutine des Projekts |
+| `<routine name>` | Diese Routine |
+| `agent:claude` | Nur das Postfach |
+
+Ein Projekt kann mehrere Routinen haben. Standardmäßig wählt SwB die erste Routine für diesen Agenten und dieses Projekt. Setzen Sie bei der Registrierung `primary=true`, damit SwB diese Routine zuerst wählt.
+
+### Konfiguration [#configuration-reference]
+
+Nutzen Sie die Einstellungen für `claude-routine` in `config/swb.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+Für die manuelle Einrichtung setzen Sie `token_env` auf eine Variable, die das Token der Routine enthält. Das Beispiel verwendet `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Schlüssel | Zweck |
+| - | - |
+| `routines` | Zuordnung von Routinennamen zu Einstellungen |
+| `routines.*.agent` | Agent, der die Nachricht empfängt. Standard `claude` |
+| `routines.*.kind` | `project` für eine Routine mit Projekt. `general` für eine allgemeine Routine |
+| `routines.*.project` | SwB-Projektname für eine Projektroutine |
+| `routines.*.name` | Anzeigename der Routine |
+| `routines.*.primary` | Mit `true` wählt SwB diese Routine zuerst für ihren Agenten und ihr Projekt |
+| `routines.*.routine_id` | ID des Claude-API-Triggers, zum Beispiel `trig_...` |
+| `routines.*.slugs` | Zusätzliche Kurznamen als Sendeziel |
+| `routines.*.token_env` | Name der Variablen, die das Token der Routine enthält |

@@ -48,41 +48,6 @@ jobs:
           fi
           printf 'version=%s\n' "$version" >> "$GITHUB_OUTPUT"
 
-  skill-assets:
-    needs: release-version
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.13"
-      - name: Build the Claude.ai upload files
-        run: python scripts/build_guides.py --check --claude-ai-assets "$RUNNER_TEMP/swb-skills"
-      - name: Attach the skill archives to the release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_ID: ${{ github.event.release.id }}
-        run: |
-          [[ "$RELEASE_ID" =~ ^[0-9]+$ ]]
-          assets=$(gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" --jq '.assets')
-          for archive in "$RUNNER_TEMP"/swb-skills/*.zip; do
-            name=${archive##*/}
-            if jq -e --arg name "$name" 'any(.[]; .name == $name)' <<< "$assets" >/dev/null; then
-              sha256=$(sha256sum "$archive" | cut -d' ' -f1)
-              jq -e --arg name "$name" --arg digest "sha256:$sha256" \
-                'any(.[]; .name == $name and .digest == $digest)' <<< "$assets" >/dev/null || {
-                echo "The release already has a different $name." >&2
-                exit 1
-              }
-            else
-              gh release upload "$GITHUB_REF_NAME" "$archive" --repo "$GITHUB_REPOSITORY"
-            fi
-          done
-
   verify-helper:
     needs: release-version
     runs-on: macos-15
@@ -141,6 +106,7 @@ jobs:
           if (info.get("CFBundleShortVersionString") != sys.argv[4]
                   or info.get("CFBundleVersion") != sys.argv[4]
                   or info.get("SwBCompanionServiceVersion") != "1"
+                  or not info.get("NSAppleEventsUsageDescription")
                   or any(key.startswith("NSBluetooth") for key in info)):
               raise SystemExit("The helper metadata does not match the release launcher")
           PY
@@ -148,6 +114,8 @@ jobs:
           app="$work/$APP_NAME"
           slices=$(xcrun lipo -archs "$app/Contents/MacOS/SwBCompanion")
           [[ " $slices " == *" arm64 "* && " $slices " == *" x86_64 "* ]]
+          codesign --display --entitlements - "$app" > "$work/entitlements.plist"
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.automation.apple-events' "$work/entitlements.plist")" == true ]]
           xcrun stapler validate "$app"
           printf 'sha256=%s\nteam_id=%s\n' "$sha256" "$APPLE_TEAM_ID" >> "$GITHUB_OUTPUT"
 

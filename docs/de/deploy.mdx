@@ -15,7 +15,7 @@ Folgen Sie der Anleitung unter [Installation](/de/docs/install).
 
 ## SwB bereitstellen
 
-Fügen Sie diesen Prompt in einen Coding-Agenten wie Claude Code oder Codex ein. Der Agent hilft Ihnen, SwB einzurichten.
+Fügen Sie diesen Prompt in einen Terminal-Agenten wie Claude Code oder Codex ein. Der Agent hilft Ihnen, SwB einzurichten.
 
 <SetupPrompt name="deploy" lang="de" />
 
@@ -26,7 +26,7 @@ Fügen Sie diesen Prompt in einen Coding-Agenten wie Claude Code oder Codex ein.
 Installieren Sie Docker Compose 2.24 oder neuer. Docker Compose führt SwB in einem Container aus. Führen Sie diese Befehle als der Benutzer aus, dem der Datenordner gehört.
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -53,7 +53,7 @@ Ein Tunnel verbindet Ihren Server mit Cloudflare und gibt SwB eine öffentliche 
 
 ## In der Cloud
 
-Verwenden Sie eine einzelne SwB-Instanz mit einem Datenträger unter `/data`. Auf dem Datenträger bleiben Ihre Daten bei einem Neustart der Instanz erhalten. Vorlagen und Skripte für die Plattformen finden Sie in der [Bereitstellungsanleitung](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy).
+Verwenden Sie eine einzelne SwB-Instanz mit einem Datenträger unter `/data`. Auf dem Datenträger bleiben Ihre Daten bei einem Neustart der Instanz erhalten. Vorlagen und Skripte für die Plattformen finden Sie in der [Bereitstellungsanleitung](https://github.com/ZhehanZhang/SwB/tree/main/deploy).
 
 <span id="bereitstellung-mit-einem-klick" />
 
@@ -75,7 +75,7 @@ Details zur Abrechnung finden Sie in den [aktuellen Preisen](https://fly.io/docs
 
 ### Render [#render]
 
-Öffnen Sie das [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0). Das Blueprint erstellt einen kostenpflichtigen Webdienst und einen Datenträger mit 1 GB. Öffnen Sie im Dienst **Environment**. Kopieren Sie `SWB_SETUP_CODE`.
+Öffnen Sie das [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB). Das Blueprint erstellt einen kostenpflichtigen Webdienst und einen Datenträger mit 1 GB. Öffnen Sie im Dienst **Environment**. Kopieren Sie `SWB_SETUP_CODE`.
 
 ### Railway [#railway]
 
@@ -91,6 +91,6 @@ Der [Free-Plan](https://docs.railway.com/pricing/free-plan) unterstützt ein Vol
 
 ## Agenten verbinden
 
-[Verbinden Sie SwB mit einem Agenten](/de/docs/connect). Fügen Sie danach den folgenden Prompt in diesen Agenten ein. Bitten Sie ihn, Ihre anderen Apps zu verbinden.
+[Verbinden Sie SwB mit einem Agenten](/de/docs/connect). Fügen Sie dann den Einrichtungsprompt im Chat mit diesem Agenten ein. Bitten Sie ihn, Ihre anderen Apps zu verbinden.
 
 <SetupPrompt name="coordinator" lang="de" />

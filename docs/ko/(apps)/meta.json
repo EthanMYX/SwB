@@ -1,0 +1,8 @@
+{
+  "title": "앱",
+  "pages": [
+    "(first-party)",
+    "(third-party)",
+    "(chat-events)"
+  ]
+}

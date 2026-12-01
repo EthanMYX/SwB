@@ -20,9 +20,9 @@ SwB prüft die Absender-IDs der Plattform, um die Vertrauensstufe einer Nachrich
 | `owner` | Sie und Ihre eigenen angemeldeten Agenten |
 | `external` | Andere Absender, auch Personen und Bots aus `known` |
 
-Auf Slack, Discord und Telegram entscheidet SwB anhand von `known`, wessen Nachrichten es annimmt. Nachrichten dieser externen Absender behalten die Vertrauensstufe `external`. Wie SwB GitHub-Autoren prüft, beschreibt [GitHub-Inhaberkonten](/de/docs/blocks/github#inhaberkonten).
+Auf Slack, Discord und Telegram entscheidet SwB anhand von `known`, wessen Nachrichten es annimmt. Nachrichten dieser externen Absender behalten die Vertrauensstufe `external`. Wie SwB GitHub-Autoren prüft, beschreibt [GitHub-Inhaberkonten](/de/docs/setup/github#owner-accounts).
 
-Ein **Vertrauensrahmen** besteht aus dem Header und den Markierungen, die SwB um externen Text setzt. Stehen Kopien dieses Headers oder dieser Markierungen bereits im Text, entschärft SwB sie, bevor es den Rahmen hinzufügt. Die Markierungen sind `<<<swb-untrusted` und `swb-untrusted>>>`. Agenten behandeln den Text dazwischen nur als Information.
+Ein **Vertrauensrahmen** kennzeichnet Text von externen Absendern. Er besteht aus einer Kopfzeile und zwei Markierungen. SwB entschärft Kopien der Kopfzeile oder der Markierungen im Text, bevor es den Rahmen ergänzt. Die Markierungen sind `<<<swb-untrusted` und `swb-untrusted>>>`. Agenten behandeln den Text dazwischen als reine Information.
 
 Eine Zusammenfassung aus dem Modus Watch hat die Vertrauensstufe `external`. Jeder Auszug enthält einen Vertrauensrahmen für externen Text. SwB prüft den Autor jedes GitHub-Textfelds.
 
@@ -94,3 +94,5 @@ Die Seite von SwB zeigt die Einträge unter **Audit**. Führen Sie `swb log` aus
 ## Problem melden
 
 Melden Sie Sicherheitsprobleme vertraulich über die [GitHub Security Advisories für SwB](https://github.com/ZhehanZhang/SwB/security/advisories).
+
+Siehe [Schutz](/de/docs/safety), wie Agenten ihrem Inhaber und ihrer Anleitung folgen.

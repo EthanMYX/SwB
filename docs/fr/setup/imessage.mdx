@@ -1,0 +1,40 @@
+---
+title: iMessage
+description: Connectez l’app Messages de votre Mac à SwB.
+---
+
+SwB Companion reçoit vos messages dans l’app Messages sur votre Mac. Il y envoie aussi les réponses de l’agent. Cette connexion accepte les numéros de téléphone et les adresses e-mail des identifiants Apple du propriétaire configurés dans SwB.
+
+Sur votre Mac, connectez-vous à Messages avec un autre identifiant Apple. Envoyez un message à ce compte depuis votre iPhone. Si vous utilisez votre identifiant habituel sur le Mac, envoyez un message à votre propre numéro depuis l’iPhone.
+
+Collez le prompt de configuration dans votre agent SwB avec accès propriétaire. Il vous aide à connecter votre Mac et à choisir où vont vos messages.
+
+<SetupPrompt name="imessage" lang="fr" />
+
+Ce prompt est aussi disponible dans SwB sous le nom `setup-imessage`. Sur le Mac, ajoutez `--cap imessage --no-run` à `swb companion connect`. Exécutez `swb companion service install`. Le [guide du compagnon](/fr/docs/companion) indique comment obtenir le code d’appairage et lancer le service.
+
+Sur le Mac, ouvrez **Réglages Système**. Dans **Confidentialité et sécurité**, ouvrez **Accès complet au disque**. Ajoutez ou activez `~/Applications/SwB Companion.app` pour lui permettre de lire les messages reçus. Exécutez `swb companion service stop`. Exécutez `swb companion service start`.
+
+Envoyez un message depuis votre iPhone. Quand la première réponse est prête, macOS affiche une demande d’automatisation. Autorisez SwB Companion à contrôler Messages. Retrouvez la réponse dans la même conversation. Gardez le Mac éveillé et votre session ouverte pour recevoir les messages et envoyer les réponses.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
+## Référence
+
+### Choisir qui répond [#choose-who-answers]
+
+Choisissez un agent dans **Answers here** sur la connexion iMessage.
+
+[Choisir qui répond dans un chat](/fr/docs/chat-answers)
+
+### Paramètres [#block-settings]
+
+| Clé | Usage |
+| - | - |
+| `blocks.imessage` | Paramètres d’iMessage |
+| `blocks.imessage.use` | Utilisez `imessage` |
+| `blocks.imessage.enabled` | Utilisez `true` pour charger la connexion |
+| `blocks.imessage.handles` | Indiquez un à huit numéros ou adresses e-mail du propriétaire. Utilisez l’indicatif international pour les numéros et les adresses e-mail de ses identifiants Apple. |
+| `blocks.imessage.companion` | Nom du compagnon ou identifiant de l’appareil, facultatif |
+| `blocks.imessage.project` | Projet SwB facultatif pour la conversation |
+| `blocks.imessage.default_target` | Adresse facultative de l’agent par défaut |

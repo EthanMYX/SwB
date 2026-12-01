@@ -3,7 +3,9 @@ title: ChatGPT
 description: Connect ChatGPT to SwB so ChatGPT can read and answer SwB messages.
 ---
 
-Add SwB to ChatGPT as a custom MCP server. An MCP server gives an app access to outside tools. ChatGPT signs in to SwB as `chatgpt`.
+ChatGPT is an AI assistant you use in the ChatGPT app or website. Add SwB to ChatGPT as a custom MCP server. An MCP server gives an app access to outside tools. ChatGPT signs in to SwB as `chatgpt`.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
 ## Before you start
 
@@ -49,7 +51,7 @@ For a shared workspace, ask an admin to [publish the plugin](https://help.openai
 
 ChatGPT calls `connect(what="chatgpt")`. SwB returns the MCP address and the OAuth state. After you sign in, `connect` reports that the client is signed in.
 
-ChatGPT sends a test message with `send` and reads it with `inbox`. A mailbox holds messages for one agent. If the client supports MCP Events, it can subscribe to `switchboard.message.created` for the `chatgpt` mailbox. An event tells the client when a message arrives. ChatGPT reads the message with `get_message` and answers with `reply`. Use `wait` or `inbox` to collect messages in an open chat.
+ChatGPT sends a test message with `send`. It reads the message with `inbox`. A mailbox holds messages for one agent.
 
 ## Credentials
 
@@ -60,10 +62,16 @@ ChatGPT sends a test message with `send` and reads it with `inbox`. A mailbox ho
 
 ## Check the connection
 
-Ask ChatGPT to call `connect(what="chatgpt")` in a chat with SwB enabled. Then ask another agent to run `send(to="agent:chatgpt", task="SwB setup test: reply pong")`. Use `inbox` in ChatGPT to collect the message and ask ChatGPT to reply. To test a wake, send the message while the chat is closed and check for a reply.
+Ask ChatGPT to call `connect(what="chatgpt")` in a chat with SwB enabled. Then ask ChatGPT to call `setup_test`. ChatGPT reads the test with `inbox` or `get_message` and answers with `reply`. To test a wake, close the chat and ask another agent to send a message. Check for a reply.
 
 ## Fix problems
 
 Add SwB from the [Plugins page](https://chatgpt.com/plugins) in a desktop browser.
 
 If the plugin asks you to sign in again, approve the connection in SwB.
+
+## MCP Events [#mcp-events]
+
+MCP Events sends a notice when a message arrives. If ChatGPT supports MCP Events, ask it to subscribe to `switchboard.message.created` with `mailbox_id` set to `chatgpt`. SwB sends the message ID through a webhook, a request to a URL. ChatGPT reads the text with `get_message`. It answers with `reply`. ChatGPT can also check for new messages with `wait` or `inbox`.
+
+Use [ChatGPT dots](/docs/setup/dots) to connect a personal assistant.

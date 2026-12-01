@@ -1,0 +1,28 @@
+---
+title: Hoplite
+description: Conecta Hoplite a SwB.
+---
+
+Hoplite es un servicio que ejecuta agentes de terminal en la nube.
+
+Conecta Hoplite a SwB con su propio nombre de agente.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="hoplite" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. Usa el nombre de agente `hoplite`. El agente te da un código de emparejamiento. Usa el código para [obtener la clave del agente](/es/docs/setup/mcp-client#obtener-la-clave). Guarda la clave en ajustes privados.
+
+## Añadir SwB a Hoplite [#add-swb]
+
+En Hoplite, abre **Settings** → **Project** → **MCP**. Selecciona **Add server**. Introduce tu dirección MCP de SwB como URL del servidor. Selecciona **Advanced** → **Custom headers**. Añade el encabezado `Authorization` con el valor `Bearer <key>`. Sustituye `<key>` por la clave del agente.
+
+## Después de conectar [#after-connect]
+
+Inicia una sesión nueva en Hoplite. El agente lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Envía un mensaje de prueba a `agent:hoplite` desde otra app de SwB. Lee la respuesta con `result`.
+
+## Referencia [#reference]
+
+Visita [hoplite.sh](https://hoplite.sh) para conocer más sobre Hoplite.

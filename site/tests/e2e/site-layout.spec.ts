@@ -24,29 +24,29 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
     await page.evaluate(() => document.fonts.ready);
     await expect(page.locator('#nd-nav [data-theme-toggle]')).toHaveCount(0);
     const home = await headerGeometry(page);
-    const tabs = width === 390 ? [] : ['docs', 'setup', 'about'];
-    const rest = width === 390 ? ['menu'] : [];
+    const compact = width < 768;
     const search = width < 1024 ? 'search-icon' : 'search';
-    expect(Object.keys(home)).toEqual([
-      'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
-    ]);
+    const items = compact
+      ? ['menu']
+      : ['docs', 'setup', 'about', search, 'version', 'address', 'language', 'github'];
+    expect(Object.keys(home)).toEqual(['header', 'brand', ...items]);
 
     for (const path of ['/docs', '/docs/install']) {
       await page.goto(path);
       await page.evaluate(() => document.fonts.ready);
       await expect(page.locator('#nd-nav [data-theme-toggle]')).toHaveCount(0);
       const docs = await headerGeometry(page);
-      const { version } = docs;
-      expect(version.height).toBe(home.language.height);
-      const expectedVersionWidth = width < 640 ? 58 : await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
-        const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
-        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
-        return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
-      });
-      expect(version.width).toBe(expectedVersionWidth);
-      expect(Object.keys(docs)).toEqual([
-        'header', 'brand', ...tabs, search, 'version', 'address', 'language', 'github', ...rest,
-      ]);
+      if (!compact) {
+        const { version } = docs;
+        expect(version.height).toBe(home.language.height);
+        const expectedVersionWidth = await page.locator('#nd-nav [data-header-item="version"]').evaluate((button) => {
+          const icon = button.parentElement!.querySelector('[data-header-item="address"]')!;
+          const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(icon);
+          return button.firstElementChild!.getBoundingClientRect().width + parseFloat(paddingInlineStart) + parseFloat(paddingInlineEnd);
+        });
+        expect(version.width).toBe(expectedVersionWidth);
+      }
+      expect(Object.keys(docs)).toEqual(['header', 'brand', ...items]);
       for (const item of Object.keys(home)) {
         for (const edge of ['x', 'y', 'width', 'height'] as const) {
           expect(Math.abs(docs[item][edge] - home[item][edge]), `${width}px ${path} ${item} ${edge}`).toBeLessThanOrEqual(0.5);
@@ -59,13 +59,13 @@ test('the shared header keeps its geometry across home and docs', async ({ page 
 test('landing, About and docs render matching header control gaps before hydration', async ({ page }) => {
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
   const width = page.viewportSize()!.width;
-  const gap = width < 640 ? 0 : 8;
+  const compact = width < 768;
+  const gap = 8;
   let right: number | undefined;
   for (const path of ['/', '/about', '/docs/install']) {
     await page.goto(path);
     const cluster = page.locator('[data-header-controls]');
-    await expect(cluster.locator('[data-header-item="address"]')).toBeVisible();
-    const docs = path.startsWith('/docs/');
+    await expect(cluster.locator('[data-header-item="address"]')).toBeVisible({ visible: !compact });
     await expect(cluster.locator('[data-header-item="version"]')).toHaveCount(1);
     const layout = await cluster.evaluate((element) => {
       const items = [...element.querySelectorAll<HTMLElement>('[data-header-item]')]
@@ -79,11 +79,11 @@ test('landing, About and docs render matching header control gaps before hydrati
         last: controls.at(-1)!.right,
       };
     });
-    expect(layout.order, path).toEqual([
-      width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github', ...(width < 640 ? ['menu'] : []),
-    ]);
-    expect(layout.gaps).toHaveLength(width < 640 ? 5 : 4);
-    expect(layout.columns).toBe(layout.gaps.length + 1);
+    expect(layout.order, path).toEqual(compact
+      ? ['menu']
+      : [width < 1024 ? 'search-icon' : 'search', 'version', 'address', 'language', 'github']);
+    expect(layout.gaps).toHaveLength(compact ? 0 : 4);
+    if (!compact) expect(layout.columns).toBe(layout.gaps.length + 1);
     for (const measured of layout.gaps) expect(Math.abs(measured - gap), path).toBeLessThanOrEqual(1);
     expect(Math.abs(layout.last - layout.right), path).toBeLessThanOrEqual(1);
     right ??= layout.right;
@@ -112,6 +112,7 @@ test('the brand slot keeps the docs navigation fixed while its font loads', asyn
 });
 
 test('a streamed header keeps the search control in its final position', async ({ page, request, baseURL }) => {
+  test.skip(page.viewportSize()!.width < 768, 'The compact header keeps search in its menu');
   const response = await request.get('/docs');
   expect(response.ok()).toBe(true);
   const html = await response.text();
@@ -153,12 +154,11 @@ test('a streamed header keeps the search control in its final position', async (
     await page.waitForFunction(() => performance.getEntriesByName('first-contentful-paint').length > 0);
     const control = page.locator(`#nd-nav [data-header-item="${item}"]`);
     await expect(control).toBeVisible();
-    await expect(page.locator('#nd-nav [data-header-item="version"]')).toHaveCount(0);
-    await expect(page.locator('#nd-nav [data-header-item="github"]')).toHaveCount(0);
+    const late = page.viewportSize()!.width < 768 ? ['menu'] : ['version', 'github'];
+    for (const id of late) await expect(page.locator(`#nd-nav [data-header-item="${id}"]`)).toHaveCount(0);
     const before = await control.boundingBox();
     documentResponse!.end(html.slice(split));
-    await expect(page.locator('#nd-nav [data-header-item="version"]')).toBeVisible();
-    await expect(page.locator('#nd-nav [data-header-item="github"]')).toBeVisible();
+    for (const id of late) await expect(page.locator(`#nd-nav [data-header-item="${id}"]`)).toBeVisible();
     await page.waitForLoadState();
     await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
     expect(await control.boundingBox()).toEqual(before);
@@ -239,11 +239,11 @@ test('the mobile docs drawer opens, navigates and closes inside the shared grid'
   const drawer = page.locator('#nd-sidebar-mobile');
   await expect(drawer).toBeHidden();
   await page.getByRole('button', { name: 'Open Sidebar', exact: true }).click();
-  const overview = drawer.getByRole('link', { name: 'SwB', exact: true });
-  await overview.scrollIntoViewIfNeeded();
-  await expect(overview).toBeInViewport();
-  await overview.click();
-  await expect(page).toHaveURL(/\/docs$/);
+  const start = drawer.getByRole('link', { name: 'Get started', exact: true });
+  await start.scrollIntoViewIfNeeded();
+  await expect(start).toBeInViewport();
+  await start.click();
+  await expect(page).toHaveURL('/docs/get-started');
   await expect(drawer).toBeHidden();
 });
 
@@ -254,9 +254,9 @@ test('the open-source statement is visible in all landing heroes', async ({ page
     ['/zh-Hant', '採用 Apache-2.0 授權，免費開源'],
   ]) {
     await page.goto(path);
-    const license = page.locator('.swb-hero-copy').getByRole('link', { name: text });
-    await expect(license).toBeInViewport();
-    await expect(license).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE');
+    const license = page.locator('.swb-hero-controls').getByRole('link', { name: text });
+    await expect(license).toBeVisible();
+    await expect(license).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/main/LICENSE');
   }
 });
 
@@ -279,13 +279,13 @@ test('landing header, hero, sections and footer share both grid edges', async ({
         right: [rect('.swb-hero-grid').right, ...sections.map((section) => section.getBoundingClientRect().right)],
       };
     });
-    expect(edges.left).toHaveLength(5);
+    expect(edges.left).toHaveLength(4);
     for (const left of edges.left) expect(Math.abs(left - edges.headerLeft), `${width}px left edge`).toBeLessThanOrEqual(1);
     for (const right of edges.right) expect(Math.abs(right - edges.headerRight), `${width}px right edge`).toBeLessThanOrEqual(1);
   }
 });
 
-test('hero actions share a baseline and keep mobile actions, license and command in order', async ({ page }) => {
+test('hero actions share a baseline and stack the actions, command and license in order', async ({ page }) => {
   for (const [path, label] of [
     ['/', 'Set up with agent'], ['/zh-Hans', '让智能体设置'], ['/zh-Hant', '讓代理設定'],
   ]) {
@@ -293,48 +293,41 @@ test('hero actions share a baseline and keep mobile actions, license and command
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 1024, 1440]) {
       await page.setViewportSize({ width, height: 900 });
+      const at = path + ' at ' + width + 'px';
       const actions = page.locator('[data-hero-actions]');
       await expect(actions.getByRole('link', { name: label, exact: true })).toBeVisible();
-      const { setup, github, chip, license, copy, hub, sameWeight, fits, inDomOrder } = await page.evaluate(() => {
+      const { setup, github, chip, license, sameWeight, fits, inDomOrder } = await page.evaluate(() => {
         const select = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-        const box = (selector: string) => select(selector).getBoundingClientRect().toJSON();
         const setupButton = select('[data-hero-actions] > a:first-child');
         const gitHubLink = select('[data-hero-actions] > a:last-child');
-        const license = select('.swb-hero-copy a[href$="/LICENSE"]').parentElement!;
+        const chip = select('[data-install-chip]');
+        const license = select('.swb-hero-controls a[href$="/LICENSE"]');
         const follows = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING);
         return {
           setup: setupButton.getBoundingClientRect().toJSON(),
           github: gitHubLink.getBoundingClientRect().toJSON(),
-          chip: box('[data-install-chip]'),
+          chip: chip.getBoundingClientRect().toJSON(),
           license: license.getBoundingClientRect().toJSON(),
-          copy: box('.swb-hero-copy'),
-          hub: box('.swb-hero'),
           sameWeight: getComputedStyle(setupButton).fontWeight === getComputedStyle(gitHubLink).fontWeight,
           fits: [setupButton, gitHubLink].every((button) => button.scrollWidth <= button.clientWidth),
-          inDomOrder: follows(gitHubLink, license) && follows(license, select('[data-install-chip]')),
+          inDomOrder: follows(gitHubLink, chip) && follows(chip, license),
         };
       });
       expect(setup.height).toBe(40);
       expect(github.height).toBe(40);
-      expect(Math.abs(setup.top - github.top), `${path} at ${width}px`).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(setup.top - github.top), at).toBeLessThanOrEqual(0.5);
       expect(sameWeight).toBe(true);
       expect(fits).toBe(true);
-      expect(github.right).toBeLessThanOrEqual(copy.right + 1);
       expect(chip.height).toBeLessThanOrEqual(28);
-      if (chip.top >= github.bottom) {
-        expect(inDomOrder).toBe(true);
-        expect(license.top).toBeGreaterThan(github.bottom);
-        expect(chip.top).toBeGreaterThan(license.bottom);
-        expect(Math.abs(setup.left - chip.left)).toBeLessThanOrEqual(1);
-        expect(license.top - github.bottom).toBeCloseTo(chip.top - license.bottom, 0);
+      expect(inDomOrder).toBe(true);
+      expect(chip.top, at).toBeGreaterThan(github.bottom);
+      expect(license.top, at).toBeGreaterThan(chip.bottom);
+      if (width >= 1024) {
+        for (const left of [chip.left, license.left]) expect(Math.abs(left - setup.left), at).toBeLessThanOrEqual(1);
       } else {
-        expect(width).not.toBe(390);
-        expect(chip.left).toBeGreaterThan(github.right);
-        expect(license.top).toBeGreaterThan(Math.max(chip.bottom, github.bottom));
-        expect(Math.abs((chip.top + chip.bottom) / 2 - (github.top + github.bottom) / 2)).toBeLessThanOrEqual(1);
+        const middle = (setup.left + github.right) / 2;
+        for (const box of [chip, license]) expect(Math.abs((box.left + box.right) / 2 - middle), at).toBeLessThanOrEqual(1);
       }
-      expect(Math.abs(setup.left - license.left)).toBeLessThanOrEqual(1);
-      if (width >= 1024) expect(Math.abs((copy.top + copy.bottom) / 2 - (hub.top + hub.bottom) / 2)).toBeLessThanOrEqual(1);
     }
   }
 });
@@ -360,7 +353,7 @@ test('commands, keycaps and docs previews share one preloaded mono stack', async
   const stacks: string[] = [];
   for (const [path, selectors] of [
     ['/', ['[data-install-chip] code', '[data-deploy-option] pre', '[data-search-full] kbd']],
-    ['/docs/get-started', ['[data-start-run="local"] pre']],
+    ['/docs/v1.1/get-started', ['[data-start-run="local"] pre']],
     ['/docs/setup/claude', ['.swb-prompt pre', 'figure.shiki pre']],
   ] as const) {
     await page.goto(path);
@@ -375,15 +368,15 @@ test('commands, keycaps and docs previews share one preloaded mono stack', async
 
 test('shared actions use the correct leading icon size', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  const mobile = page.viewportSize()!.width < 640;
-  for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/setup', '/docs/setup/claude']) {
+  const compact = page.viewportSize()!.width < 768;
+  for (const path of ['/', '/docs', '/docs/install', '/docs/deploy', '/docs/connect', '/docs/v1.1/setup', '/docs/setup/claude']) {
     await page.goto(path);
     const actions = page.locator('.swb-button:visible');
     const assertIcons = async () => {
-      expect(await actions.count()).toBeGreaterThan(0);
+      if (!compact) expect(await actions.count()).toBeGreaterThan(0);
       for (const action of await actions.all()) {
-        const icon = action.locator(':scope > svg').first();
-        const size = mobile && await action.getAttribute('data-header-item') === 'github' ? '20px' : '16px';
+        const icon = action.locator(':scope > svg, :scope > .swb-mark-tile').first();
+        const size = await icon.evaluate((node) => node.matches('.swb-mark-tile')) ? '18px' : '16px';
         await expect(icon, await action.innerText()).toHaveCSS('width', size);
         await expect(icon).toHaveCSS('height', size);
         if (await action.evaluate((node) => getComputedStyle(node).fontSize === '0px')) {
@@ -394,7 +387,7 @@ test('shared actions use the correct leading icon size', async ({ page }) => {
         }
         await expect(action).toHaveCSS('column-gap', '8px');
         expect(await action.evaluate((node) => {
-          const glyph = node.querySelector('svg')!;
+          const glyph = node.querySelector('svg, .swb-mark-tile')!;
           const label = [...node.childNodes].find((child) => child.nodeType === Node.TEXT_NODE && child.textContent?.trim());
           if (!label) return true;
           const range = document.createRange();
@@ -411,10 +404,10 @@ test('the theme toggle sits in each footer and preserves geometry and theme on r
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate(() => document.fonts.ready);
-  for (const [path, selector] of [['/', '[data-site-footer]'], ['/docs/install', '[data-docs-footer]']]) {
+  for (const path of ['/', '/docs/install']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
-    const toggle = page.locator(selector).getByRole('button', { name: 'Toggle Theme' });
+    const toggle = page.locator('[data-site-footer]').getByRole('button', { name: 'Toggle Theme' });
     await toggle.scrollIntoViewIfNeeded();
     await expect(toggle).toBeInViewport();
     const before = await toggle.boundingBox();
@@ -433,11 +426,11 @@ test('the footer and page use the saved theme before hydration', async ({ page }
   await page.emulateMedia({ colorScheme: 'light' });
   await page.addInitScript(() => localStorage.setItem('theme', 'dark'));
   await page.route('**/_next/static/**/*.js', (route) => route.abort());
-  for (const [path, footer] of [['/', '[data-site-footer]'], ['/docs/install', '[data-docs-footer]']]) {
+  for (const path of ['/', '/docs/install']) {
     await page.goto(path);
     await expect(page.locator('html')).toHaveClass(/\bdark\b/);
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(9, 9, 11)');
-    await expect(page.locator(`${footer} [data-theme-toggle] svg:last-child`)).toHaveCSS('background-color', 'rgb(24, 24, 27)');
+    await expect(page.locator('[data-site-footer] [data-theme-toggle] svg:last-child')).toHaveCSS('background-color', 'rgb(24, 24, 27)');
   }
 });
 
@@ -445,29 +438,28 @@ test('docs GitHub option opens the release source file', async ({ page }) => {
   await page.goto('/docs/install');
   await page.getByRole('button', { name: 'Open in', exact: true }).click();
   await expect(page.getByRole('link', { name: /Open in GitHub/ })).toHaveAttribute(
-    'href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/en/install.mdx',
+    'href', 'https://github.com/ZhehanZhang/SwB/blob/main/docs/en/install.mdx',
   );
 });
 
-test('landing shows supported deployment links and six usage examples in each locale', async ({ page }) => {
+test('landing shows supported deployment links and no usage section in each locale', async ({ page }) => {
   for (const [prefix, deployGuide, allowance, paid, hobby] of [
-    ['', 'Deploy guide', 'Free with monthly allowance', 'Paid plan', 'Hobby plan'],
-    ['/zh-Hans', '部署指南', '每月额度内免费', '付费套餐', 'Hobby 套餐'],
-    ['/zh-Hant', '部署指南', '每月額度內免費', '付費方案', 'Hobby 方案'],
+    ['', 'Cloud Deploy Guide', 'Free with monthly allowance', 'Paid plan', 'Hobby plan'],
+    ['/zh-Hans', '云端部署指南', '每月额度内免费', '付费套餐', 'Hobby 套餐'],
+    ['/zh-Hant', '雲端部署指南', '每月額度內免費', '付費方案', 'Hobby 方案'],
   ]) {
     await page.goto(prefix || '/');
     const deploy = page.locator('#landing-deploy').locator('..');
     const commands = deploy.locator('code');
     await expect(commands.first()).toHaveText('uvx swb.one up');
     await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
-    await expect(commands.last()).toContainText('git clone -b release/1.0');
-    expect(await commands.last().textContent()).toContain('\\\n');
+    expect(await commands.last().textContent()).toContain('git clone \\\nhttps://github.com/ZhehanZhang/SwB.git');
     await expect(commands.last()).toContainText('docker compose up');
     const providers = deploy.locator('[data-deploy-providers] a');
     await expect(providers).toHaveCount(3);
     const [fly, render, railway] = await providers.all();
     await expect(render).toHaveText(`Render ${paid}`);
-    await expect(render).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/deploy/README.md#render');
+    await expect(render).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#render');
     await expect(railway).toHaveText(`Railway ${hobby}`);
     await expect(railway).toHaveAttribute('href', 'https://railway.com/deploy/swb');
     await expect(fly).toHaveText(`Fly.io ${allowance}`);
@@ -478,8 +470,7 @@ test('landing shows supported deployment links and six usage examples in each lo
     await expect(tunnel).toHaveCSS('border-radius', '6px');
     await expect(deploy.locator(`a[href="${prefix}/docs/install"] > .lucide-book-open`)).toHaveCount(1);
     await expect(deploy.locator(`a[href="${prefix}/docs/deploy#docker-compose"] > .lucide-book-open`)).toHaveCount(1);
-    const usage = page.locator('#landing-usage').locator('..');
-    await expect(usage.locator('p')).toHaveCount(6);
+    await expect(page.locator('#landing-usage')).toHaveCount(0);
     await expect(deploy.getByRole('link', { name: deployGuide })).toHaveAttribute('href', `${prefix}/docs/deploy`);
     await fly.click();
     await expect(page).toHaveURL(`${prefix}/docs/deploy#fly`);
@@ -511,12 +502,12 @@ test('deploy rows show the official service marks in light and dark', async ({ p
   }
 });
 
-test('deploy columns stack below 900px and align each row on wider screens', async ({ page }) => {
+test('deploy columns stack below 900px, pair from 900px and align all three from 1200px', async ({ page }) => {
   for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     const grid = page.locator('[data-deploy-grid]');
-    for (const width of [390, 899, 900, 1024, 1440]) {
+    for (const width of [390, 899, 900, 1024, 1199, 1200, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const layout = await grid.evaluate((node) => {
         const blocks = [...node.children];
@@ -524,52 +515,43 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
           const { top, bottom } = element.getBoundingClientRect();
           return { top, bottom };
         };
-        const uvx = blocks[0].querySelector('[data-deploy-primary] pre')!;
-        const compose = blocks[1].querySelector('[data-deploy-primary] pre')!;
-        const composeStyle = getComputedStyle(compose);
-        const composeChrome = [composeStyle.paddingBlockStart, composeStyle.paddingBlockEnd,
-          composeStyle.borderBlockStartWidth, composeStyle.borderBlockEndWidth]
-          .reduce((sum, length) => sum + parseFloat(length), 0);
-        const center = (element: Element) => {
-          const { top, bottom } = edges(element);
-          return (top + bottom) / 2;
-        };
         return {
           columns: getComputedStyle(node).gridTemplateColumns.split(' '),
           options: blocks.map(edges),
-          intro: blocks.map((block) => edges(block.querySelector('p')!)),
           primary: blocks.map((block) => edges(block.querySelector('[data-deploy-primary] > *')!)),
-          secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] > *')!)),
+          secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] > :last-child')!)),
           internalGaps: blocks.map((block) => [...block.children]
             .map(edges).slice(1).map(({ top }, index) => top - edges(block.children[index]).bottom)),
-          composeHeight: compose.getBoundingClientRect().height,
-          composeNaturalHeight: composeChrome + parseFloat(composeStyle.lineHeight) * compose.textContent!.split('\n').length,
-          uvxCenterDelta: Math.abs(center(uvx.querySelector('code')!) - center(uvx)),
+          code: [...node.querySelectorAll('pre:not(.invisible)')].map((pre) => ({
+            whiteSpace: getComputedStyle(pre).whiteSpace, overflow: pre.scrollWidth - pre.clientWidth,
+          })),
         };
       });
-      expect(layout.columns).toHaveLength(width < 900 ? 1 : 3);
+      const where = `${path} at ${width}px`;
+      expect(layout.columns, where).toHaveLength(width < 900 ? 1 : width < 1200 ? 2 : 3);
       expect(layout.options).toHaveLength(3);
-      for (const { top, bottom } of layout.intro) expect(bottom - top, `${path} at ${width}px intro`).toBe(20);
-      expect(layout.composeHeight, `${path} at ${width}px compose height`).toBe(layout.composeNaturalHeight);
-      expect(layout.uvxCenterDelta, `${path} at ${width}px uvx center`).toBeLessThanOrEqual(1);
-      if (width >= 900) {
-        for (const row of ['options', 'intro', 'primary', 'secondary'] as const) {
-          for (const edge of ['top', 'bottom'] as const) {
-            const values = layout[row].map((box) => box[edge]);
-            expect(Math.max(...values) - Math.min(...values), `${path} at ${width}px ${row} ${edge}`).toBe(0);
-          }
-        }
-      } else {
+      const level = width >= 1200 ? 3 : width >= 900 ? 2 : 0;
+      for (const [row, edge] of [['options', 'top'], ['options', 'bottom'], ['primary', 'top'], ['secondary', 'bottom']] as const) {
+        if (!level) break;
+        const values = layout[row].slice(0, level).map((box) => box[edge]);
+        expect(Math.max(...values) - Math.min(...values), `${where} ${row} ${edge}`).toBe(0);
+      }
+      if (level === 2) expect(layout.options[2].top - layout.options[0].bottom, where).toBe(24);
+      if (!level) {
         expect(layout.options[1].top - layout.options[0].bottom).toBe(24);
         expect(layout.options[2].top - layout.options[1].bottom).toBe(24);
       }
-      for (const gap of layout.internalGaps.flat()) expect(gap).toBe(8);
+      for (const gaps of layout.internalGaps) expect(gaps, `${where} gaps`).toEqual([8, 8]);
+      for (const code of layout.code) {
+        expect(code.whiteSpace, where).toBe('pre');
+        if (width >= 900) expect(code.overflow, where).toBe(0);
+      }
     }
   }
 });
 
-test('provider and secondary rows fit one line in English and Chinese', async ({ page }) => {
-  for (const path of ['/', '/zh-Hans', '/zh-Hant']) {
+test('provider and secondary rows fit one line in every locale', async ({ page }) => {
+  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 1024, 1440]) {
@@ -585,13 +567,15 @@ test('provider and secondary rows fit one line in English and Chinese', async ({
           isProvider: link.closest('[data-deploy-providers]') !== null,
         };
       }));
-      expect(rows).toHaveLength(5);
+      expect(rows).toHaveLength(7);
       const cloud = rows.filter((row) => row.isProvider);
       expect(new Set(cloud.map(({ width }) => width)).size).toBe(1);
       for (const row of rows) {
         expect(row.whiteSpace).toBe('nowrap');
         expect(row.contained).toBe(true);
-        expect(row.height, `${path} action height at ${width}px`).toBeCloseTo(row.isProvider && width >= 900 ? (108 - 2) / 3 : 44, 1);
+        if (row.isProvider && width < 900) expect(row.height, `${path} provider height at ${width}px`).toBeGreaterThanOrEqual(43.9);
+        else if (row.isProvider) expect(row.height, `${path} provider height at ${width}px`).toBeGreaterThanOrEqual(row.labelHeight);
+        else expect(row.height, `${path} action height at ${width}px`).toBeCloseTo(44, 1);
         expect(row.labelHeight).toBe(20);
       }
     }

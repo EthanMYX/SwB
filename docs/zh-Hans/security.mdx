@@ -20,7 +20,7 @@ SwB 检查平台提供的发送方 ID，据此设定消息的信任等级。
 | `owner` | 你本人，以及你自己已登录的智能体 |
 | `external` | 其他发送方，包括 `known` 中列出的人和机器人 |
 
-在 Slack、Discord 和 Telegram 上，`known` 帮助 SwB 决定接受谁的消息。这些外部发送方的消息，信任等级仍为 `external`。SwB 如何核对 GitHub 作者，见 [GitHub 所有者账号](/zh-Hans/docs/blocks/github#所有者账号)。
+在 Slack、Discord 和 Telegram 上，`known` 帮助 SwB 决定接受谁的消息。这些外部发送方的消息，信任等级仍为 `external`。SwB 如何核对 GitHub 作者，见 [GitHub 所有者账号](/zh-Hans/docs/setup/github#owner-accounts)。
 
 **信任框架**是 SwB 加在外部文本上的头部和标记。如果文本中本来就含有同样的头部或标记，SwB 会先改写它们，再添加框架。标记是 `<<<swb-untrusted` 和 `swb-untrusted>>>`。智能体只把两个标记之间的文本当作信息。
 
@@ -40,7 +40,7 @@ SwB 为每个配对密钥保存记忆授权。升级旧授权时，原先拥有�
 
 权限完整的 OAuth 客户端或已配置密钥，都能以所有者身份访问全部记忆。用 `auth.key_scopes` 可以按智能体名称限制记忆访问权限。受限凭据要访问私有项目，需要一项针对该项目的授权。
 
-`auth.key_tools` 限制密钥可以调用的工具，`auth.key_targets` 限制它可以发送到的目标。
+`auth.key_tools` 限制密钥可以调用的工具。`auth.key_targets` 限制密钥可以发送到的目标。
 
 ## 令牌
 
@@ -94,3 +94,5 @@ SwB 页面在 **Audit** 下显示这些记录。运行 `swb log` 可以输出最
 ## 报告问题
 
 发现安全问题时，经 [SwB 的 GitHub Security Advisories](https://github.com/ZhehanZhang/SwB/security/advisories) 私下报告。
+
+智能体如何听从所有者和指南，见[智能体防护](/zh-Hans/docs/safety)。

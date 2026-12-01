@@ -3,7 +3,9 @@ title: Grok
 description: grok.com の Grok を、カスタムコネクターとして SwB に接続します。
 ---
 
-[grok.com](https://grok.com) の Grok に SwB を追加してください。コネクターを使うと、Grok は外部のツールを使えます。Grok は `grok` として SwB にサインインします。
+Grok は、[grok.com](https://grok.com) で使う AI アシスタントです。コネクターを使うと、Grok は外部のツールを使えます。Grok は `grok` として SwB にサインインします。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
 
 ## 始める前に
 
@@ -11,7 +13,7 @@ description: grok.com の Grok を、カスタムコネクターとして SwB �
 
 SwB の公開 HTTPS アドレスと、オーナーのサインインを設定してください。OAuth では、ブラウザーでアクセスを承認します。
 
-Grok Bot は、独自のセットアップを持つ別のアプリです。[Grok Bot](/ja/docs/setup/grok-bot) をご覧ください。
+Grok Bot は別のアプリです。専用の手順で設定してください。[Grok Bot](/ja/docs/setup/grok-bot) をご覧ください。
 
 ## セットアップ用プロンプトをコピーする
 
@@ -51,7 +53,7 @@ Grok は `send` でテストメッセージを送り、`inbox` で読めます�
 
 ## 接続を確認する
 
-サインインを確認するために、`connect(what="grok")` を呼び出すよう Grok に頼んでください。ほかの SwB エージェントから `agent:grok` にテストメッセージを送ってください。`inbox` でそのメッセージを読むよう、Grok に頼んでください。
+サインインを確認するために、`connect(what="grok")` を呼び出すよう Grok に頼んでください。次に、`setup_test` を呼び出すよう Grok に頼んでください。`inbox` でテストメッセージを読み、`reply` で返信するよう、Grok に頼んでください。
 
 ## 問題を解決する
 

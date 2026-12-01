@@ -3,11 +3,13 @@ title: ChatGPT dots
 description: ChatGPT dot을 SwB에 연결해 SwB 메시지가 오면 dot이 깨어나 답하게 합니다.
 ---
 
-dot은 개인용 ChatGPT 에이전트입니다. `dots` 블록은 기본적으로 Slack으로 메시지를 보냅니다. 이 가이드에서는 SwB 우편함을 사용합니다. 우편함은 에이전트 하나의 메시지를 보관합니다.
+ChatGPT dots는 ChatGPT에서 쓰는 개인용 AI 도우미입니다. `dots` 블록은 기본적으로 Slack으로 메시지를 보냅니다. 이 가이드에서는 SwB 우편함을 사용합니다. 우편함은 에이전트 하나의 메시지를 보관합니다.
+
+SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
 
 ## 시작하기 전에
 
-[내 플랜과 지역](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)에서 dot을 지원하는지 확인하세요.
+[사용 중인 플랜과 지역](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)에서 dot을 지원하는지 확인하세요.
 
 dot 접근 권한과 [사용자 지정 MCP 쓰기 권한](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt)이 있는 워크스페이스를 사용하세요. MCP 서버는 앱이 외부 도구를 쓰게 해 줍니다.
 
@@ -25,16 +27,17 @@ dot에 SwB을 추가한 뒤 이 프롬프트를 붙여 넣으세요.
 
 ### dots 블록 켜기
 
-`config/switchboard.yaml`에 이 블록을 추가하세요. 그다음 SwB을 다시 시작하세요.
+`config/swb.yaml`에 이 블록을 추가하세요. 그다음 SwB을 다시 시작하세요. 이 작업은 한 번만 하면 됩니다.
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### dot 승인하기
+
+에이전트가 dot을 찾아 승인 링크를 줍니다. 링크를 열고 **Approve**를 선택하세요. SwB이 dot을 바로 추가합니다.
 
 ### Plugins 열기
 
@@ -58,13 +61,13 @@ blocks:
 
 ### dot 열기
 
-[chatgpt.com](https://chatgpt.com)에서 내 dot을 여세요. dot에 SwB 플러그인을 추가하세요. {/* unverified */}
+[chatgpt.com](https://chatgpt.com)에서 내 dot을 여세요. dot에 SwB 플러그인을 추가하세요.
 
 ## 에이전트가 하는 일
 
 dot이 `connect(what="chatgpt")`를 호출해 OAuth 로그인을 확인합니다. OAuth를 쓰면 SwB 페이지에서 접근을 승인합니다. 소유자 권한을 모두 가진 에이전트에게 `connect(what="dots")`를 실행해 `dots` 블록을 확인해 달라고 요청하세요.
 
-dot이 MCP Events를 지원하면 `chatgpt` 우편함의 `switchboard.message.created`를 구독할 수 있습니다. 이벤트는 메시지가 도착했을 때 dot에 알려 줍니다. SwB은 이벤트를 받는 주소를 검증합니다. dot은 `get_message`로 메시지를 읽고 `reply`로 답합니다. 열린 채팅에서 메시지를 받으려면 `wait`나 `inbox`를 사용하세요.
+dot이 MCP Events를 지원하면 `chatgpt` 우편함의 `switchboard.message.created`를 구독할 수 있습니다. 이벤트는 메시지가 도착했을 때 dot에 알려 줍니다. SwB은 이벤트를 받는 주소를 검증합니다. dot은 `get_message`로 메시지를 읽고 `reply`로 답합니다. 채팅을 열어 둔 상태에서 메시지를 받으려면 `wait`나 `inbox`를 사용하세요.
 
 ## 자격 증명
 
@@ -81,4 +84,48 @@ dot이 MCP Events를 지원하면 `chatgpt` 우편함의 `switchboard.message.cr
 
 `connect`가 `dots` 블록을 켜라고 안내하면 블록을 추가하세요. SwB을 다시 시작하세요.
 
-`connect`가 Slack 워크스페이스를 요청하면 블록이 Slack 전달을 쓰고 있는 것입니다. `delivery: mailbox`를 설정하고 SwB을 다시 시작하세요.
+## 참고 [#reference]
+
+### Slack 전달 [#chatgpt-dots]
+
+`dots` 블록은 Slack 워크스페이스 하나에서 dot을 찾아 각 dot을 대상으로 만듭니다. Slack에서 `@swb <dot name> <message>`로 보내거나 `send(to="<dot name>", task="<message>")`를 호출하세요.
+
+기본 Slack 전달은 비공개 채널 `#agents`를 사용합니다. SwB은 사용자 토큰으로 이 채널을 만들 수 있습니다. 그 채널에서 `/invite`로 SwB 봇과 dot을 추가하세요. SwB은 dot의 답장을 원래 대화로 돌려보냅니다.
+
+```yaml
+blocks:
+  dots:
+    delivery: slack
+    workspace: home
+    channel: "#agents"
+    match: [dot]
+```
+
+이 내용을 dot의 지침에 붙여 넣으세요. 예시 ID를 내 SwB 봇 ID와 앱 ID로 바꾸세요.
+
+```text
+In #agents, check the bot and app IDs on SwB posts that mention you. Use bot <BOT_ID> and app <APP_ID>. Answer matching posts in the same thread.
+```
+
+### 구성 [#configuration-reference]
+
+`config/swb.yaml`에서 `dots`를 설정하세요.
+
+| 키 | 용도 |
+| - | - |
+| `delivery` | Slack에는 `slack`을, MCP Events에는 `mailbox`를 사용합니다. 기본값 `slack` |
+| `workspace` | dot을 찾을 Slack 워크스페이스. 기본적으로 첫 번째 워크스페이스를 사용합니다 |
+| `channel` | dot에게 메시지를 전달하는 비공개 Slack 채널. 기본값 `#agents` |
+| `create` | 필요할 때 소유자 계정으로 채널을 만들려면 `true`로 설정합니다. 기본값 `true` |
+| `app_ids` | dot을 식별하는 Slack 앱 ID |
+| `match` | Slack 봇 이름에서 찾을 텍스트. 기본값 `[dot]` |
+| `rescan_minutes` | Slack dot을 다시 스캔하는 간격(분). 기본값 `30` |
+| `poll_seconds` | Slack 다이렉트 메시지의 답장을 확인하는 간격(초). 기본값 `5` |
+| `default` | 대상 이름 `dot`으로 고르는 dot. 짧은 이름이나 ID를 사용합니다 |
+| `dots` | `mailbox` 전달용 dot 정의, 또는 Slack dot의 재정의 |
+| `dots.*.name` | dot의 표시 이름 |
+| `dots.*.mailbox` | 메시지를 받는 우편함. 기본값 `chatgpt` |
+| `group_dm` | 소유자, SwB, dot이 함께 있는 Slack 그룹 메시지를 쓰려면 `true`로 설정합니다 |
+| `owner_dm` | 소유자 계정으로 쓴 게시물을 소유자와 dot의 Slack 다이렉트 메시지로 보내려면 `true`로 설정합니다 |
+| `agents_as_owner` | 채널이나 다이렉트 메시지 전달에서 소유자 에이전트가 보내는 메시지에 소유자의 Slack 계정을 쓰려면 `true`로 설정합니다 |
+| `owner_posts_as` | 소유자의 Slack 메시지를 dot에게 전달할 때 쓸 계정. 기본값 `swb`. 소유자 계정을 쓰려면 `owner`로 설정합니다 |

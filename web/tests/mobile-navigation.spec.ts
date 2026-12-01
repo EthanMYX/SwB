@@ -58,6 +58,7 @@ async function expectTab(page: Page, label: string, to: string) {
 test("About and page metadata use the shared tagline", async ({ page }) => {
   await page.goto("/about")
   await expect(page.getByText(TAGLINE.en, { exact: true })).toBeVisible()
+  await expect(page.getByRole("region", { name: "Integrations" })).toContainText("0 integrations")
   await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", TAGLINE.en)
   await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", PRODUCT_NAME)
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", TAGLINE.en)
@@ -83,7 +84,7 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
         detail: kind === "conductor" ? "ade: conductor" : null },
     })),
   } }))
-  for (const [kind] of tools.filter(([kind]) => kind !== "conductor")) {
+  for (const [kind] of tools) {
     const path = fileURLToPath(new URL(`../../src/switchboard/slack/avatars/${kind}.png`, import.meta.url))
     await page.route(`**/avatars/${kind}.png`, route => route.fulfill({ path }))
   }
@@ -92,18 +93,14 @@ test("the console shows the name and mark of each local agent tool", async ({ pa
   for (const [kind, name, title] of tools) {
     const row = region.getByRole("listitem").filter({ hasText: `${name} / ${title}` })
     await expect(row).toBeVisible()
-    if (kind === "conductor") {
-      await expect(row.locator("svg.lucide-bot")).toBeVisible()
-    } else {
-      const image = row.locator("img")
-      await expect(image).toHaveAttribute("src", `/avatars/${kind}.png`)
-      await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(512)
-    }
+    const image = row.locator("img")
+    await expect(image).toHaveAttribute("src", `/avatars/${kind}.png`)
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(512)
   }
   await region.screenshot({ path: testInfo.outputPath("local-agent-tools.png"), animations: "disabled" })
 })
 
-test("Agents shows setup tools before registration", async ({ page }) => {
+test("Agents groups apps for setup before registration", async ({ page }, testInfo) => {
   const tools = ["Orca", "Paseo", "Amp", "Conductor", "OpenClaw"]
   let keys: { id: string; agent: string }[] = []
   await page.route("**/api/agents", route => route.fulfill({
@@ -114,8 +111,18 @@ test("Agents shows setup tools before registration", async ({ page }) => {
       prompts: Object.fromEntries(tools.map(name => [name.toLowerCase(), `Set up ${name}.`])) },
   }))
   await page.goto("/agents")
-  const setup = page.getByRole("region", { name: "Connect an agent" })
+  const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
+  const groups = [
+    ["First-Party Agents", ["Claude Projects", "Claude", "Claude Code", "ChatGPT", "ChatGPT dots", "Codex", "Grok", "Grok Bot", "Antigravity CLI", "Muse"]],
+    ["Third Party Agents & ADEs", ["Amp", "Factory", "Devin", "Capy Captain", "OpenClaw", "Conductor", "Orca", "Paseo", "Herdr", "Rex", "Paradev", "Happy", "Orchestrator", "Tembo", "Hoplite", "Agent of Empires", "bb", "boxes.dev", "Claude Squad", "cmux", "Emdash", "Maestro", "MonoCode", "Multica", "OpenChamber", "Traycer", "MCP client"]],
+    ["Chat Platforms & Events", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage", "GitHub", "Webhooks"]],
+  ] as const
+  for (const [heading, members] of groups) {
+    const group = setup.getByRole("region", { name: heading, exact: true })
+    await expect(group.getByRole("listitem")).toHaveCount(members.length)
+    for (const name of members) await expect(group.getByText(name, { exact: true })).toBeVisible()
+  }
   const card = (name: string) => setup.getByRole("listitem").filter({ hasText: name })
   await expect(registered.getByText("0 agents", { exact: true })).toBeVisible()
   for (const name of tools) {
@@ -134,7 +141,24 @@ test("Agents shows setup tools before registration", async ({ page }) => {
     await expect(card(name).getByText(name, { exact: true })).toBeVisible()
     await expect(card(name).getByRole("img", { name: "Registered" })).toHaveCount(0)
   }
+  await setup.screenshot({ path: testInfo.outputPath("agent-setup.png"), animations: "disabled" })
 })
+
+for (const [locale, labels] of [
+  ["zh-CN", ["官方智能体", "第三方智能体与 ADE", "聊天平台与事件"]],
+  ["zh-TW", ["官方代理", "第三方代理與 ADE", "聊天平台與事件"]],
+] as const) {
+  test.describe(locale, () => {
+    test.use({ locale })
+    test("localizes the app and connection groups", async ({ page }) => {
+      await page.goto("/agents")
+      for (const name of labels) await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+      await page.goto("/settings")
+      const chat = page.getByRole("region", { name: labels[2], exact: true })
+      await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^Matrix/, /^WeChat ClawBot/, /^iMessage/, /^GitHub/, /^Webhook/])
+    })
+  })
+}
 
 test("desktop rail uses smaller one-line labels within unchanged hit targets", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
@@ -286,7 +310,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   const url = "https://example.test/fixture-pairing-url"
   let companions = [
     { id: "device-1", name: "Studio Mac", platform: "darwin", online: true, last_seen: 1, capabilities: ["notify"] },
-    { id: "device-2", name: "Workshop Laptop", platform: "linux", online: false, last_seen: 0, capabilities: ["notify"] },
+    { id: "device-2", name: "Workshop Laptop", platform: "linux", online: false, last_seen: 0, capabilities: ["ade"] },
   ]
   await page.route("**/auth/session", route => route.fulfill({
     json: { signed_in: true, via: "access", csrf, methods: { passkeys: 0, oidc: null, access: true } },
@@ -323,6 +347,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   await expect(mac.getByText("notify", { exact: true })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "linux" })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "Offline" })).toBeVisible()
+  await expect(laptop.getByText("Third Party Agents & ADEs", { exact: true })).toBeVisible()
   await expect(pairingCode).toHaveCount(0)
   await connections.screenshot({ path: testInfo.outputPath("connections-desktop.png") })
 

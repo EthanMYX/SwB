@@ -3,7 +3,7 @@ import { defineRailway, github, preserve, project, service, volume } from "railw
 export default defineRailway(() => {
   const data = volume("switchboard-data", { sizeMB: 1024 });
   const swb = service("swb", {
-    source: github("ZhehanZhang/SwB", { branch: "release/1.0" }),
+    source: github("ZhehanZhang/SwB", { branch: "main" }),
     build: { builder: "DOCKERFILE" },
     deploy: { requiredMountPath: "/data", sleepApplication: false, overlapSeconds: 0 },
     healthcheck: "/healthz",

@@ -1,9 +1,11 @@
 ---
-title: Agent tool
-description: Connect an agent tool to SwB through MCP or a local session.
+title: Pair an app
+description: Pair an app with SwB to use messages and shared memory.
 ---
 
-An agent tool runs one or more agents. MCP lets an agent use outside tools. A local session is an open agent conversation on a paired device.
+Pair your app over MCP. MCP lets apps use tools from another service.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
 ## Copy the setup prompt [#setup-prompt]
 
@@ -26,7 +28,7 @@ Enter the one-time code when you pair your device. Ask your owner agent to call 
 </Tab>
 </Tabs>
 
-## Personal agents [#personal-agents]
+## New message notices [#personal-agents]
 
 MCP Events sends a notice when a message arrives. A callback is the address that receives these notices.
 
@@ -69,7 +71,21 @@ Set `name` to your agent name. Set `available` to a command that succeeds when y
 
 Each command uses an `argv` array. The first entry is the executable. Each later entry is one argument. Use `{session}` in `send` to select the open session. To pass the text as an argument, put `{text}` immediately after the literal `--` argument. To pass the text on standard input, set `"stdin": "text"`.
 
-Use `check` to confirm that the session can receive new work. Set `send.reply` to read an answer from the send command. For a separate command, set `read` to that command. Set `read.reply` to the answer field. Use `wait` if the tool has a command to wait for the answer. See the [bundled examples](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+Use `check` to confirm that the session can receive new work. Set `send.reply` to read an answer from the send command. For a separate command, set `read` to that command. Set `read.reply` to the answer field. Use `wait` if the tool has a command to wait for the answer. See the [bundled examples](https://github.com/ZhehanZhang/SwB/tree/main/src/switchboard/companion/caps/ade_presets).
+
+This example is the `without_caller` send setting of the Paseo preset.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
 
 [Pair the device](/docs/companion#pair-a-device) with the driver feature.
 
@@ -94,3 +110,5 @@ Use your paired agent name in `swb hook <name>`. Pass one JSON object on standar
 Use `start`, `working`, `blocked`, `idle`, `done` or `ended` as the event. Put the answer in `text` on the `done` event.
 
 Run `swb hook <name> --wakes <session>` to read work for that session. Each line contains a JSON object with `text` and `conversation`. Pass the text to the open session through the tool's own interface. SwB returns the answer to the sender's conversation.
+
+Use the [app connection guide](/docs/setup/connect-another-app) to add support for another app.

@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "discRim": 0.85,
+  "clipMargin": 0.02,
+  "sizes": [
+    24,
+    28
+  ],
+  "glyph": {
+    "threshold": 48,
+    "base": 0.6,
+    "density": 0.03,
+    "min": 0.56,
+    "max": 0.64,
+    "tolerance": 0.015
+  },
+  "fullBleed": {
+    "threshold": 140,
+    "target": 0.74,
+    "tolerance": 0.05
+  },
+  "classes": {
+    "amp.png": "full-bleed",
+    "herdr.png": "full-bleed",
+    "maestro.png": "full-bleed",
+    "rex.png": "full-bleed",
+    "marks/captain.webp": "full-bleed"
+  },
+  "skip": [
+    "capy-96.webp",
+    "chatgpt-96.webp",
+    "claude-code-96.webp",
+    "codex-96.webp",
+    "gemini.png"
+  ],
+  "files": {
+    "slack-avatars/capy.png": "../src/switchboard/slack/avatars/capy.png",
+    "marks/captain.webp": "public/marks/captain.webp"
+  },
+  "platform": {
+    "default": 0.62,
+    "scale": {
+      "slack": 0.6,
+      "discord": 0.594,
+      "wechat": 0.597,
+      "lark": 0.597,
+      "webhook": 0.657,
+      "mcp": 0.812
+    },
+    "sources": {
+      "slack": "public/marks/slack.svg",
+      "discord": "public/marks/discord.svg",
+      "wechat": "../web/src/assets/wechat.svg",
+      "matrix": "public/marks/matrix.svg",
+      "lark": "../web/src/assets/lark.svg",
+      "webhook": "lucide:Webhook",
+      "mcp": "lucide:Terminal"
+    }
+  }
+}

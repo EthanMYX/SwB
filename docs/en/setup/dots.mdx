@@ -3,7 +3,9 @@ title: ChatGPT dots
 description: Connect a ChatGPT dot to SwB so the dot wakes for SwB messages and answers them.
 ---
 
-A dot is a personal ChatGPT agent. The `dots` block sends messages through Slack by default. This guide uses a SwB mailbox, which holds messages for one agent.
+ChatGPT dots are personal AI assistants you use in ChatGPT. The `dots` block sends messages through Slack by default. This guide uses a SwB mailbox, which holds messages for one agent.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
 ## Before you start
 
@@ -25,16 +27,17 @@ Paste the prompt after you add SwB to the dot.
 
 ### Turn on the dots block
 
-Add this block to `config/switchboard.yaml`. Then restart SwB.
+Add this block to `config/swb.yaml`. Then restart SwB. You do this one time.
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### Approve the dot
+
+Your agent finds the dot and gives you an approval link. Open the link and select **Approve**. SwB adds the dot at once.
 
 ### Open Plugins
 
@@ -58,7 +61,7 @@ Install the plugin. Sign in to SwB as the owner. Approve the access.
 
 ### Open your dot
 
-Open your dot at [chatgpt.com](https://chatgpt.com). Add the SwB plugin to it. {/* unverified */}
+Open your dot at [chatgpt.com](https://chatgpt.com). Add the SwB plugin to it.
 
 ## What the agent does
 
@@ -81,4 +84,48 @@ Ask another SwB agent to run `send(to="dots:dot:dot", task="SwB setup test: repl
 
 If `connect` returns instructions to enable the `dots` block, add the block. Restart SwB.
 
-If `connect` asks for a Slack workspace, the block uses Slack delivery. Set `delivery: mailbox` and restart SwB.
+## Reference [#reference]
+
+### Slack delivery [#chatgpt-dots]
+
+The `dots` block finds dots in one Slack workspace and makes each dot a target. Send from Slack with `@swb <dot name> <message>` or call `send(to="<dot name>", task="<message>")`.
+
+The default Slack delivery uses the private channel `#agents`. SwB can create the channel with your user token. Use `/invite` in that channel to add the SwB bot and the dots. SwB returns the dot's reply to the original conversation.
+
+```yaml
+blocks:
+  dots:
+    delivery: slack
+    workspace: home
+    channel: "#agents"
+    match: [dot]
+```
+
+Paste this into the dot's instructions. Replace the example IDs with your SwB bot and app IDs.
+
+```text
+In #agents, check the bot and app IDs on SwB posts that mention you. Use bot <BOT_ID> and app <APP_ID>. Answer matching posts in the same thread.
+```
+
+### Configuration [#configuration-reference]
+
+Use the `dots` settings in `config/swb.yaml`.
+
+| Key | Use |
+| - | - |
+| `delivery` | Use `slack` for Slack or `mailbox` for MCP Events. Default `slack` |
+| `workspace` | Slack workspace to scan. SwB uses the first workspace by default |
+| `channel` | Private Slack channel that carries messages to dots. Default `#agents` |
+| `create` | Set `true` to create the channel as the owner when needed. Default `true` |
+| `app_ids` | Slack app IDs that identify dots |
+| `match` | Text to find in Slack bot names. Default `[dot]` |
+| `rescan_minutes` | Minutes between scans for Slack dots. Default `30` |
+| `poll_seconds` | Seconds between checks for replies in Slack direct messages. Default `5` |
+| `default` | The dot selected by the target name `dot`. Use its short name or ID |
+| `dots` | Map of dot definitions for `mailbox` delivery or overrides for Slack dots |
+| `dots.*.name` | Display name for a dot |
+| `dots.*.mailbox` | Mailbox that receives messages. Default `chatgpt` |
+| `group_dm` | Set `true` to use a Slack group message with the owner, SwB and the dot |
+| `owner_dm` | Set `true` to send posts made as the owner to the owner's Slack direct message with the dot |
+| `agents_as_owner` | Set `true` to use the owner's Slack account for sends from the owner's agents in channel or direct message delivery |
+| `owner_posts_as` | Account to use when forwarding the owner's Slack messages to a dot. Default `swb`. Set `owner` to use the owner's account |

@@ -1,105 +1,25 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { heroApps, type HeroApp } from '@/lib/live';
+import type { CSSProperties } from 'react';
+import { localize, type Locale } from '@/lib/i18n';
+import { heroLabel } from '@/lib/live';
 import { useHeroMotion } from './hero-motion';
-import { MarkTile } from './mark-tile';
+import { AwwwbLoop } from './awwwb-loop';
 
-type Props = {
-  stem: string;
-  endingPrefix?: string;
-  endings: string[];
-  between: [string, string, string];
-};
+type Props = { lang: Locale; lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
 
-const names = Object.fromEntries(heroApps.map(({ kind, label }) => [kind, kind === 'dots' ? 'ChatGPT dots' : label]));
-const kinds = heroApps.map(({ kind }) => kind);
-
-function Slot({ first, current }: { first: HeroApp; current: HeroApp }) {
-  return (
-    <span className="swb-slot">
-      {[first, ...kinds.filter((kind) => kind !== first)].map((kind) => (
-        <span key={kind} className={`swb-chip ${kind === current ? 'swb-chip-on' : ''}`} data-hero-app={kind} aria-hidden={kind !== current}>
-          <MarkTile kind={kind} className="swb-chip-mark" />
-          {names[kind]}
-        </span>
-      ))}
-    </span>
-  );
-}
-
-export function HeroTitle({ stem, endingPrefix, endings, between }: Props) {
-  const [word, setWord] = useState(0);
-  const subtitle = useRef<HTMLSpanElement>(null);
-  const { pair, initial } = useHeroMotion();
-
-  useLayoutEffect(() => {
-    const row = subtitle.current!;
-    const slots = row.querySelectorAll<HTMLElement>('.swb-slot');
-    const chips = [...slots].map((slot) => slot.querySelector('.swb-chip-on')!);
-    const resize = () => {
-      slots.forEach((slot, index) => {
-        const style = getComputedStyle(slot);
-        const border = parseFloat(style.borderInlineStartWidth) + parseFloat(style.borderInlineEndWidth);
-        const base = parseFloat(style.width) + border;
-        const active = parseFloat(getComputedStyle(chips[index]).width) + border;
-        const part = index === 0 ? 'lead' : 'tail';
-        row.style.setProperty(`--swb-${part}-width`, `${base}px`);
-        row.style.setProperty(`--swb-${part}-scale`, String(base ? active / base : 1));
-      });
-    };
-    resize();
-    const observer = new ResizeObserver(resize);
-    [row, ...slots, ...chips].forEach((node) => observer.observe(node));
-    return () => observer.disconnect();
-  }, [pair.n]);
-
-  useEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const epoch = performance.now();
-    let timer: number | undefined;
-    function onMotionChange() {
-      window.clearInterval(timer);
-      if (motion.matches) {
-        setWord(0);
-        return;
-      }
-      timer = window.setInterval(() => {
-        setWord(Math.floor((performance.now() - epoch) / 2400) % endings.length);
-      }, 100);
-    }
-    onMotionChange();
-    motion.addEventListener('change', onMotionChange);
-    return () => {
-      window.clearInterval(timer);
-      motion.removeEventListener('change', onMotionChange);
-    };
-  }, [endings.length]);
+export function HeroTitle({ lang, lead, talks, realtime, sub, without, fit }: Props) {
+  const { tiles: [a, b] } = useHeroMotion();
   return (
     <>
-      <h1 id="landing-heading" className="text-display-xl swb-hero-title">
-        <span className="block text-balance" data-hero-stem>
-          {stem.endsWith('，') ? <>{stem.slice(0, -1)}<span className="swb-hero-comma">，</span></> : stem}
-        </span>
-        <span className="swb-rotate" aria-live="off">
-          {endings.map((text, index) => (
-            <span key={text} className={`swb-rotate-item${index === word ? ' swb-rotate-on' : ''}${endingPrefix ? ' whitespace-nowrap' : ''}`}
-              aria-hidden={index !== word}>{`${endingPrefix ?? ''}${text}`}</span>
-          ))}
-        </span>
+      <p className="swb-hero-lead">{lead}</p>
+      <h1 id="landing-heading" className="swb-hero-headline" style={{ '--swb-fit': fit } as CSSProperties} aria-label={`${heroLabel(a.kind)} ${talks} ${heroLabel(b.kind)} ${realtime}`}>
+        <span className="swb-headline-line"><AwwwbLoop a={a.kind} b={b.kind} talks={talks} prefix={localize(lang, '')} /></span>
+        <span className="swb-headline-line">{realtime}</span>
       </h1>
-      <p className="swb-between mt-3 text-base" data-hero-pair={pair.n}>
-        {between[0] && <span className="swb-between-text">{between[0]}</span>}
-        <span ref={subtitle} className="swb-pair">
-          <span className="swb-pair-row">
-            <span className="swb-pair-lead">
-              <Slot first={initial.a} current={pair.a} />
-              <span className="swb-between-text">{between[1]}</span>
-            </span>
-            <span className="swb-pair-tail"><Slot first={initial.b} current={pair.b} /></span>
-          </span>
-          {between[2] && <span className="swb-pair-suffix">{between[2]}</span>}
-        </span>
+      <p className="swb-hero-sub">
+        <span>{sub.split(/(?<=[,，。])\s*/).flatMap((part, i, parts) => [parts[i - 1]?.endsWith(',') ? ' ' : '', <span key={part} className="inline-block max-w-full text-balance">{part}</span>])}</span>
+        {without.map((line) => <span key={line}>{line}</span>)}
       </p>
     </>
   );

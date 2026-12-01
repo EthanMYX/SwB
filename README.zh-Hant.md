@@ -1,9 +1,9 @@
 # SwB
 
-[在 SwB.one 查看介紹與文件](https://swb.one/zh-Hant)
+[在 swb.one 閱讀文件](https://swb.one/zh-Hant/docs)
 
 <p align="center">
-  <a href="https://swb.one"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="第一方代理協同工作，各自留在自己的應用程式裡" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hant"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="代理透過 SwB 即時對話" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -14,21 +14,25 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 映像檔版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="主分支的持續整合狀態"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 授權條款"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 授權條款"></a>
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
-每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。
+不做又一個ADE。你的 ADE、編排工具和 CLI 照用不誤。SwB 用官方支援的方式，把它們即時接上 Claude、ChatGPT、Grok Bot、Muse 等。我們愛用 MCP、排程觸發和 Webhook。代理之間可以互傳訊息、共用專案記憶，並從 Slack、Telegram 或 GitHub 接手工作。SwB 在你的電腦或你自己的伺服器上執行。你的工具，想怎麼接就怎麼接。
+
+零綁定。對話和專案都留在原處，各個部分互通無礙。
+
+我全都要。不必自己憑感覺刻介面，也能搭出你的工作流程。閉源開源，頂尖實驗室和開發者的好東西都歸你。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
 </p>
 
-其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-app)的應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-chat-light.png" alt="聊天平台和事件來源" width="100%"></picture>
 </p>
+
+其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-app)的應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
 
 ## 實際使用
 
@@ -81,16 +85,23 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Muse | 支援 OAuth 的自訂 MCP 連接器 | 用 `muse_hook_setup` 提供的 Muse 掛鉤即時喚醒，也可使用 `inbox` |
 | [OpenClaw](https://swb.one/zh-Hant/docs/setup/openclaw) | 配對碼 | SwB 頻道外掛程式或 MCP 事件 |
 | **終端機代理** | | |
-| Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
-| Codex、Gemini CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
+| Claude Code | 遠端 MCP 伺服器或 [`swb@swb` 頻道外掛程式](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`、`inbox` 或透過外掛程式推送 |
+| Codex、Antigravity CLI 和其他 MCP 用戶端 | OAuth 或配對碼 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
+| Factory（Droid CLI） | 透過 HTTP 的 MCP，附授權標頭 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
 | **代理工作台** | | |
-| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| Capy Captain | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| Rex | 執行 Companion 的已配對裝置 | 把訊息送到開啟的 Rex 窗格 |
+| Paradev、Happy、Orchestrator 等本機工作區 | 應用程式中的每個代理使用終端機代理連線 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
+| Devin、Tembo、Hoplite 和 boxes.dev | 自訂遠端 MCP 伺服器，附授權標頭 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | **聊天平台** | | |
 | Slack | 使用 Socket Mode 的 Slack 應用程式 | 在討論串中回覆 |
 | Discord | 機器人權杖 | 在討論串中回覆 |
 | Telegram | 機器人權杖 | 在討論串中回覆 |
+| Feishu / Lark | 附機器人的自建應用程式 | 在聊天或討論串中回覆 |
+| Matrix | 機器人存取權杖 | 在聊天室或討論串中回覆 |
 | WeChat ClawBot | 用 WeChat 掃描行動條碼 | 在擁有者的一對一聊天中傳送文字回覆 |
+| iMessage | Mac 上的 SwB Companion | 在一對一聊天中接收文字回覆 |
 | **事件來源** | | |
 | GitHub | Webhook 密鑰 | 附有簽章的 Webhook |
 | Webhooks | 簽署密鑰或共用密鑰 | 接收事件並傳送附有簽章的訊息 |
@@ -105,10 +116,10 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 
 ## SwB 的發起人
 
-SwB 由 Zhehan Zhang 發起。他正在尋找願意使用、測試、參與貢獻或 fork SwB 的夥伴，歡迎到 X 上聯絡 [@zhehanz](https://x.com/zhehanz)。詳見[關於](https://swb.one/zh-Hant/about)。一起開源吧！
+SwB 由 Zhehan 發起。他正在尋找願意使用、測試、參與貢獻或 fork SwB 的夥伴。你可以在 [GitHub](https://github.com/ZhehanZhang)、X 上的 [@zhehanz](https://x.com/zhehanz) 和 [zheha.nz](https://zheha.nz) 找到他。詳見[關於](https://swb.one/zh-Hant/about)。一起開源吧！
 
 ## 授權與貢獻
 
-SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md)和[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md)。
+SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)、[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)，以及[SwB 如何保護你的代理](https://swb.one/zh-Hant/docs/safety)。
 
 歡迎來信 [hello@swb.one](mailto:hello@swb.one)，和我們分享你如何使用 SwB。

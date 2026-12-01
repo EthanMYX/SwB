@@ -1,15 +1,19 @@
 ---
 title: Capy Captain
-description: 把 SwB 的任务路由给 Capy Captain，并把回复带回来。
+description: 将 SwB 任务发送给 Capy Captain，并接收回复。
 ---
 
-Capy Captain 是指挥一组线程的 Capy 智能体。SwB 把任务发给 Captain，再把每条回复送回发送方。
+Capy 是运行并指挥一组智能体的应用。Captain 指挥一组线程。SwB 把任务发给 Captain，再把每条回复送回发送方。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 开始之前
 
 需要同一个组织下的 Capy 账号、项目和 Captain。服务用户是供软件使用的 Capy 账号。
 
 启用 `capy` 模块。在 Capy 的 **Settings** → **MCP & plugins** 下添加 SwB。使用一个拥有完整所有者权限的 SwB 客户端。
+
+Capy 通过 OAuth 以 `capy` 的身份登录 SwB。
 
 ## 复制设置提示词
 
@@ -21,7 +25,7 @@ Capy Captain 是指挥一组线程的 Capy 智能体。SwB 把任务发给 Capta
 
 ### 打开 API 设置
 
-在 Capy 中打开 **Settings** → **API**，确认打开的是正确的组织。
+在 Capy 中打开 **Settings** → **API**。确认当前组织正确。
 
 ### 创建读取密钥
 
@@ -29,11 +33,7 @@ Capy Captain 是指挥一组线程的 Capy 智能体。SwB 把任务发给 Capta
 
 ### 保存读取密钥
 
-打开智能体给出的认领链接。把密钥粘贴到 **Token** 中，选择 **Save token**。
-
-### 重启 SwB
-
-智能体提示时，重启 SwB。SwB 随后会加载这个密钥。
+打开智能体给出的认领链接。把密钥粘贴到 **Token** 中。选择 **Save token**。
 
 ### 创建 Capy Captain
 
@@ -49,21 +49,21 @@ Capy Captain 是指挥一组线程的 Capy 智能体。SwB 把任务发给 Capta
 
 ### 共享 Capy Captain
 
-打开 Capy Captain 的菜单，选择 **Share**，向服务用户授予访问权限。如果 Captain 运行在已配对的设备上，还要向服务用户授予这台设备的访问权限。 {/* unverified */}
+打开 Capy Captain 的菜单，选择 **Share**，向服务用户授予访问权限。如果 Captain 运行在已配对的设备上，还要向服务用户授予这台设备的访问权限。
 
 ### 保存发送密钥
 
-打开第二个认领链接。把密钥粘贴到 **Token** 中，选择 **Save token**。
+打开第二个认领链接。把密钥粘贴到 **Token** 中。选择 **Save token**。
 
-### 再次重启 SwB
+### 告诉智能体
 
-重启 SwB，然后告诉智能体你已完成。
+告诉智能体你已完成。SwB 会立即使用保存的密钥。
 
 ## 智能体会做什么
 
 从一个拥有完整所有者权限的客户端调用 `connect(what="capy-captain")`。如果 SwB 需要读取密钥，它会返回一个认领链接。认领链接是用来填写凭据的私密页面。
 
-重启后，`connect` 会列出可用的 Captain。确认由哪个 Captain 接收任务，然后调用 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。要设置项目路由，在 `choose` 中加上 `"project":"<project>"`。路由告诉 SwB 把任务发往何处。
+保存密钥后，`connect` 会列出可用的 Captain。确认由哪个 Captain 接收任务，然后调用 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。要设置项目路由，在 `choose` 中加上 `"project":"<project>"`。路由告诉 SwB 把任务发往何处。
 
 如果智能体需要服务密钥才能发送，SwB 会要求提供。用 `capy_captains`、`routes_list` 和 `routes_resolve` 检查路由。
 
@@ -86,6 +86,48 @@ Capy 密钥沿用所属账号的权限。如果 `connect` 要求提供新的读�
 
 如果发送失败并报访问错误，检查服务用户对项目、Captain 和已配对设备的访问权限。
 
-服务器环境中的值优先于用认领链接保存的值。要修改这个值，在服务器环境中更改，然后重启 SwB。
+推荐使用认领链接。SwB 会立即使用通过认领链接保存的密钥。服务器环境中的值优先于通过认领链接保存的值。要修改这个值，更新服务器环境，然后重启 SwB。
 
 要替换丢失的密钥，先在 **Settings** → **API** 中撤销它，再创建新密钥。每个认领链接只能使用一次，30 分钟后过期。
+
+## 参考 [#reference]
+
+### 发送给 Captain [#captain-routing]
+
+把 `to` 留空即可使用项目路由。只有在 SwB 恰好找到一个 Captain 时，才可使用保留名称 `captain`。其他情况下，使用 Captain 的别名或完整地址，例如 `capy:captain:jam_...`。调用 `targets` 查找地址。
+
+SwB 跟踪 Capy 线程的更新，并把更新发到发送方的邮箱。重启后，SwB 从上次保存的位置继续跟踪近期的任务。
+
+| 路由模式 | 发送时的行为 |
+| - | - |
+| `captain_thread` | 向 Capy Captain 发送一条消息 |
+| `new_thread` | 在 Captain 的团队中新建一个线程 |
+
+### MCP Tasks [#mcp-tasks]
+
+Capy 模块为 MCP 2026-07-28 客户端启用 [MCP Tasks](/zh-Hans/docs/how-it-works#对话)。客户端用 `server/discover` 发现这项功能，并在每次向 Capy 调用 `send` 时选择启用。其余的 `send` 调用使用常规对话。
+
+### 发送密钥 [#send-keys]
+
+Capy 会显示发送密钥所属的账号。SwB 先尝试智能体的密钥，再尝试服务密钥。在 `personal` 模式下，Capy 账号密钥是最后的备选。以所有者身份登录后，可在 `/healthz` 查看每个智能体的首选密钥和密钥检查结果。
+
+### 项目自动关联 [#project-links]
+
+智能体创建 SwB 项目时，Capy 模块会查找匹配的 Capy 项目。仓库匹配优先于名称匹配。只找到一个匹配项目时，SwB 会关联这两个项目。如果关联的项目只有一个活跃的 Capy Captain，SwB 就用这个 Captain 建立自动路由。
+
+### 配置 [#configuration-reference]
+
+在 `config/swb.yaml` 中配置 `capy`。
+
+| 键 | 用途 |
+| - | - |
+| `api_base` | Capy API 的基础地址。默认为 `https://api.capy.ai/api/v1` |
+| `identity` | 填 `service` 使用智能体密钥和服务密钥。填 `personal` 则还允许把 Capy 账号密钥作为最后的备选 |
+| `send_key_env` | 保存服务发送密钥的变量名 |
+| `default_route` | 一次性设定初始的全局 Capy 路由。填一个 Capy 目标，例如 `captain:<id>` |
+| `captain_delivery` | Capy Captain 或线程忙碌时，Capy 投递消息的方式。可选值为 `queue`、`steer` 和 `interrupt`。默认为 `queue` |
+| `daily_cap` | Capy 委派的每日上限。填 `null` 则取消上限 |
+| `duplicate_window_s` | 发送方、目标、标题和任务都相同时，复用对话标识的时长，单位为秒。默认为 `600` |
+| `max_file_bytes` | 每次发送的附件总大小上限，单位为字节。默认为 `10485760` |
+| `handle_ttl_days` | 启动时恢复线程跟踪的期限，单位为天。同时决定 MCP 任务的存活时间。默认为 `7` |
+| `avatars` | 允许 SwB 获取 Capy Captain 的头像。设为 `false` 则改用姓名首字母 |

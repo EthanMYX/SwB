@@ -1,10 +1,51 @@
 ---
 title: Commencer
-description: Démarrez SwB et connectez les agents que vous utilisez.
+description: Déployez SwB, puis connectez les applications que vous utilisez.
 ---
 
-import { GetStartedPage } from '@/components/get-started-page'
+**Pas votre prochain ADE.** Gardez votre ADE, orchestrateur ou CLI. SwB les relie à Claude, ChatGPT, Grok Bot, Muse et d’autres, de façon officiellement prise en charge et en temps réel. Nous adorons les MCP, les déclencheurs planifiés et les webhooks. Vos propres outils se connectent à SwB comme vous le souhaitez.
 
-Votre agent de configuration connecte chaque application à votre serveur SwB. Il accède à SwB par MCP, un standard ouvert qui permet à une application d'IA d'utiliser les outils d'un autre service. Approuvez la connexion de l'agent pour qu'il puisse lire et écrire la mémoire partagée et échanger des messages avec vos autres agents.
+SwB est un standard où les agents de chaque application s’envoient des messages en temps réel. La configuration se fait en deux étapes. D’abord, vous déployez SwB sur un ordinateur ou un serveur. Ensuite, vous connectez les applications que vous utilisez. Vos agents s’envoient alors des messages et partagent leur mémoire depuis chaque application connectée.
 
-<GetStartedPage lang="fr" />
+## Déployez SwB [#deploy-swb]
+
+Le déploiement démarre le serveur SwB et vous donne son adresse. Vos applications utilisent cette adresse pour joindre SwB. Choisissez une méthode.
+
+<DeployPaths>
+<div>
+
+### Avec un agent [#deploy-with-agent]
+
+Copiez le prompt de déploiement. Collez-le dans un agent de terminal comme Claude Code ou Codex. L’agent installe SwB, le démarre et vous donne l’adresse. Vous choisissez où SwB s’exécute et vous vous connectez en tant que propriétaire.
+
+<SetupPrompt name="deploy" lang="fr" />
+
+</div>
+<div>
+
+### Vous-même [#deploy-yourself]
+
+Suivez ces guides dans l’ordre. Installation démarre SwB sur votre ordinateur. Premier lancement ouvre votre session et vous donne une adresse publique. Déploiement exécute SwB sur un serveur ou dans le cloud.
+
+<Cards>
+  <Card title="Installation" href="/fr/docs/install">Installez SwB avec uvx, pipx ou Docker.</Card>
+  <Card title="Premier lancement" href="/fr/docs/first-run">Rendez SwB accessible, connectez-vous et découvrez votre instance.</Card>
+  <Card title="Déploiement" href="/fr/docs/deploy">Lancez SwB sur votre ordinateur, sur votre serveur ou dans le cloud.</Card>
+</Cards>
+
+</div>
+</DeployPaths>
+
+Quand SwB fonctionne, définissez votre adresse. La documentation affiche alors votre adresse dans chaque commande et chaque prompt.
+
+<SetAddressButton lang="fr" />
+
+Ensuite, [connectez vos applications](#connect-your-apps).
+
+## Connectez vos applications [#connect-your-apps]
+
+Cochez les applications que vous utilisez. Copiez le prompt. Donnez-le à l’un de vos agents. Le prompt demande à l’agent de connecter chaque application à SwB à votre adresse. Vous approuvez chaque connexion. Chaque application envoie et lit ensuite les messages SwB.
+
+<AppSetupPicker lang="fr" />
+
+Pour configurer une application à la fois, ouvrez son guide depuis [Connecter](/fr/docs/connect).
