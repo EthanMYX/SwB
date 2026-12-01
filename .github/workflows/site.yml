@@ -72,7 +72,7 @@ jobs:
 
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -88,12 +88,37 @@ jobs:
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - id: fonts
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/noto-cjk
+          key: noto-cjk-${{ runner.os }}-${{ runner.arch }}-v1
+      - if: steps.fonts.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk
+          mkdir -p ~/.cache/noto-cjk
+          cp -R /usr/share/fonts/opentype/noto ~/.cache/noto-cjk/
+      - if: steps.fonts.outputs.cache-hit == 'true'
+        run: |
+          sudo mkdir -p /usr/share/fonts/opentype
+          sudo cp -R ~/.cache/noto-cjk/noto /usr/share/fonts/opentype/
+          sudo fc-cache -f
       - uses: astral-sh/setup-uv@v7
         with:
           python-version: '3.13'
           ignore-nothing-to-cache: true
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - id: playwright-version
+        run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+      - id: playwright
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright-version.outputs.version }}
+      - if: steps.playwright.outputs.cache-hit != 'true'
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - if: steps.playwright.outputs.cache-hit == 'true'
+        run: pnpm exec playwright install-deps chromium webkit
       - run: pnpm test:e2e --shard=${{ matrix.shard }}/3 --reporter=line
         env:
           CI: 'true'
@@ -111,7 +136,7 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [build, e2e]
     runs-on: ubuntu-latest
     concurrency:
       group: swb-site-production-deploy
