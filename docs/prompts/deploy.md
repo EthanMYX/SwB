@@ -55,7 +55,7 @@ Read the deployment guide at https://github.com/ZhehanZhang/SwB/tree/main/deploy
 
 ## Fly.io, Koyeb and Docker
 
-Run these commands in the `v1.1.0` checkout.
+Run these commands in the `SwB` folder.
 
 For Fly.io, ask for an app name. Check the Fly CLI and Python 3.11 or later, or uv. Run `fly auth whoami`. If needed, run `fly auth login` and wait for me to sign in. Use my personal organization for the Fly.io Free plan. Run `sh deploy/fly.sh my-swb` with my app name. Stop if the script reports a resource outside the supported setup.
 
