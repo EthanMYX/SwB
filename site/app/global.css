@@ -255,16 +255,28 @@
   line-height: 1.25rem;
   --swb-drawer-inline: 1.25rem;
 }
-#nd-sidebar-mobile > div:first-child { padding: 0.5rem var(--swb-drawer-inline) 0; }
+#nd-sidebar-mobile > div:first-child { display: none; }
 #nd-sidebar-mobile [data-radix-scroll-area-viewport] {
-  padding-block-start: 0.5rem;
+  padding-block-start: var(--swb-docs-top);
   padding-inline: var(--swb-drawer-inline);
 }
+:root { --swb-scrim: color-mix(in oklab, var(--color-fd-background) 55%, transparent); --swb-scrim-filter: blur(4px); }
 div[data-state]:has(+ #nd-sidebar-mobile) {
   inset-block-start: 3.5rem;
-  background-color: var(--color-fd-background);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
+  background-color: var(--swb-scrim);
+  -webkit-backdrop-filter: var(--swb-scrim-filter);
+  backdrop-filter: var(--swb-scrim-filter);
+}
+.swb-docs #nd-sidebar[data-collapsed='true']::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% + 1px);
+  inline-size: 100vw;
+  background-color: var(--swb-scrim);
+  -webkit-backdrop-filter: var(--swb-scrim-filter);
+  backdrop-filter: var(--swb-scrim-filter);
+  pointer-events: none;
 }
 @media (min-width: 640px) {
   #nd-sidebar-mobile { --swb-drawer-inline: 2rem; }

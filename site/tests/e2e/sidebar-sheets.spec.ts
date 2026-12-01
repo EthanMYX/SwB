@@ -43,6 +43,8 @@ for (const path of ['/docs/get-started', '/ja/docs/install']) {
           background: style.backgroundColor,
           page: getComputedStyle(document.body).backgroundColor,
           cover: before.backgroundColor,
+          scrim: getComputedStyle(node, '::after').backgroundColor,
+          scrimEvents: getComputedStyle(node, '::after').pointerEvents,
           coverWidth: parseFloat(before.width),
         };
       });
@@ -53,6 +55,9 @@ for (const path of ['/docs/get-started', '/ja/docs/install']) {
       expect(sheet.background).toBe(sheet.page);
       expect(sheet.cover).toBe(sheet.page);
       expect(sheet.coverWidth).toBeGreaterThanOrEqual(sheet.box.left);
+      expect(sheet.scrim).not.toBe(sheet.page);
+      expect(sheet.scrim).not.toBe('rgba(0, 0, 0, 0)');
+      expect(sheet.scrimEvents).toBe('none');
       const peeked = await rows(page, '#nd-sidebar');
       expect(peeked.map(({ left, top, height }) => [left, top, height])).toEqual(expanded.map(({ left, top, height }) => [left, top, height]));
       for (const row of expanded.filter((row) => row.active)) expect(row.background).toBe('rgba(0, 0, 0, 0)');
@@ -67,7 +72,7 @@ test('the collapsed sidebar peek scrolls to its last item', async ({ page }) => 
   expect(await lastReachable(page, '#nd-sidebar')).toBeGreaterThanOrEqual(24);
 });
 
-for (const path of ['/docs/get-started', '/ja/docs/install']) {
+for (const path of ['/docs/get-started', '/ja/docs/install', '/zh-Hans/docs/get-started', '/zh-Hant/docs/get-started', '/es/docs/get-started', '/fr/docs/get-started', '/de/docs/get-started', '/ko/docs/get-started']) {
   test(`the phone drawer is a full sheet under the header on ${path}`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(path);
@@ -89,10 +94,17 @@ for (const path of ['/docs/get-started', '/ja/docs/install']) {
     expect(sheet.box.bottom).toBe(844);
     expect(sheet.background).toBe(sheet.page);
     const links = await rows(page, '#nd-sidebar-mobile');
-    expect(links[0].top - sheet.box.top).toBeLessThanOrEqual(48);
+    expect(links[0].top - sheet.box.top).toBe(24);
+    await expect(drawer.getByRole('button').filter({ has: page.locator('svg.lucide-x') })).toHaveCount(0);
+    const menu = page.locator('#nd-nav [data-header-item="menu"]');
+    await expect(menu.locator('svg.lucide-x')).toBeVisible();
+    await expect(menu).toHaveAttribute('aria-expanded', 'true');
     expect(Math.min(...links.map((row) => row.left))).toBe(sheet.brand);
     for (const row of links) expect(row.height).toBe(36);
     for (const row of links.filter((row) => row.active)) expect(row.background).toBe('rgba(0, 0, 0, 0)');
+    await menu.click();
+    await expect(drawer).toBeHidden();
+    await expect(menu.locator('svg.lucide-menu')).toBeVisible();
   });
 }
 

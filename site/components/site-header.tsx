@@ -3,17 +3,29 @@
 import { usePathname } from 'fumadocs-core/framework';
 import { Popover, PopoverClose, PopoverContent } from 'fumadocs-ui/components/ui/popover';
 import { FullSearchTrigger, SearchTrigger } from 'fumadocs-ui/layouts/shared/slots/search-trigger';
-import { Languages, Menu } from 'lucide-react';
+import { Languages, Menu, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, type ReactNode } from 'react';
+import { use, useEffect, useState, type ReactNode } from 'react';
 import { latestDocsVersion } from '@/lib/docs-version';
 import { localize, type Locale } from '@/lib/i18n';
 import { headerLinks, navLabels } from '@/lib/layout.shared';
 import { Brand } from './brand';
+import { DocsDrawerContext } from './docs-drawer';
 import { GitHubMark } from './github-mark';
 import { HeaderControl, HeaderVersionLabel, LanguageMenu, headerDesktopControlPadding, headerIconButton, headerVersionButton, sheetItem, sheetLabels } from './header-controls';
 import { SiteContainer } from './site-container';
 import { SwbAddressControl } from './swb-address-control';
+
+const closeLabels = {
+  en: 'Close Sidebar',
+  'zh-Hans': '关闭侧边栏',
+  'zh-Hant': '關閉側邊欄',
+  es: 'Cerrar la barra lateral',
+  fr: 'Fermer la barre latérale',
+  de: 'Seitenleiste schließen',
+  ko: '사이드바 닫기',
+  ja: 'サイドバーを閉じる',
+} satisfies Record<Locale, string>;
 
 const tab = 'rounded-md px-2.5 py-2 text-sm font-medium whitespace-nowrap text-fd-muted-foreground hover:bg-fd-muted hover:text-fd-foreground aria-[current]:text-fd-foreground';
 
@@ -34,6 +46,7 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
   }, []);
   const active = links.findLast(({ href }) => path === href || path.startsWith(`${href}/`));
   const [menuPath, setMenuPath] = useState<string | null>(null);
+  const drawer = use(DocsDrawerContext);
   return (
     <header id="nd-nav" data-top={top ? "" : undefined} className="sticky top-0 z-30 h-(--swb-header-height)">
       <SiteContainer as="nav" className="flex h-full items-center max-md:gap-3 max-md:px-5 md:gap-4">
@@ -54,9 +67,16 @@ export function SiteHeader({ lang, repository, version = latestDocsVersion, vers
             <GitHubMark />
           </a>
           <Popover open={menuPath === path} onOpenChange={(open) => setMenuPath(open ? path : null)}>
-            <HeaderControl data-header-item="menu" className="md:hidden" aria-label={navLabels[lang].menu}>
-              <Menu aria-hidden="true" className="size-5" />
-            </HeaderControl>
+            {drawer?.open ? (
+              <button type="button" data-header-item="menu" className={`${headerIconButton} md:hidden`} aria-label={closeLabels[lang]}
+                aria-controls="nd-sidebar-mobile" aria-expanded onClick={drawer.close}>
+                <X aria-hidden="true" className="size-5" />
+              </button>
+            ) : (
+              <HeaderControl data-header-item="menu" className="md:hidden" aria-label={navLabels[lang].menu}>
+                <Menu aria-hidden="true" className="size-5" />
+              </HeaderControl>
+            )}
             <PopoverContent align="end" data-header-sheet onClick={(event) => { if ((event.target as Element).closest('a[href], button[lang]')) setMenuPath(null); }}
               className="grid w-[min(20rem,calc(100vw-2.5rem))] gap-1 bg-fd-popover p-1">
               <FullSearchTrigger data-sheet-search className="h-11 w-full border-0 bg-transparent px-3 font-medium [&_kbd]:hidden" />
