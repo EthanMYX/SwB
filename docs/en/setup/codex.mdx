@@ -74,4 +74,4 @@ Use a separate terminal for the companion. Use the same Codex settings folder in
 swb companion connect https://swb.example.com --cap codex
 ```
 
-The companion reads session events from the app server. Check for a `local:session:<companion>:codex:<session>` target. Send a short test message to the target. Check the reply with `result`.
+The companion reads session events from the app server. Check for a `local:session:<companion>:codex:<session>` target. Send a short test message to the target. Check the reply with `result`. The companion sends each message into the open session through the app server. The test appears in the open Codex session.
