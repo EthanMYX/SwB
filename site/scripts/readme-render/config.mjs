@@ -98,8 +98,10 @@ export const apps = {
   groupGap: 20.5,
   names: { 'claude-project': 'Claude Projects', capy: 'Capy Captain', mcp: 'MCP client' },
   groups: {
-    apps: [
+    'apps-first-party': [
       { id: 'firstPartyAgents', items: ['claude-project', 'claude', 'claude-code', 'chatgpt', 'dots', 'codex', 'grok', 'grok-bot', 'antigravity-cli', 'muse'] },
+    ],
+    'apps-third-party': [
       { id: 'thirdPartyAgents', items: ['amp', 'factory', 'devin', 'capy', 'openclaw', 'conductor', 'orca', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'monocode', 'multica', 'openchamber', 'traycer', 'mcp'] },
     ],
     'apps-chat': [

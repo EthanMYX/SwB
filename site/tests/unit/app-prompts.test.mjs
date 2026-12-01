@@ -168,6 +168,6 @@ test('orders the README grids like the app groups', () => {
   const source = read('site/lib/app-groups.ts');
   const groups = [...source.matchAll(/^  (\w+): \[\n([\s\S]*?)^  \],/gm)].map(([, , body]) => [...body.matchAll(/\['[^']+', '([a-z0-9-]+)', '([a-z0-9-]+)'/g)].map(([, id, mark]) => ({ id, mark })));
   const kinds = (entries) => entries.map(({ id, mark }) => (id === 'capy-captain' || id === 'mcp-client' ? mark : id === 'webhooks' ? 'webhook' : id));
-  const grid = [...appsGrid.groups.apps, ...appsGrid.groups['apps-chat']].map(({ items }) => items);
+  const grid = Object.values(appsGrid.groups).flat().map(({ items }) => items);
   assert.deepEqual(grid, groups.map(kinds));
 });
