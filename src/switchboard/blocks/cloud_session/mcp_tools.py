@@ -17,12 +17,14 @@ def register(block: "CloudSessionBlock", mcp: Any, kit: Any) -> None:
     @mcp.tool(title="Register your cloud session",
               description=("Call this from a cloud agent (" + ", ".join(p["title"] for p in PRESETS.values()) + ") so SwB posts each "
                            "message into your running session. app is one of " + ", ".join(sorted(PRESETS)) + ". session is your "
-                           "session or thread ID. Devin also needs account (the organization ID). boxes.dev also needs url "
-                           "(the API automation run endpoint). Share any person step with the owner."),
+                           "session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, "
+                           "the Multica agent ID for mention, and the server address for url on self-hosted servers. "
+                           "Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). "
+                           "Share any person step with the owner."),
               annotations=kit.SEND)
     async def cloud_session_register(ctx: Context, app: str, session: str, account: str | None = None, url: str | None = None,
-                                     project: str | None = None) -> dict[str, Any]:
+                                     project: str | None = None, mention: str | None = None) -> dict[str, Any]:
         try:
-            return block.register(kit.who(ctx), app=app, session=session, account=account, url=url, project=project)
+            return block.register(kit.who(ctx), app=app, session=session, account=account, url=url, project=project, mention=mention)
         except BlockError as exc:
             raise ToolError(str(exc)) from exc
