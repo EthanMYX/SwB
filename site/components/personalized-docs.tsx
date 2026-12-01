@@ -2,7 +2,7 @@
 
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
 import FumadocsLink from 'fumadocs-core/link';
-import { Children, cloneElement, isValidElement, type ComponentProps, type ReactNode } from 'react';
+import { Children, cloneElement, Fragment, isValidElement, type ComponentProps, type ReactNode } from 'react';
 import type { Locale } from '@/lib/i18n';
 import { codeText } from '@/lib/mdx-text';
 import { personalizeSwb, swbExampleParts } from '@/lib/urls';
@@ -10,8 +10,24 @@ import styles from './page-actions.module.css';
 import { CopyTextButton } from './prompt-actions';
 import { useSwbAddress } from './swb-address-provider';
 
-function Fill({ text }: { text: string }) {
-  return <span className="swb-fill" data-swb-fill>{text}</span>;
+function Fill({ text, children }: { text: string; children?: ReactNode }) {
+  return <span className="swb-fill" data-swb-fill>{children ?? text}</span>;
+}
+
+function addressSegments(text: string): ReactNode {
+  const parts: string[] = [];
+  let start = 0;
+  for (let index = 0; index < text.length - 1; index++) {
+    const char = text[index];
+    if (char !== '.' && char !== '/') continue;
+    if (char === '/' && (text[index + 1] === '/' || text.slice(index - 2, index) === ':/')) continue;
+    parts.push(text.slice(start, index + 1));
+    start = index + 1;
+  }
+  parts.push(text.slice(start));
+  return parts.map((part, index) => (
+    <Fragment key={index}>{index > 0 && <wbr />}<span className="swb-address-part">{part}</span></Fragment>
+  ));
 }
 
 function fillExamples(text: string): ReactNode {
@@ -36,18 +52,19 @@ export function PersonalizedCodeBlock({ children, ...props }: ComponentProps<typ
   return <CodeBlock {...props} className="swb-address-block"><Pre>{content}</Pre></CodeBlock>;
 }
 
-function InlineText({ text, address, tabIndex }: { text: string; address: string | null; tabIndex?: number }) {
-  const personalized = personalizeSwb(text, address);
+function InlineText({ text, address }: { text: string; address: string | null }) {
   return (
-    <span className="swb-inline-address" style={{ inlineSize: `${text.length}ch` }}>
-      <span title={personalized} tabIndex={personalized.length > text.length ? tabIndex : undefined}>{address ? personalized : fillExamples(text)}</span>
+    <span className="swb-inline-address">
+      {address ? addressSegments(personalizeSwb(text, address)) : swbExampleParts(text).map((part, index) => typeof part === 'string'
+        ? <Fragment key={index}>{addressSegments(part)}</Fragment>
+        : <Fill key={index} text={part.example}>{addressSegments(part.example)}</Fill>)}
     </span>
   );
 }
 
 export function PersonalizedInlineCode({ children, ...props }: ComponentProps<'code'> & { children: string }) {
   const { address } = useSwbAddress();
-  return <code {...props}><InlineText text={children} address={address} tabIndex={0} /></code>;
+  return <code {...props}><InlineText text={children} address={address} /></code>;
 }
 
 export function PersonalizedLink({ href, children, ...props }: ComponentProps<typeof FumadocsLink>) {

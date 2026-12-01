@@ -24,6 +24,7 @@ type Copy = {
   boardHint: string;
   positioning: { title: string; lead: string };
   deployment: {
+    start: string;
     title: string;
     local: string; localGuide: string;
     server: string; serverGuide: string;
@@ -80,6 +81,7 @@ export const landingCopy: Record<Locale, Copy> = {
       cloud: 'In the cloud',
       cloudGuide: 'Deploy guide',
       freePlan: 'Free',
+      start: 'Deploy SwB step by step',
     },
     usage: {
       title: 'What you can do with SwB',
@@ -118,6 +120,7 @@ export const landingCopy: Record<Locale, Copy> = {
       cloud: '在云端运行',
       cloudGuide: '部署指南',
       freePlan: '免费',
+      start: '按步骤部署 SwB',
     },
     usage: {
       title: 'SwB 能帮你做什么',
@@ -156,6 +159,7 @@ export const landingCopy: Record<Locale, Copy> = {
       cloud: '在雲端執行',
       cloudGuide: '部署指南',
       freePlan: '免費',
+      start: '按步驟部署 SwB',
     },
     usage: {
       title: 'SwB 能幫你做什麼',
@@ -193,7 +197,8 @@ export const landingCopy: Record<Locale, Copy> = {
       "serverGuide": "Guía de Compose",
       "cloud": "En la nube",
       "cloudGuide": "Guía de despliegue",
-      "freePlan": "Gratis"
+      "freePlan": "Gratis",
+      "start": "Despliega SwB paso a paso"
     },
     "usage": {
       "title": "Qué puedes hacer con SwB",
@@ -231,7 +236,8 @@ export const landingCopy: Record<Locale, Copy> = {
       "serverGuide": "Guide Compose",
       "cloud": "Dans le cloud",
       "cloudGuide": "Guide de déploiement",
-      "freePlan": "Gratuit"
+      "freePlan": "Gratuit",
+      "start": "Déployez SwB étape par étape"
     },
     "usage": {
       "title": "Ce que vous pouvez faire avec SwB",
@@ -269,7 +275,8 @@ export const landingCopy: Record<Locale, Copy> = {
       "serverGuide": "Compose-Anleitung",
       "cloud": "In der Cloud",
       "cloudGuide": "Anleitung zur Bereitstellung",
-      "freePlan": "Kostenlos"
+      "freePlan": "Kostenlos",
+      "start": "SwB Schritt für Schritt bereitstellen"
     },
     "usage": {
       "title": "Was Sie mit SwB tun können",
@@ -307,7 +314,8 @@ export const landingCopy: Record<Locale, Copy> = {
       "serverGuide": "Compose 가이드",
       "cloud": "클라우드",
       "cloudGuide": "배포 가이드",
-      "freePlan": "무료"
+      "freePlan": "무료",
+      "start": "단계별로 SwB 배포하기"
     },
     "usage": {
       "title": "SwB으로 할 수 있는 일",
@@ -345,7 +353,8 @@ export const landingCopy: Record<Locale, Copy> = {
       "serverGuide": "Compose ガイド",
       "cloud": "クラウド",
       "cloudGuide": "デプロイガイド",
-      "freePlan": "無料"
+      "freePlan": "無料",
+      "start": "手順に沿って SwB をデプロイする"
     },
     "usage": {
       "title": "SwB でできること",
