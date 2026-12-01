@@ -111,11 +111,11 @@ swb up
 
 ## Docker Compose와 GHCR [#docker-compose]
 
-[Compose 설정](/ko/docs/deploy#docker-compose)은 저장소의 소스로 `switchboard:local`을 빌드합니다. 저장소를 내려받은 폴더에서 소스를 업데이트하세요. 같은 폴더에서 SwB 서비스를 다시 빌드하세요.
+[Compose 설정](/ko/docs/deploy#docker-compose)은 저장소의 소스로 `swb:local`을 빌드합니다. 저장소를 내려받은 폴더에서 소스를 업데이트하세요. 같은 폴더에서 SwB 서비스를 다시 빌드하세요.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 내려받은 소스를 업데이트하세요. `my-swb`를 기존 앱 이름으로 바꾸세요. 아래 명령으로 앱에 배포하세요.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -193,7 +193,7 @@ git rev-parse v1.0.0^{commit}
 
 ## Railway [#railway]
 
-SwB 템플릿은 연결된 `release/1.0` 브랜치를 빌드에 사용합니다. 자동 배포를 켜면 이 브랜치가 바뀔 때 Railway가 SwB을 빌드하고 시작합니다.
+SwB 템플릿은 연결된 `main` 브랜치를 빌드에 사용합니다. 자동 배포를 켜면 이 브랜치가 바뀔 때 Railway가 SwB을 빌드하고 시작합니다.
 
 수동으로 업데이트하려면 `Cmd+K` 또는 `Ctrl+K`로 명령 팔레트를 여세요. SwB 서비스에서 **Deploy Latest Commit**을 선택하세요.
 

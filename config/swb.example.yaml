@@ -1,5 +1,5 @@
 # Use this file as a reference for optional settings.
-# Copy the settings you need to config/switchboard.yaml. Set secrets in .env.
+# Copy the settings you need to config/swb.yaml. Set secrets in .env.
 # The examples use fictional accounts and IDs. Use your own values for your installation.
 # Version 2: everything in or out is a block under blocks:, the core (auth, projects, scoped memory, routes, inbox,
 # audit) knows only blocks. Legacy origins:, destinations: and slack: sections are translated at load time;

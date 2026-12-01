@@ -25,7 +25,7 @@ SwB は環境変数だけでも動きます。MCP ブロックは既定で起動
 
 `SWB_HOST` を上書きするときは `--host` を使います。`--host 0.0.0.0` やローカルネットワークのアドレスを使う前に、公開 URL を設定してください。
 
-`swb up --dir ./my-swb` を使うと、そのフォルダーから `.env` と `config/switchboard.yaml` を読みます。`swb init` にも同じ `--dir` を付けてください。`swb up` だけを使う場合は、`SWB_CONFIG` で別の設定ファイルを選べます。
+`swb up --dir ./my-swb` を使うと、そのフォルダーから `.env` と `config/swb.yaml` を読みます。`swb init` にも同じ `--dir` を付けてください。`swb up` だけを使う場合は、`SWB_CONFIG` で別の設定ファイルを選べます。
 
 `swb status`、`swb login-link`、`swb connect`、`swb claim` は、`--dir` で `.env` を探します。サーバーのアドレスは `--url` で選びます。
 
@@ -111,7 +111,7 @@ SwB を起動する前にファイルを作成するときは、`swb init` を�
 swb init
 ```
 
-どちらのコマンドも、既定で `config/switchboard.yaml` に `version: 2` を書き込みます。アドレスをそこに保存するときは、`swb init --public-url` にアドレスを渡します。初回の実行で、`swb up` は `--public-url` か `SWB_PUBLIC_URL` のアドレスを保存します。読み込むブロックを選ぶときは `blocks` を追加してください。`CAPTAIN_ID` を、実際の Capy Captain の ID に置き換えてください。
+どちらのコマンドも、既定で `config/swb.yaml` に `version: 2` を書き込みます。アドレスをそこに保存するときは、`swb init --public-url` にアドレスを渡します。初回の実行で、`swb up` は `--public-url` か `SWB_PUBLIC_URL` のアドレスを保存します。読み込むブロックを選ぶときは `blocks` を追加してください。`CAPTAIN_ID` を、実際の Capy Captain の ID に置き換えてください。
 
 ```yaml
 version: 2
@@ -250,4 +250,4 @@ branding:
 
 ## 完全なリファレンス
 
-注釈付きの YAML の例は [config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/switchboard.example.yaml) にあります。
+注釈付きの YAML の例は [config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) にあります。

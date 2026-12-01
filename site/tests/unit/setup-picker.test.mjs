@@ -119,7 +119,7 @@ test('adds the OpenClaw channel and tool settings to the setup prompt', () => {
   assert.match(prompt, /^### OpenClaw$/m);
   assert.ok(prompt.includes('https://swb.one/docs/setup/openclaw'));
   assert.ok(prompt.includes('connect(what="openclaw")'));
-  assert.ok(prompt.includes('openclaw plugins install --link --force --accept-capabilities'));
+  assert.match(prompt, /^swb hook openclaw --install-plugin$/m);
   assert.ok(prompt.includes('openclaw mcp set swb'));
   assert.equal(count(prompt, 'switchboard.message.created'), 1);
 });

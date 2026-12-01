@@ -75,7 +75,7 @@ async def test_slack_stripe_sink_signs_delivered_bytes(tmp_path, monkeypatch, ca
         assert request.content == b'{"message":"caf\\u00e9"}'
         assert request.headers[header or "Stripe-Signature"] == expected
         assert ("Stripe-Signature" in request.headers) == (header is None)
-        assert "X-Switchboard-Timestamp" not in request.headers and "X-Switchboard-Signature" not in request.headers
+        assert not {"X-SwB-Timestamp", "X-SwB-Signature", "X-Switchboard-Timestamp", "X-Switchboard-Signature"} & set(request.headers)
         assert request.headers["Idempotency-Key"] == "slackgate:example:event"
         assert SECRET not in caplog.text and expected not in caplog.text and "slack-private-url" not in caplog.text
     finally:

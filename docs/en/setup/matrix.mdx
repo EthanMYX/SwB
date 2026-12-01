@@ -51,7 +51,7 @@ The agent calls `connect(what="matrix")`. If needed, it enables Matrix. When the
 
 After you save the token, the agent calls `matrix_status`. The bot user ID is in `setup.bot_user_id`.
 
-The agent configures a space under `blocks.matrix.spaces` in `config/switchboard.yaml`. A space points a set of rooms to a SwB project. Set the room IDs in `rooms`. Set your Matrix user ID in `owner_ids`. Restart SwB after editing the file. The agent chooses the main agent of the room with `chat_main_set`.
+The agent configures a space under `blocks.matrix.spaces` in `config/swb.yaml`. A space points a set of rooms to a SwB project. Set the room IDs in `rooms`. Set your Matrix user ID in `owner_ids`. Restart SwB after editing the file. The agent chooses the main agent of the room with `chat_main_set`.
 
 ```yaml
 blocks:

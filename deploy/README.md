@@ -16,7 +16,7 @@ Use `/healthz` to check service health.
 
 ## Render
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/v1.1.0)
 
 The [Blueprint](../render.yaml) creates one web service and one 1 GB disk. Use a Hobby workspace. The [512 MB service](https://render.com/docs/compute-plans) costs $7 per month. The [disk](https://render.com/pricing) adds $0.25 per month. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
 

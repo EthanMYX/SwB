@@ -111,11 +111,11 @@ swb up
 
 ## Docker Compose und GHCR [#docker-compose]
 
-Die [Compose-Einrichtung](/de/docs/deploy#docker-compose) erstellt das Image `switchboard:local` aus dem Quellcode des Repositorys. Ein Image enthält SwB und alle Dateien für den Start. Aktualisieren Sie den Quellcode in Ihrer lokalen Kopie des Repositorys. Bauen Sie den SwB-Dienst neu.
+Die [Compose-Einrichtung](/de/docs/deploy#docker-compose) erstellt das Image `swb:local` aus dem Quellcode des Repositorys. Ein Image enthält SwB und alle Dateien für den Start. Aktualisieren Sie den Quellcode in Ihrer lokalen Kopie des Repositorys. Bauen Sie den SwB-Dienst neu.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ Um zu Version 1.0.0 zurückzukehren, verwenden Sie `ghcr.io/zhehanzhang/swb:1.0.
 Aktualisieren Sie Ihre lokale Kopie des Quellcodes. Ersetzen Sie `my-swb` durch den Namen Ihrer bestehenden App. Führen Sie das Bereitstellungsskript für diese App aus.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -193,7 +193,7 @@ Wählen Sie unter **Manual Deploy** die Option **Deploy a specific commit**. Fü
 
 ## Railway [#railway]
 
-Die SwB-Vorlage verwendet den Quellcode aus dem verbundenen Zweig `release/1.0`. Wenn die automatische Bereitstellung aktiv ist, baut und startet Railway SwB bei Änderungen an diesem Zweig.
+Die SwB-Vorlage verwendet den Quellcode aus dem verbundenen Zweig `main`. Wenn die automatische Bereitstellung aktiv ist, baut und startet Railway SwB bei Änderungen an diesem Zweig.
 
 Öffnen Sie für eine manuelle Aktualisierung die Befehlspalette mit `Cmd+K` oder `Ctrl+K`. Wählen Sie für den SwB-Dienst **Deploy Latest Commit**.
 

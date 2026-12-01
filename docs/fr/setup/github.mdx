@@ -88,7 +88,7 @@ Dans une organisation, GitHub peut afficher **Request** à la place de **Install
 
 L'agent appelle `connect(what="github")`. SwB affiche l'adresse du webhook, l'état du secret et le nombre de routes de dépôt. Une route envoie les événements vers une cible.
 
-L'agent ajoute chaque dépôt sous `blocks.github.spaces` dans `config/switchboard.yaml`. Un espace définit le mode, le projet et la cible d'un dépôt. Cet exemple envoie les résumés du mode `watch` de `acme/app` à `agent:beta` dans le projet `demo`.
+L'agent ajoute chaque dépôt sous `blocks.github.spaces` dans `config/swb.yaml`. Un espace définit le mode, le projet et la cible d'un dépôt. Cet exemple envoie les résumés du mode `watch` de `acme/app` à `agent:beta` dans le projet `demo`.
 
 ```yaml
 blocks:

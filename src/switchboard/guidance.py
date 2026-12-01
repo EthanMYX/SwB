@@ -23,7 +23,7 @@ SKILLS_CLI_AGENTS = frozenset({"claude-code", "codex", "antigravity-cli", "curso
 SKILLS_CLI_ALIASES = {"kiro": "kiro-cli", "gemini-cli": "antigravity-cli"}
 CODING_AGENTS = SKILLS_CLI_AGENTS | set(SKILLS_CLI_ALIASES) | {"coding-agent", "dsh", "droid", "orca", "paseo", "conductor"}
 SKILLS_REPO = "ZhehanZhang/SwB"
-SKILLS_RELEASE_BRANCH = "release/1.0"
+SKILLS_RELEASE_BRANCH = "main"
 FIRST_SKILLS_RELEASE = (1, 1, 0)
 
 

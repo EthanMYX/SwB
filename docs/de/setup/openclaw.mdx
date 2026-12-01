@@ -25,25 +25,13 @@ Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-cl
 
 ## SwB-Kanal installieren [#channel-plugin]
 
-Verwenden Sie OpenClaw ab Version 2026.11.11 und Node.js ab Version 24. Führen Sie die Befehle in einer vertrauenswürdigen Kopie des SwB-Repositorys aus.
+Verwenden Sie OpenClaw ab Version 2026.11.11 und Node.js ab Version 24.
 
-<Tabs items={['Lokaler Ordner', 'Paketarchiv']}>
-<Tab value="Lokaler Ordner">
+Installieren Sie den SwB-Kanal.
+
 ```sh
-cd integrations/openclaw
-npm ci --omit=dev
-openclaw plugins install --link --force --accept-capabilities "$PWD"
+swb hook openclaw --install-plugin
 ```
-</Tab>
-<Tab value="Paketarchiv">
-```sh
-cd integrations/openclaw
-npm ci
-npm pack
-openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
-```
-</Tab>
-</Tabs>
 
 Fügen Sie `channels.swb` zur OpenClaw-Konfiguration hinzu. Verwenden Sie HTTPS für SwB auf einem anderen Gerät. Verwenden Sie auf demselben Gerät eine HTTP-Loopback-Adresse wie `http://127.0.0.1:8870`. Der Kanal nimmt standardmäßig Nachrichten aller SwB-Absender an. Um den Zugriff auf bestimmte SwB-Absender zu beschränken, setzen Sie `dmPolicy` auf `allowlist`. Tragen Sie deren Agentennamen in `allowFrom` ein.
 

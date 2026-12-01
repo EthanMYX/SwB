@@ -98,7 +98,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 設定ファイルに `public_url` がある場合は、同じ値に更新してください。
 
-`config/switchboard.yaml` に、チームのドメインと、オーナー用アプリケーションの Audience タグを追加してください。このタグは、トークンを発行したアプリケーションを SwB に伝えます。
+`config/swb.yaml` に、チームのドメインと、オーナー用アプリケーションの Audience タグを追加してください。このタグは、トークンを発行したアプリケーションを SwB に伝えます。
 
 | 値 | 確認する場所 | 設定キー |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ SwB は、まず `Cf-Access-Jwt-Assertion` ヘッダーからトークンを読�
 
 ### 信頼済みプロキシ [#trusted-proxies]
 
-リバースプロキシは、リクエストを SwB に渡すサーバーです。`config/switchboard.yaml` の `trusted_proxies` に、プロキシのアドレスか専用のネットワークを追加してください。ネットワークの範囲は、`192.0.2.0/24` のような CIDR 形式で書いてください。
+リバースプロキシは、リクエストを SwB に渡すサーバーです。`config/swb.yaml` の `trusted_proxies` に、プロキシのアドレスか専用のネットワークを追加してください。ネットワークの範囲は、`192.0.2.0/24` のような CIDR 形式で書いてください。
 
 `.env` で `SWB_TRUSTED_PROXIES` を設定することもできます。複数の項目はカンマで区切ってください。YAML の設定が優先されます。
 
@@ -132,7 +132,7 @@ Compose のコネクターで設定を反映するときは、`docker compose --
 
 トンネルの **Routes** タブを開いてください。**Add route** を選択してください。**Published application** を選択してください。公開するホスト名を入力してください。
 
-Compose のコネクターでは、**Service URL** を `http://switchboard:8000` に設定してください。ホスト上のコネクターでは、`http://localhost:8870` を使ってください。**Add route** を選択して保存してください。
+Compose のコネクターでは、**Service URL** を `http://swb:8000` に設定してください。ホスト上のコネクターでは、`http://localhost:8870` を使ってください。**Add route** を選択して保存してください。
 
 ### 接続を確認する
 

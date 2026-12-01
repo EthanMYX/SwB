@@ -25,7 +25,7 @@ Usa `swb up --public-url https://swb.example.com` para definir la URL pública e
 
 Usa `--host` para sustituir `SWB_HOST`. Define una URL pública antes de usar `--host 0.0.0.0` o una dirección de tu red local.
 
-Usa `swb up --dir ./my-swb` para leer `.env` y `config/switchboard.yaml` de esa carpeta. Usa el mismo `--dir` con `swb init`. Con `swb up` a secas, usa `SWB_CONFIG` para elegir otro archivo de configuración.
+Usa `swb up --dir ./my-swb` para leer `.env` y `config/swb.yaml` de esa carpeta. Usa el mismo `--dir` con `swb init`. Con `swb up` a secas, usa `SWB_CONFIG` para elegir otro archivo de configuración.
 
 `swb status`, `swb login-link`, `swb connect` y `swb claim` usan `--dir` para encontrar `.env`. Usan `--url` para elegir la dirección del servidor.
 
@@ -111,7 +111,7 @@ Ejecuta `swb init` para crear los archivos antes de iniciar SwB.
 swb init
 ```
 
-Los dos comandos escriben `version: 2` en `config/switchboard.yaml` de forma predeterminada. Pasa una dirección a `swb init --public-url` para guardarla allí. En su primera ejecución, `swb up` guarda la dirección de `--public-url` o de `SWB_PUBLIC_URL`. Añade `blocks` para elegir qué bloques cargar. Cambia `CAPTAIN_ID` por el ID de tu Capy Captain.
+Los dos comandos escriben `version: 2` en `config/swb.yaml` de forma predeterminada. Pasa una dirección a `swb init --public-url` para guardarla allí. En su primera ejecución, `swb up` guarda la dirección de `--public-url` o de `SWB_PUBLIC_URL`. Añade `blocks` para elegir qué bloques cargar. Cambia `CAPTAIN_ID` por el ID de tu Capy Captain.
 
 ```yaml
 version: 2
@@ -252,4 +252,4 @@ branding:
 
 ## Referencia completa
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/switchboard.example.yaml) contiene un ejemplo de YAML con notas.
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) contiene un ejemplo de YAML con notas.

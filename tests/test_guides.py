@@ -104,9 +104,9 @@ def test_guide_uses_release_branch_for_old_or_unreleased_versions(guides, monkey
     monkeypatch.setattr(switchboard, "__version__", version)
     install = payload(call(client, pair(agent), "swb_guide"))["skill_install"]
     assert install["server_version"] == version
-    assert install["ref"] == "release/1.0"
-    assert install["claude_code"]["install"][0] == "/plugin marketplace add ZhehanZhang/SwB#release/1.0"
-    assert install["skills_cli"] == f"npx skills add 'ZhehanZhang/SwB#release/1.0' --skill swb-coding-agent -a {agent}"
+    assert install["ref"] == "main"
+    assert install["claude_code"]["install"][0] == "/plugin marketplace add ZhehanZhang/SwB#main"
+    assert install["skills_cli"] == f"npx skills add 'ZhehanZhang/SwB#main' --skill swb-coding-agent -a {agent}"
     assert set(install["claude_ai"]) == {"instructions"}
     assert ".zip" not in json.dumps(install).lower()
 
