@@ -10,7 +10,8 @@ import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
-import { modeTargetsQuery } from "@/lib/channel-modes"
+import { channelModesQuery, modeKey, modeTargetsQuery, saveChannelMode, type ModeChanges, type ModeRow } from "@/lib/channel-modes"
+import { ModeMenu, modeOptions, rowName } from "@/components/console/channel-mode-row"
 import { consoleIdentity } from "@/lib/console-identity"
 import { targetIdentity } from "@/lib/target-identity"
 import { useFormat, useT } from "../../i18n"
@@ -30,6 +31,16 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return <div className={row}><span className="text-muted-foreground">{label}</span><div className="min-w-0 wrap-anywhere">{children}</div></div>
+}
+
+const accessKinds = ["scopes", "tools", "targets"] as const
+type AccessKind = typeof accessKinds[number]
+type AgentAccess = Partial<Record<AccessKind, string[] | null>> & { source?: Partial<Record<AccessKind, string | null>> }
+const accessLabels = { scopes: "agents.access.scopes", tools: "agents.access.tools", targets: "agents.access.targets" } as const
+
+function listValue(text: string) {
+  const items = text.split(/[,\s]+/).map(item => item.trim()).filter(Boolean)
+  return items.length ? items : null
 }
 
 function agentName(agent: Agent, detail: AgentDetail) {
@@ -57,7 +68,7 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
   const leave = { onSuccess: async () => { toast.success(t("agents.settings.removed")); await refresh(); void navigate("/agents", { replace: true }) },
     onError: () => toast.error(t("agents.settings.removeFailed")) }
   const removeRoutine = useMutation({
-    mutationFn: () => post(`/api/routines/${encodeURIComponent(agent.reference)}/remove?${new URLSearchParams({ block: agent.block ?? "" })}`), ...leave,
+    mutationFn: () => post(`/api/${agent.grok ? "grok-routines" : "routines"}/${encodeURIComponent(agent.reference)}/remove?${new URLSearchParams({ block: agent.block ?? "" })}`), ...leave,
   })
   const revoke = useMutation({
     mutationFn: (id: string) => post(`/api/pairing/keys/${encodeURIComponent(id)}/revoke`),
@@ -100,7 +111,35 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
     mutationFn: () => send("/api/pairing/codes", "POST", { agent: mailbox, project: accessProject || null, client: null }),
     onError: () => toast.error(t("agents.settings.saveFailed")),
   })
-  const busy = !csrf || access.isPending || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
+  const modes = useQuery(channelModesQuery)
+  const addresses = new Set([agent.address, mailbox && ["agent", mailbox].join(String.fromCharCode(58)), mailbox, ...(agent.slugs ?? [])]
+    .filter((value): value is string => !!value).map(value => value.toLowerCase()))
+  const channels = (modes.data?.spaces ?? []).filter(row => row.target && addresses.has(row.target.toLowerCase()))
+  const mode = useMutation({
+    mutationFn: ({ row, value }: { row: ModeRow; value: ModeChanges["mode"] }) => saveChannelMode(row, { mode: value }, csrf),
+    onSuccess: async () => { toast.success(t("agents.settings.saved")); await client.invalidateQueries({ queryKey: channelModesQuery.queryKey }) },
+    onError: () => toast.error(t("agents.settings.saveFailed")),
+  })
+  const wakes = detail.routines.filter(routine => routine.primary && (agent.type === "key" || agent.type === "mailbox"))
+  const aliasTarget = agent.address ?? (mailbox ? ["agent", mailbox].join(String.fromCharCode(58)) : undefined)
+  const [alias, setAlias] = useState("")
+  const addAlias = useMutation({
+    mutationFn: () => send("/api/aliases", "POST", { alias: alias.trim().toLowerCase(), target: aliasTarget }),
+    onSuccess: async () => { setAlias(""); toast.success(t("agents.settings.saved")); await refresh() },
+    onError: () => toast.error(t("agents.settings.saveFailed")),
+  })
+  const removeAlias = useMutation({ mutationFn: (value: string) => send(`/api/aliases/${encodeURIComponent(value)}`, "DELETE"), ...saved })
+  const accessQuery = useQuery({ queryKey: ["agent-access", mailbox], enabled: mailbox !== null,
+    queryFn: ({ signal }) => requestJson(`/api/agents/${encodeURIComponent(mailbox ?? "")}/access`, (value): value is AgentAccess => isObject(value), { signal }) })
+  const [accessDraft, setAccessDraft] = useState<Partial<Record<AccessKind, string>>>({})
+  const saveAccess = useMutation({
+    mutationFn: () => send(`/api/agents/${encodeURIComponent(mailbox ?? "")}/access`, "PUT", Object.fromEntries(accessKinds
+      .filter(kind => accessQuery.data?.source?.[kind] !== "config")
+      .map(kind => [kind, listValue(accessDraft[kind] ?? (accessQuery.data?.[kind] ?? []).join(", "))]))),
+    onSuccess: async () => { setAccessDraft({}); toast.success(t("agents.settings.saved")); await accessQuery.refetch(); await refresh() },
+    onError: () => toast.error(t("agents.settings.saveFailed")),
+  })
+  const busy = !csrf || addAlias.isPending || removeAlias.isPending || saveAccess.isPending || mode.isPending || access.isPending || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
   const target = agent.visibility_resource
   const current = typeof agent.visibility === "string" ? agent.visibility : agent.visibility ? "custom" : undefined
   const options = [
@@ -136,7 +175,7 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
         {agent.type === "routine" && <Row label={t("agents.routines.primary")}>
           <label className="inline-flex min-h-9 items-center">
             <input role="switch" type="checkbox" className="peer sr-only" aria-label={t("agents.routines.primary")}
-              checked={!!agent.primary} disabled={busy || !agent.stored || !!agent.primary} onChange={() => primary.mutate()} />
+              checked={!!agent.primary} disabled={busy || !agent.stored || agent.grok || !!agent.primary} onChange={() => primary.mutate()} />
             <span aria-hidden className="relative h-4.5 w-8 shrink-0 rounded-full border border-border-strong bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-muted-foreground peer-checked:bg-foreground peer-checked:before:translate-x-3.5 peer-checked:before:bg-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-45" />
           </label>
         </Row>}
@@ -150,9 +189,50 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
           </div>
         </form>
         {!!agent.slugs?.length && <Row label={t("agents.field.slugs")}><span className="font-mono text-mono-sm">{format.list(agent.slugs, { type: "unit" })}</span></Row>}
+        {(agent.aliases ?? []).map(value => <Row key={value} label={t("agents.field.alias")}>
+          <span className="flex items-center justify-between gap-2"><span className="font-mono text-mono-sm">{value}</span>
+            <ConfirmAction title={t("agents.routes.confirmRemove")} action={t("agents.routines.remove")} onConfirm={() => removeAlias.mutate(value)}>
+              <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.routines.remove")}</Button>
+            </ConfirmAction></span>
+        </Row>)}
+        {aliasTarget && <form className={row} onSubmit={(event: FormEvent) => { event.preventDefault(); if (alias.trim()) addAlias.mutate() }}>
+          <label htmlFor="agent-alias" className="text-muted-foreground">{t("agents.field.alias")}</label>
+          <div className="flex min-w-0 gap-2">
+            <Input id="agent-alias" value={alias} onChange={event => setAlias(event.currentTarget.value)} disabled={busy} className="min-w-0 font-mono text-mono-sm" />
+            <Button type="submit" variant="outline" size="sm" className="min-h-9" disabled={busy || !alias.trim()}>{t("agents.routes.add")}</Button>
+          </div>
+        </form>}
       </Section>}
-      {mailbox === null && !!agent.slugs?.length && <Section title={t("agents.settings.name")}>
-        <Row label={t("agents.field.slugs")}><span className="font-mono text-mono-sm">{format.list(agent.slugs, { type: "unit" })}</span></Row>
+      {mailbox === null && aliasTarget && <Section title={t("agents.settings.name")}>
+        {!!agent.slugs?.length && <Row label={t("agents.field.slugs")}><span className="font-mono text-mono-sm">{format.list(agent.slugs, { type: "unit" })}</span></Row>}
+        {(agent.aliases ?? []).map(value => <Row key={value} label={t("agents.field.alias")}>
+          <span className="flex items-center justify-between gap-2"><span className="font-mono text-mono-sm">{value}</span>
+            <ConfirmAction title={t("agents.routes.confirmRemove")} action={t("agents.routines.remove")} onConfirm={() => removeAlias.mutate(value)}>
+              <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.routines.remove")}</Button>
+            </ConfirmAction></span>
+        </Row>)}
+        <form className={row} onSubmit={(event: FormEvent) => { event.preventDefault(); if (alias.trim()) addAlias.mutate() }}>
+          <label htmlFor="target-alias" className="text-muted-foreground">{t("agents.field.alias")}</label>
+          <div className="flex min-w-0 gap-2">
+            <Input id="target-alias" value={alias} onChange={event => setAlias(event.currentTarget.value)} disabled={busy} className="min-w-0 font-mono text-mono-sm" />
+            <Button type="submit" variant="outline" size="sm" className="min-h-9" disabled={busy || !alias.trim()}>{t("agents.routes.add")}</Button>
+          </div>
+        </form>
+      </Section>}
+      {accessQuery.data && <Section title={t("agents.access.title")}>
+        <form onSubmit={(event: FormEvent) => { event.preventDefault(); saveAccess.mutate() }}>
+          {accessKinds.map(kind => {
+            const fromConfig = accessQuery.data?.source?.[kind] === "config"
+            const value = accessDraft[kind] ?? (accessQuery.data?.[kind] ?? []).join(", ")
+            return <div key={kind} className={row}>
+              <label htmlFor={`access-${kind}`} className="text-muted-foreground">{t(accessLabels[kind])}</label>
+              {fromConfig ? <span className="font-mono text-mono-sm">{value}</span>
+                : <Input id={`access-${kind}`} value={value} disabled={busy} className="min-w-0 font-mono text-mono-sm"
+                  onChange={event => { const next = event.currentTarget.value; setAccessDraft(draft => ({ ...draft, [kind]: next })) }} />}
+            </div>
+          })}
+          <div className="py-3"><Button type="submit" variant="outline" size="sm" className="min-h-9" disabled={busy || !Object.keys(accessDraft).length}>{t("console.save")}</Button></div>
+        </form>
       </Section>}
       {(detail.routes.length > 0 || mailbox !== null) && <Section title={t("agents.settings.routes")}>
         {detail.routes.map(route => <Row key={route.id} label={route.project || t("agents.tokens.allProjects")}>
@@ -171,6 +251,17 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
               .map(row => ({ value: row.address, label: targetIdentity(row).label }))]} />
           <Button type="submit" variant="outline" size="sm" className="min-h-9" disabled={busy || !routeTarget}>{t("agents.routes.add")}</Button>
         </form>}
+      </Section>}
+      {channels.length > 0 && modes.data && <Section title={t("agents.settings.channels")}>
+        {channels.map(row => <Row key={modeKey(row)} label={rowName(row)}>
+          <ModeMenu label={t("channelModes.modeForChannel", { name: rowName(row) })} value={row.mode} options={modeOptions(row, modes.data)}
+            reset={false} disabled={busy} onChange={value => mode.mutate({ row, value })} />
+        </Row>)}
+      </Section>}
+      {wakes.length > 0 && <Section title={t("agents.settings.wakes")}>
+        {wakes.map(routine => <Row key={`${routine.block}:${routine.name}`} label={routine.project || t("agents.tokens.allProjects")}>
+          {routine.claude_project || routine.name}
+        </Row>)}
       </Section>}
       {detail.keys.length > 0 && <Section title={t("agents.tabs.tokens")}>
         {detail.keys.map(key => <div key={key.id}>

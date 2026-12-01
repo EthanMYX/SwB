@@ -15,6 +15,7 @@ export type Key = Registration & {
   project: string | null
   created_at: string | null
   last_used_at: string | null
+  aliases?: string[]
 }
 
 type Routine = Registration & {
@@ -27,6 +28,8 @@ type Routine = Registration & {
   slugs?: string[]
   visibility?: Visibility
   visibility_resource?: string
+  address?: string
+  aliases?: string[]
   primary: boolean
   status: string
   source?: string
@@ -42,6 +45,7 @@ type Target = Registration & {
   slugs?: string[]
   visibility?: Visibility
   visibility_resource?: string
+  aliases?: string[]
   name: string
   block: string
   project?: string | null
@@ -82,7 +86,9 @@ export type Agent = {
   visibility?: Visibility
   primary?: boolean
   stored?: boolean
+  grok?: boolean
   detail_kind?: "mailbox"
+  aliases?: string[]
   visibility_resource?: string
   routine_id?: string | null
   claude_project?: string | null
@@ -157,8 +163,8 @@ function routineAgent(row: Routine): Agent {
     logo: routineMark(row.agent), projects: row.project ? [row.project] : [],
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.status.startsWith("tested") ? "on" : row.status === "untested" ? "off" : "fault",
-    slugs: row.slugs, visibility: row.visibility, visibility_resource: row.visibility_resource, primary: row.primary,
-    stored: row.source === "stored" && row.agent !== "grok", routine_id: row.routine_id, claude_project: row.claude_project,
+    address: row.address, aliases: row.aliases, slugs: row.slugs, visibility: row.visibility, visibility_resource: row.visibility_resource, primary: row.primary,
+    stored: row.source === "stored", grok: row.agent === "grok", routine_id: row.routine_id, claude_project: row.claude_project,
   }
 }
 
@@ -170,7 +176,7 @@ function targetAgent(kind: "captain" | "dot", row: Target): Agent {
     avatar_url: kind === "captain" ? undefined : row.avatar_url,
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.online ? "on" : "off",
-    address: row.address, slugs: row.slugs, visibility: row.visibility, visibility_resource: row.visibility_resource,
+    address: row.address, aliases: row.aliases, slugs: row.slugs, visibility: row.visibility, visibility_resource: row.visibility_resource,
   }
 }
 
@@ -181,6 +187,7 @@ function clientAgent(kind: "key" | "mailbox", row: Key): Agent {
     projects: row.project ? [row.project] : [],
     registered_by: registrant(row), registered_at: row.created_at ?? null, last_seen: row.last_used_at ?? null,
     state: row.last_used_at ? "on" : "off",
+    aliases: row.aliases,
   }
 }
 
