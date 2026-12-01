@@ -124,7 +124,7 @@ def test_cli_archive_and_restore_with_instance_dir(tmp_path, monkeypatch, capsys
     data = base / "alternate-data"
     store = Store(data / INSTANCE_DB)
     _project(store, "Saved project")
-    config = base / "config/switchboard.yaml"
+    config = base / "config/swb.yaml"
     config.parent.mkdir()
     config.write_text(f"version: 2\ndata_dir: {data}\n")
     (base / ".env").write_text("SWB_KEY_OWNER=fake-backup-owner-key\n")
@@ -137,7 +137,7 @@ def test_cli_archive_and_restore_with_instance_dir(tmp_path, monkeypatch, capsys
     assert stat.S_IMODE(archive.stat().st_mode) == 0o600
     with tarfile.open(archive, "r:gz") as tar:
         files = set(tar.getnames())
-    assert {".env", "config/switchboard.yaml"} <= files if include_env else not {".env", "config/switchboard.yaml"} & files
+    assert {".env", "config/swb.yaml"} <= files if include_env else not {".env", "config/swb.yaml"} & files
     with pytest.raises(SystemExit) as refused:
         cli.main(["restore", str(archive), "--dir", str(base)])
     assert refused.value.code == 1
@@ -148,7 +148,7 @@ def test_cli_archive_and_restore_with_instance_dir(tmp_path, monkeypatch, capsys
     cli.main(["restore", str(archive), "--dir", str(target)])
     assert _name(target_data / INSTANCE_DB) == "Saved project"
     assert (target / ".env").is_file() == include_env
-    assert (target / "config/switchboard.yaml").is_file() == include_env
+    assert (target / "config/swb.yaml").is_file() == include_env
     assert "fake-backup-owner-key" not in capsys.readouterr().out
 
 

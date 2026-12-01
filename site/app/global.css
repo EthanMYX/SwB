@@ -555,6 +555,12 @@ html:lang(zh-Hant) {
   --swb-cjk-punct: 'SwB CJK Punctuation TC';
   --swb-cjk: 'PingFang TC', 'Noto Sans TC', 'Noto Sans CJK TC', 'Source Han Sans TC', 'Microsoft JhengHei', sans-serif;
 }
+html:lang(ja) {
+  --swb-cjk: 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', 'Noto Sans CJK JP', 'Source Han Sans JP', 'Yu Gothic', Meiryo, sans-serif;
+}
+html:lang(ko) {
+  --swb-cjk: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Noto Sans CJK KR', 'Source Han Sans KR', 'Malgun Gothic', sans-serif;
+}
 html:lang(zh) body,
 html:lang(zh) .font-sans {
   font-family: var(--swb-cjk-punct), var(--font-inter), var(--swb-cjk);
@@ -620,11 +626,17 @@ html:lang(zh) .prose :is(code, kbd) {
 }
 .swb-hero-lead { font-size: 1.25rem; color: var(--color-fd-muted-foreground); }
 .swb-hero-lead { text-wrap: balance; }
-.swb-hero-headline { --swb-headline-mark: 1.08em; --swb-headline-gap: .14em; display: grid; margin-block-start: .5rem; font-size: min(clamp(2.25rem, 4.6vw, 4rem), 100cqi / var(--swb-fit)); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
+.swb-hero-headline { --swb-headline-mark: 1.08em; --swb-headline-gap: .14em; display: grid; margin-block-start: .5rem; font-size: min(clamp(2.25rem, 4.6vw, 4rem) * var(--swb-ink, 1), 100cqi / var(--swb-fit)); font-weight: 800; line-height: 1.05; letter-spacing: -.03em; }
 .swb-headline-line { display: flex; flex-wrap: nowrap; white-space: nowrap; align-items: center; justify-content: var(--swb-justify); gap: 0 var(--swb-headline-gap); }
 .swb-hero-grid { --swb-justify: center; }
 @media (min-width: 1024px) { .swb-hero-grid { --swb-justify: flex-start; } }
 .swb-hero-headline .swb-headline-mark { width: var(--swb-headline-mark); height: var(--swb-headline-mark); }
+.swb-hero-headline:is(:lang(ja), :lang(ko)) { font-family: var(--font-inter), var(--swb-cjk); }
+.swb-hero-headline:is(:lang(ja), :lang(ko), :lang(zh)) { font-weight: 900; font-feature-settings: 'palt'; letter-spacing: 0; }
+.swb-hero-headline:lang(ja) { --swb-ink: .827; letter-spacing: -.01em; }
+.swb-hero-headline:lang(ko) { --swb-ink: .85; }
+.swb-hero-headline:lang(zh-Hans) { --swb-ink: .822; }
+.swb-hero-headline:lang(zh-Hant) { --swb-ink: .836; }
 .swb-hero-headline:is(:lang(ja), :lang(ko), :lang(zh)) .swb-awwwb { font-size: 1.22em; }
 .swb-hero-headline:is(:lang(ja), :lang(ko), :lang(zh)) :is(.swb-awwwb-talks, .swb-awwwb-sizer > span:nth-child(2)) { font-size: calc(1em / 1.22); }
 .swb-hero-sub { display: grid; margin-block-start: 1.25rem; font-size: clamp(1.125rem, 1.6vw, 1.4rem); font-weight: 700; line-height: 1.3; letter-spacing: -.015em; }

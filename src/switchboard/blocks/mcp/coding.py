@@ -149,9 +149,7 @@ def agent_tool_steps(kind: str, base: str) -> list[dict[str, Any]]:
         channel = {"channels": {"swb": {"enabled": True, "url": base,
                    "key": {"source": "env", "provider": "default", "id": "SWB_KEY"}}}}
         return [
-            {"by": "person", "do": "Run these commands from the SwB checkout to install the channel plugin.",
-             "snippet": 'cd integrations/openclaw\nnpm ci --omit=dev\nopenclaw plugins install --link --force --accept-capabilities "$PWD"',
-             "optional": True},
+            {"by": "person", "do": "Install the channel plugin.", "snippet": "swb hook openclaw --install-plugin", "optional": True},
             {"by": "person", "do": "Add these channel settings to OpenClaw. Restart the OpenClaw gateway.",
              "snippet": json.dumps(channel, indent=2), "optional": True},
             {"by": "person", "do": "For MCP Events delivery, use a compatible mcp-events plugin. Select one way to deliver messages to the mailbox.",

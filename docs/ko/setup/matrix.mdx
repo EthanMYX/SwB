@@ -51,7 +51,7 @@ Matrix에서 소유자 세션으로 돌아가세요. 소유자 계정에서 봇�
 
 토큰을 저장하면 에이전트가 `matrix_status`를 호출합니다. 봇 사용자 ID는 `setup.bot_user_id`에 있습니다.
 
-에이전트는 `config/switchboard.yaml`의 `blocks.matrix.spaces` 아래에 공간을 설정합니다. 공간은 여러 방을 하나의 SwB 프로젝트에 연결합니다. 방 ID를 `rooms`에 설정하세요. 내 Matrix 사용자 ID를 `owner_ids`에 설정하세요. 파일을 수정한 뒤 SwB를 다시 시작하세요. 에이전트는 `chat_main_set`으로 방의 기본 에이전트를 선택합니다.
+에이전트는 `config/swb.yaml`의 `blocks.matrix.spaces` 아래에 공간을 설정합니다. 공간은 여러 방을 하나의 SwB 프로젝트에 연결합니다. 방 ID를 `rooms`에 설정하세요. 내 Matrix 사용자 ID를 `owner_ids`에 설정하세요. 파일을 수정한 뒤 SwB를 다시 시작하세요. 에이전트는 `chat_main_set`으로 방의 기본 에이전트를 선택합니다.
 
 ```yaml
 blocks:

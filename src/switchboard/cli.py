@@ -382,11 +382,11 @@ def build_parser() -> argparse.ArgumentParser:
     for command in (connect, status, claim, login_link, trace, rename):
         command.add_argument("--url", help="SwB address. The local default uses SWB_PORT or PORT. The default port is 8870.")
     companion_commands.add_commands(commands)
-    hook = commands.add_parser("hook", help="forward a local agent event or install the Amp plugin")
+    hook = commands.add_parser("hook", help="forward a local agent event or install the Amp, Antigravity or OpenClaw plugin")
     hook.add_argument("harness", metavar="name")
     hook_mode = hook.add_mutually_exclusive_group()
     hook_mode.add_argument("--wakes", metavar="session")
-    hook_mode.add_argument("--install-plugin", action="store_true", help="install the Amp plugin")
+    hook_mode.add_argument("--install-plugin", action="store_true", help="install the plugin for amp, antigravity or openclaw")
     add_server_commands(commands)
     return parser
 
@@ -438,7 +438,7 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
             data = instance_data_dir(env, instance)
             if args.dir is None and not data.is_absolute() and not data.exists():
                 home = instance_data_dir(env, Instance(base))
-                if home.is_absolute() and (home / INSTANCE_DB).is_file():
+                if home.is_absolute() and any((home / name).is_file() for name in (INSTANCE_DB, "switchboard.db")):
                     data = home
             if args.command == "backup":
                 files = {}
@@ -446,7 +446,7 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
                     if path := config_path(None, env, instance=instance):
                         files[CONFIG.as_posix()] = path
                     files[".env"] = base / ".env"
-                out = args.out or data / "backups" / f"switchboard-{utc_stamp()}.tar.gz"
+                out = args.out or data / "backups" / f"swb-{utc_stamp()}.tar.gz"
                 print(f"Backup saved at {write_archive(data, out, files)}.")
             else:
                 restore_archive(args.file, data, base, force=args.force)

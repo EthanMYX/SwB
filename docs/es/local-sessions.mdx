@@ -40,13 +40,13 @@ Instala el comando `swb` con [pipx](/es/docs/install). Asegúrate de que `swb` e
 | Agente | Comando de evento | Configuración |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | Incorpora los `hooks` de `channel/hooks/hooks.json` a `~/.claude/settings.json` |
-| Antigravity CLI | `swb hook antigravity <event>` | Instala el plugin de SwB desde la copia local como se muestra abajo |
+| Antigravity CLI | `swb hook antigravity <event>` | Instala el plugin de SwB como se muestra abajo |
 | Codex | `swb hook codex` | Incorpora los `hooks` de `integrations/codex/hooks.json` a `~/.codex/hooks.json` |
 
 Usa los archivos de la [copia local de la versión publicada de SwB](/es/docs/deploy#docker-compose). El plugin de SwB para Claude Code también incluye estos hooks. Para una carpeta de ajustes de Codex personalizada, usa el `hooks.json` de esa carpeta.
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```
 
 Abre una sesión nueva después de configurar el hook. Comprueba que su dirección aparece en `targets(block="local")`. Si solo activas los hooks, las sesiones reciben los mensajes a través de sus buzones.
@@ -121,7 +121,7 @@ Companion lee los eventos de sesión del servidor OpenCode. Comprueba que existe
 
 Usa DeepSeek `0.2.2-rc.5`. Un perfil es un conjunto de ajustes de la app. Instala el puente de SwB en el perfil `web`. El puente envía los eventos de sesión a Companion.
 
-Usa una copia local de la rama `release/1.0`. Cambia `/path/to/SwB` por la ruta completa de esa copia.
+Usa una copia local de la rama `main`. Cambia `/path/to/SwB` por la ruta completa de esa copia.
 
 ```sh
 dsh plugin --profile web add /path/to/SwB/integrations/dsh

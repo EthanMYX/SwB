@@ -320,7 +320,7 @@ class GitHubBlock(Block):
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         self.api.http = httpx.AsyncClient(base_url=API_URL, timeout=10, transport=self.core.http_transport,
                                           headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10",
-                                                   "User-Agent": "Switchboard-GitHub"})
+                                                   "User-Agent": "SwB-GitHub"})
         self.core.spawn(self._recover_deliveries())
         for sink in self.sinks.values():
             self.core.spawn(sink.run(self.http))
@@ -517,7 +517,7 @@ class GitHubBlock(Block):
         steps = []
         for name, kind, label, instruction in fields:
             if name == self.api.app_id_env and self.api.app_id:
-                steps.append({"by": "person", "do": f"Change blocks.{self.name}.app_id in config/switchboard.yaml and restart SwB."})
+                steps.append({"by": "person", "do": f"Change blocks.{self.name}.app_id in config/swb.yaml and restart SwB."})
             elif env_value(self.core.cfg.env, name):
                 steps.append({"by": "person", "do": f"Change {name} in .env and restart SwB."})
             else:

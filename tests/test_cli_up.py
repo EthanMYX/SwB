@@ -10,6 +10,8 @@ from unittest.mock import AsyncMock
 from urllib.parse import parse_qs, urlsplit
 
 import pytest
+
+from switchboard.config import INSTANCE_DB
 import yaml
 from starlette.testclient import TestClient
 
@@ -191,7 +193,7 @@ def test_bare_up_preserves_legacy_home_data(clean_env, tmp_path, monkeypatch, ca
 
     home_data = Path.home() / ".local/share/switchboard"
     home_data.mkdir(parents=True)
-    db = Store(home_data / "switchboard.db")
+    db = Store(home_data / INSTANCE_DB)
     db.x("CREATE TABLE legacy_fixture(value TEXT)")
     db.x("INSERT INTO legacy_fixture VALUES ('kept')")
     db.close()
@@ -221,7 +223,7 @@ def test_up_rejects_nonloopback_bind_before_initializing(clean_env, tmp_path, mo
 
 @pytest.mark.parametrize("existing_home_db", [False, True])
 def test_init_and_up_use_separate_data_directories(clean_env, tmp_path, monkeypatch, caplog, existing_home_db):
-    home_db = Path.home() / ".local/share/switchboard/switchboard.db"
+    home_db = Path.home() / ".local/share/switchboard" / INSTANCE_DB
     if existing_home_db:
         home_db.parent.mkdir(parents=True)
         home_db.touch()
@@ -241,7 +243,7 @@ def test_init_and_up_use_separate_data_directories(clean_env, tmp_path, monkeypa
         __main__.cli_main(["up"])
 
     assert opened == [tmp_path / name / "data" for name in ("first", "second")]
-    assert all((data / "switchboard.db").is_file() for data in opened)
+    assert all((data / INSTANCE_DB).is_file() for data in opened)
     assert home_db.exists() is existing_home_db
     assert "Using existing data" not in caplog.text
 
@@ -250,7 +252,7 @@ def test_init_and_up_use_separate_data_directories(clean_env, tmp_path, monkeypa
 def test_up_uses_instance_data_when_selected(clean_env, tmp_path, monkeypatch, caplog, mode):
     home_data = Path.home() / ".local/share/switchboard"
     home_data.mkdir(parents=True)
-    (home_data / "switchboard.db").touch()
+    (home_data / INSTANCE_DB).touch()
     config = tmp_path / cli.CONFIG
     config.parent.mkdir()
     config.write_text("version: 2\n")
@@ -264,7 +266,7 @@ def test_up_uses_instance_data_when_selected(clean_env, tmp_path, monkeypatch, c
     elif mode in ("empty data", "existing db"):
         data.mkdir()
         if mode == "existing db":
-            (data / "switchboard.db").touch()
+            (data / INSTANCE_DB).touch()
 
     def serve(app, **options):
         with TestClient(app):
@@ -273,14 +275,14 @@ def test_up_uses_instance_data_when_selected(clean_env, tmp_path, monkeypatch, c
     monkeypatch.setattr(__main__.uvicorn, "run", serve)
     __main__.cli_main(args)
 
-    assert (data / "switchboard.db").is_file()
+    assert (data / INSTANCE_DB).is_file()
     assert "Using existing data" not in caplog.text
     assert not list(home_data.glob(".instance-data-notice-*"))
 
 
 @pytest.mark.parametrize("source", ["yaml", "overlay", "SWITCHBOARD_DATA", "SWITCHBOARD_DATA_DIR"])
 def test_up_log_and_export_share_configured_data(clean_env, tmp_path, monkeypatch, capsys, caplog, source):
-    home_db = Path.home() / ".local/share/switchboard/switchboard.db"
+    home_db = Path.home() / ".local/share/switchboard" / INSTANCE_DB
     home_db.parent.mkdir(parents=True)
     home_db.touch()
     config = tmp_path / cli.CONFIG
@@ -370,7 +372,7 @@ def test_up_keeps_the_old_home_database_and_warns_once_per_instance(clean_env, t
 
     home_data = Path.home() / ".local/share/switchboard"
     home_data.mkdir(parents=True)
-    store = Store(home_data / "switchboard.db")
+    store = Store(home_data / INSTANCE_DB)
     store.x("INSERT INTO audit (at, day, origin, source, client, destination, action, outcome) "
             "VALUES (1, '1970-01-01', 'mcp', 'owner', 'key:owner', 'core', 'saved-event', 'ok')")
     store.close()

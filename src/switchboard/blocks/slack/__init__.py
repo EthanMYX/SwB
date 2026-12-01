@@ -173,7 +173,7 @@ class SlackBlock(SlackIntake, SlackActions):
 
     def config_step(self) -> str | None:
         if self.engine is None or not self.token_names:
-            return "Configure a Slack workspace and its token names in config/switchboard.yaml."
+            return "Configure a Slack workspace and its token names in config/swb.yaml."
         if missing := self.missing_token():
             label, name = missing
             return f"Save the Slack token for {name} in workspace {label}."

@@ -51,7 +51,7 @@ Matrix でオーナーのセッションに戻ってください。そのアカ�
 
 トークンを保存すると、エージェントは `matrix_status` を呼び出します。ボットのユーザー ID は `setup.bot_user_id` にあります。
 
-エージェントは、`config/switchboard.yaml` の `blocks.matrix.spaces` でスペースを設定します。スペースは、ルームのまとまりを SwB のプロジェクトに結び付けます。ルームの ID を `rooms` に設定してください。自分の Matrix ユーザー ID を `owner_ids` に設定してください。ファイルを編集したら、SwB を再起動してください。エージェントは `chat_main_set` でルームのメインエージェントを選びます。
+エージェントは、`config/swb.yaml` の `blocks.matrix.spaces` でスペースを設定します。スペースは、ルームのまとまりを SwB のプロジェクトに結び付けます。ルームの ID を `rooms` に設定してください。自分の Matrix ユーザー ID を `owner_ids` に設定してください。ファイルを編集したら、SwB を再起動してください。エージェントは `chat_main_set` でルームのメインエージェントを選びます。
 
 ```yaml
 blocks:

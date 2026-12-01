@@ -78,7 +78,7 @@ def test_railway_uses_one_always_on_replica_with_one_volume():
         "requiredMountPath": "/data",
     }
     iac = (ROOT / ".railway/railway.ts").read_text()
-    assert 'source: github("ZhehanZhang/SwB", { branch: "release/1.0" })' in iac
+    assert 'source: github("ZhehanZhang/SwB", { branch: "main" })' in iac
     assert 'deploy: { requiredMountPath: "/data", sleepApplication: false, overlapSeconds: 0 }' in iac
     assert "replicas: 1," in iac
     assert 'volume("switchboard-data", { sizeMB: 1024 })' in iac

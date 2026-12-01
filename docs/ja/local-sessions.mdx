@@ -40,13 +40,13 @@ swb companion connect https://swb.example.com --cap hooks
 | エージェント | イベントのコマンド | 設定 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | `channel/hooks/hooks.json` の `hooks` を `~/.claude/settings.json` にマージします |
-| Antigravity CLI | `swb hook antigravity <event>` | 下の例のように、チェックアウトから SwB のプラグインをインストールします |
+| Antigravity CLI | `swb hook antigravity <event>` | 下の例のように、SwB のプラグインをインストールします |
 | Codex | `swb hook codex` | `integrations/codex/hooks.json` の `hooks` を `~/.codex/hooks.json` にマージします |
 
 ファイルは [SwB のリリースのチェックアウト](/ja/docs/deploy#docker-compose)にあるものを使ってください。SwB の Claude Code プラグインにも、これらのフックが入っています。Codex の設定フォルダーを変えている場合は、そのフォルダーの `hooks.json` を使ってください。
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```
 
 フックを設定したら、新しいセッションを開いてください。`targets(block="local")` にそのアドレスが表示されることを確認してください。hooks の機能だけを使う場合、セッションはメールボックスでメッセージを受け取ります。
@@ -121,7 +121,7 @@ SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example
 
 DeepSeek `0.2.2-rc.5` を使ってください。プロファイルとは、アプリの設定をまとめたものです。`web` プロファイルに SwB のブリッジをインストールしてください。ブリッジは、セッションのイベントをコンパニオンに送ります。
 
-`release/1.0` ブランチのローカルコピーを使ってください。`/path/to/SwB` を、そのコピーの完全なパスに置き換えてください。
+`main` ブランチのローカルコピーを使ってください。`/path/to/SwB` を、そのコピーの完全なパスに置き換えてください。
 
 ```sh
 dsh plugin --profile web add /path/to/SwB/integrations/dsh

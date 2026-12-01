@@ -105,7 +105,7 @@ def test_connect_offers_working_config_for_disabled_block(make, kind, block, env
     assert out["what"] == kind and out["done"] == []
     assert out["complete"] is False
     configure, restart = out["next"]
-    assert configure["by"] == "you" and "config/switchboard.yaml" in configure["do"]
+    assert configure["by"] == "you" and "config/swb.yaml" in configure["do"]
     assert "link" not in configure
     assert all(name in configure["do"] for name in env_names)
     assert (".env" in configure["do"]) == bool(env_names)
@@ -187,7 +187,7 @@ def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, exp
         assert active["complete"] is False and any(str(step.get("link", "")).startswith(f"{PUBLIC}/claim") for step in active["next"]), active
         return
     assert configure["by"] == "you"
-    assert "config/switchboard.yaml" in configure["do"]
+    assert "config/swb.yaml" in configure["do"]
     assert "get the access token claim link" in configure["do"]
     assert restart == {"by": "you", "do": "Restart SwB."}
     parsed = yaml.safe_load(configure["snippet"])

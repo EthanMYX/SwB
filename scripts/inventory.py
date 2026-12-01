@@ -29,7 +29,7 @@ from inventory_config import config_items
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / "docs/inventory.json"
-EXAMPLE = ROOT / "config/switchboard.example.yaml"
+EXAMPLE = ROOT / "config/swb.example.yaml"
 WEB = ROOT / "web/src"
 BLOCK_FIXTURES = {"matrix": {"homeserver": "https://matrix.example.org"}}
 
@@ -166,7 +166,7 @@ async def generate():
     block_types = {use: load(use) for use in BLOCKS}
     with TemporaryDirectory() as directory:
         work = Path(directory)
-        config = work / "switchboard.yaml"
+        config = work / "swb.yaml"
         blocks = {use: {"use": use, **BLOCK_FIXTURES.get(use, {})} for use in block_types}
         config.write_text(yaml.safe_dump({"version": 2, "blocks": blocks}), encoding="utf-8")
         core = Switchboard(config, data_dir=work, env={})

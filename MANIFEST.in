@@ -1,3 +1,8 @@
 prune web/tests
 recursive-include src/switchboard/guides *.json
 recursive-include src/switchboard/locales *.json
+graft integrations/antigravity
+graft integrations/openclaw
+prune integrations/openclaw/node_modules
+prune integrations/openclaw/dist
+prune integrations/openclaw/test

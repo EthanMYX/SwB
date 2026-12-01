@@ -40,13 +40,13 @@ swb companion connect https://swb.example.com --cap hooks
 | 에이전트 | 이벤트 명령 | 설정 |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | `channel/hooks/hooks.json`의 `hooks`를 `~/.claude/settings.json`에 병합합니다 |
-| Antigravity CLI | `swb hook antigravity <event>` | 아래처럼 체크아웃에서 SwB 플러그인을 설치합니다 |
+| Antigravity CLI | `swb hook antigravity <event>` | 아래처럼 SwB 플러그인을 설치합니다 |
 | Codex | `swb hook codex` | `integrations/codex/hooks.json`의 `hooks`를 `~/.codex/hooks.json`에 병합합니다 |
 
 [SwB 릴리스 체크아웃](/ko/docs/deploy#docker-compose)의 파일을 사용하세요. SwB Claude Code 플러그인에도 이 훅이 들어 있습니다. Codex 설정 폴더를 따로 지정했다면 그 폴더의 `hooks.json`을 사용하세요.
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```
 
 훅을 설정한 뒤 새 세션을 여세요. `targets(block="local")`에서 그 세션의 주소를 확인하세요. hooks 기능만 켜면 세션은 우편함으로 메시지를 받습니다.
@@ -121,7 +121,7 @@ SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example
 
 DeepSeek `0.2.2-rc.5`를 사용하세요. 프로필은 앱 설정의 묶음입니다. `web` 프로필에 SwB 브리지를 설치하세요. 브리지는 세션 이벤트를 컴패니언으로 보냅니다.
 
-`release/1.0` 브랜치의 로컬 사본을 사용하세요. `/path/to/SwB`을 그 사본의 전체 경로로 바꾸세요.
+`main` 브랜치의 로컬 사본을 사용하세요. `/path/to/SwB`을 그 사본의 전체 경로로 바꾸세요.
 
 ```sh
 dsh plugin --profile web add /path/to/SwB/integrations/dsh

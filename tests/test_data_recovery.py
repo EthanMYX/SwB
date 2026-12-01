@@ -115,7 +115,7 @@ def test_pre_migration_backup_contains_unmigrated_schema(tmp_path, monkeypatch):
     with closing(db.db):
         assert database_stamp(db.db) == ("1.0.1", store.SCHEMA_GENERATION)
         assert "private" in {row[1] for row in db.q("PRAGMA table_info(projects)")}
-    [backup] = (tmp_path / "backups/auto").glob("switchboard.db.pre-unversioned-*")
+    [backup] = (tmp_path / "backups/auto").glob(f"{INSTANCE_DB}.pre-unversioned-*")
     assert stat.S_IMODE(backup.stat().st_mode) == 0o600
     with closing(sqlite3.connect(backup)) as snapshot:
         assert database_stamp(snapshot) == (None, 0)
@@ -127,7 +127,7 @@ def test_pre_migration_backup_contains_unmigrated_schema(tmp_path, monkeypatch):
 
 def test_backup_rotation_stays_in_auto_folder(tmp_path, monkeypatch):
     path = tmp_path / INSTANCE_DB
-    outside = tmp_path / "backups/switchboard.db.pre-user"
+    outside = tmp_path / f"backups/{INSTANCE_DB}.pre-user"
     outside.parent.mkdir()
     outside.write_bytes(b"keep")
     other_file = tmp_path / "backups/auto/unrelated"
@@ -136,7 +136,7 @@ def test_backup_rotation_stays_in_auto_folder(tmp_path, monkeypatch):
     for patch in range(5):
         monkeypatch.setattr(store, "__version__", f"1.0.{patch}")
         Store(path).close()
-    copies = list((tmp_path / "backups/auto").glob("switchboard.db.pre-*"))
+    copies = list((tmp_path / "backups/auto").glob(f"{INSTANCE_DB}.pre-*"))
     assert sorted(copy.name.split("-")[1] for copy in copies) == ["1.0.1", "1.0.2", "1.0.3"]
     assert outside.read_bytes() == other_file.read_bytes() == b"keep"
 
@@ -161,6 +161,6 @@ def test_minor_or_patch_downgrade_warns_and_keeps_generation(tmp_path, monkeypat
     with closing(db.db):
         assert database_stamp(db.db) == ("1.0.1", 3)
     assert f"The database uses SwB {newer}. This server uses SwB 1.0.1." in caplog.text
-    [backup] = (tmp_path / "backups/auto").glob(f"switchboard.db.pre-{newer}-*")
+    [backup] = (tmp_path / "backups/auto").glob(f"{INSTANCE_DB}.pre-{newer}-*")
     with closing(sqlite3.connect(backup)) as snapshot:
         assert database_stamp(snapshot) == (newer, 3)

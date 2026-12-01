@@ -35,12 +35,10 @@ Keep credentials private.
 
 Use OpenClaw 2026.11.11 or later.
 Use Node.js 24 or later.
-Run these commands from the SwB checkout.
+Install the channel plugin.
 
 ```sh
-cd integrations/openclaw
-npm ci --omit=dev
-openclaw plugins install --link --force --accept-capabilities "$PWD"
+swb hook openclaw --install-plugin
 ```
 
 Merge these settings into the OpenClaw config.

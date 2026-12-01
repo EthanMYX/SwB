@@ -25,7 +25,7 @@ SwB 可以仅凭环境变量运行。MCP 模块默认启动。某些模块在你
 
 用 `--host` 可以覆盖 `SWB_HOST` 的值。使用 `--host 0.0.0.0` 或局域网地址之前，先设置公网地址。
 
-用 `swb up --dir ./my-swb` 从这个文件夹读取 `.env` 和 `config/switchboard.yaml`。运行 `swb init` 时传入相同的 `--dir`。直接运行 `swb up` 时，用 `SWB_CONFIG` 指定其他配置文件。
+用 `swb up --dir ./my-swb` 从这个文件夹读取 `.env` 和 `config/swb.yaml`。运行 `swb init` 时传入相同的 `--dir`。直接运行 `swb up` 时，用 `SWB_CONFIG` 指定其他配置文件。
 
 `swb status`、`swb login-link`、`swb connect` 和 `swb claim` 根据 `--dir` 查找 `.env`，根据 `--url` 确定服务器地址。
 
@@ -113,7 +113,7 @@ routes_set(agent="owner", target="agent:claude")
 swb init
 ```
 
-这两条命令默认都会把 `version: 2` 写入 `config/switchboard.yaml`。向 `swb init --public-url` 传入一个地址，可以把它保存到这个文件。首次运行时，`swb up` 会保存 `--public-url` 或 `SWB_PUBLIC_URL` 给出的地址。添加 `blocks` 可以选择加载哪些模块。把 `CAPTAIN_ID` 换成你的 Capy Captain ID。
+这两条命令默认都会把 `version: 2` 写入 `config/swb.yaml`。向 `swb init --public-url` 传入一个地址，可以把它保存到这个文件。首次运行时，`swb up` 会保存 `--public-url` 或 `SWB_PUBLIC_URL` 给出的地址。添加 `blocks` 可以选择加载哪些模块。把 `CAPTAIN_ID` 换成你的 Capy Captain ID。
 
 ```yaml
 version: 2
@@ -254,4 +254,4 @@ branding:
 
 ## 完整参考
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/switchboard.example.yaml) 提供了一份带注释的 YAML 示例。
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) 提供了一份带注释的 YAML 示例。
