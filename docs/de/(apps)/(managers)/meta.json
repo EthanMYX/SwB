@@ -2,7 +2,6 @@
   "title": "Agenten-Manager",
   "pages": [
     "../../setup/capy-captain",
-    "../../setup/claude-project",
     "../../setup/orca",
     "../../setup/conductor",
     "../../setup/paseo",

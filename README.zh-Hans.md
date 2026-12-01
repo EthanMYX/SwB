@@ -18,7 +18,7 @@
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
-每个智能体都在自己的应用里工作。SwB 在 Claude、ChatGPT dots、Grok 和 Muse 等 AI 助手之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory、Devin 等编程智能体从你的电脑或云端接入。Capy Captain、Claude Projects、Conductor、Orca 等智能体管理工具带着整支智能体团队接入。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中与智能体对话。
+每个智能体都在自己的应用里工作。SwB 在 Claude、Claude Projects、ChatGPT dots、Grok 和 Muse 等 AI 助手之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory、Devin 等编程智能体从你的电脑或云端接入。Capy Captain、Conductor、Orca 等智能体管理工具带着整支智能体团队接入。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中与智能体对话。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>

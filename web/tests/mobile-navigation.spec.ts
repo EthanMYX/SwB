@@ -118,9 +118,9 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
-    ["Assistants", ["Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
+    ["Assistants", ["Claude Projects", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
     ["Coding agents", ["Claude Code", "Codex", "Antigravity CLI", "Amp"]],
-    ["Agent managers", ["Capy Captain", "Claude Projects", "Orca", "Conductor", "Paseo"]],
+    ["Agent managers", ["Capy Captain", "Orca", "Conductor", "Paseo"]],
     ["Chat platforms", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage"]],
     ["Events", ["GitHub", "Webhooks"]],
   ] as const
@@ -151,8 +151,8 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
 })
 
 for (const [locale, labels] of [
-  ["zh-CN", ["AI 助手", "终端智能体", "智能体工作台", "聊天平台", "事件来源"]],
-  ["zh-TW", ["AI 助理", "終端機代理", "代理工作台", "聊天平台", "事件來源"]],
+  ["zh-CN", ["AI 助手", "编程智能体", "智能体管理工具", "聊天平台", "事件来源"]],
+  ["zh-TW", ["AI 助理", "程式開發代理", "代理管理工具", "聊天平台", "事件來源"]],
 ] as const) {
   test.describe(locale, () => {
     test.use({ locale })
@@ -355,7 +355,7 @@ test("Connections shows companion devices and supports pairing and disconnecting
   await expect(mac.getByText("notify", { exact: true })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "linux" })).toBeVisible()
   await expect(laptop.getByRole("img", { name: "Offline" })).toBeVisible()
-  await expect(laptop.getByText("Agent workspaces", { exact: true })).toBeVisible()
+  await expect(laptop.getByText("Agent managers", { exact: true })).toBeVisible()
   await expect(pairingCode).toHaveCount(0)
   await connections.screenshot({ path: testInfo.outputPath("connections-desktop.png") })
 

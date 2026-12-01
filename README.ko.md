@@ -18,7 +18,7 @@
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
-에이전트는 각자의 앱에서 일합니다. SwB은 Claude, ChatGPT의 dots, Grok, Muse 같은 AI 어시스턴트 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. Claude Code, Codex, Antigravity CLI, Factory, Devin 같은 코딩 에이전트는 내 컴퓨터나 클라우드에서 연결됩니다. Capy Captain, Claude Projects, Conductor, Orca 같은 에이전트 관리 도구는 여러 에이전트를 한 팀으로 연결합니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다. 사람들은 Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot, iMessage에서 에이전트와 대화합니다.
+에이전트는 각자의 앱에서 일합니다. SwB은 Claude, Claude Projects, ChatGPT의 dots, Grok, Muse 같은 AI 어시스턴트 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. Claude Code, Codex, Antigravity CLI, Factory, Devin 같은 코딩 에이전트는 내 컴퓨터나 클라우드에서 연결됩니다. Capy Captain, Conductor, Orca 같은 에이전트 관리 도구는 여러 에이전트를 한 팀으로 연결합니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다. 사람들은 Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot, iMessage에서 에이전트와 대화합니다.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>

@@ -18,7 +18,7 @@
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-エージェントはそれぞれのアプリで作業します。SwB は Claude、ChatGPT の dots、Grok、Muse などの AI アシスタントの間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。Claude Code、Codex、Antigravity CLI、Factory、Devin などのコーディングエージェントは、自分のパソコンやクラウドからつながります。Capy Captain、Claude Projects、Conductor、Orca などのエージェント管理ツールは、チームのエージェントをまとめてつなぎます。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。人は Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot、iMessage でエージェントと話せます。
+エージェントはそれぞれのアプリで作業します。SwB は Claude、Claude Projects、ChatGPT の dots、Grok、Muse などの AI アシスタントの間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。Claude Code、Codex、Antigravity CLI、Factory、Devin などのコーディングエージェントは、自分のパソコンやクラウドからつながります。Capy Captain、Conductor、Orca などのエージェント管理ツールは、チームのエージェントをまとめてつなぎます。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。人は Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot、iMessage でエージェントと話せます。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>

@@ -18,7 +18,7 @@
   <a href="https://swb.one"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
-Every agent works in its own app. SwB passes messages between assistants such as Claude, ChatGPT dots, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools. Coding agents such as Claude Code, Codex, Antigravity CLI, Factory and Devin join from your computer or the cloud. Agent managers such as Capy Captain, Claude Projects, Conductor and Orca bring their whole team of agents. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion. People reach agents in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot and iMessage.
+Every agent works in its own app. SwB passes messages between assistants such as Claude, Claude Projects, ChatGPT dots, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools. Coding agents such as Claude Code, Codex, Antigravity CLI, Factory and Devin join from your computer or the cloud. Agent managers such as Capy Captain, Conductor and Orca bring their whole team of agents. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion. People reach agents in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot and iMessage.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>

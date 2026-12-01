@@ -1,6 +1,7 @@
 {
   "title": "Assistants",
   "pages": [
+    "../../setup/claude-project",
     "../../setup/claude",
     "../../setup/chatgpt",
     "../../setup/dots",

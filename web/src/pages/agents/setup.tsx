@@ -23,7 +23,7 @@ const choices = [
     .filter(id => !sharedChoiceIds.has(id))
     .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
 ]
-const agentManagers: string[] = ["capy-captain", "claude-project", "orca", "conductor", "paseo"]
+const agentManagers: string[] = ["capy-captain", "orca", "conductor", "paseo"]
 const choiceGroups = appGroups.map(group => ({
   group,
   choices: choices.filter(({ id, prompt }) => group === (isConnectionPlatform(id) ? connectionGroup(id)

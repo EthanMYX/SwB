@@ -1,4 +1,5 @@
 export const setupChoices = [
+  { id: 'claude-project', prompt: 'claude-project', name: 'Claude Projects', mark: 'claude' },
   { id: 'claude', prompt: 'claude', name: 'Claude', mark: 'claude' },
   { id: 'chatgpt', prompt: 'chatgpt', name: 'ChatGPT', mark: 'chatgpt' },
   { id: 'dots', prompt: 'dots', name: 'ChatGPT dots', mark: 'dots' },
@@ -10,7 +11,6 @@ export const setupChoices = [
   { id: 'codex', prompt: 'coding-agent', name: 'Codex', mark: 'codex' },
   { id: 'antigravity-cli', prompt: 'coding-agent', name: 'Antigravity CLI', mark: 'antigravity' },
   { id: 'capy-captain', prompt: 'capy-captain', name: 'Capy Captain', mark: 'capy' },
-  { id: 'claude-project', prompt: 'claude-project', name: 'Claude Projects', mark: 'claude' },
   { id: 'slack', prompt: 'slack', name: 'Slack', mark: 'slack' },
   { id: 'discord', prompt: 'discord', name: 'Discord', mark: 'discord' },
   { id: 'telegram', prompt: 'telegram', name: 'Telegram', mark: 'telegram' },

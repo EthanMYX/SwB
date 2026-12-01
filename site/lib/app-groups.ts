@@ -6,6 +6,7 @@ type Entry = readonly [name: string, slug: string, mark: Mark, prompt: string];
 
 export const appGroups = {
   assistants: [
+    ['Claude Projects', 'claude-project', 'claude', 'claude-project'],
     ['Claude', 'claude', 'claude', 'claude'],
     ['ChatGPT', 'chatgpt', 'chatgpt', 'chatgpt'],
     ['ChatGPT dots', 'dots', 'dots', 'dots'],
@@ -24,7 +25,6 @@ export const appGroups = {
   ],
   managers: [
     ['Capy Captain', 'capy-captain', 'capy', 'capy-captain'],
-    ['Claude Projects', 'claude-project', 'claude', 'claude-project'],
     ['Orca', 'orca', 'orca', 'orca'],
     ['Conductor', 'conductor', 'conductor', 'conductor'],
     ['Paseo', 'paseo', 'paseo', 'paseo'],
