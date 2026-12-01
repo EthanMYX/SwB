@@ -438,7 +438,7 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
             data = instance_data_dir(env, instance)
             if args.dir is None and not data.is_absolute() and not data.exists():
                 home = instance_data_dir(env, Instance(base))
-                if home.is_absolute() and (home / INSTANCE_DB).is_file():
+                if home.is_absolute() and any((home / name).is_file() for name in (INSTANCE_DB, "switchboard.db")):
                     data = home
             if args.command == "backup":
                 files = {}
