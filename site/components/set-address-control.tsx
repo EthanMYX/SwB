@@ -72,9 +72,10 @@ export function SetAddressButton({ lang }: { lang: Locale }) {
 export function AddressNote({ lang }: { lang: Locale }) {
   const { address } = useSwbAddress();
   const [, setOpen] = use(OpenContext);
-  const [hydrated, setHydrated] = useState(false);
-  useLayoutEffect(() => setHydrated(true), []);
-  if (!hydrated || address) return null;
+  useLayoutEffect(() => {
+    if (!address) delete document.documentElement.dataset.swbAddress;
+  }, [address]);
+  if (address) return null;
   return (
     <p data-address-note className="mt-5 text-sm text-fd-muted-foreground">
       {noteLabels[lang]}{' '}

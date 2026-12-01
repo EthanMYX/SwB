@@ -41,7 +41,7 @@ for (const lang of locales) {
     await page.addInitScript((address) => {
       localStorage.setItem('swb-address', address);
       new MutationObserver(() => {
-        if (document.querySelector('[data-address-note]')) (window as unknown as { swbNoteSeen: boolean }).swbNoteSeen = true;
+        if (document.querySelector<HTMLElement>('[data-address-note]')?.checkVisibility()) (window as unknown as { swbNoteSeen: boolean }).swbNoteSeen = true;
       }).observe(document, { childList: true, subtree: true });
     }, origin);
     await page.goto(localize(lang, '/docs/setup/claude-code'));
