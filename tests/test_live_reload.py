@@ -1,3 +1,4 @@
+# ruff: noqa: F811
 from urllib.parse import urlparse
 
 from conftest import OWNER, STATIC_KEY, call, payload
