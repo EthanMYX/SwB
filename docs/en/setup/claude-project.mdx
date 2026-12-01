@@ -47,7 +47,7 @@ SwB shows **Routine saved** or **Routine and project saved**. Tell the coordinat
 
 The coordinator calls `connect(what="claude-project")` from a SwB client with unrestricted owner access. SwB checks the `claude-routine` block and lists its routines. The coordinator can call `project_list` to find your SwB project.
 
-The coordinator adds an API trigger and the SwB connector to the routine. It saves the [short SwB prompt](/docs/connect#agent-guidance) with the routine name and the short name of the SwB project. The routine calls `swb_guide` through the connector each time it starts.
+The coordinator creates the routine with the SwB connector. It saves the [short SwB prompt](/docs/connect#agent-guidance) with the routine name and the short name of the SwB project. The routine calls `swb_guide` through the connector each time it starts. You change the prompt of an existing routine in Claude.
 
 The coordinator calls `connect` again with `fire_url`, `claude_project` and `project` in `choose`. SwB returns a claim link. A claim link is a private SwB page for a credential. This link works once and expires after 30 minutes.
 
@@ -55,9 +55,17 @@ If SwB finds similar projects, the agent asks you to pick one. For a new project
 
 ## Update an existing routine
 
-Replace the old saved prompt once with the [short SwB prompt](/docs/connect#agent-guidance). Use the current routine name and the short name of its SwB project.
+Update an existing routine in Claude. Open the routine from the [Routines page](https://claude.ai/code/routines) or from the project. Open the menu next to the routine name. Select **Edit**.
 
-Send a test message to check the new prompt.
+In the edit form, add the SwB connector. Replace the prompt with these three lines. Use the routine name for `<agent>` and the short name of its SwB project for `<project>`.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Save the routine. Send a test message to check the new prompt.
 
 ## Credentials
 

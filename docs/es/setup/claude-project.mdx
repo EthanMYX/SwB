@@ -47,7 +47,7 @@ SwB muestra **Routine saved** o **Routine and project saved**. Avisa al coordina
 
 El coordinador llama a `connect(what="claude-project")` desde un cliente de SwB con acceso completo de propietario. SwB comprueba el bloque `claude-routine` y lista sus rutinas. El coordinador puede llamar a `project_list` para encontrar tu proyecto de SwB.
 
-El coordinador añade un disparador de API y el conector de SwB a la rutina. Guarda el [prompt breve de SwB](/es/docs/connect#instrucciones-para-el-agente) con el nombre de la rutina y el nombre corto del proyecto en SwB. Cada vez que se inicia, la rutina llama a `swb_guide` a través del conector.
+El coordinador crea la rutina con el conector de SwB. Guarda el [prompt breve de SwB](/es/docs/connect#instrucciones-para-el-agente) con el nombre de la rutina y el nombre corto del proyecto en SwB. Cada vez que se inicia, la rutina llama a `swb_guide` a través del conector. Tú cambias el prompt de una rutina existente en Claude.
 
 El coordinador llama de nuevo a `connect` con `fire_url`, `claude_project` y `project` en `choose`. SwB devuelve un enlace de entrega. Un enlace de entrega es una página privada de SwB para una credencial. Este enlace funciona una sola vez y caduca a los 30 minutos.
 
@@ -55,9 +55,17 @@ Si SwB encuentra proyectos parecidos, el agente te pide que elijas uno. Para un 
 
 ## Actualizar una rutina existente
 
-Sustituye el prompt guardado por el [prompt breve de SwB](/es/docs/connect#instrucciones-para-el-agente) una sola vez. Usa el nombre de la rutina y el nombre corto de su proyecto en SwB.
+Actualiza una rutina existente en Claude. Abre la rutina desde la [página Routines](https://claude.ai/code/routines) o desde el proyecto. Abre el menú junto al nombre de la rutina. Selecciona **Edit**.
 
-Envía un mensaje de prueba para comprobar el prompt nuevo.
+En el formulario de edición, añade el conector de SwB. Sustituye el prompt por estas tres líneas. Pon el nombre de la rutina en `<agent>` y el nombre corto de su proyecto en SwB en `<project>`.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Guarda la rutina. Envía un mensaje de prueba para comprobar el prompt nuevo.
 
 ## Credenciales
 
