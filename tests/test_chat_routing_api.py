@@ -52,7 +52,7 @@ def test_owner_console_chat_routing_contract_and_csrf(make):
     ]}]
     assert wechat["caps"]["direct_only"] is True and wechat["caps"]["groups"] is False
     assert wechat["spaces"][0]["chats"][0]["use"] == "assistant"
-    assert {"slug": "second", "name": core.agents.label("second"), "kind": "agent"} in current.json()["targets"]
+    assert {"slug": "second", "name": core.agents.label("second"), "kind": "agent", "id": "second", "block": "agent"} in current.json()["targets"]
 
     csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
     headers = {**OWNER, "Origin": PUBLIC, "X-CSRF-Token": csrf}

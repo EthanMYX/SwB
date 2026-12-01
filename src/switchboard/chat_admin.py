@@ -6,6 +6,7 @@ from collections.abc import Mapping
 from dataclasses import asdict
 from typing import TYPE_CHECKING, Any
 
+from .api_display import set_up_targets
 from .chat import RETENTION_S
 from .chat_routing import ChannelCaps, RoutingStore, resolve_target, use_for
 from .modes import PROVIDERS
@@ -42,10 +43,12 @@ class ChatRoutingAdmin:
     def _selectable(row: dict[str, Any]) -> bool:
         return row["block"] != "project" or bool(row.get("routed_to"))
 
-    def target_choices(self, block: str | None = None) -> list[dict[str, str]]:
+    def target_choices(self, block: str | None = None) -> list[dict[str, Any]]:
+        identity = ("id", "block", "agent", "harness", "detail", "claude_project")
         return sorted(
-            ({"slug": self.choices[address], "name": row.get("name") or self.choices[address], "kind": row["kind"]}
-             for address, row in self.by_address.items() if row["block"] != block and self._selectable(row)),
+            ({"slug": self.choices[row["address"]], "name": row.get("name") or self.choices[row["address"]], "kind": row["kind"],
+              **{key: row[key] for key in identity if isinstance(row.get(key), str)}}
+             for row in set_up_targets(self.core, self.by_address.values()) if row["block"] != block and self._selectable(row)),
             key=lambda row: (row["name"].casefold(), row["slug"]),
         )
 

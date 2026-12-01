@@ -17,9 +17,9 @@ from starlette.routing import Route
 
 from .agents import PRESETS
 from .api_display import (
-    CAPY_AVATAR_URL, DisplayText, captain_avatar_url, captain_target, captain_targets, capy_display, capy_label,
+    CAPY_AVATAR_URL, ROUTINE_UNSET, DisplayText, captain_avatar_url, captain_target, captain_targets, capy_display, capy_label,
     conversation_captain, display_name, stored_title_message,
-    local_avatar_url, slack_profile_avatar,
+    local_avatar_url, set_up_targets, slack_profile_avatar,
 )
 from .api_identity import is_owner_source, registrant
 from .slack.avatar_files import agent_avatar_url
@@ -359,14 +359,15 @@ async def _agents(core: Any) -> dict[str, Any]:
         if block.manifest.id == "claude-routine":
             routines.extend({"block": block.name, **_fields(r, "name", "kind", "agent", "project", "routine_id", "claude_project",
                                                            "slugs", "source", "status", "primary", "visibility", "created_by",
-                                                           "created_at", "last_seen_at")} for r in block.rows(details=True))
+                                                           "created_at", "last_seen_at")} for r in block.rows(details=True)
+                            if r["status"] not in ROUTINE_UNSET)
         elif block.manifest.id == "grok-routine":
             slugs = {t["id"]: t["slugs"] for t in targets if t["block"] == block.name}
             routines.extend({"block": block.name, "kind": "project" if r["project"] else "general", "agent": "grok",
                              "routine_id": None, "slugs": slugs.get(r["name"], []),
                              "visibility": show(core.visibility.rule(f"target:{r['name']}")),
                              **_fields(r, "name", "project", "source", "status", "primary", "created_by", "created_at",
-                                       "last_seen_at")} for r in block.status(details=True)["routines"])
+                                       "last_seen_at")} for r in block.status(details=True)["routines"] if r.get("url_present"))
     claims = []
     claude = next((block for block in core.blocks.values() if block.manifest.id == "claude-routine"), None)
     for row in reversed(claude.pending(details=True)) if claude else ():
@@ -382,7 +383,7 @@ async def _agents(core: Any) -> dict[str, Any]:
             for k in core.connections.list()]
     discovered: dict[str, list[dict[str, Any]]] = {"captain": [], "dot": []}
     configured_routes = core.routes.list()
-    for target in targets:
+    for target in set_up_targets(core, targets):
         kind = target["kind"]
         if kind in discovered:
             slugs = [s for s in target["slugs"] if SLUG_RE.fullmatch(s)]
