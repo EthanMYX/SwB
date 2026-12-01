@@ -83,7 +83,7 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
 });
 
 test('home, About and docs share the same footer link groups and bottom line', async ({ page }) => {
-  const repo = 'https://github.com/ZhehanZhang/SwB', file = (name: string) => repo + '/blob/release/1.0/' + name;
+  const repo = 'https://github.com/ZhehanZhang/SwB', file = (name: string) => repo + '/blob/main/' + name;
   const links = ['/docs/get-started', '/docs/connect', '/docs/deploy', '/docs/faq', repo, repo + '/releases', file('CHANGELOG.md'), repo + '/issues/new?template=bug_report.yml', file('CONTRIBUTING.md'), file('SECURITY.md'), '/about', 'https://x.com/zhehanz', 'mailto:hello@swb.one', file('LICENSE')];
   for (const path of ['/', '/about', '/docs/get-started', '/docs/setup/claude', '/docs/deploy']) {
     await page.goto(path);

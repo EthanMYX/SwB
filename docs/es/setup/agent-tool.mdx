@@ -69,7 +69,7 @@ Pon el nombre del agente en `name`. En `available`, indica un comando que funcio
 
 Cada comando usa una matriz `argv`. El primer elemento es el programa ejecutable. Cada elemento que sigue es un argumento. Usa `{session}` en `send` para seleccionar la sesión abierta. Pon `{text}` justo después del argumento literal `--` o envía el texto por la entrada estándar con `"stdin": "text"`.
 
-Usa `check` para confirmar que la sesión puede recibir nuevas tareas. Usa `send.reply` para leer la respuesta del comando de envío. Para un comando de lectura aparte, usa `read` y define su campo `reply`. Usa `wait` si la herramienta ofrece un comando para esperar la respuesta. Consulta los [ejemplos incluidos](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+Usa `check` para confirmar que la sesión puede recibir nuevas tareas. Usa `send.reply` para leer la respuesta del comando de envío. Para un comando de lectura aparte, usa `read` y define su campo `reply`. Usa `wait` si la herramienta ofrece un comando para esperar la respuesta. Consulta los [ejemplos incluidos](https://github.com/ZhehanZhang/SwB/tree/main/src/switchboard/companion/caps/ade_presets).
 
 Este ejemplo muestra la configuración de envío `without_caller` del ejemplo incluido de Paseo.
 

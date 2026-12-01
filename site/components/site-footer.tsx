@@ -4,14 +4,14 @@ import { footerCopy } from '@/lib/footer-copy';
 import { localize, type Locale } from '@/lib/i18n';
 import { landingCopy } from '@/lib/landing-copy';
 import { headerLinks } from '@/lib/layout.shared';
-import { releaseBranch, repository } from '@/lib/urls';
+import { defaultBranch, repository } from '@/lib/urls';
 import { FooterWordmark } from './footer-wordmark';
 import { SiteContainer } from './site-container';
 
 export function SiteFooter({ lang }: { lang: Locale }) {
   const copy = footerCopy[lang], about = landingCopy[lang].about;
   const connect = headerLinks(lang).find(({ id }) => id === 'setup')!;
-  const file = (name: string) => `${repository}/blob/${releaseBranch}/${name}`;
+  const file = (name: string) => `${repository}/blob/${defaultBranch}/${name}`;
   const groups = [
     { title: copy.product, links: [
       { text: copy.getStarted, href: localize(lang, '/docs/get-started') },

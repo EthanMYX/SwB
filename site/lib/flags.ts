@@ -1,4 +1,4 @@
-import { releaseBranch, repository } from './urls';
+import { defaultBranch, releaseBranch, repository } from './urls';
 
 export const DEPLOY_BUTTONS_LIVE = false;
 const RENDER_DEPLOY_LIVE = true;
@@ -38,7 +38,7 @@ export const deployProviders = {
     name: 'Render',
     href: DEPLOY_BUTTONS_LIVE
       ? `https://render.com/deploy?repo=${encodeURIComponent(`${repository}/tree/${releaseBranch}`)}`
-      : `${repository}/blob/${releaseBranch}/deploy/README.md#render`,
+      : `${repository}/blob/${defaultBranch}/deploy/README.md#render`,
     oneClickHref: RENDER_DEPLOY_LIVE ? renderBlueprint : undefined,
     enabled: true,
     label: paidPlan,
