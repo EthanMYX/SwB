@@ -105,6 +105,7 @@
   "pages.claim.accessToken": "访问令牌",
   "pages.claim.appId": "App {term}",
   "pages.claim.appToken": "应用级令牌",
+  "pages.claim.approve": "批准",
   "pages.claim.backupRemote": "为此凭据设置 {https} 或 {ssh} 远程仓库。",
   "pages.claim.botToken": "机器人令牌",
   "pages.claim.capyKey": "输入 {prefix} 及其后的 {count} 个字符",

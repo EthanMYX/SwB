@@ -306,7 +306,7 @@ def test_grok_discovery_resumes_after_oauth_and_preserves_partial_choices(grok):
     routine, register = result["next"]
     assert "webhook trigger" in routine["do"]
     assert register["call"]["arguments"]["choose"] == {
-        "name": "grok-demo", "project": "<SwB project slug>", "auth": "signature", "primary": True,
+        "name": "grok-demo", "project": "demo", "auth": "signature", "primary": True,
     }
     assert all(tokens[key] not in json.dumps(result) for key in ("access_token", "refresh_token"))
 
