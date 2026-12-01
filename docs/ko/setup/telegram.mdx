@@ -61,7 +61,7 @@ Telegram에서 [https://t.me/BotFather](https://t.me/BotFather)를 여세요. Bo
 
 토큰을 저장하면 에이전트가 `telegram_status`를 호출합니다. 에이전트는 봇과 프라이버시 모드를 확인합니다. 그룹 초대 링크는 `setup.add_to_group_url`에 있습니다. 최근 채팅 ID는 `setup.seen_chats`에 있습니다.
 
-에이전트는 `config/switchboard.yaml`의 `blocks.telegram.spaces` 아래에 공간을 설정합니다. 공간은 채팅 묶음을 SwB 프로젝트에 연결합니다. 그룹 ID는 `chats`에 설정하세요. 내 사용자 ID는 `owner_ids`에 설정하세요. 파일을 수정한 뒤 SwB을 다시 시작하세요.
+에이전트는 `config/swb.yaml`의 `blocks.telegram.spaces` 아래에 공간을 설정합니다. 공간은 채팅 묶음을 SwB 프로젝트에 연결합니다. 그룹 ID는 `chats`에 설정하세요. 내 사용자 ID는 `owner_ids`에 설정하세요. 파일을 수정한 뒤 SwB을 다시 시작하세요.
 
 ```yaml
 blocks:

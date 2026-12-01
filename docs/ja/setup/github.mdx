@@ -86,7 +86,7 @@ Organization では、GitHub が **Install** の代わりに **Request** を表�
 
 エージェントは `connect(what="github")` を呼び出します。SwB は、Webhook のアドレス、シークレットの状態、リポジトリのルートの数を表示します。ルートは、イベントを送信先に送ります。
 
-エージェントは、`config/switchboard.yaml` の `blocks.github.spaces` に各リポジトリを追加します。スペースは、リポジトリのモード、プロジェクト、送信先を決めます。この例では、プロジェクト `demo` で、`acme/app` の Watch のダイジェストを `agent:beta` に送ります。
+エージェントは、`config/swb.yaml` の `blocks.github.spaces` に各リポジトリを追加します。スペースは、リポジトリのモード、プロジェクト、送信先を決めます。この例では、プロジェクト `demo` で、`acme/app` の Watch のダイジェストを `agent:beta` に送ります。
 
 ```yaml
 blocks:

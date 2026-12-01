@@ -86,7 +86,7 @@ En una organización, GitHub puede mostrar **Request** en lugar de **Install**. 
 
 El agente llama a `connect(what="github")`. SwB muestra la dirección del webhook, el estado del secreto y el número de rutas de repositorios. Una ruta envía eventos a un destino.
 
-El agente añade cada repositorio en `blocks.github.spaces` dentro de `config/switchboard.yaml`. Un espacio define el modo, el proyecto y el destino de un repositorio. Este ejemplo envía los resúmenes de Watch de `acme/app` a `agent:beta` en el proyecto `demo`.
+El agente añade cada repositorio en `blocks.github.spaces` dentro de `config/swb.yaml`. Un espacio define el modo, el proyecto y el destino de un repositorio. Este ejemplo envía los resúmenes de Watch de `acme/app` a `agent:beta` en el proyecto `demo`.
 
 ```yaml
 blocks:

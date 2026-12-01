@@ -29,7 +29,7 @@ RUN pip install --no-cache-dir .
 FROM base AS test
 COPY tests ./tests
 COPY docs/i18n/glossary.json ./docs/i18n/glossary.json
-COPY config/switchboard.example.yaml ./config/switchboard.example.yaml
+COPY config/swb.example.yaml ./config/swb.example.yaml
 COPY manifests ./manifests
 RUN pip install --no-cache-dir ".[test]" && python -m pytest -q
 

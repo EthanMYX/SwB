@@ -100,7 +100,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 Si votre configuration contient `public_url`, mettez-le à jour avec la même valeur.
 
-Ajoutez à `config/switchboard.yaml` le domaine de votre équipe et la balise d'audience de l'application propriétaire. Cette balise indique à SwB l'application qui a émis le jeton.
+Ajoutez à `config/swb.yaml` le domaine de votre équipe et la balise d'audience de l'application propriétaire. Cette balise indique à SwB l'application qui a émis le jeton.
 
 | Valeur | Où la trouver | Clé de configuration |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ SwB lit d'abord le jeton dans l'en-tête `Cf-Access-Jwt-Assertion`. Il utilise l
 
 ### Proxys de confiance [#trusted-proxies]
 
-Un proxy inverse transmet les requêtes à SwB. Ajoutez son adresse ou son réseau dédié à `trusted_proxies` dans `config/switchboard.yaml`. Écrivez les plages réseau au format CIDR, par exemple `192.0.2.0/24`.
+Un proxy inverse transmet les requêtes à SwB. Ajoutez son adresse ou son réseau dédié à `trusted_proxies` dans `config/swb.yaml`. Écrivez les plages réseau au format CIDR, par exemple `192.0.2.0/24`.
 
 Vous pouvez aussi définir `SWB_TRUSTED_PROXIES` dans `.env`. Séparez les entrées par des virgules. Le paramètre YAML a la priorité.
 

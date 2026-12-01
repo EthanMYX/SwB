@@ -457,7 +457,7 @@ class GitHubBlock(Block):
         if not hmac.compare_digest(self.secret, secret.encode()):
             return "Restart SwB to apply the saved GitHub webhook secret."
         if not self.registered_repositories() and not any(self.repo_routes.values()):
-            return "Add a GitHub repository route or space in config/switchboard.yaml and restart SwB."
+            return "Add a GitHub repository route or space in config/swb.yaml and restart SwB."
         return None
 
     def _credential_step(self) -> str | None:
@@ -511,7 +511,7 @@ class GitHubBlock(Block):
         steps = []
         for name, kind, label, instruction in fields:
             if name == self.api.app_id_env and self.api.app_id:
-                steps.append({"by": "person", "do": f"Change blocks.{self.name}.app_id in config/switchboard.yaml and restart SwB."})
+                steps.append({"by": "person", "do": f"Change blocks.{self.name}.app_id in config/swb.yaml and restart SwB."})
             elif env_value(self.core.cfg.env, name):
                 steps.append({"by": "person", "do": f"Change {name} in .env and restart SwB."})
             else:

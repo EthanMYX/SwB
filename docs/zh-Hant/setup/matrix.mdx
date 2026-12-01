@@ -49,7 +49,7 @@ SwB 透過機器人帳號與 Matrix 通訊。所屬伺服器是代管 Matrix 帳
 
 儲存權杖後，代理會呼叫 `matrix_status`。機器人使用者 ID 在 `setup.bot_user_id` 中。
 
-代理會在 `config/switchboard.yaml` 的 `blocks.matrix.spaces` 下設定空間。空間把一組聊天室對應到一個 SwB 專案。在 `rooms` 填入聊天室 ID。在 `owner_ids` 填入你的 Matrix 使用者 ID。編輯檔案後重新啟動 SwB。代理用 `chat_main_set` 為聊天室選擇主要代理。
+代理會在 `config/swb.yaml` 的 `blocks.matrix.spaces` 下設定空間。空間把一組聊天室對應到一個 SwB 專案。在 `rooms` 填入聊天室 ID。在 `owner_ids` 填入你的 Matrix 使用者 ID。編輯檔案後重新啟動 SwB。代理用 `chat_main_set` 為聊天室選擇主要代理。
 
 ```yaml
 blocks:

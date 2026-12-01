@@ -98,7 +98,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 설정 파일에 `public_url`이 있으면 같은 주소로 업데이트하세요.
 
-팀 도메인과 소유자 애플리케이션의 Audience 태그를 `config/switchboard.yaml`에 추가하세요. 이 태그는 어느 애플리케이션이 토큰을 발급했는지 SwB에 알려 줍니다.
+팀 도메인과 소유자 애플리케이션의 Audience 태그를 `config/swb.yaml`에 추가하세요. 이 태그는 어느 애플리케이션이 토큰을 발급했는지 SwB에 알려 줍니다.
 
 | 값 | 찾는 곳 | 설정 키 |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ SwB은 먼저 `Cf-Access-Jwt-Assertion` 헤더에서 토큰을 읽습니다. 두
 
 ### 신뢰할 수 있는 프록시 [#trusted-proxies]
 
-리버스 프록시는 요청을 SwB으로 넘겨줍니다. `config/switchboard.yaml`의 `trusted_proxies`에 프록시 주소나 전용 네트워크를 추가하세요. 네트워크 범위는 `192.0.2.0/24` 같은 CIDR 형식으로 쓰세요.
+리버스 프록시는 요청을 SwB으로 넘겨줍니다. `config/swb.yaml`의 `trusted_proxies`에 프록시 주소나 전용 네트워크를 추가하세요. 네트워크 범위는 `192.0.2.0/24` 같은 CIDR 형식으로 쓰세요.
 
 `.env`에 `SWB_TRUSTED_PROXIES`를 설정해도 됩니다. 항목은 쉼표로 구분하세요. YAML 설정이 우선합니다.
 

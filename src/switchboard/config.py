@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
 import os
 import re
 from contextvars import ContextVar
@@ -23,9 +24,10 @@ if TYPE_CHECKING:
 
 KEY_ENV_PREFIX = "SWB_KEY_"
 MIN_KEY_LEN = 24
-INSTANCE_CONFIG = Path("config/switchboard.yaml")
+INSTANCE_CONFIG = Path("config/swb.yaml")
+LEGACY_INSTANCE_CONFIG = Path("config/switchboard.yaml")
 INSTANCE_DB = "switchboard.db"
-CONFIG_PATHS = (INSTANCE_CONFIG, Path("/config/switchboard.yaml"))
+CONFIG_PATHS = (INSTANCE_CONFIG, LEGACY_INSTANCE_CONFIG, Path("/config/swb.yaml"), Path("/config/switchboard.yaml"))
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = "8870"
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
@@ -346,10 +348,21 @@ def _oidc(raw: Any, public_url: str | None, emails: tuple[str, ...], env: Mappin
 def config_path(path: str | Path | None, env: Mapping[str, str], *, instance: Instance | None = None) -> Path | None:
     if instance is not None:
         local = instance.base / INSTANCE_CONFIG
+        legacy = instance.base / LEGACY_INSTANCE_CONFIG
+        if not local.is_file() and legacy.is_file():
+            local = _legacy_config(legacy)
         if instance.explicit or (not path and local.is_file() and not env_value(env, "SWB_CONFIG")):
             path = local
     path = path or env_value(env, "SWB_CONFIG")
-    return Path(path) if path else next((p for p in CONFIG_PATHS if p.is_file()), None)
+    if path:
+        return Path(path)
+    found = next((p for p in CONFIG_PATHS if p.is_file()), None)
+    return _legacy_config(found) if found is not None and found.name == LEGACY_INSTANCE_CONFIG.name else found
+
+
+def _legacy_config(path: Path) -> Path:
+    logging.getLogger("switchboard").info("Rename %s to %s.", path, path.with_name(INSTANCE_CONFIG.name))
+    return path
 
 
 def _read_yaml(path: Path | None, what: str, *, required: bool = False) -> dict[str, Any] | None:

@@ -25,7 +25,7 @@ SwB은 환경 변수만으로도 실행할 수 있습니다. MCP 블록은 기�
 
 `SWB_HOST` 대신 다른 값을 쓰려면 `--host`를 사용하세요. `--host 0.0.0.0`이나 로컬 네트워크 주소를 쓰기 전에 공개 URL을 설정하세요.
 
-그 폴더의 `.env`와 `config/switchboard.yaml`을 읽으려면 `swb up --dir ./my-swb`를 사용하세요. `swb init`에도 같은 `--dir`를 사용하세요. `swb up`만 실행할 때 다른 설정 파일을 고르려면 `SWB_CONFIG`를 사용하세요.
+그 폴더의 `.env`와 `config/swb.yaml`을 읽으려면 `swb up --dir ./my-swb`를 사용하세요. `swb init`에도 같은 `--dir`를 사용하세요. `swb up`만 실행할 때 다른 설정 파일을 고르려면 `SWB_CONFIG`를 사용하세요.
 
 `swb status`, `swb login-link`, `swb connect`, `swb claim`은 `--dir`로 `.env`를 찾습니다. 서버 주소는 `--url`로 고릅니다.
 
@@ -111,7 +111,7 @@ SwB을 시작하기 전에 파일을 만들려면 `swb init`을 실행하세요.
 swb init
 ```
 
-두 명령 모두 기본적으로 `config/switchboard.yaml`에 `version: 2`를 씁니다. 주소를 그곳에 저장하려면 `swb init --public-url`에 주소를 넘기세요. 처음 실행할 때 `swb up`은 `--public-url`이나 `SWB_PUBLIC_URL`의 주소를 저장합니다. 불러올 블록을 고르려면 `blocks`를 추가하세요. `CAPTAIN_ID`는 내 Capy Captain ID로 바꾸세요.
+두 명령 모두 기본적으로 `config/swb.yaml`에 `version: 2`를 씁니다. 주소를 그곳에 저장하려면 `swb init --public-url`에 주소를 넘기세요. 처음 실행할 때 `swb up`은 `--public-url`이나 `SWB_PUBLIC_URL`의 주소를 저장합니다. 불러올 블록을 고르려면 `blocks`를 추가하세요. `CAPTAIN_ID`는 내 Capy Captain ID로 바꾸세요.
 
 ```yaml
 version: 2
@@ -250,4 +250,4 @@ branding:
 
 ## 전체 참조
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/switchboard.example.yaml)에 설명이 달린 YAML 예제가 있습니다.
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml)에 설명이 달린 YAML 예제가 있습니다.

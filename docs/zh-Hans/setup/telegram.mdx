@@ -61,7 +61,7 @@ SwB 借助你在 BotFather 中创建的机器人与 Telegram 通信。SwB 主动
 
 你保存令牌后，智能体调用 `telegram_status`，检查机器人和隐私模式。群组邀请链接在 `setup.add_to_group_url` 中，最近的聊天 ID 在 `setup.seen_chats` 中。
 
-智能体在 `config/switchboard.yaml` 的 `blocks.telegram.spaces` 下配置一个空间。空间把一组聊天指向一个 SwB 项目。在 `chats` 中填群组 ID，在 `owner_ids` 中填你的用户 ID。编辑文件后重启 SwB。
+智能体在 `config/swb.yaml` 的 `blocks.telegram.spaces` 下配置一个空间。空间把一组聊天指向一个 SwB 项目。在 `chats` 中填群组 ID，在 `owner_ids` 中填你的用户 ID。编辑文件后重启 SwB。
 
 ```yaml
 blocks:

@@ -61,7 +61,7 @@ Der Agent ruft `connect(what="telegram")` auf. Bei Bedarf aktiviert er die Verbi
 
 Nachdem Sie das Token gespeichert haben, ruft der Agent `telegram_status` auf. Er prüft den Bot und den Privatsphäremodus. Die Gruppeneinladung steht in `setup.add_to_group_url`. Die letzten Chat-IDs stehen in `setup.seen_chats`.
 
-Der Agent konfiguriert einen Raum unter `blocks.telegram.spaces` in `config/switchboard.yaml`. Ein Raum verbindet eine Gruppe von Chats mit einem SwB-Projekt. Tragen Sie die Gruppen-IDs in `chats` ein. Tragen Sie Ihre Benutzer-ID in `owner_ids` ein. Starten Sie SwB nach der Bearbeitung der Datei neu.
+Der Agent konfiguriert einen Raum unter `blocks.telegram.spaces` in `config/swb.yaml`. Ein Raum verbindet eine Gruppe von Chats mit einem SwB-Projekt. Tragen Sie die Gruppen-IDs in `chats` ein. Tragen Sie Ihre Benutzer-ID in `owner_ids` ein. Starten Sie SwB nach der Bearbeitung der Datei neu.
 
 ```yaml
 blocks:

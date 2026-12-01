@@ -22,7 +22,7 @@ Ask me to save the secret in my password manager. Ask me to enter it in GitHub. 
 
 Ask me to set the repository permissions from the setup guide. Ask me to subscribe to the events listed there. Ask me to generate the app's private key. Ask me to install the app on the repositories I choose.
 
-Add my repositories under `blocks.github.spaces` in `config/switchboard.yaml`. Replace `acme/app` with my repository. Replace `demo` with my SwB project. Call `targets` to find the address that replaces `agent:beta`.
+Add my repositories under `blocks.github.spaces` in `config/swb.yaml`. Replace `acme/app` with my repository. Replace `demo` with my SwB project. Call `targets` to find the address that replaces `agent:beta`.
 
 ```yaml
 blocks:

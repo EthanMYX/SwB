@@ -49,7 +49,7 @@ Der Agent ruft `connect(what="matrix")` auf. Bei Bedarf aktiviert er Matrix. Bei
 
 Nachdem Sie das Token gespeichert haben, ruft der Agent `matrix_status` auf. Die Bot-Benutzer-ID steht in `setup.bot_user_id`.
 
-Der Agent konfiguriert einen Bereich unter `blocks.matrix.spaces` in `config/switchboard.yaml`. Ein Bereich verbindet eine Gruppe von Räumen mit einem SwB-Projekt. Tragen Sie die Raum-IDs in `rooms` ein. Tragen Sie Ihre Matrix-Benutzer-ID in `owner_ids` ein. Starten Sie SwB nach der Bearbeitung der Datei neu. Der Agent wählt den Hauptagenten des Raums mit `chat_main_set`.
+Der Agent konfiguriert einen Bereich unter `blocks.matrix.spaces` in `config/swb.yaml`. Ein Bereich verbindet eine Gruppe von Räumen mit einem SwB-Projekt. Tragen Sie die Raum-IDs in `rooms` ein. Tragen Sie Ihre Matrix-Benutzer-ID in `owner_ids` ein. Starten Sie SwB nach der Bearbeitung der Datei neu. Der Agent wählt den Hauptagenten des Raums mit `chat_main_set`.
 
 ```yaml
 blocks:

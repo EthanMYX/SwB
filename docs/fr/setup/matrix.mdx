@@ -49,7 +49,7 @@ L’agent appelle `connect(what="matrix")`. Si besoin, il active Matrix. Quand l
 
 Après l’enregistrement du jeton, l’agent appelle `matrix_status`. L’identifiant du bot se trouve dans `setup.bot_user_id`.
 
-L’agent configure un espace sous `blocks.matrix.spaces` dans `config/switchboard.yaml`. Un espace associe un ensemble de salons à un projet SwB. Indiquez les identifiants de salon dans `rooms`. Indiquez votre identifiant Matrix dans `owner_ids`. Redémarrez SwB après la modification du fichier. L’agent choisit l’agent principal du salon avec `chat_main_set`.
+L’agent configure un espace sous `blocks.matrix.spaces` dans `config/swb.yaml`. Un espace associe un ensemble de salons à un projet SwB. Indiquez les identifiants de salon dans `rooms`. Indiquez votre identifiant Matrix dans `owner_ids`. Redémarrez SwB après la modification du fichier. L’agent choisit l’agent principal du salon avec `chat_main_set`.
 
 ```yaml
 blocks:

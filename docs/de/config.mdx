@@ -25,7 +25,7 @@ Mit `swb up --public-url https://swb.example.com` setzen Sie die öffentliche UR
 
 Mit `--host` überschreiben Sie `SWB_HOST`. Setzen Sie eine öffentliche URL, bevor Sie `--host 0.0.0.0` oder eine Adresse in Ihrem lokalen Netzwerk verwenden.
 
-Mit `swb up --dir ./my-swb` liest SwB `.env` und `config/switchboard.yaml` aus diesem Ordner. Verwenden Sie dasselbe `--dir` mit `swb init`. Beim einfachen `swb up` wählen Sie mit `SWB_CONFIG` eine andere Konfigurationsdatei.
+Mit `swb up --dir ./my-swb` liest SwB `.env` und `config/swb.yaml` aus diesem Ordner. Verwenden Sie dasselbe `--dir` mit `swb init`. Beim einfachen `swb up` wählen Sie mit `SWB_CONFIG` eine andere Konfigurationsdatei.
 
 `swb status`, `swb login-link`, `swb connect` und `swb claim` finden `.env` über `--dir`. Mit `--url` wählen sie die Serveradresse.
 
@@ -111,7 +111,7 @@ Führen Sie `swb init` aus, um die Dateien vor dem Start von SwB zu erstellen.
 swb init
 ```
 
-Beide Befehle schreiben standardmäßig `version: 2` in `config/switchboard.yaml`. Übergeben Sie eine Adresse an `swb init --public-url`, um sie dort zu speichern. Beim ersten Lauf speichert `swb up` die Adresse aus `--public-url` oder `SWB_PUBLIC_URL`. Fügen Sie `blocks` hinzu, um die zu ladenden Blöcke zu wählen. Ersetzen Sie `CAPTAIN_ID` durch die ID Ihres Capy Captain.
+Beide Befehle schreiben standardmäßig `version: 2` in `config/swb.yaml`. Übergeben Sie eine Adresse an `swb init --public-url`, um sie dort zu speichern. Beim ersten Lauf speichert `swb up` die Adresse aus `--public-url` oder `SWB_PUBLIC_URL`. Fügen Sie `blocks` hinzu, um die zu ladenden Blöcke zu wählen. Ersetzen Sie `CAPTAIN_ID` durch die ID Ihres Capy Captain.
 
 ```yaml
 version: 2
@@ -252,4 +252,4 @@ branding:
 
 ## Vollständige Referenz
 
-[config/switchboard.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/switchboard.example.yaml) enthält ein YAML-Beispiel mit Erläuterungen.
+[config/swb.example.yaml](https://github.com/ZhehanZhang/SwB/blob/main/config/swb.example.yaml) enthält ein YAML-Beispiel mit Erläuterungen.

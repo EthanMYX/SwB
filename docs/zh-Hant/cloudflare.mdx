@@ -100,7 +100,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 如果設定檔中有 `public_url`，也改成同一個網址。
 
-把團隊網域和擁有者應用程式的 Audience 標籤加入 `config/switchboard.yaml`。這個標籤告訴 SwB 權杖是由哪個應用程式核發的。
+把團隊網域和擁有者應用程式的 Audience 標籤加入 `config/swb.yaml`。這個標籤告訴 SwB 權杖是由哪個應用程式核發的。
 
 | 值 | 取得位置 | 設定鍵 |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ SwB 優先從 `Cf-Access-Jwt-Assertion` 標頭讀取權杖，其次讀取 `CF_Au
 
 ### 受信任的代理伺服器 [#trusted-proxies]
 
-反向代理伺服器會把請求轉送給 SwB。把它的位址或專用網路加進 `config/switchboard.yaml` 的 `trusted_proxies`。網段以 CIDR 格式表示，例如 `192.0.2.0/24`。
+反向代理伺服器會把請求轉送給 SwB。把它的位址或專用網路加進 `config/swb.yaml` 的 `trusted_proxies`。網段以 CIDR 格式表示，例如 `192.0.2.0/24`。
 
 也可以在 `.env` 中設定 `SWB_TRUSTED_PROXIES`，多個項目以逗號分隔。YAML 中的設定優先採用。
 

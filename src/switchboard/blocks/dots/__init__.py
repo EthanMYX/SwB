@@ -352,7 +352,7 @@ class DotsBlock(Block):
             if not dots and self.delivery == "mailbox":
                 snippet = yaml.safe_dump({slug: {"name": dot.strip(), "mailbox": DEFAULT_MAILBOX}}, sort_keys=False).rstrip()
                 return {"done": [], "next": [
-                    {"by": "you", "do": f"Merge this YAML under blocks.{self.name}.dots in config/switchboard.yaml.", "snippet": snippet},
+                    {"by": "you", "do": f"Merge this YAML under blocks.{self.name}.dots in config/swb.yaml.", "snippet": snippet},
                     {"by": "you", "do": "Restart SwB."},
                 ]}
         step = problem or self.next_step(dots=dots, dot_name=dot.strip() if dot is not None else None)

@@ -153,5 +153,5 @@ def test_blocks_check_separates_required_config_from_live_setup(tmp_path, monkey
         "slack is ready.",
         "slack-dots is ready.",
         "dots needs setup. Declare a dot under dots in the dots block config.",
-        "github needs setup. Add a GitHub repository route or space in config/switchboard.yaml and restart SwB.",
+        "github needs setup. Add a GitHub repository route or space in config/swb.yaml and restart SwB.",
     }

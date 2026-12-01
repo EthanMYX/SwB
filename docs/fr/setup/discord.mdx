@@ -57,7 +57,7 @@ L’agent appelle `connect(what="discord")`. Au besoin, il active Discord. Quand
 
 Une fois le jeton enregistré, l'agent appelle `discord_status`. Cet appel vérifie le bot, la connexion à la Gateway et le serveur. L'agent vous donne ensuite le lien d'invitation issu de `setup.invite_url`.
 
-L’agent configure le serveur sous `blocks.discord.spaces` dans `config/switchboard.yaml`. Un espace associe les paramètres d’un serveur Discord à un projet SwB. L’agent définit `guild_id` et `owner_ids`. Pour qu’un agent puisse appeler `discord_post`, accordez-lui l’accès sous `blocks.discord.agents`. Redémarrez SwB après avoir modifié le fichier.
+L’agent configure le serveur sous `blocks.discord.spaces` dans `config/swb.yaml`. Un espace associe les paramètres d’un serveur Discord à un projet SwB. L’agent définit `guild_id` et `owner_ids`. Pour qu’un agent puisse appeler `discord_post`, accordez-lui l’accès sous `blocks.discord.agents`. Redémarrez SwB après avoir modifié le fichier.
 
 Trouvez l’identifiant du serveur dans `discovered.guilds` de `discord_status`. Ajoutez cet identifiant à un espace de votre configuration.
 

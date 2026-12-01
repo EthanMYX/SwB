@@ -1,4 +1,4 @@
-# switchboard: docker compose up -d --build
+# SwB: docker compose up -d --build
 # Secrets: .env (mode 600, git-ignored), see .env.example. YAML under ./config is optional.
 # MCP: http://127.0.0.1:8870/mcp by default. Public exposure: --profile tunnel with
 # TUNNEL_TOKEN in .env; the tunnel's public hostname points at http://switchboard:8000.
@@ -12,7 +12,7 @@ services:
       target: runtime
       args:
         APP_UID: ${SWB_UID:-${SWITCHBOARD_UID:-10001}}
-    image: switchboard:local
+    image: swb:local
     env_file:
       - path: .env
         required: false

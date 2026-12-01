@@ -96,7 +96,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 Wenn Ihre Konfiguration `public_url` enthält, passen Sie diesen Wert an.
 
-Tragen Sie die Team-Domain und das Audience-Tag der Inhaber-Anwendung in `config/switchboard.yaml` ein. Anhand des Tags erkennt SwB, welche Anwendung das Token ausgestellt hat.
+Tragen Sie die Team-Domain und das Audience-Tag der Inhaber-Anwendung in `config/swb.yaml` ein. Anhand des Tags erkennt SwB, welche Anwendung das Token ausgestellt hat.
 
 | Wert | Fundort | Konfigurationsschlüssel |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ SwB liest das Token zuerst aus dem Header `Cf-Access-Jwt-Assertion`. Als zweite 
 
 ### Vertrauenswürdige Proxys [#trusted-proxies]
 
-Ein Reverse Proxy leitet Anfragen an SwB weiter. Tragen Sie seine Adresse oder sein dediziertes Netzwerk in `trusted_proxies` in `config/switchboard.yaml` ein. Geben Sie Netzbereiche in CIDR-Notation an, zum Beispiel `192.0.2.0/24`.
+Ein Reverse Proxy leitet Anfragen an SwB weiter. Tragen Sie seine Adresse oder sein dediziertes Netzwerk in `trusted_proxies` in `config/swb.yaml` ein. Geben Sie Netzbereiche in CIDR-Notation an, zum Beispiel `192.0.2.0/24`.
 
 Sie können auch `SWB_TRUSTED_PROXIES` in `.env` setzen. Trennen Sie die Einträge durch Kommas. Die YAML-Einstellung hat Vorrang.
 

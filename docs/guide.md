@@ -61,14 +61,14 @@ Use YAML to grant other agents Slack access.
 Keep credentials in the process environment or a private `.env` file loaded by `swb up` or Compose.
 `swb init` creates an owner key in `.env` and a minimal YAML config. Add a `blocks` mapping to choose blocks in YAML.
 
-Set `SWB_CONFIG` to choose a base file. An explicit `swb up --dir PATH` uses that instance's config and data folders. Default base paths are `config/switchboard.yaml` and `/config/switchboard.yaml`.
+Set `SWB_CONFIG` to choose a base file. An explicit `swb up --dir PATH` uses that instance's config and data folders. Default base paths are `config/swb.yaml` and `/config/swb.yaml`.
 
 An overlay is a private YAML file with settings that override the base file. Set `SWB_OVERLAY` to choose it. The default is `local.yaml` next to the base file. SwB can also find it at `config/local.yaml` or `/config/local.yaml`.
 
 The overlay takes priority over the base file. The base file takes priority over environment settings. Mappings merge. Lists replace. An overlay can also select the `blocks` mapping.
 With `swb up --tunnel`, the active tunnel URL overrides the configured public URL while the tunnel is running.
 
-Use [the full config example](../config/switchboard.example.yaml) as a reference for block policies and routes. Copy
+Use [the full config example](../config/swb.example.yaml) as a reference for block policies and routes. Copy
 [the overlay template](../deploy/overlay.example.yaml) to `config/local.yaml` for host-specific names, IDs and paths.
 Replace any placeholders you use, and leave unused sections out of your private files.
 

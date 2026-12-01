@@ -59,7 +59,7 @@ Read the answer with `result` and the conversation from `send`.
 ## Conductor Cloud
 
 If I use Conductor Cloud, apply the configuration from `connect`.
-Add the Conductor block under `blocks` in `config/switchboard.yaml`.
+Add the Conductor block under `blocks` in `config/swb.yaml`.
 A block adds a connection type to SwB.
 Restart SwB.
 Call `connect(what="conductor")` again.
