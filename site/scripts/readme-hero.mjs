@@ -11,7 +11,7 @@ import sharp from 'sharp';
 const { values: args } = parseArgs({ options: {
   sha: { type: 'string' }, locales: { type: 'string' }, themes: { type: 'string' }, width: { type: 'string' },
   port: { type: 'string' }, out: { type: 'string' }, selector: { type: 'string' }, work: { type: 'string' },
-  seconds: { type: 'string' }, start: { type: 'string' }, origin: { type: 'string' }, scale: { type: 'string' }, fps: { type: 'string' }, fade: { type: 'string' }, seed: { type: 'string' },
+  seconds: { type: 'string' }, start: { type: 'string' }, origin: { type: 'string' }, scale: { type: 'string' }, fps: { type: 'string' }, fade: { type: 'string' }, seed: { type: 'string' }, pairs: { type: 'string' },
 } });
 if (!args.sha && !args.origin) throw new Error('Pass --sha <commit> to build the site at that commit, or --origin <url> of a running site');
 
@@ -23,11 +23,12 @@ const port = Number(args.port ?? 3917);
 const selector = args.selector ?? 'section.swb-hero-grid';
 const out = args.out ?? join(repo, 'docs/assets/readme');
 const seconds = Number(args.seconds ?? 33.6);
-const start = Number(args.start ?? 7.9);
+const start = Number(args.start ?? 11.5);
 const fps = Number(args.fps ?? 10);
 const scale = Number(args.scale ?? 1);
 const fade = Number(args.fade ?? .4);
 const seed = Number(args.seed ?? 0x5eed);
+const pairs = args.pairs ?? 'claude.chatgpt,claude-code.codex,grok.muse,claude.chatgpt';
 const run = (command, list, cwd) => {
   const result = spawnSync(command, list, { cwd, stdio: 'inherit' });
   if (result.status !== 0) throw new Error(command + ' ' + list.join(' ') + ' failed with ' + result.status);
@@ -82,17 +83,17 @@ try {
         const page = await context.newPage();
         await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') });
         await page.clock.pauseAt(new Date('2026-01-01T00:00:00Z'));
-        await page.goto(origin + (locale === 'en' ? '/' : '/' + locale), { waitUntil: 'networkidle' });
+        await page.goto(origin + (locale === 'en' ? '/' : '/' + locale) + '?pairs=' + pairs, { waitUntil: 'networkidle' });
         await page.evaluate(async () => {
           await document.fonts.ready;
           await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
         });
         const clip = await page.evaluate((root) => {
           const hero = document.querySelector(root);
-          for (const extra of hero.querySelectorAll('.swb-hero-sub, .swb-hero-controls')) extra.style.visibility = 'hidden';
-          const copy = hero.querySelector('.swb-hero-copy'), lead = hero.querySelector('.swb-hero-lead'), title = hero.querySelector('.swb-hero-headline');
+          for (const extra of hero.querySelectorAll('.swb-hero-controls')) extra.style.visibility = 'hidden';
+          const copy = hero.querySelector('.swb-hero-copy'), lead = hero.querySelector('.swb-hero-lead'), sub = hero.querySelector('.swb-hero-sub');
           const ring = [...hero.querySelectorAll('.swb-hex')].map((node) => node.getBoundingClientRect()).find(({ width }) => width > 0);
-          const top = lead.getBoundingClientRect().top, bottom = title.getBoundingClientRect().bottom;
+          const top = lead.getBoundingClientRect().top, bottom = sub.getBoundingClientRect().bottom;
           copy.style.transformOrigin = 'left center';
           copy.style.transform = 'translateY(' + (ring.top + ring.height / 2 - (top + bottom) / 2) + 'px) scale(1.2)';
           const left = copy.getBoundingClientRect().left, right = ring.right;

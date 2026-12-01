@@ -25,7 +25,11 @@
 ぜんぶ選べる。インターフェースを自作しなくても、自分だけのワークフローが組めます。クローズドもオープンソースも、一流のラボと開発者のいいとこ取り。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-first-party-dark.png"><img src="./docs/assets/readme/ja/apps-first-party-light.png" alt="公式エージェント" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-third-party-dark.png"><img src="./docs/assets/readme/ja/apps-third-party-light.png" alt="他社エージェントと ADE" width="100%"></picture>
 </p>
 
 <p align="center">

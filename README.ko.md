@@ -25,7 +25,11 @@
 전부 다 고르세요. 인터페이스를 직접 만들지 않아도 나만의 워크플로를 꾸릴 수 있습니다. 클로즈드든 오픈 소스든, 최고의 연구소와 개발자가 만든 장점만 골라 쓰세요.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-first-party-dark.png"><img src="./docs/assets/readme/ko/apps-first-party-light.png" alt="공식 에이전트" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-third-party-dark.png"><img src="./docs/assets/readme/ko/apps-third-party-light.png" alt="서드파티 에이전트 및 ADE" width="100%"></picture>
 </p>
 
 <p align="center">
