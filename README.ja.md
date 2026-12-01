@@ -18,11 +18,11 @@
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-次の ADE ではありません。今の ADE、オーケストレーター、CLI はそのまま使えます。SwB は公式にサポートされた方法で、それらを Claude、ChatGPT、Grok Bot、Muse などにリアルタイムでつなぎます。MCP、定期トリガー、Webhook が大好きです。エージェント同士でメッセージを送り合い、プロジェクトの共有メモリを使い、Slack、Telegram、GitHub から作業を受け取ります。SwB は自分のパソコンでも、自分のサーバーでも動きます。自分のツールも好きな方法で SwB に接続できます。
+次の ADE ではありません。いつもの ADE、オーケストレーター、CLI はそのままで。SwB が公式の方法で、Claude、ChatGPT、Grok Bot、Muse などとリアルタイムにつなぎます。MCP も定期トリガーも Webhook も大好きです。エージェント同士でメッセージを送り合い、プロジェクトの共有メモリを使い、Slack、Telegram、GitHub から作業を受け取ります。SwB は自分のパソコンでも、自分のサーバーでも動きます。自分のツールも、好きな方法でつなげます。
 
-ロックインはゼロ。チャットもプロジェクトも今の場所に残ります。すべての部分が互いに連携します。
+ロックインはゼロ。チャットもプロジェクトも、今の場所のまま。すべてがつながって動きます。
 
-全部選べます。自分でインターフェースをノリで作らなくても、自分のワークフローを組み立てられます。クローズドソースでもオープンソースでも、素晴らしいラボや開発者の最良のものを活かせます。
+ぜんぶ選べる。インターフェースを自作しなくても、自分だけのワークフローが組めます。クローズドもオープンソースも、一流のラボと開発者のいいとこ取り。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>

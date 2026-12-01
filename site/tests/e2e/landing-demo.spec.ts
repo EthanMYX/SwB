@@ -228,7 +228,7 @@ test('every demo window links to setup for exactly its apps in each locale', asy
     expect(new Set([app, ...messages.flatMap(([speaker]) => speaker === 'you' ? [] : [speaker])])).toEqual(new Set(apps));
     expect(setupIdsFrom(apps)).toHaveLength(apps.length);
   }
-  for (const [prefix, label, lang] of [['', 'Set this up', 'en'], ['/zh-Hans', '设置这个场景', 'zh-Hans'], ['/ja', 'セットアップ', 'ja']] as const) {
+  for (const [prefix, label, lang] of [['', 'Set this up', 'en'], ['/zh-Hans', '设置', 'zh-Hans'], ['/zh-Hant', '設定', 'zh-Hant'], ['/ko', '설정', 'ko'], ['/ja', 'セットアップ', 'ja']] as const) {
     await page.goto(`${prefix}/`);
     for (const { app, apps, title } of exchangeScenes) {
       const window = page.locator(`[data-exchange-window="${app}"]`);
@@ -246,7 +246,7 @@ test('every demo window links to setup for exactly its apps in each locale', asy
 
 test('each demo title fits two lines beside a one-line setup label at every target width', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/de', '/ja']) {
+  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/de', '/ja', '/ko']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 768, 1024, 1440]) {

@@ -477,7 +477,9 @@ div[data-state]:has(+ #nd-sidebar-mobile) {
 .swb-win-bar { background: var(--surface-sunken); }
 .swb-win-marks > .swb-win-avatar.swb-mark-tile { width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
 .swb-win-marks { gap: 2px; }
-.swb-win-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.swb-win-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; text-wrap: balance; }
+:is(:lang(zh), :lang(ko)) .swb-win-title { word-break: keep-all; }
+:lang(ja) .swb-win-title { word-break: auto-phrase; }
 .swb-win-setup {
   display: inline-grid;
   grid-template-columns: .875rem auto;
