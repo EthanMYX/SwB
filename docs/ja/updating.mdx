@@ -114,8 +114,8 @@ swb up
 [Compose の設定](/ja/docs/deploy#docker-compose)は、リポジトリのソースから `swb:local` をビルドします。リポジトリを取得したフォルダーでソースを更新してください。同じフォルダーで SwB サービスを再ビルドしてください。
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 手元のソースを更新してください。`my-swb` を既存のアプリ名に置き換えてください。次のコマンドでアプリにデプロイしてください。
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 

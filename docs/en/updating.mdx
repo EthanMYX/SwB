@@ -114,8 +114,8 @@ swb up
 The [Compose setup](/docs/deploy#docker-compose) builds `swb:local` from the repository. Update the source in your local copy. Rebuild the SwB service in that folder.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ To return to 1.0.0, use `ghcr.io/zhehanzhang/swb:1.0.0` in both image commands.
 Update the source checkout. Run the deploy script for your existing app. Replace `my-swb` with its name.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 

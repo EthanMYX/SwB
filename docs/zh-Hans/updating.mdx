@@ -114,8 +114,8 @@ swb up
 [Compose 部署方式](/zh-Hans/docs/deploy#docker-compose)会用仓库里的源代码构建 `swb:local`。在仓库目录中更新源代码。然后重新构建 SwB 服务。
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 在仓库目录中更新代码。对已有应用运行部署脚本。把 `my-swb` 换成应用名称。
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 

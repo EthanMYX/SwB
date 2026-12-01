@@ -114,8 +114,8 @@ swb up
 [Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用存放庫中的原始碼建置 `swb:local`。在存放庫目錄中更新原始碼。重新建置 SwB 服務。
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 在本機的存放庫目錄更新原始碼。將 `my-swb` 換成你的應用程式名稱。對現有的應用程式執行部署指令碼。
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 

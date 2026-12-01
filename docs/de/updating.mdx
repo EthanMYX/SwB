@@ -114,8 +114,8 @@ swb up
 Die [Compose-Einrichtung](/de/docs/deploy#docker-compose) erstellt das Image `swb:local` aus dem Quellcode des Repositorys. Ein Image enthält SwB und alle Dateien für den Start. Aktualisieren Sie den Quellcode in Ihrer lokalen Kopie des Repositorys. Bauen Sie den SwB-Dienst neu.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ Um zu Version 1.0.0 zurückzukehren, verwenden Sie `ghcr.io/zhehanzhang/swb:1.0.
 Aktualisieren Sie Ihre lokale Kopie des Quellcodes. Ersetzen Sie `my-swb` durch den Namen Ihrer bestehenden App. Führen Sie das Bereitstellungsskript für diese App aus.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 

@@ -114,8 +114,8 @@ swb up
 [Compose 설정](/ko/docs/deploy#docker-compose)은 저장소의 소스로 `swb:local`을 빌드합니다. 저장소를 내려받은 폴더에서 소스를 업데이트하세요. 같은 폴더에서 SwB 서비스를 다시 빌드하세요.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 내려받은 소스를 업데이트하세요. `my-swb`를 기존 앱 이름으로 바꾸세요. 아래 명령으로 앱에 배포하세요.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
+git fetch origin tag v1.1.0
+git switch --detach v1.1.0
 sh deploy/fly.sh my-swb --existing
 ```
 
