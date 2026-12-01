@@ -438,7 +438,7 @@ test('docs GitHub option opens the release source file', async ({ page }) => {
   await page.goto('/docs/install');
   await page.getByRole('button', { name: 'Open in', exact: true }).click();
   await expect(page.getByRole('link', { name: /Open in GitHub/ })).toHaveAttribute(
-    'href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/en/install.mdx',
+    'href', 'https://github.com/ZhehanZhang/SwB/blob/main/docs/en/install.mdx',
   );
 });
 
@@ -453,7 +453,7 @@ test('landing shows supported deployment links and six usage examples in each lo
     const commands = deploy.locator('code');
     await expect(commands.first()).toHaveText('uvx swb.one up');
     await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
-    await expect(commands.last()).toContainText('git clone -b release/1.0');
+    await expect(commands.last()).toContainText('git clone --branch v1.1.1');
     expect(await commands.last().textContent()).toContain('\\\n');
     await expect(commands.last()).toContainText('docker compose up');
     const providers = deploy.locator('[data-deploy-providers] a');

@@ -19,7 +19,7 @@ import { heroCopy, landingCopy, usageMarks } from '@/lib/landing-copy';
 import { pageMetadata } from '@/lib/metadata';
 import { getStartedHref } from '@/lib/setup';
 import { tagline } from '@/lib/tagline';
-import { defaultBranch, releaseBranch, repository } from '@/lib/urls';
+import { defaultBranch, releaseTag, repository } from '@/lib/urls';
 
 export const dynamicParams = false;
 
@@ -28,7 +28,7 @@ const localCommands = [
   { id: 'uvx', command: 'uvx swb.one up' },
   { id: 'pipx', command: 'pipx install swb.one && swb up' },
 ] as const;
-const compose = `git clone -b ${releaseBranch} \\
+const compose = `git clone --branch ${releaseTag} \\
 ${repository}.git
 cd SwB
 mkdir -p data
