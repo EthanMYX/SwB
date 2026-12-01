@@ -40,12 +40,12 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>) {
   return pageMetadata(lang, '/', 'SwB', tagline[lang]);
 }
 
-function DeployOption({ heading, children, secondary }: { heading: string; children: ReactNode; secondary: ReactNode }) {
+function DeployOption({ heading, children, secondary, className = '' }: { heading: string; children: ReactNode; secondary: ReactNode; className?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2" data-deploy-option>
+    <div className={`flex min-w-0 flex-col gap-2 ${className}`} data-deploy-option>
       <h3 className="text-base font-semibold">{heading}</h3>
-      <div className="grid min-w-0" data-deploy-primary>{children}</div>
-      <div className="mt-auto grid min-w-0 content-start gap-2" data-deploy-secondary>{secondary}</div>
+      <div className="grid min-w-0 flex-1" data-deploy-primary>{children}</div>
+      <div className="grid min-w-0 gap-2" data-deploy-secondary>{secondary}</div>
     </div>
   );
 }
@@ -92,7 +92,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-deploy">
             <h2 id="landing-deploy" className={sectionTitle}>{deploy.title}</h2>
-            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-3 min-[900px]:gap-x-4 lg:gap-x-6" data-deploy-grid>
+            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-2 min-[900px]:gap-x-4 lg:gap-x-6 min-[1200px]:grid-cols-3" data-deploy-grid>
               <DeployOption heading={deploy.local}
                 secondary={
                   <>
@@ -106,12 +106,11 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 secondary={<DeployTile href={`${deployGuide}#docker-compose`} name={deploy.serverGuide} />}>
                 <DeployCommand labels={copyLabels}>{compose}</DeployCommand>
               </DeployOption>
-              <DeployOption heading={deploy.cloud}
+              <DeployOption heading={deploy.cloud} className="min-[900px]:max-[1199px]:col-span-2"
                 secondary={<DeployTile href={deployGuide} name={deploy.cloudGuide} />}>
                 <DeployProviders lang={lang} landing />
               </DeployOption>
             </div>
-            <Link className="swb-text-link mt-6 inline-block text-sm" href={`${localize(lang, '/docs/get-started')}#deploy-swb`} prefetch={false} data-deploy-start>{deploy.start}</Link>
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-usage">
             <h2 id="landing-usage" className={sectionTitle}>{copy.usage.title}</h2>

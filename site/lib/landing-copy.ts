@@ -24,7 +24,6 @@ type Copy = {
   boardHint: string;
   positioning: { title: string; lead: string };
   deployment: {
-    start: string;
     title: string;
     local: string; localGuide: string;
     server: string; serverGuide: string;
@@ -75,13 +74,12 @@ export const landingCopy: Record<Locale, Copy> = {
     deployment: {
       title: 'Run SwB where you want',
       local: 'On your computer',
-      localGuide: 'Install guide',
+      localGuide: 'Local Install Guide',
       server: 'On your server',
-      serverGuide: 'Compose guide',
+      serverGuide: 'Docker Compose Guide',
       cloud: 'In the cloud',
-      cloudGuide: 'Deploy guide',
+      cloudGuide: 'Cloud Deploy Guide',
       freePlan: 'Free',
-      start: 'Deploy SwB step by step',
     },
     usage: {
       title: 'What you can do with SwB',
@@ -114,13 +112,12 @@ export const landingCopy: Record<Locale, Copy> = {
     deployment: {
       title: '随处运行 SwB',
       local: '在本机运行',
-      localGuide: '安装指南',
+      localGuide: '本地安装指南',
       server: '在自己的服务器上运行',
-      serverGuide: 'Compose 指南',
+      serverGuide: 'Docker Compose 指南',
       cloud: '在云端运行',
-      cloudGuide: '部署指南',
+      cloudGuide: '云端部署指南',
       freePlan: '免费',
-      start: '按步骤部署 SwB',
     },
     usage: {
       title: 'SwB 能帮你做什么',
@@ -153,13 +150,12 @@ export const landingCopy: Record<Locale, Copy> = {
     deployment: {
       title: '隨處執行 SwB',
       local: '在本機執行',
-      localGuide: '安裝指南',
+      localGuide: '本機安裝指南',
       server: '在自己的伺服器上執行',
-      serverGuide: 'Compose 指南',
+      serverGuide: 'Docker Compose 指南',
       cloud: '在雲端執行',
-      cloudGuide: '部署指南',
+      cloudGuide: '雲端部署指南',
       freePlan: '免費',
-      start: '按步驟部署 SwB',
     },
     usage: {
       title: 'SwB 能幫你做什麼',
@@ -192,13 +188,12 @@ export const landingCopy: Record<Locale, Copy> = {
     "deployment": {
       "title": "Ejecuta SwB donde quieras",
       "local": "En tu ordenador",
-      "localGuide": "Instalación",
+      "localGuide": "Guía de instalación local",
       "server": "En tu servidor",
-      "serverGuide": "Guía de Compose",
+      "serverGuide": "Guía de Docker Compose",
       "cloud": "En la nube",
-      "cloudGuide": "Guía de despliegue",
-      "freePlan": "Gratis",
-      "start": "Despliega SwB paso a paso"
+      "cloudGuide": "Guía de despliegue en la nube",
+      "freePlan": "Gratis"
     },
     "usage": {
       "title": "Qué puedes hacer con SwB",
@@ -231,13 +226,12 @@ export const landingCopy: Record<Locale, Copy> = {
     "deployment": {
       "title": "Lancez SwB où vous voulez",
       "local": "Sur votre ordinateur",
-      "localGuide": "Installer",
+      "localGuide": "Guide d’installation locale",
       "server": "Sur votre serveur",
-      "serverGuide": "Guide Compose",
+      "serverGuide": "Guide Docker Compose",
       "cloud": "Dans le cloud",
-      "cloudGuide": "Guide de déploiement",
-      "freePlan": "Gratuit",
-      "start": "Déployez SwB étape par étape"
+      "cloudGuide": "Guide de déploiement cloud",
+      "freePlan": "Gratuit"
     },
     "usage": {
       "title": "Ce que vous pouvez faire avec SwB",
@@ -270,13 +264,12 @@ export const landingCopy: Record<Locale, Copy> = {
     "deployment": {
       "title": "SwB betreiben, wo Sie möchten",
       "local": "Auf Ihrem Rechner",
-      "localGuide": "Installation",
+      "localGuide": "Lokale Installationsanleitung",
       "server": "Auf Ihrem Server",
-      "serverGuide": "Compose-Anleitung",
+      "serverGuide": "Docker-Compose-Anleitung",
       "cloud": "In der Cloud",
-      "cloudGuide": "Anleitung zur Bereitstellung",
-      "freePlan": "Kostenlos",
-      "start": "SwB Schritt für Schritt bereitstellen"
+      "cloudGuide": "Cloud-Bereitstellungsanleitung",
+      "freePlan": "Kostenlos"
     },
     "usage": {
       "title": "Was Sie mit SwB tun können",
@@ -309,13 +302,12 @@ export const landingCopy: Record<Locale, Copy> = {
     "deployment": {
       "title": "원하는 곳에서 SwB 실행",
       "local": "내 컴퓨터",
-      "localGuide": "설치 가이드",
+      "localGuide": "로컬 설치 가이드",
       "server": "내 서버",
-      "serverGuide": "Compose 가이드",
+      "serverGuide": "Docker Compose 가이드",
       "cloud": "클라우드",
-      "cloudGuide": "배포 가이드",
-      "freePlan": "무료",
-      "start": "단계별로 SwB 배포하기"
+      "cloudGuide": "클라우드 배포 가이드",
+      "freePlan": "무료"
     },
     "usage": {
       "title": "SwB으로 할 수 있는 일",
@@ -348,13 +340,12 @@ export const landingCopy: Record<Locale, Copy> = {
     "deployment": {
       "title": "SwB を好きな場所で実行",
       "local": "自分のパソコン",
-      "localGuide": "インストール",
+      "localGuide": "ローカルインストールガイド",
       "server": "自分のサーバー",
-      "serverGuide": "Compose ガイド",
+      "serverGuide": "Docker Compose ガイド",
       "cloud": "クラウド",
-      "cloudGuide": "デプロイガイド",
-      "freePlan": "無料",
-      "start": "手順に沿って SwB をデプロイする"
+      "cloudGuide": "クラウドデプロイガイド",
+      "freePlan": "無料"
     },
     "usage": {
       "title": "SwB でできること",
