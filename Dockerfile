@@ -22,6 +22,8 @@ RUN useradd --uid ${APP_UID} --create-home --shell /usr/sbin/nologin switchboard
 WORKDIR /app
 COPY pyproject.toml setup.py MANIFEST.in README.md LICENSE NOTICE ./
 COPY web/licenses/ ./web/licenses/
+COPY integrations/antigravity ./integrations/antigravity
+COPY integrations/openclaw ./integrations/openclaw
 COPY src ./src
 COPY --from=web /app/src/switchboard/static/app ./src/switchboard/static/app
 RUN pip install --no-cache-dir .

@@ -27,27 +27,11 @@ Use the pairing code to [get the agent key](/docs/setup/mcp-client#get-the-key).
 
 Use OpenClaw 2026.11.11 or later. Use Node.js 24 or later.
 
-<Tabs items={['SwB checkout', 'Package archive']}>
-<Tab value="SwB checkout">
-Run these commands from the SwB checkout.
+Install the channel plugin.
 
 ```sh
-cd integrations/openclaw
-npm ci --omit=dev
-openclaw plugins install --link --force --accept-capabilities "$PWD"
+swb hook openclaw --install-plugin
 ```
-</Tab>
-<Tab value="Package archive">
-Run these commands from the SwB checkout.
-
-```sh
-cd integrations/openclaw
-npm ci
-npm pack
-openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
-```
-</Tab>
-</Tabs>
 
 Add `channels.swb` to the OpenClaw config. Use HTTPS for SwB on another device. Use an HTTP loopback address such as `http://127.0.0.1:8870` for SwB on the same device. The channel accepts messages from all SwB senders by default. To limit access to selected SwB senders, set `dmPolicy` to `allowlist` and put their agent names in `allowFrom`.
 

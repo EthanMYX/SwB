@@ -323,7 +323,7 @@ async def test_hook_help_prints_usage(flag):
     assert proc.returncode == 0 and not err
     assert b"Usage" in out and b"swb hook {claude-code,antigravity,codex}" in out
     assert b"swb hook antigravity <event>" in out
-    assert b"swb hook amp --install-plugin" in out
+    assert b"swb hook {amp,antigravity,openclaw} --install-plugin" in out
 
 
 @pytest.mark.parametrize("xdg", [False, True])

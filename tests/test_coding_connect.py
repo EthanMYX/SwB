@@ -268,9 +268,7 @@ def test_openclaw_preset_provides_channel_and_mcp_settings(make):
     assert json.loads(settings) == {
         "transport": "streamable-http", "url": paired["mcp_url"], "headers": {"Authorization": "Bearer ${SWB_KEY}"},
     }
-    assert install.splitlines() == [
-        "cd integrations/openclaw", "npm ci --omit=dev", 'openclaw plugins install --link --force --accept-capabilities "$PWD"',
-    ]
+    assert install == "swb hook openclaw --install-plugin"
     assert json.loads(channel) == {"channels": {"swb": {
         "enabled": True, "url": PUBLIC, "key": {"source": "env", "provider": "default", "id": "SWB_KEY"},
     }}}

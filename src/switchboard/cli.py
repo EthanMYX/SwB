@@ -382,11 +382,11 @@ def build_parser() -> argparse.ArgumentParser:
     for command in (connect, status, claim, login_link, trace, rename):
         command.add_argument("--url", help="SwB address. The local default uses SWB_PORT or PORT. The default port is 8870.")
     companion_commands.add_commands(commands)
-    hook = commands.add_parser("hook", help="forward a local agent event or install the Amp plugin")
+    hook = commands.add_parser("hook", help="forward a local agent event or install the Amp, Antigravity or OpenClaw plugin")
     hook.add_argument("harness", metavar="name")
     hook_mode = hook.add_mutually_exclusive_group()
     hook_mode.add_argument("--wakes", metavar="session")
-    hook_mode.add_argument("--install-plugin", action="store_true", help="install the Amp plugin")
+    hook_mode.add_argument("--install-plugin", action="store_true", help="install the plugin for amp, antigravity or openclaw")
     add_server_commands(commands)
     return parser
 
