@@ -55,7 +55,7 @@ agy plugin install /path/to/SwB/integrations/antigravity
 
 Öffnen Sie einen Terminal-Agenten in einem Herdr-Pane, einem Bereich im Terminal. Der Companion erhält Sitzungsereignisse über den Socket von Herdr. Ein Socket ist eine Verbindung zwischen Programmen auf demselben Gerät.
 
-Für eine benannte Sitzung oder einen eigenen Socket-Pfad lesen Sie die [Companion-Einstellungen für Herdr](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48).
+Für eine benannte Sitzung oder einen eigenen Socket-Pfad lesen Sie die [Companion-Einstellungen für Herdr](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48).
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -109,7 +109,7 @@ Starten Sie den OpenCode-Server auf dem Gerät.
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-Öffnen Sie eine Sitzung auf diesem Server. Setzen Sie `SWB_OPENCODE_URL` auf die lokale Adresse des Servers. Für einen passwortgeschützten Server lesen Sie die [Companion-Einstellungen für OpenCode](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228).
+Öffnen Sie eine Sitzung auf diesem Server. Setzen Sie `SWB_OPENCODE_URL` auf die lokale Adresse des Servers. Für einen passwortgeschützten Server lesen Sie die [Companion-Einstellungen für OpenCode](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/opencode.py#L225-L228).
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

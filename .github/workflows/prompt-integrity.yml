@@ -1,0 +1,26 @@
+name: Prompt integrity
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  live-prompts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: release/1.0
+          persist-credentials: false
+      - name: Skip while a new release/1.0 head may still be deploying
+        id: age
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          echo "settled=$([ "$age" -ge 1800 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Compare swb.one prompt pages with release/1.0
+        if: steps.age.outputs.settled == 'true'
+        run: python3 scripts/check_live_prompts.py --base https://swb.one

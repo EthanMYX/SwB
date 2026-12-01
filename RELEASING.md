@@ -16,6 +16,29 @@ Use [the English release notes](docs/release-notes/1.1.1.md) for the GitHub Rele
 
 Set the version in the static GHCR badge in all eight README files. Use the new release version.
 
+## Sign a guide bundle
+
+The release key signs guide bundles that SwB accepts from outside the package. It is an Ed25519 key. Keep it on the release manager's computer, outside this repository and outside CI. SwB 1.1.1 serves only its packaged guide, so this step is ready for the first release that fetches guidance.
+
+Make the key once. Protect it with a passphrase.
+
+```sh
+openssl genpkey -algorithm ed25519 -aes-256-cbc -out ~/.config/swb/release-key.pem
+chmod 600 ~/.config/swb/release-key.pem
+uv run python scripts/sign_guide_bundle.py public-key --key ~/.config/swb/release-key.pem
+```
+
+Add the printed `ed25519` value to `keys` in `src/switchboard/guides/release-keys.json`. Ship it in a release.
+
+Sign each bundle with a version higher than the last signed version. Check the result.
+
+```sh
+uv run python scripts/sign_guide_bundle.py sign --key ~/.config/swb/release-key.pem --version 1 --out guide-bundle-1.json
+uv run python scripts/sign_guide_bundle.py verify guide-bundle-1.json
+```
+
+SwB writes each accepted bundle to the audit log with its version and SHA-256. SwB keeps the packaged guide for an unsigned, older or changed bundle.
+
 ## Repository owner actions
 
 | Where | Action |
