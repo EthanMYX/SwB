@@ -499,6 +499,7 @@
   "tool:routine_register": "docs/en/tools.mdx",
   "tool:routine_remove": "docs/en/tools.mdx",
   "tool:send": "docs/en/tools.mdx",
+  "tool:setup_test": "docs/en/tools.mdx",
   "tool:slack_channels": "docs/en/tools.mdx",
   "tool:slack_events": "docs/en/tools.mdx",
   "tool:slack_history": "docs/en/tools.mdx",

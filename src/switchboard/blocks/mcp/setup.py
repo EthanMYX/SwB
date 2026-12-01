@@ -213,6 +213,18 @@ def register(mcp: MCPServer, kit: Kit) -> None:
     guide_names = sorted(guide["prompt"] for guide in guides.values())
 
     @mcp.tool(
+        title="Send yourself a SwB setup test",
+        description=("Put one test message in your own SwB mailbox to check a new connection. "
+                     "Read it with inbox or get_message, then answer it with reply and its handle."),
+        annotations=kit.SEND,
+    )
+    async def setup_test(ctx: Context) -> dict[str, Any]:
+        p = kit.who(ctx)
+        out = await kit.run(core.agent_send(p, to=p.routing_identity, text="SwB setup test. Reply pong with reply and this handle.",
+                                            allow_self=True, title="SwB setup test"))
+        return {**out, "next": "Read the test with inbox or get_message. Answer with reply and its handle."}
+
+    @mcp.tool(
         title="Connect to SwB",
         description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
                      f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
