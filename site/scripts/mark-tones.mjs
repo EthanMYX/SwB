@@ -14,7 +14,8 @@ const sources = [
 const band = 0.12;
 const neutral = 0.15;
 
-export function toneOf({ luminance, chroma }) {
+export function toneOf({ luminance, chroma, light = 0 }) {
+  if (light >= 0.5) return 'light';
   if (chroma >= neutral) return 'none';
   if (luminance < 0.2) return 'dark';
   if (luminance > 0.8) return 'light';
@@ -37,19 +38,23 @@ export function edgeStats({ data, width, height, channels }) {
   let count = 0;
   let luminance = 0;
   let chroma = 0;
+  let light = 0;
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
       const i = (y * width + x) * channels;
       const distance = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
       if (!opaque(i) || distance > radius || distance < radius * (1 - band)) continue;
       const [r, g, b] = [data[i] / 255, data[i + 1] / 255, data[i + 2] / 255];
-      luminance += 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
-      chroma += Math.max(r, g, b) - Math.min(r, g, b);
+      const pixel = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+      const spread = Math.max(r, g, b) - Math.min(r, g, b);
+      luminance += pixel;
+      chroma += spread;
+      if (pixel > 0.8 && spread < neutral) light++;
       count++;
     }
   }
   if (!count) throw new Error('mark has no opaque edge pixels');
-  return { luminance: luminance / count, chroma: chroma / count };
+  return { luminance: luminance / count, chroma: chroma / count, light: light / count };
 }
 
 export function markFiles() {
@@ -63,8 +68,8 @@ export async function computeTable(files = markFiles()) {
   const table = {};
   for (const { key, path } of files) {
     const { data, info } = await sharp(path).toColourspace('srgb').ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-    const { luminance, chroma } = edgeStats({ data, width: info.width, height: info.height, channels: info.channels });
-    table[key] = { tone: toneOf({ luminance, chroma }), luminance: +luminance.toFixed(3), chroma: +chroma.toFixed(3) };
+    const stats = edgeStats({ data, width: info.width, height: info.height, channels: info.channels });
+    table[key] = { tone: toneOf(stats), luminance: +stats.luminance.toFixed(3), chroma: +stats.chroma.toFixed(3) };
   }
   return table;
 }

@@ -42,6 +42,16 @@ test('edge statistics read only the outer band of the opaque disc', () => {
   assert.ok(colored.chroma > 0.5);
 });
 
+test('an edge that is mostly light reads as light even when art bleeds across it', () => {
+  const size = 200;
+  const { data, width, height, channels } = disc(size, [244, 241, 233], [56, 59, 62]);
+  for (let y = size * 0.7; y < size; y++) for (let x = 0; x < size; x++) data.set([56, 59, 62], (y * size + x) * 4);
+  const stats = edgeStats({ data, width, height, channels });
+  assert.ok(stats.luminance < 0.8);
+  assert.ok(stats.light > 0.5);
+  assert.equal(toneOf(stats), 'light');
+});
+
 test('edge statistics ignore transparent corners and use the inscribed circle of opaque squares', () => {
   const clear = edgeStats(disc(200, [0, 0, 0], [255, 255, 255]));
   const square = edgeStats(disc(200, [0, 0, 0], [255, 255, 255], { channels: 3 }));

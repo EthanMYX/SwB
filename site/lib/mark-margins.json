@@ -2,6 +2,10 @@
   "version": 1,
   "discRim": 0.85,
   "clipMargin": 0.02,
+  "sizes": [
+    24,
+    28
+  ],
   "glyph": {
     "threshold": 48,
     "base": 0.6,
@@ -19,7 +23,8 @@
     "amp.png": "full-bleed",
     "herdr.png": "full-bleed",
     "maestro.png": "full-bleed",
-    "rex.png": "full-bleed"
+    "rex.png": "full-bleed",
+    "marks/captain.webp": "full-bleed"
   },
   "skip": [
     "capy-96.webp",
@@ -28,6 +33,10 @@
     "codex-96.webp",
     "gemini.png"
   ],
+  "files": {
+    "slack-avatars/capy.png": "../src/switchboard/slack/avatars/capy.png",
+    "marks/captain.webp": "public/marks/captain.webp"
+  },
   "platform": {
     "default": 0.62,
     "scale": {

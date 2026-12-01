@@ -1,6 +1,6 @@
 .grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(max(9rem, calc((100% - 1rem) / 3)), 1fr));
   gap: .5rem;
   min-width: 0;
 }
@@ -9,27 +9,27 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: .25rem;
+  gap: .4375rem;
   min-width: 0;
   min-height: 2.75rem;
-  padding: .375rem 0 .375rem .25rem;
+  padding: .5rem;
   border: 1px solid var(--color-fd-border);
-  border-radius: .5rem;
+  border-radius: .625rem;
   cursor: pointer;
   font-size: .8125rem;
-  font-weight: 550;
-  line-height: 1.15;
+  font-weight: 500;
+  line-height: 1.25rem;
   text-align: start;
   white-space: nowrap;
 }
 
-.tile:hover,
-.tile[data-selected='true'] {
-  background: var(--color-fd-muted);
+.tile:hover {
+  background: color-mix(in oklab, var(--color-fd-muted) 60%, transparent);
 }
 
 .tile[data-selected='true'] {
-  border-color: var(--color-fd-primary);
+  border-color: var(--color-fd-foreground);
+  box-shadow: inset 0 0 0 .5px var(--color-fd-foreground);
 }
 
 .tile:focus-visible,
@@ -44,30 +44,31 @@
 }
 
 .tile .mark:global(.swb-mark-tile) {
-  width: 1.25rem;
-  height: 1.25rem;
+  position: relative;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 0;
+}
+
+.tile .mark:global(.swb-mark-tile)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tile .mark:global(.swb-mark-tile:not(.swb-mark-avatar))::after,
+:global(.dark) .tile .mark:global(.mark-halo[data-tone='dark'])::after,
+:global(:root:not(.dark)) .tile .mark:global(.mark-halo[data-tone='light'])::after {
+  box-shadow: inset 0 0 0 1px var(--mark-ring);
 }
 
 .name {
   flex: 1 1 0;
   min-width: 0;
-  margin-inline-end: .875rem;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.check {
-  position: absolute;
-  inset-inline-end: .1875rem;
-  top: 50%;
-  width: .625rem;
-  height: .625rem;
-  translate: 0 -50%;
-  visibility: hidden;
-}
-
-.tile[data-selected='true'] .check {
-  visibility: visible;
 }
 
 .checkbox {
@@ -79,18 +80,16 @@
   opacity: 0;
 }
 
-@media (min-width: 896px) {
-  .grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-
+@media (min-width: 640px) {
   .tile {
-    font-size: .75rem;
+    gap: .625rem;
+    min-height: 3rem;
+    padding-inline-end: .75rem;
+    font-size: .875rem;
+  }
+
+  .tile .mark:global(.swb-mark-tile) {
+    width: 1.75rem;
+    height: 1.75rem;
   }
 }
