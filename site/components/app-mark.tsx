@@ -1,10 +1,8 @@
 import { Terminal } from 'lucide-react';
-import capy from '../../src/switchboard/slack/avatars/capy.png';
 import { MarkTile, glyphSize, markTone, type MarkKind } from './mark-tile';
 import styles from './app-picker.module.css';
 
 const avatars = {
-  capy: capy.src,
   amp: '/avatars/amp.png',
   orca: '/avatars/orca.png',
   paseo: '/avatars/paseo.png',
@@ -41,7 +39,7 @@ export function ConnectMark({ mark, size }: { mark: Mark; size?: string }) {
   const className = `${styles.mark} rounded-full! ${size ?? ''}`;
   if (isAvatar(mark)) {
     return (
-      <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(mark === 'capy' ? 'slack-avatars/capy.png' : avatars[mark].slice(1))} aria-hidden="true">
+      <span className={`swb-mark-tile swb-mark-avatar mark-halo ${className}`} data-tone={markTone(avatars[mark].slice(1))} aria-hidden="true">
         <img src={avatars[mark]} alt="" />
       </span>
     );

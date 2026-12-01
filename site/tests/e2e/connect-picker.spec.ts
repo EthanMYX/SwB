@@ -19,10 +19,10 @@ const groups = [
     ['Antigravity CLI', 'antigravity-cli', 'antigravity.png'],
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
-    ['MCP client', 'mcp-client', '.lucide-terminal'],
+    ['Devin', 'devin', 'public/avatars/devin.png'],
   ],
   [
-    ['Capy Captains', 'capy-captain', 'capy.png'],
+    ['Capy Captain', 'capy-captain', 'public/marks/captain.webp'],
     ['Orca', 'orca', 'orca.png'],
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
     ['Paseo', 'paseo', 'paseo.png'],
@@ -31,7 +31,6 @@ const groups = [
     ['Paradev', 'paradev', 'public/avatars/paradev.png'],
     ['Happy', 'happy', 'public/avatars/happy.png'],
     ['Orchestrator', 'orchestrator', 'public/avatars/orchestrator.png'],
-    ['Devin', 'devin', 'public/avatars/devin.png'],
     ['Tembo', 'tembo', 'public/avatars/tembo.png'],
     ['Hoplite', 'hoplite', 'public/avatars/hoplite.png'],
     ['Agent of Empires', 'agent-of-empires', 'public/avatars/agent-of-empires.png'],
@@ -59,61 +58,64 @@ const groups = [
     ['GitHub', 'github', 'public/avatars/github.png'],
     ['Webhooks', 'webhooks', '.lucide-webhook'],
   ],
+  [
+    ['MCP client', 'mcp-client', '.lucide-terminal'],
+  ],
 ] as const;
 
 const locales = {
   en: {
     definition: 'An agent is an AI that can read and send SwB messages.',
-    groups: ['Assistants', 'Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events'],
+    groups: ['Assistants', 'Coding agents', 'Agent managers', 'Chat platforms', 'Events'],
     another: 'Connect another app',
     more: 'More',
     anchors: ['agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream'],
   },
   de: {
     definition: 'Ein Agent ist eine KI, die SwB-Nachrichten lesen und senden kann.',
-    groups: ['Assistenten', 'Terminal-Agenten', 'Agenten-Arbeitsbereiche', 'Chatplattformen', 'Ereignisse'],
+    groups: ['Assistenten', 'Coding-Agenten', 'Agenten-Manager', 'Chatplattformen', 'Ereignisse'],
     another: 'Weitere App verbinden',
     more: 'Mehr',
     anchors: ['anleitung-für-agenten', 'mit-einem-kopplungscode-verbinden', 'ereignisstrom-des-posteingangs'],
   },
   es: {
     definition: 'Un agente es una IA que puede leer y enviar mensajes de SwB.',
-    groups: ['Asistentes', 'Agentes de terminal', 'Espacios de trabajo de agentes', 'Plataformas de chat', 'Eventos'],
+    groups: ['Asistentes', 'Agentes de programación', 'Gestores de agentes', 'Plataformas de chat', 'Eventos'],
     another: 'Conectar otra app',
     more: 'Más',
     anchors: ['instrucciones-para-el-agente', 'conectar-con-un-código-de-emparejamiento', 'flujo-de-eventos-de-la-bandeja-de-entrada'],
   },
   fr: {
     definition: 'Un agent est une IA qui peut lire et envoyer des messages SwB.',
-    groups: ['Assistants', 'Agents de terminal', 'Espaces de travail d’agents', 'Plateformes de messagerie', 'Événements'],
+    groups: ['Assistants', 'Agents de code', 'Gestionnaires d’agents', 'Plateformes de messagerie', 'Événements'],
     another: 'Connecter une autre application',
     more: 'Plus',
     anchors: ['instructions-pour-les-agents', 'connecter-un-agent-avec-un-code-dappairage', 'flux-des-événements-de-la-boîte-de-réception'],
   },
   ja: {
     definition: 'エージェントは、SwB のメッセージを読み取って送信できる AI です。',
-    groups: ['AI アシスタント', 'ターミナルエージェント', 'エージェントワークスペース', 'チャットサービス', 'イベント'],
+    groups: ['AI アシスタント', 'コーディングエージェント', 'エージェント管理ツール', 'チャットサービス', 'イベント'],
     another: 'ほかのアプリを接続する',
     more: 'その他',
     anchors: ['エージェント向けの指示', 'ペアリングコードで接続する', 'インボックスのイベントストリーム'],
   },
   ko: {
     definition: '에이전트는 SwB 메시지를 읽고 보낼 수 있는 AI입니다.',
-    groups: ['AI 어시스턴트', '터미널 에이전트', '에이전트 워크스페이스', '채팅 플랫폼', '이벤트'],
+    groups: ['AI 어시스턴트', '코딩 에이전트', '에이전트 관리 도구', '채팅 플랫폼', '이벤트'],
     another: '다른 앱 연결',
     more: '더 보기',
     anchors: ['에이전트-지침', '페어링-코드로-연결', '받은편지함-이벤트-스트림'],
   },
   'zh-Hans': {
     definition: '智能体是能读取和发送 SwB 消息的 AI。',
-    groups: ['AI 助手', '终端智能体', '智能体工作台', '聊天平台', '事件来源'],
+    groups: ['AI 助手', '编程智能体', '智能体管理工具', '聊天平台', '事件来源'],
     another: '连接其他应用',
     more: '更多',
     anchors: ['智能体指引', '用配对码连接', '收件箱事件流'],
   },
   'zh-Hant': {
     definition: '代理是能讀取和傳送 SwB 訊息的 AI。',
-    groups: ['AI 助理', '終端機代理', '代理工作台', '聊天平台', '事件來源'],
+    groups: ['AI 助理', '程式開發代理', '代理管理工具', '聊天平台', '事件來源'],
     another: '連接其他應用程式',
     more: '更多',
     anchors: ['代理指引', '用配對碼連接', '收件匣事件串流'],
@@ -136,11 +138,12 @@ for (const [lang, copy] of Object.entries(locales)) {
 
     await page.goto(`${docs}/get-started`);
     const picker = page.locator('[data-app-setup-picker]');
-    await expect(picker.getByRole('heading', { level: 3 })).toHaveText(copy.groups);
+    const labels = [...copy.groups, copy.another];
+    await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
     await expect(picker.getByRole('checkbox')).toHaveCount(46);
     const urls: string[] = [];
     for (const [index, entries] of groups.entries()) {
-      const group = picker.getByRole('group', { name: copy.groups[index], exact: true });
+      const group = picker.getByRole('group', { name: labels[index], exact: true });
       await expect(group.locator('label')).toHaveText(entries.map(([name]) => name));
       for (const [, slug] of entries) urls.push(`${docs}/setup/${slug}`);
     }
@@ -203,21 +206,21 @@ test('Connect marks use the bundled avatars and app glyphs with round clipping',
 
 test('edge rings mark only the avatars that match the page theme', async ({ page }) => {
   const edgeOf = (name: string) => pickerLabel(page, name)
-    .locator('.swb-mark-tile').evaluate((node) => ({ tone: node.getAttribute('data-tone'), edge: getComputedStyle(node).borderTopColor }));
+    .locator('.swb-mark-tile').evaluate((node) => ({ tone: node.getAttribute('data-tone'), edge: getComputedStyle(node, '::after').boxShadow }));
 
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/docs/get-started');
   await expect(page.locator('html')).toHaveClass(/dark/);
   const darkPlain = (await edgeOf('Claude')).edge;
-  expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: 'rgba(255, 255, 255, 0.28)' });
-  expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: darkPlain });
-  expect(darkPlain).not.toBe('rgba(255, 255, 255, 0.28)');
+  expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: 'rgba(255, 255, 255, 0.28) 0px 0px 0px 1px inset' });
+  expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: 'none' });
+  expect(darkPlain).toBe('none');
 
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/docs/get-started');
   await expect(page.locator('html')).not.toHaveClass(/dark/);
   const lightPlain = (await edgeOf('Claude')).edge;
-  expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: 'rgba(0, 0, 0, 0.22)' });
-  expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: lightPlain });
-  expect(lightPlain).not.toBe('rgba(0, 0, 0, 0.22)');
+  expect(await edgeOf('Muse')).toEqual({ tone: 'light', edge: 'rgba(0, 0, 0, 0.22) 0px 0px 0px 1px inset' });
+  expect(await edgeOf('Conductor')).toEqual({ tone: 'dark', edge: 'none' });
+  expect(lightPlain).toBe('none');
 });

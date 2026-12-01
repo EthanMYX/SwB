@@ -43,6 +43,16 @@
       "ja": "コーディングエージェント"
     },
     {
+      "en": "agent manager",
+      "zh-Hans": "智能体管理工具",
+      "zh-Hant": "代理管理工具",
+      "es": "gestor de agentes",
+      "fr": "gestionnaire d’agents",
+      "de": "Agenten-Manager",
+      "ko": "에이전트 관리 도구",
+      "ja": "エージェント管理ツール"
+    },
+    {
       "en": "owner",
       "zh-Hans": "所有者",
       "zh-Hant": "擁有者",

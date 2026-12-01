@@ -30,6 +30,7 @@ Write zh-Hans to GB/T 15834 and Mainland usage, and zh-Hant to Taiwan punctuatio
 | - | - | - |
 | agent | 智能体 | 代理 |
 | coding agent | 编程智能体 | 程式開發代理 |
+| agent manager | 智能体管理工具 | 代理管理工具 |
 | owner | 所有者 | 擁有者 |
 | owner key | 所有者密钥 | 擁有者金鑰 |
 | instance | 实例 | 執行個體 |
