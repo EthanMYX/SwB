@@ -79,7 +79,9 @@ function ExchangeWindow({ scene: { app, apps, title, messages }, lang, shown, ty
           <span className="swb-win-marks flex shrink-0" data-exchange-apps={apps.join(' ')}>
             {apps.map((kind) => <MarkTile key={kind} kind={kind} className="swb-win-avatar" />)}
           </span>
-          <span className="swb-win-title min-w-0 leading-5" data-exchange-title>{title[lang]}</span>
+          <span className="swb-win-title min-w-0 leading-5" data-exchange-title>
+            {/^(zh|ja|ko)/.test(lang) ? title[lang].split(/([A-Z][\w.]*(?: [A-Z][\w.]*)*)/).map((part, i) => i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part) : title[lang]}
+          </span>
         </h3>
         <Link className="swb-win-setup swb-text-link shrink-0 items-center gap-1.5 self-stretch whitespace-nowrap text-xs"
           data-setup-label={exchangeCopy[lang].setup} href={href} prefetch={false}>

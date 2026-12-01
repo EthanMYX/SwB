@@ -18,11 +18,11 @@
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
-不是另一個 ADE。保留你的 ADE、編排工具或 CLI。SwB 以官方支援的方式，把它們即時連到 Claude、ChatGPT、Grok Bot、Muse 等更多應用程式。我們喜歡 MCP、排程觸發器和 Webhook。代理之間可以互傳訊息、共用專案記憶，並從 Slack、Telegram 或 GitHub 接手工作。SwB 在你的電腦或你自己的伺服器上執行。你自己的工具可以用你喜歡的方式連接 SwB。
+不做又一個ADE。你的 ADE、編排工具和 CLI 照用不誤。SwB 用官方支援的方式，把它們即時接上 Claude、ChatGPT、Grok Bot、Muse 等。我們愛用 MCP、排程觸發和 Webhook。代理之間可以互傳訊息、共用專案記憶，並從 Slack、Telegram 或 GitHub 接手工作。SwB 在你的電腦或你自己的伺服器上執行。你的工具，想怎麼接就怎麼接。
 
-零綁定。你的對話和專案都留在原處。每個部分都能互相搭配。
+零綁定。對話和專案都留在原處，各個部分互通無礙。
 
-全部都能選。不用自己憑感覺寫介面，也能打造你的工作流程。集結出色實驗室和開發者的精華，閉源開源都行。
+我全都要。不必自己憑感覺刻介面，也能搭出你的工作流程。閉源開源，頂尖實驗室和開發者的好東西都歸你。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
