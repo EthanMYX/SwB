@@ -5,10 +5,11 @@ import type { Separator } from 'fumadocs-core/page-tree';
 import { TreeContextProvider, useTreeContext } from 'fumadocs-ui/contexts/tree';
 import { DocsLayout, type DocsLayoutProps } from 'fumadocs-ui/layouts/notebook';
 import {
-  Sidebar, SidebarCollapseTrigger, SidebarProvider, SidebarTrigger, useSidebar, type SidebarProps,
+  Sidebar, SidebarCollapseTrigger, SidebarTrigger, useSidebar, type SidebarProps,
 } from 'fumadocs-ui/layouts/notebook/slots/sidebar';
 import { useMemo } from 'react';
 import { docsVersionAtPath, latestDocsKey } from '@/lib/docs-version';
+import { DocsDrawerPassthrough } from './docs-drawer';
 import { isLocale, localize, type Locale } from '@/lib/i18n';
 
 const blocksOverview = {
@@ -55,7 +56,7 @@ export function DocsShell({ trees, children }: Pick<DocsLayoutProps, 'children'>
     nav: { enabled: false, mode: 'top' },
     sidebar: { components: { Separator: DocsGroup } },
     slots: { sidebar: {
-      provider: SidebarProvider, root: DocsSidebar, trigger: SidebarTrigger, collapseTrigger: SidebarCollapseTrigger, useSidebar,
+      provider: DocsDrawerPassthrough, root: DocsSidebar, trigger: SidebarTrigger, collapseTrigger: SidebarCollapseTrigger, useSidebar,
     } },
     themeSwitch: { enabled: false },
     i18n: false,

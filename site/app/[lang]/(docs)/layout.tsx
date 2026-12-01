@@ -1,4 +1,5 @@
 import { notFound } from 'next/navigation';
+import { DocsDrawer } from '@/components/docs-drawer';
 import { DocsShell } from '@/components/docs-shell';
 import { DocsSiteHeader } from '@/components/docs-version-control';
 import { SiteFooter } from '@/components/site-footer';
@@ -13,12 +14,12 @@ export default async function Layout({ params, children }: LayoutProps<'/[lang]'
   const trees = Object.fromEntries(available.map(([version, source]) => [version, source.getPageTree(lang)]));
   const versions = docsVersionPages(lang);
   return (
-    <>
+    <DocsDrawer>
       <DocsSiteHeader lang={lang} repository={repository} versions={versions} />
       <div className="swb-docs-frame">
         <DocsShell trees={trees}>{children}</DocsShell>
         <SiteFooter lang={lang} />
       </div>
-    </>
+    </DocsDrawer>
   );
 }

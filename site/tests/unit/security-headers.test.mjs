@@ -33,3 +33,13 @@ test('static asset headers match the worker headers', () => {
   }));
   assert.deepEqual(headers, securityHeaders);
 });
+
+test('the policy allows only Cloudflare Web Analytics beyond self', () => {
+  const policy = Object.fromEntries(securityHeaders['Content-Security-Policy'].split('; ').map((rule) => {
+    const [name, ...sources] = rule.split(' ');
+    return [name, sources];
+  }));
+  assert.deepEqual(policy['script-src'], ["'self'", "'unsafe-inline'", 'https://static.cloudflareinsights.com']);
+  assert.deepEqual(policy['connect-src'], ["'self'", 'https://cloudflareinsights.com']);
+  assert.deepEqual(policy['default-src'], ["'self'"]);
+});
