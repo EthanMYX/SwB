@@ -6,7 +6,7 @@ Help me run SwB. Use your terminal for commands you can run. Ask me to make choi
 
 Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
-Ask me to choose where to run SwB. Offer this computer, Render, Railway, Fly.io, Koyeb or my server with Docker.
+Run SwB on this computer. Use Render, Railway, Fly.io, Koyeb or my server with Docker when I name one.
 
 ## This computer
 
@@ -61,7 +61,7 @@ For Fly.io, ask for an app name. Check the Fly CLI and Python 3.11 or later, or 
 
 For Koyeb, ask for an app name. Check the Koyeb CLI and my sign-in. Run `sh deploy/koyeb.sh my-swb main` with my app name.
 
-For my own server, ask for my domain. Ask me to point its DNS at the server. Ask me to open ports 80 and 443. Wait for me to confirm. Run `sh deploy/compose/start.sh swb.example.com` on the server with my domain.
+For my own server, ask for my domain. Ask me to point its DNS at the server. Ask me to open ports 80 and 443. Check the DNS with `dig` and the ports with `curl`. Run `sh deploy/compose/start.sh swb.example.com` on the server with my domain.
 
 Keep the setup code in its private file. Give me the file path. Fly.io uses `.env.swb-setup-fly-my-swb`. Koyeb uses `.env.swb-setup-koyeb-my-swb`. Docker uses `deploy/compose/.env`. Ask me to copy `SWB_SETUP_CODE` from that file.
 

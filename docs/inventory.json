@@ -50,6 +50,13 @@
       "sha256": "644adc5ace2374d75342271bb24b26d1886dd5dbee3662a51bec24ed08474b6a"
     },
     {
+      "icon": "src/switchboard/slack/avatars/conductor.png",
+      "id": "avatar:conductor.png",
+      "kind": "avatar",
+      "label": "Conductor",
+      "sha256": "9a6913a558c3a4bcafcd6f2c6be6a4c41f3de3b80add90473466b700d13816c9"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/default.png",
       "id": "avatar:default.png",
       "kind": "avatar",
@@ -173,7 +180,7 @@
           "env": "CONDUCTOR_API_KEY"
         }
       ],
-      "icon": null,
+      "icon": "src/switchboard/slack/avatars/conductor.png",
       "id": "block:conductor",
       "kind": "block",
       "label": "Conductor Cloud",
@@ -3460,7 +3467,7 @@
       "label": "Codex"
     },
     {
-      "icon": null,
+      "icon": "src/switchboard/slack/avatars/conductor.png",
       "id": "provider:conductor",
       "kind": "provider",
       "label": "Conductor"
@@ -4673,6 +4680,15 @@
       "kind": "tool",
       "label": "Send work or a message",
       "name": "send"
+    },
+    {
+      "description": "Put one test message in your own SwB mailbox to check a new connection. Read it with inbox or get_message, then answer it with reply and its handle.",
+      "icon": null,
+      "id": "tool:setup_test",
+      "input_properties": [],
+      "kind": "tool",
+      "label": "Send yourself a SwB setup test",
+      "name": "setup_test"
     },
     {
       "description": "List channels an identity can see, optionally filtered by a name substring. Shows which are watched (their new messages reach your inbox).",

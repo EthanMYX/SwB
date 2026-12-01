@@ -390,8 +390,10 @@ class CapyBlock(Block):
             captain_id = matches[0]["id"]
         elif route and any(c["id"] == route.target.get("captain") for c in captains):
             captain_id = route.target["captain"]
+        elif len(captains) == 1:
+            captain_id = captains[0]["id"]
         elif captains:
-            args = {"what": kind, "choose": {"captain": captains[0]["id"] if len(captains) == 1 else "<Captain ID>"}}
+            args = {"what": kind, "choose": {"captain": "<Captain ID>"}}
             if slug:
                 args["choose"]["project"] = slug
             return {"done": done, "next": [{"by": "you", "do": f"Confirm which available Captain should receive work on the {scope.lower()}, then call connect with its ID.",

@@ -8,6 +8,9 @@ def test_agents_only_show_recorded_captain_and_dot_activity(make, capy):
     capy.captains[1].update(createdAt="invalid timestamp", updatedAt="2026-11-18T10:00:00Z", lastActivityAt=None)
     config = base_config(version=2, blocks={"mcp": {}, "capy": {}, "dots": {"workspace": "team"}})
     core, client = make(config)
+    for agent, captain in ((None, CAPTAIN), ("codex", CAPTAIN2)):
+        core.routes.set(destination="capy", agent=agent, project=None, target={"captain": captain},
+                        defaults=None, allow_override=False, note="", by="owner")
     for ident, name in (("UACTIVEDOT", "Active"), ("UIDLEDOT", "Idle")):
         core.store.x("INSERT INTO dots(workspace, user_id, name, slug, seen_at) VALUES (?,?,?,?,?)",
                      ("team", ident, name, name.lower(), core.clock()))

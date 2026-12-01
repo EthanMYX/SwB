@@ -128,6 +128,9 @@ def test_new_chat_connect_uses_the_selected_project(make, what):
         assert first["next"][0]["call"]["arguments"]["project"] == "project:example"
         choose["existing_binding"] = False
     setup = payload(call(client, STATIC_KEY, "connect", {**args, "choose": choose}))
+    if what in ("discord", "slack", "telegram"):
+        assert setup["next"][0]["link"] and setup["next"][1]["call"]["arguments"]["what"] == what
+        return
     assert "project: example" in setup["next"][0]["snippet"]
 
 

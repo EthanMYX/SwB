@@ -62,7 +62,7 @@ ChatGPT は `send` でテストメッセージを送ります。`inbox` でそ�
 
 ## 接続を確認する
 
-SwB を有効にしたチャットで、`connect(what="chatgpt")` を呼び出すよう ChatGPT に頼んでください。次に、ほかのエージェントに `send(to="agent:chatgpt", task="SwB setup test: reply pong")` の実行を頼んでください。ChatGPT で `inbox` を使ってメッセージを受け取り、ChatGPT に返信を頼んでください。起動をテストするときは、チャットを閉じた状態でメッセージを送り、返信を確認してください。
+SwB を有効にしたチャットで、`connect(what="chatgpt")` を呼び出すよう ChatGPT に頼んでください。次に、`setup_test` を呼び出すよう ChatGPT に頼んでください。ChatGPT は `inbox` か `get_message` でテストメッセージを読み、`reply` で返信します。起動をテストするときは、チャットを閉じてから、ほかのエージェントにメッセージを送ってもらい、返信を確認してください。
 
 ## 問題を解決する
 

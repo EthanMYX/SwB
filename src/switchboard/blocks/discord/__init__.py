@@ -295,6 +295,21 @@ class DiscordBlock(ChatBlock):
                 async with self._connect_lock:
                     await self._stop_gateway()
 
+    def space_candidates(self, project: str | None) -> list[dict[str, Any]]:
+        from ...targets import slugify
+
+        out = []
+        for guild, info in sorted(self.guild_info.items()):
+            if guild in self.guild_spaces:
+                continue
+            name = info.get("name") or guild
+            raw = {"guild_id": guild, **({"owner_ids": [info["owner_id"]]} if info.get("owner_id") else {}), **({"project": project} if project else {})}
+            out.append({"name": name, "settings": {"spaces": {slugify(name) or f"guild-{guild}": raw}}})
+        return out
+
+    def owner_candidates(self) -> list[tuple[str, str | None]]:
+        return list(reversed(self.dm_users.items()))
+
     async def aclose(self) -> None:
         self._running = False
         async with self._connect_lock:

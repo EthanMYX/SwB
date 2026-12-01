@@ -219,6 +219,7 @@ class GitHubBlock(Block):
                 raise ConfigError(f"{self.name}.routes must map repository names to lists of configured sinks")
             self.repo_routes.setdefault(repo.casefold(), set()).update(names)
         self.space_config = config.get("spaces") or {}
+        self.unrouted: dict[str, None] = {}
         self.repo_spaces: dict[str, tuple[str, str | None]] = {}
         if not isinstance(self.space_config, dict):
             raise ConfigError(f"{self.name}.spaces must map space labels to settings")
@@ -442,6 +443,11 @@ class GitHubBlock(Block):
 
     def drop(self, event: str, action: Any, repo: str | None, reason: str, ip: str, delivery: str | None) -> None:
         self.dropped += 1
+        if reason == "unrouted repository" and repo and (key := repo_name(repo)):
+            self.unrouted.pop(key, None)
+            self.unrouted[key] = None
+            while len(self.unrouted) > 20:
+                self.unrouted.pop(next(iter(self.unrouted)))
         name = re.sub(r"[^\w.-]", "?", event[:64], flags=re.ASCII) or "-"
         if isinstance(action, str) and re.fullmatch(r"[\w.-]{1,64}", action, re.ASCII):
             name += f"/{action}"
@@ -457,7 +463,7 @@ class GitHubBlock(Block):
         if not self.secret:
             return "Save the GitHub webhook secret."
         if not self.registered_repositories() and not any(self.repo_routes.values()):
-            return "Add a GitHub repository route or space in config/swb.yaml and restart SwB."
+            return "Send a test delivery from the GitHub webhook settings. Then call connect again."
         return None
 
     def _credential_step(self) -> str | None:
@@ -522,8 +528,15 @@ class GitHubBlock(Block):
                            done: list[str]) -> list[dict[str, Any]]:
         step = self.config_step()
         steps = []
+        unrouted = [repo for repo in reversed(self.unrouted) if repo not in self.registered_repositories()]
         if not present:
             steps.append(self.token_step(principal, self.secret_env, step, kind="webhook_secret", label="Webhook secret"))
+        elif step and unrouted and principal.is_unrestricted_owner:
+            repo = unrouted[0]
+            projects = [p.slug for p in self.core.projects.list()]
+            space = {"repo": repo, **({"project": projects[0]} if len(projects) == 1 else {})}
+            steps.append(self.core.registrations.request(principal, block=self.name, kind="repository",
+                                                         target={"settings": {"spaces": {repo: space}}}, label=f"the GitHub repository {repo}"))
         elif step:
             steps.append({"by": "person", "do": step})
         auth = self.api.auth_type()

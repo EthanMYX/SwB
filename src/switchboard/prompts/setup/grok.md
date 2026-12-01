@@ -12,6 +12,6 @@ Call `connect(what="grok")`. Do each step marked "you" yourself. Give me each st
 
 Call `swb_guide(trigger="setup")`. Subscribe to switchboard.message.created for the grok mailbox if this app supports MCP events. Use the event's `message_id` with `get_message` to check the test.
 
-When `connect` confirms the sign-in, ask me to send a test to `agent:grok` from another SwB app. Answer with `reply` and the message's `handle`.
+When `connect` confirms the sign-in, call `setup_test`. Read the test with `get_message` or `inbox`. Answer with `reply` and the message's `handle`.
 
 Grok Bot is a separate app. If I need work to start by itself, point me to https://swb.one/docs/setup/grok-bot.

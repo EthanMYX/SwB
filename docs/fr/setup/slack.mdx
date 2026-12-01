@@ -59,15 +59,11 @@ Si Slack demande une approbation, envoyez l'application à un administrateur de 
 
 ### Enregistrer les jetons
 
-Ouvrez le lien de saisie de votre espace de travail. Collez chaque jeton Slack dans son champ. Le lien enregistre les jetons dans un espace privé.
+Ouvrez le lien d'approbation de votre agent. Collez-y le jeton du bot. Pour une app limitée à votre compte, collez votre jeton utilisateur. SwB lit l'espace de travail depuis le jeton et active Slack aussitôt. Ouvrez ensuite le lien de saisie du jeton de niveau application et enregistrez-le.
 
 ### Inviter le bot
 
 Si vous utilisez un bot, envoyez `/invite @<bot name>` dans chaque canal Slack destiné à SwB. L’invitation donne au bot accès au canal.
-
-### Trouver l'ID de l'espace de travail
-
-Ouvrez Slack dans un navigateur. Donnez à votre agent l'ID de l'espace de travail visible dans l'adresse. Il commence par `T`. Votre agent peut ainsi associer l’espace de travail à ses paramètres.
 
 ## Manifestes de l'application
 
@@ -181,33 +177,9 @@ settings:
 
 L'agent appelle `connect(what="slack")`. SwB vérifie quels jetons manquent. Il renvoie un lien de saisie pour l'espace de travail concerné. Vous pouvez aussi lancer `swb connect slack`.
 
-L'agent ajoute l'espace de travail sous `blocks.slack.workspaces` dans `config/swb.yaml`. Il indique l'ID de l'espace de travail et les noms des jetons. Il accorde l'accès sous `blocks.slack.agents`.
+SwB lit l'ID et le nom de l'espace de travail depuis le jeton avec `auth.test` de Slack. SwB enregistre l'espace de travail et donne l'accès à l'agent. L'espace de travail fonctionne aussitôt.
 
-Cet exemple connecte un espace de travail avec un bot et votre compte. Remplacez `T0DEMO0001` par l'ID de votre espace de travail.
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-Utilisez le nom d'agent qu'affiche `switchboard_status`. Ajoutez une autorisation pour chaque agent. Reprenez le même libellé d'espace de travail dans l'entrée de l'espace de travail et dans l'autorisation. Pour le manifeste réservé à votre compte, ajoutez `user_only: true` à côté de `team_id`. Retirez `bot` de `identities`. Définissez l'autorisation sur `[user]`.
-
-Redémarrez SwB quand `connect` le demande. L'agent peut vérifier chaque identité Slack avec `slack_workspaces`. Une identité est le bot ou votre compte.
+SwB utilise immédiatement les jetons enregistrés. L'agent peut vérifier chaque identité Slack avec `slack_workspaces`. Une identité est le bot ou votre compte.
 
 ## Identifiants
 

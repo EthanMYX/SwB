@@ -63,7 +63,7 @@ El agente llama a `connect(what="telegram")`. Si hace falta, activa Telegram. Co
 
 Después de que guardes el token, el agente llama a `telegram_status`. Comprueba el bot y el modo de privacidad. La invitación al grupo está en `setup.add_to_group_url`. Los IDs de los chats recientes están en `setup.seen_chats`.
 
-El agente configura un espacio en `blocks.telegram.spaces` dentro de `config/swb.yaml`. Un espacio asocia un conjunto de chats a un proyecto de SwB. Pon los IDs de los grupos en `chats`. Pon tu ID de usuario en `owner_ids`. Reinicia SwB después de editar el archivo.
+El agente te da un enlace de aprobación para tu grupo. Abre el enlace y selecciona **Approve**. SwB añade el grupo como espacio, te hace su propietario y da acceso al agente. Un espacio asocia un conjunto de chats a un proyecto de SwB. SwB usa el espacio de inmediato.
 
 ```yaml
 blocks:

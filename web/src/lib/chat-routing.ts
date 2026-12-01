@@ -9,7 +9,9 @@ const flags = [
 
 type ChannelCaps = Record<typeof flags[number], boolean> & { native_commands: string | null; max_text: number }
 export type ChatMain = { target: string; name: string; level: string }
-export type ChatTarget = { slug: string; name: string; kind: string }
+export type ChatTarget = {
+  slug: string; name: string; kind: string; id?: string; block?: string; agent?: string; harness?: string; detail?: string; claude_project?: string
+}
 export type ChatRoutingBlock = {
   block: string
   title: string
@@ -43,7 +45,9 @@ function isBlock(value: unknown): value is ChatRoutingBlock {
 function isRouting(value: unknown): value is ChatRouting {
   return isObject(value) && Array.isArray(value.blocks) && value.blocks.every(isBlock)
     && Array.isArray(value.targets) && value.targets.every(target => isObject(target)
-      && typeof target.slug === "string" && typeof target.name === "string" && typeof target.kind === "string")
+      && typeof target.slug === "string" && typeof target.name === "string" && typeof target.kind === "string"
+      && [target.id, target.block, target.agent, target.harness, target.detail, target.claude_project]
+        .every(field => field === undefined || typeof field === "string"))
 }
 
 export const chatRoutingQuery = queryOptions({

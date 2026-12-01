@@ -2,14 +2,26 @@ import { useId } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { ChevronDown } from "lucide-react"
 import { DataState } from "@/components/data-state"
+import { LogoTile } from "@/components/logo-tile"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useT } from "@/i18n"
 import { sessionQuery } from "@/lib/api"
+import { targetIdentity } from "@/lib/target-identity"
 import { chatRoutingQuery, saveChatMain, type ChatMain, type ChatMainChange, type ChatTarget } from "@/lib/chat-routing"
 import { cn } from "@/lib/utils"
+
+function ChatTargetItem({ target }: { target: ChatTarget }) {
+  const identity = targetIdentity(target)
+  return (
+    <DropdownMenuRadioItem value={target.slug} textValue={identity.label}>
+      <LogoTile kind={identity.kind} avatarUrl={identity.avatarUrl} className="size-4.5" />
+      <span className="min-w-0 truncate">{identity.label}</span>
+    </DropdownMenuRadioItem>
+  )
+}
 
 function AnswerRow({ name, label, main, targets, level, inherited, disabled, onChange }: {
   name: string; label: string; main: ChatMain | null; targets: ChatTarget[]
@@ -17,6 +29,8 @@ function AnswerRow({ name, label, main, targets, level, inherited, disabled, onC
 }) {
   const valueId = useId()
   const value = main?.level === level ? main.target : ""
+  const match = main && targets.find(target => target.slug === main.target)
+  const active = match ? targetIdentity(match) : null
   return (
     <div className="grid min-h-row grid-cols-connection items-center gap-3 border-b py-2.5">
       <span className={cn("min-w-0 wrap-anywhere", level === "chat" ? "ps-3" : "text-label-sm")}>{name}</span>
@@ -24,7 +38,10 @@ function AnswerRow({ name, label, main, targets, level, inherited, disabled, onC
         <DropdownMenuTrigger asChild>
           <Button variant="outline" size="sm" aria-label={label} aria-describedby={valueId} disabled={disabled}
             className="min-h-8 max-w-full justify-between justify-self-start gap-2 px-2 [&_svg]:size-3.5">
-            <span id={valueId} className="truncate">{main?.name || inherited}</span>
+            {active ? <span id={valueId} className="flex min-w-0 items-center gap-2">
+              <LogoTile kind={active.kind} avatarUrl={active.avatarUrl} className="size-4.5" />
+              <span className="truncate">{active.label}</span>
+            </span> : <span id={valueId} className="truncate">{main?.name || inherited}</span>}
             <ChevronDown aria-hidden />
           </Button>
         </DropdownMenuTrigger>
@@ -32,9 +49,7 @@ function AnswerRow({ name, label, main, targets, level, inherited, disabled, onC
           <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
             <DropdownMenuRadioItem value="">{inherited}</DropdownMenuRadioItem>
             {targets.map(target => (
-              <DropdownMenuRadioItem key={target.slug} value={target.slug} textValue={target.name}>
-                <span className="truncate">{target.name}</span>
-              </DropdownMenuRadioItem>
+              <ChatTargetItem key={target.slug} target={target} />
             ))}
           </DropdownMenuRadioGroup>
         </DropdownMenuContent>

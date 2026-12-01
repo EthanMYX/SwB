@@ -157,6 +157,8 @@ def run(path: Path) -> None:
                        slack_options={"connect": False, "client_factory": lambda _token: SlackFixture()})
     core.projects.create(slug="operations", name="Operations")
     core.projects.create(slug="community", name="Community")
+    core.routes.set(destination="capy", agent=None, project=None, target={"captain": CAPTAIN},
+                    defaults=None, allow_override=False, note="", by="owner")
     core.store.x("INSERT INTO owner_passkeys(id, name, public_key, sign_count, created_at, last_used_at) VALUES (?,?,?,?,?,?)",
                  ("Zml4dHVyZQ", "Fixture passkey", b"fixture", 0, 1767268800, 1767355200))
     core.memory.write(source="claude-code", scope="general", namespace="notes", key="release-plan",

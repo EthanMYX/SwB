@@ -192,6 +192,9 @@ def test_captain_and_bundled_avatars_without_slack_or_avatar_dirs(fresh_config, 
             assert image.convert("RGBA").getpixel((0, 0)) == (*color, 255)
         return row["avatar_url"]
 
+    for agent, captain in ((None, CAPTAIN), ("codex", CAPTAIN2)):
+        core.routes.set(destination="capy", agent=agent, project=None, target={"captain": captain},
+                        defaults=None, allow_override=False, note="", by="owner")
     with TestClient(create_app(core), base_url=PUBLIC) as client:
         denied = client.get("/api/targets")
         assert denied.status_code == 401 and denied.json() == {"error": "signed_out"}

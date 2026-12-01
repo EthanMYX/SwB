@@ -1402,14 +1402,30 @@ class ChatBlock(Block):
                 return {"done": done, "next": [{"by": "person", "do": f"Ask the owner to connect {self.manifest.title} from their own sign-in."}]}
             steps = " ".join([*self.get_token_steps(), "Paste the token at this link."])
             return {"done": done, "next": [{"by": "person", "do": steps, "link": self.claim_link(principal.source)["link"]}]}
-        steps = list(self.missing())
+        steps = [step for step in self.missing() if ".owner_ids" not in step and "spaces." not in step]
+        approvals: list[dict[str, Any]] = []
+        candidates = self.space_candidates(project) if principal.is_unrestricted_owner else []
         if not self.spaces:
-            steps.append(f"Add a space under blocks.{self.name}.spaces with the project it belongs to.")
-        steps += [f"Space {s.label} has no owner ids. {self.owner_hint()}" for s in self.spaces.values()
-                  if not self.owners(s) and f"spaces.{s.label}.owner_ids" not in " ".join(steps)]
-        if not self.connected() and not steps:
+            if candidates:
+                pick = candidates[0]
+                settings = {**pick["settings"], "agents": {principal.routing_identity: list(pick["settings"]["spaces"])}}
+                approvals.append(self.core.registrations.request(principal, block=self.name, kind="space", target={"settings": settings},
+                                                                 label=f"{pick['name']} as a {title} space"))
+            else:
+                steps.append(f"Add the {title} bot to a server or group and send it a message. Run connect again.")
+        unowned = [s for s in self.spaces.values() if not self.owners(s)]
+        owners = self.owner_candidates() if unowned and principal.is_unrestricted_owner else []
+        for space in unowned:
+            if owners:
+                user, name = owners[0]
+                approvals.append(self.core.registrations.request(
+                    principal, block=self.name, kind="owner", target={"settings": {"spaces": {space.label: {"owner_ids": [user]}}}},
+                    label=f"{name or user} as the owner of {space.label}"))
+            else:
+                steps.append(f"Send the {title} bot a direct message. Run connect again.")
+        if not self.connected() and not steps and not approvals:
             steps.append(f"Wait for the {title} bot to connect. Run connect again.")
-        next_steps = [{"by": "person", "do": step} for step in steps]
+        next_steps = [*approvals, *({"by": "person", "do": step} for step in steps)]
         if self.connected() and not steps and self.platform != "telegram":
             from ..chat_setup import main_setup_step
 
@@ -1417,6 +1433,14 @@ class ChatBlock(Block):
         if self.connected() and self._avatar_status["file"] is None:
             next_steps.append({"by": "person", "do": f"Set blocks.{self.name}.avatar to an image file to give the bot an icon.", "optional": True})
         return {"done": done, "next": next_steps}
+
+    def space_candidates(self, project: str | None) -> list[dict[str, Any]]:
+        """Servers or groups the bot can see that no space covers yet, as settings to approve."""
+        return []
+
+    def owner_candidates(self) -> list[tuple[str, str | None]]:
+        """People who sent the bot a direct message, newest first, as (user id, name)."""
+        return []
 
     def owner_hint(self) -> str:
         return f"DM the bot once, then copy your id from {self.name}_status into owner_ids."
