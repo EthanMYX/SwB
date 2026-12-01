@@ -181,6 +181,9 @@ def make_core(path: Path) -> Switchboard:
 def seed_busy(core: Switchboard) -> None:
     for slug, name in PROJECTS:
         core.projects.create(slug=slug, name=name)
+    for i, (captain, _, _) in enumerate(CAPTAINS):
+        core.routes.set(destination="capy", agent=None if i < len(PROJECTS) else "codex", project=PROJECTS[i % len(PROJECTS)][0],
+                        target={"captain": captain}, defaults=None, allow_override=False, note="", by="owner")
     core.store.x("INSERT INTO owner_passkeys(id, name, public_key, sign_count, created_at, last_used_at) VALUES (?,?,?,?,?,?)",
                  ("Zml4dHVyZQ", "Fixture passkey", b"fixture", 0, 1767268800, 1767355200))
     core.store.x("INSERT INTO owner_passkeys(id, name, public_key, sign_count, created_at, last_used_at) VALUES (?,?,?,?,?,?)",

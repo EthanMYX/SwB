@@ -19,7 +19,7 @@ from starlette.routing import Mount, Route
 
 from . import credentials, pages
 from .api_about import release_version
-from .api_display import SLACK_PROFILE_PREFIX, captain_avatar_url, local_avatar_url
+from .api_display import SLACK_PROFILE_PREFIX, captain_avatar_url, local_avatar_url, set_up_targets
 from .auth import COMPANION_KEY_PREFIX
 from .claims import CLAIM_PATH, MEMORY_BACKUP_CREDENTIAL, ClaimError, ClaimInputError, ClaimUnavailable, GroupFieldError
 from .companion_routes import COMPANION_ACTIONS, companion_routes
@@ -324,7 +324,7 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         if refused is not None:
             refused.headers.update(headers)
             return refused
-        rows = await core.targets()
+        rows = set_up_targets(core, await core.targets())
         return JSONResponse({"targets": [
             {**row, "console_avatar_url": captain_avatar_url(core, row) or local_avatar_url(core, row.get("avatar_url"))}
             for row in rows

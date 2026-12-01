@@ -1,5 +1,6 @@
 import type { MessageKey } from "../../i18n/runtime.js"
 import { agentLogo, principalLabel } from "../../lib/agent-identity.js"
+import { routineMark } from "../../lib/target-identity.js"
 import { ApiError, requestJson } from "../../lib/api.js"
 import { isIdentityInput, type IdentityInput } from "../../lib/console-identity.js"
 import { displayReference } from "../../lib/display-reference.js"
@@ -21,6 +22,7 @@ type Routine = Registration & {
   agent: string
   block: string
   project: string | null
+  claude_project?: string | null
   primary: boolean
   status: string
   source?: string
@@ -91,7 +93,7 @@ function isKey(row: unknown): row is Key {
 
 function isRoutine(row: unknown): row is Routine {
   return isRecord(row) && typeof row.primary === "boolean"
-    && fields(row, ["name", "agent", "block", "status"], ["project", "source", "created_by", "created_at", "last_seen_at"])
+    && fields(row, ["name", "agent", "block", "status"], ["project", "claude_project", "source", "created_by", "created_at", "last_seen_at"])
 }
 
 function isTarget(row: unknown): row is Target {
@@ -128,8 +130,8 @@ export const agentListKey = ["registered-agents"]
 
 function routineAgent(row: Routine): Agent {
   return {
-    id: `routine:${row.block}:${row.name}`, reference: row.name, block: row.block, type: "routine", name: row.name,
-    logo: row.agent === "grok" ? "grok-routine" : row.agent, projects: row.project ? [row.project] : [],
+    id: `routine:${row.block}:${row.name}`, reference: row.name, block: row.block, type: "routine", name: row.claude_project || row.name,
+    logo: routineMark(row.agent), projects: row.project ? [row.project] : [],
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.status.startsWith("tested") ? "on" : row.status === "untested" ? "off" : "fault",
   }
@@ -140,7 +142,7 @@ function targetAgent(kind: "captain" | "dot", row: Target): Agent {
     id: `${kind}:${row.block}:${row.id}`, reference: row.id, block: row.block, type: kind,
     name: kind === "captain" ? displayReference(row.name, "Capy Captain") : row.name,
     logo: kind, projects: row.projects ?? (row.project ? [row.project] : []),
-    avatar_url: row.avatar_url,
+    avatar_url: kind === "captain" ? undefined : row.avatar_url,
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.online ? "on" : "off",
   }
