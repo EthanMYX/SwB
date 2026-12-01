@@ -87,4 +87,4 @@ def test_restore_of_legacy_snapshot_installs_swb_database(tmp_path):
     (target / LEGACY_INSTANCE_DB).write_bytes(b"stale")
     restore_data_dir(snapshot, target)
     assert _names(target / INSTANCE_DB) == ["Alpha", "Beta"]
-    assert not (target / LEGACY_INSTANCE_DB).exists()
+    assert (target / LEGACY_INSTANCE_DB).is_symlink() and _names(target / LEGACY_INSTANCE_DB) == ["Alpha", "Beta"]

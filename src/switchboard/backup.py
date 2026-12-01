@@ -246,6 +246,8 @@ def restore_data_dir(snapshot_dir: Path, data_dir: Path) -> None:
         sources[name] = source if source.exists() else None
     with _install_files(data_dir, sources):
         pass
+    if (data_dir / INSTANCE_DB).is_file() and not os.path.lexists(data_dir / LEGACY_INSTANCE_DB):
+        os.symlink(INSTANCE_DB, data_dir / LEGACY_INSTANCE_DB)
 
 
 def write_archive(data_dir: Path, out: Path, instance_files: dict[str, Path]) -> Path:
