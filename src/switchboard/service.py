@@ -162,7 +162,7 @@ class Service:
             self.log = self.home / "Library" / "Logs" / "swb" / f"{name}.log"
             if legacy:
                 self.legacy_units = [(label, self.file.with_name(f"{label}.plist"))
-                                     for label in (f"one.switchboard.{legacy}", f"one.swb.{legacy}")]
+                                     for label in (f"one.{legacy.split('-', 1)[0]}.{legacy}", f"one.swb.{legacy}")]
                 self.legacy_log = self.home / "Library" / "Logs" / "switchboard" / f"{legacy}.log"
         elif self.platform == "linux":
             self.name = f"{name}.service"
