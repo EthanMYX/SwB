@@ -1,0 +1,56 @@
+{
+  "name": "claude-squad",
+  "environment": [
+    "TMUX",
+    "TMUX_TMPDIR"
+  ],
+  "available": {
+    "argv": [
+      "cs",
+      "version"
+    ]
+  },
+  "list": {
+    "argv": [
+      "tmux",
+      "list-sessions",
+      "-f",
+      "#{m:claudesquad_*,#{session_name}}",
+      "-F",
+      "{\"id\":\"#{session_name}\",\"dir\":\"#{session_path}\",\"state\":\"live\"}"
+    ],
+    "output": "lines",
+    "sessions": "",
+    "id": "id",
+    "name": "id",
+    "dir": "dir",
+    "state": "state",
+    "states": {
+      "live": "idle"
+    }
+  },
+  "send": {
+    "argv": [
+      "tmux",
+      "load-buffer",
+      "-b",
+      "{session}",
+      "-",
+      ";",
+      "paste-buffer",
+      "-d",
+      "-p",
+      "-b",
+      "{session}",
+      "-t",
+      "{session}",
+      ";",
+      "send-keys",
+      "-t",
+      "{session}",
+      "Enter"
+    ],
+    "stdin": "text",
+    "output": "none"
+  }
+}

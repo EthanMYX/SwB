@@ -1,0 +1,52 @@
+{
+  "name": "cmux",
+  "caller_env": "CMUX_SURFACE_ID",
+  "caller_error": "Run the companion in a cmux terminal.",
+  "environment": [
+    "CMUX_SOCKET_PATH",
+    "CMUX_WORKSPACE_ID"
+  ],
+  "available": {
+    "argv": [
+      "cmux",
+      "ping"
+    ]
+  },
+  "list": {
+    "argv": [
+      "cmux",
+      "--json",
+      "--id-format",
+      "uuids",
+      "list-panels"
+    ],
+    "sessions": "surfaces",
+    "id": "id",
+    "name": "title",
+    "dir": "cwd",
+    "state": "type",
+    "states": {
+      "terminal": "idle"
+    },
+    "where": {
+      "type": "terminal"
+    }
+  },
+  "send": {
+    "argv": [
+      "cmux",
+      "--json",
+      "--id-format",
+      "uuids",
+      "paste",
+      "--surface",
+      "{session}",
+      "--submit",
+      "-"
+    ],
+    "stdin": "text",
+    "expect": {
+      "submitted": true
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "name": "emdash",
+  "environment": [
+    "TMUX",
+    "TMUX_TMPDIR"
+  ],
+  "available": {
+    "argv": [
+      "tmux",
+      "-V"
+    ]
+  },
+  "list": {
+    "argv": [
+      "tmux",
+      "list-sessions",
+      "-f",
+      "#{@emdash_identity}",
+      "-F",
+      "{\"id\":\"#{session_name}\",\"dir\":\"#{session_path}\",\"state\":\"live\"}"
+    ],
+    "output": "lines",
+    "sessions": "",
+    "id": "id",
+    "name": "id",
+    "dir": "dir",
+    "state": "state",
+    "states": {
+      "live": "idle"
+    }
+  },
+  "send": {
+    "argv": [
+      "tmux",
+      "load-buffer",
+      "-b",
+      "{session}",
+      "-",
+      ";",
+      "paste-buffer",
+      "-d",
+      "-p",
+      "-b",
+      "{session}",
+      "-t",
+      "{session}",
+      ";",
+      "send-keys",
+      "-t",
+      "{session}",
+      "Enter"
+    ],
+    "stdin": "text",
+    "output": "none"
+  }
+}

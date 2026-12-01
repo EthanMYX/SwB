@@ -14,7 +14,7 @@ from ..harness import STATES, driver_name
 
 _BARE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}")
 _ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
-_PLACEHOLDER = re.compile(r"\{[a-zA-Z_][a-zA-Z0-9_]*\}")
+_PLACEHOLDER = re.compile(r"(?<!#)\{[a-zA-Z_][a-zA-Z0-9_]*\}")
 _OPTION = re.compile(r"--[a-z][a-z0-9-]{0,63}")
 _BIND = re.compile(r"[a-z][a-z0-9_]{0,31}")
 _FIELDS = {"session", "text", "caller", "receipt"}
@@ -150,10 +150,10 @@ class Command:
     argv: tuple[str | tuple[str, str], ...]
     timeout: int
     stdin: bool = False
-    output: bool = True
     expect: Conditions = ()
     reply: Reply | None = None
     receipt: tuple[str, ...] | None = None
+    output: str = "json"
 
 
 def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> tuple[Command, dict]:
@@ -161,7 +161,12 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
                         "wait": (3, 5), "read": (3, 5)}[operation]
     options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt output",
                "wait": "expect", "read": "expect reply"}[operation]
-    data = _object(value, "argv" + (" reply" if operation == "read" else ""), "timeout " + options + " " + extra)
+    outputs = {"list": ("json", "lines"), "send": ("json", "none")}.get(operation, ("json",))
+    data = _object(value, "argv" + (" reply" if operation == "read" else ""),
+                   "timeout " + options + " " + extra + (" output" if len(outputs) > 1 else ""))
+    output = data.get("output", "json")
+    _require(output in outputs and (output != "none" or not ({"expect", "reply", "receipt"} & data.keys())),
+             "Use a supported output format, with JSON output for expectations and replies.")
     variables = {"{" + field + "}" for field in fields}
     _require(isinstance(data["argv"], list) and 0 < len(data["argv"]) <= 64, "Invalid argv.")
     argv = [(arg["option"], arg["value"]) if isinstance(arg, dict) and arg.keys() == {"option", "value"}
@@ -182,14 +187,11 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
             default, maximum = 120, 600
     _require(all(arg != "{text}" or argv[index - 1] == "--" for index, arg in enumerate(argv)),
              "Put {text} immediately after --.")
-    output = data.get("output", "json")
-    _require(output == "json" or output == "none" and not {"expect", "reply", "receipt"} & data.keys(),
-             "Use JSON output for expectations and replies.")
     timeout = data.get("timeout", default)
     _require(type(timeout) is int and 0 < timeout <= maximum, "Timeout is out of range.")
-    return Command(tuple(argv), timeout, stdin, output == "json", _conditions(data.get("expect", {}), fields),
+    return Command(tuple(argv), timeout, stdin, _conditions(data.get("expect", {}), fields),
                    _reply(data["reply"], fields) if "reply" in data else None,
-                   _path(data["receipt"]) if "receipt" in data else None), data
+                   _path(data["receipt"]) if "receipt" in data else None, output), data
 
 
 @dataclass(frozen=True)
@@ -235,7 +237,7 @@ def manifest(raw: bytes) -> Driver:
     common = {"caller"} if caller else set()
     available, _ = _command(data["available"], "available", set())
     listing, fields = _command(data["list"], "list", common, "sessions id name dir state states where present bind")
-    _object({key: fields[key] for key in fields if key not in {"argv", "timeout", "expect"}},
+    _object({key: fields[key] for key in fields if key not in {"argv", "timeout", "expect", "output"}},
             "sessions id name dir state states", "where present bind")
     bind = fields.get("bind", {})
     _require(isinstance(bind, dict) and len(bind) <= 4 and all(

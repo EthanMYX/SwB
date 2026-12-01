@@ -19,9 +19,19 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 <CodingAgentSteps app="cmux" lang="fr" />
 
+## Envoyer des messages vers une session ouverte [#open-session]
+
+SwB peut envoyer un message directement dans une session cmux ouverte. Lancez le compagnon dans un terminal cmux. Ouvrez les agents dans le même espace de travail cmux.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Appairez l’appareil](/fr/docs/companion#appairer-un-appareil). Saisissez son code à usage unique à l’invite.
+
 ## Après la connexion [#after-connect]
 
-Ouvrez une nouvelle session dans cmux. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+Ouvrez une nouvelle session dans cmux. Demandez à un agent disposant d’un accès propriétaire d’appeler `targets(block="local")`. Envoyez un court message de test à la cible `local:session:<companion>:cmux:<session>`. Le message apparaît dans la session. L’agent répond avec `reply`. Lisez la réponse avec `result`. L’agent peut aussi utiliser la mémoire que vous partagez avec lui.
 
 ## Référence [#reference]
 

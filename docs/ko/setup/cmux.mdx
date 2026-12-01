@@ -19,9 +19,19 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 
 <CodingAgentSteps app="cmux" lang="ko" />
 
+## 열린 세션으로 메시지 보내기 [#open-session]
+
+SwB는 열린 cmux 세션으로 메시지를 바로 보낼 수 있습니다. cmux 터미널에서 컴패니언을 실행하세요. 에이전트는 같은 cmux 작업 공간에서 여세요.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[기기를 페어링하세요](/ko/docs/companion#기기-페어링). 입력 화면에서 기기용 일회용 코드를 입력하세요.
+
 ## 연결한 뒤 [#after-connect]
 
-cmux에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지함을 읽고 `reply`로 답장을 보낼 수 있습니다. 에이전트는 공유한 메모리도 사용할 수 있습니다. [상태 훅](/ko/docs/local-sessions#상태-훅)을 추가하세요. 상태 훅은 세션 상태를 SwB에 알려 줍니다.
+cmux에서 새 세션을 여세요. 소유자 권한이 있는 에이전트에 `targets(block="local")` 호출을 요청하세요. `local:session:<companion>:cmux:<session>` 대상에 짧은 테스트 메시지를 보내세요. 메시지가 세션에 나타납니다. 에이전트는 `reply`로 답합니다. `result`로 답을 읽으세요. 에이전트는 공유한 메모리도 쓸 수 있습니다.
 
 ## 참고 [#reference]
 

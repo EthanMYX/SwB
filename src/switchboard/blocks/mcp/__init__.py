@@ -42,6 +42,7 @@ from .events import EventsExtension, advertise_events
 from .policy import (BLOCK_ROLES, CONVERSATION_CONFLICT, CONVERSATION_REQUIRED, MEMORY_NOT_FOUND, OWNER_REQUIRED,
                      ROUTE_REQUIRED, SCOPE_REQUIRED, TARGET_REQUIRED, TOOL_REQUIRED, ReadPolicy, Role, can_read_project, catalog_refusal,
                      default_memory_scopes, granted_memory_scopes, mutation_roles, read_refusal, read_roles)
+from .push import InboxPush
 from .tasks import TasksExtension
 
 if TYPE_CHECKING:
@@ -287,6 +288,7 @@ class MCPBlock(Block):
         self.mcp: MCPServer | None = None
         self.app: Any = None
         self.events = EventsExtension(self, **(config.get("_events") or {}))
+        self.push = InboxPush(core)
 
     def bind(self) -> None:
         self.mcp = self.build()
@@ -310,6 +312,7 @@ class MCPBlock(Block):
 
     async def start(self) -> None:
         self.events.start()
+        self.push.start()
 
     async def aclose(self) -> None:
         await self.events.close()
@@ -323,7 +326,8 @@ class MCPBlock(Block):
         core = self.core
         task_destinations = {b.name for b in core.blocks.values() if b.manifest.id == "capy"}
         extensions = [self.events, TasksExtension(self, task_destinations)] if task_destinations else [self.events]
-        mcp = LimitedServer(name="swb", title="SwB", version=__version__, instructions=self.instructions(), extensions=extensions)
+        mcp = LimitedServer(name="swb", title="SwB", version=__version__, instructions=self.instructions(), extensions=extensions,
+                            subscriptions=self.push.bus)
         mcp.modes = core.modes
         mcp.roles = mutation_roles(core)
         mcp.read_roles = read_roles(core)
@@ -735,6 +739,7 @@ class MCPBlock(Block):
 
         kit = Kit(self, who, run, need_routing, pscope)
         kit.register_generic(mcp)
+        self.push.register(mcp, who)
         from .setup import register
 
         register(mcp, kit)
