@@ -5,6 +5,8 @@ description: Envoyez les événements GitHub à SwB et laissez les agents agir s
 
 GitHub envoie les événements de vos dépôts à SwB. Un événement signale une action, comme l’ouverture d’un ticket.
 
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
 ## Avant de commencer
 
 Utilisez un compte GitHub autorisé à créer une application et à l'installer sur les dépôts à connecter. Connectez-vous à SwB en tant que propriétaire.
@@ -100,7 +102,7 @@ blocks:
         project: demo
 ```
 
-Redémarrez SwB après l'enregistrement du secret du webhook et la mise à jour des routes.
+SwB utilise le secret du webhook dès son enregistrement. Redémarrez SwB après la mise à jour des routes.
 
 L'agent appelle de nouveau `connect(what="github")` pour obtenir les liens restants de l'App ID ou de la clé privée. Pour passer d'un jeton d'accès personnel existant à une GitHub App, il choisit `choose={"credential":"app"}`.
 
@@ -126,7 +128,7 @@ Dans GitHub, ouvrez les paramètres de l'application → **Advanced** → **Rece
 
 ## Résoudre les problèmes
 
-En cas d'erreur de signature, suivez [Définir le secret du webhook](#définir-le-secret-du-webhook) pour générer un nouveau secret. Saisissez-le dans les paramètres de la GitHub App. Demandez à votre agent d'appeler `connect(what="github", choose={"replace":"secret"})`. Enregistrez le même secret avec le lien de saisie. Redémarrez SwB. Renvoyez l'événement depuis **Recent deliveries**.
+En cas d'erreur de signature, suivez [Définir le secret du webhook](#définir-le-secret-du-webhook) pour générer un nouveau secret. Saisissez-le dans les paramètres de la GitHub App. Demandez à votre agent d'appeler `connect(what="github", choose={"replace":"secret"})`. Enregistrez le même secret avec le lien de saisie. Renvoyez l'événement depuis **Recent deliveries**.
 
 Si `connect` demande l'accès en écriture à **Issues**, ouvrez les paramètres de l'application → **Permissions & events**. Définissez **Issues** sur **Read & write** et acceptez la modification sur l'installation.
 

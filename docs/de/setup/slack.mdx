@@ -9,6 +9,8 @@ SwB liest und postet in Slack über eine Slack-App, die Sie aus einem Manifest e
 
 Die App nutzt Socket Mode. SwB baut diese Verbindung zu Slack selbst auf. Ihr Server kann daher eine private Adresse haben.
 
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
 ## Voraussetzungen
 
 Verwenden Sie ein Slack-Konto, das Apps im Workspace erstellen und installieren darf. Ihre Organisation verlangt eventuell eine Freigabe für Apps. Melden Sie sich als Inhaber bei SwB an.
@@ -205,7 +207,7 @@ blocks:
 
 Verwenden Sie den Agentennamen, den `switchboard_status` zeigt. Fügen Sie für jeden Agenten eine Freigabe hinzu. Verwenden Sie im Workspace-Eintrag und in der Freigabe dieselbe Workspace-Bezeichnung. Für das Manifest, das nur Ihr Konto nutzt, fügen Sie neben `team_id` die Zeile `user_only: true` hinzu. Entfernen Sie `bot` aus `identities`. Setzen Sie die Freigabe auf `[user]`.
 
-Starten Sie SwB neu, wenn `connect` Sie dazu auffordert. Der Agent kann jede Slack-Identität mit `slack_workspaces` prüfen. Eine Identität ist der Bot oder Ihr Konto.
+SwB verwendet die gespeicherten Tokens sofort. Der Agent kann jede Slack-Identität mit `slack_workspaces` prüfen. Eine Identität ist der Bot oder Ihr Konto.
 
 ## Zugangsdaten
 

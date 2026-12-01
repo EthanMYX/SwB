@@ -5,6 +5,8 @@ description: Confiez du travail SwB à un Capy Captain et récupérez ses répon
 
 Dans Capy, vous pouvez lancer et diriger une équipe d’agents. Chaque Captain dirige un groupe de fils de discussion. SwB envoie vos tâches au Captain et vous transmet ses réponses.
 
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
 ## Avant de commencer
 
 Il vous faut un compte Capy, un projet et un Captain dans la même organisation. Un utilisateur de service est un compte Capy destiné à un logiciel.
@@ -33,10 +35,6 @@ Créez une clé API personnelle avec accès à votre Captain. Copiez la clé tan
 
 Ouvrez le lien de saisie fourni par votre agent. Collez la clé dans **Token**. Sélectionnez **Save token**.
 
-### Redémarrer SwB
-
-Redémarrez SwB quand votre agent le demande. SwB charge alors la clé.
-
 ### Créer un Capy Captain
 
 Créez un Capy Captain si besoin. Choisissez le projet et la machine sur laquelle le Captain s'exécute.
@@ -57,15 +55,15 @@ Ouvrez le menu du Capy Captain. Sélectionnez **Share**. Donnez accès à l'util
 
 Ouvrez le second lien de saisie. Collez la clé dans **Token**. Sélectionnez **Save token**.
 
-### Redémarrer SwB une nouvelle fois
+### Prévenir votre agent
 
-Redémarrez SwB. Prévenez ensuite votre agent que vous avez terminé.
+Prévenez votre agent que vous avez terminé. SwB utilise immédiatement la clé enregistrée.
 
 ## Ce que fait l'agent
 
 Depuis un client doté d'un accès propriétaire complet, appelez `connect(what="capy-captain")`. Si SwB a besoin de la clé de lecture, il renvoie un lien de saisie. Un lien de saisie ouvre une page privée où vous saisissez un identifiant.
 
-Après le redémarrage, `connect` liste les Captains disponibles. Confirmez le Captain qui doit recevoir le travail. Appelez `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. Pour une route de projet, ajoutez `"project":"<project>"` à `choose`. Une route indique à SwB où envoyer le travail.
+Après l'enregistrement de la clé, `connect` liste les Captains disponibles. Confirmez le Captain qui doit recevoir le travail. Appelez `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. Pour une route de projet, ajoutez `"project":"<project>"` à `choose`. Une route indique à SwB où envoyer le travail.
 
 SwB demande une clé de service si l'agent en a besoin pour envoyer. Utilisez `capy_captains`, `routes_list` et `routes_resolve` pour vérifier la route.
 
@@ -88,7 +86,7 @@ Une clé Capy reprend les autorisations de son compte. Si `connect` demande une 
 
 Si un envoi échoue avec une erreur d'accès, vérifiez l'accès de l'utilisateur de service au projet, au Captain et à l'appareil appairé.
 
-Une valeur de l'environnement du serveur l'emporte sur une valeur enregistrée par un lien de saisie. Modifiez-la dans l'environnement du serveur et redémarrez SwB.
+Préférez le lien de saisie. SwB utilise immédiatement une clé enregistrée par un lien de saisie. Une valeur de l'environnement du serveur l'emporte sur une valeur enregistrée par un lien de saisie. Pour la modifier, mettez à jour l'environnement du serveur et redémarrez SwB.
 
 Pour remplacer une clé perdue, révoquez-la dans **Settings** → **API**. Créez une nouvelle clé. Chaque lien de saisie sert une seule fois et expire après 30 minutes.
 
