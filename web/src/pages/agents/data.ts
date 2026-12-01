@@ -82,6 +82,7 @@ export type Agent = {
   visibility?: Visibility
   primary?: boolean
   stored?: boolean
+  detail_kind?: "mailbox"
   visibility_resource?: string
   routine_id?: string | null
   claude_project?: string | null
@@ -183,6 +184,20 @@ function clientAgent(kind: "key" | "mailbox", row: Key): Agent {
   }
 }
 
+function groupByAgent(keys: Key[]): Agent[] {
+  const groups = new Map<string, Key[]>()
+  for (const row of keys) groups.set(row.agent, [...groups.get(row.agent) ?? [], row])
+  return [...groups.values()].map((rows) => {
+    if (rows.length === 1) return clientAgent("key", rows[0])
+    const seen = rows.map((row) => row.last_used_at).filter((value): value is string => !!value).sort()
+    return {
+      ...clientAgent("key", rows[0]), id: `key:${rows[0].agent}`, reference: rows[0].agent, detail_kind: "mailbox",
+      projects: [...new Set(rows.map((row) => row.project).filter((value): value is string => !!value))].sort(),
+      last_seen: seen.at(-1) ?? null, state: seen.length ? "on" : "off",
+    }
+  })
+}
+
 export const agentDetailKey = ["agent-detail"]
 
 export async function getAgentDetail(subject: string | Agent, signal: AbortSignal): Promise<AgentDetail | null> {
@@ -191,13 +206,14 @@ export async function getAgentDetail(subject: string | Agent, signal: AbortSigna
     if (subject === "." || subject === "..") return null
     path = `/api/agents/${encodeURIComponent(subject)}`
   } else {
-    const params = new URLSearchParams({ kind: subject.type, id: subject.reference })
+    const params = new URLSearchParams({ kind: subject.detail_kind ?? subject.type, id: subject.reference })
     if (subject.block) params.set("block", subject.block)
     path = `/api/agents/detail?${params}`
   }
   try {
     const detail = await requestJson(path, isAgentDetail, { signal })
-    const agent = detail.kind === "routine" ? routineAgent(detail.agent)
+    const agent = typeof subject !== "string" && subject.detail_kind && detail.kind === "mailbox" ? subject
+      : detail.kind === "routine" ? routineAgent(detail.agent)
       : detail.kind === "captain" || detail.kind === "dot" ? targetAgent(detail.kind, detail.agent)
         : clientAgent(detail.kind, detail.agent)
     return { agent, keys: detail.keys, routines: detail.routines, audit: detail.audit,
@@ -214,7 +230,7 @@ export async function listAgents(signal: AbortSignal): Promise<Agent[]> {
     ...routines.map(routineAgent),
     ...captains.map((row) => targetAgent("captain", row)),
     ...dots.map((row) => targetAgent("dot", row)),
-    ...keys.map((row) => clientAgent("key", row)),
+    ...groupByAgent(keys),
     ...pending.map((row): Agent => ({
       id: `pending:${row.name}`, reference: row.name, type: "pending", name: row.name, logo: "claude",
       projects: [row.project], registered_by: registrant(row), registered_at: row.created_at,

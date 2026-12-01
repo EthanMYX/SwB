@@ -61,6 +61,25 @@ def test_key_revoke_round_trip(make):
     assert key["key_id"] not in {k["id"] for k in agents(client)["keys"]}
 
 
+def test_change_access_flow(make):
+    core, client, headers = setup(make)
+    core.projects.create(slug="other", name="Other")
+    old = core.connections.redeem(core.connections.mint(agent="codex", project="demo", client="Laptop", by="owner")["code"])
+    body = {"agent": "codex", "project": "other", "client": "Laptop"}
+    assert client.post("/api/pairing/codes", headers=OWNER, json=body).status_code == 403
+    response = client.post("/api/pairing/codes", headers=headers, json=body)
+    assert response.status_code == 200 and response.headers["cache-control"] == "no-store"
+    minted = response.json()
+    assert minted["agent"] == "codex" and minted["project"] == "other" and minted["expires_in_s"] > 0
+    new = core.connections.redeem(minted["code"])
+    assert client.post(f"/api/pairing/keys/{old['key_id']}/revoke", headers=headers).status_code == 200
+    keys = [k for k in agents(client)["keys"] if k["agent"] == "codex"]
+    assert [k["id"] for k in keys] == [new["key_id"]]
+    assert keys[0]["project"] == "other"
+    bad = client.post("/api/pairing/codes", headers=headers, json={"agent": "codex", "project": "nope", "client": None})
+    assert bad.status_code == 400 and bad.json()["error"] == "code_not_created"
+
+
 def test_captain_route_set_and_remove_round_trip(make):
     core, client, headers = setup(make)
     body = {"destination": "capy", "target": {"captain": CAPTAIN}, "project": "demo"}

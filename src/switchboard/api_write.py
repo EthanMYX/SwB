@@ -83,6 +83,12 @@ class _InboxActionBody(_Body):
     count: int | None = Field(default=None, ge=0, le=2**63 - 1)
 
 
+class _PairingCodeBody(_Body):
+    agent: str
+    project: str | None = None
+    client: str | None = None
+
+
 _Model = TypeVar("_Model", bound=_Body)
 
 
@@ -161,6 +167,23 @@ async def visibility_set(request: Request) -> JSONResponse:
     core.audit.record(origin=owner.origin, source=owner.source, client=owner.client_id, destination="core", action="visibility_set",
                       outcome="ok", target=resource, detail=str(rule))
     return JSONResponse({"resource": resource, "visibility": rule})
+
+
+async def pairing_code(request: Request) -> JSONResponse:
+    core = request.app.state.core
+    owner = _owner(request)
+    body = await _body(request, _PairingCodeBody)
+    if body is None:
+        return _error("invalid_body")
+    try:
+        if body.project:
+            core.project(body.project)
+        out = core.connections.mint(agent=body.agent, project=body.project, client=body.client, by=owner.source)
+    except (ConnectError, CoreError) as exc:
+        return JSONResponse({"error": "code_not_created", "detail": str(exc)}, status_code=400)
+    core.audit.record(origin=owner.origin, source=owner.source, client=owner.client_id, destination="core", action="connect_code",
+                      outcome="ok", target=out["agent"])
+    return JSONResponse(out, headers={"Cache-Control": "no-store"})
 
 
 async def pairing_revoke(request: Request) -> JSONResponse:
@@ -322,6 +345,7 @@ WRITE_ROUTES = [
     Route("/routes/{id}", route_remove, methods=["DELETE"]),
     Route("/agents/{agent}/rename", agent_rename, methods=["POST"]),
     Route("/visibility", visibility_set, methods=["POST"]),
+    Route("/pairing/codes", pairing_code, methods=["POST"]),
     Route("/pairing/keys/{kid}/revoke", pairing_revoke, methods=["POST"]),
     Route("/pairing/keys/{kid}/memory/remove", pairing_memory_remove, methods=["POST"]),
     Route("/routines/{name}/remove", routine_remove, methods=["POST"]),

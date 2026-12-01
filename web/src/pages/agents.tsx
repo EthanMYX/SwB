@@ -5,7 +5,6 @@ import { Link, useNavigate, useParams } from "react-router-dom"
 import { Actor } from "@/components/console/actor"
 import { AvatarTile } from "@/components/avatar-tile"
 import { Time } from "@/components/time"
-import { Lamp } from "@/components/console/lamp"
 import { DataState, type DataStateProps } from "@/components/data-state"
 import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
 import { Button } from "@/components/ui/button"
@@ -17,10 +16,6 @@ import { AgentSetup } from "./agents/setup"
 import { agentDetailKey, agentKindLabels, agentListKey, getAgentDetail, listAgents, type Agent, type AgentDetail } from "./agents/data"
 
 const detailPath = (id: string) => `/agents/${encodeURIComponent(id)}`
-function AgentLamp({ state }: { state: Agent["state"] }) {
-  const t = useT()
-  return <Lamp state={state} label={t(state === "on" ? "agents.status.active" : state === "fault" ? "agents.status.needsAttention" : "agents.status.inactive")} />
-}
 
 function Registration({ agent, identity }: { agent: Agent; identity: ConsoleIdentity | null }) {
   const at = agent.registered_at && Number.isFinite(Date.parse(agent.registered_at)) ? agent.registered_at : null
@@ -86,7 +81,6 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
                 <th scope="col" className="w-167/1000 py-2 font-medium">{t("agents.field.projects")}</th>
                 {showRegistrants && <th scope="col" className="py-2 font-medium">{t("agents.field.registeredBy")}</th>}
                 <th scope="col" className="w-1/10 py-2 font-medium">{t("agents.field.lastSeen")}</th>
-                <th scope="col" className="w-8"><span className="sr-only">{t("agents.field.status")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -108,8 +102,7 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
                   <td className="truncate pr-2 text-body-sm" title={projects || undefined}>{projects}</td>
                   {showRegistrants && <td className="truncate pr-2"><Registration agent={agent} identity={identity} /></td>}
                   <td className="relative">{agent.type === "pending" ? <Claim agent={agent} />
-                    : <Time value={agent.last_seen} />}</td>
-                  <td className="text-right"><AgentLamp state={agent.state} /></td>
+                    : agent.last_seen && <Time value={agent.last_seen} />}</td>
                 </tr>
               })}
             </tbody>
@@ -131,8 +124,7 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
                     : <Link to={detailPath(agent.id)} className="flex min-w-0 items-center gap-3 rounded-sm before:absolute before:inset-0">{heading}</Link>}
                   <span className="flex shrink-0 items-center gap-2 text-label-sm">
                     {agent.type === "pending" ? <span className="relative"><Claim agent={agent} /></span> : <>
-                      <Time value={agent.last_seen} />
-                      <AgentLamp state={agent.state} />
+                      {agent.last_seen && <Time value={agent.last_seen} />}
                     </>}
                   </span>
                 </li>
