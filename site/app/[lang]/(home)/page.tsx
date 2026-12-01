@@ -15,7 +15,7 @@ import { SiteContainer } from '@/components/site-container';
 import { HeroDither } from '@/components/hero-dither';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
-import { heroCopy, landingCopy, usageMarks } from '@/lib/landing-copy';
+import { heroCopy, landingCopy } from '@/lib/landing-copy';
 import { pageMetadata } from '@/lib/metadata';
 import { getStartedHref } from '@/lib/setup';
 import { tagline } from '@/lib/tagline';
@@ -88,6 +88,11 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
           </HeroMotion>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">
             <h2 id="landing-demos" className={sectionTitle}>{copy.positioning.title}</h2>
+            <div className="mt-4 grid max-w-[60ch] gap-3 text-base leading-7 text-pretty text-fd-muted-foreground" data-landing-intro>
+              {copy.positioning.intro.map(([lead, rest]) => (
+                <p key={lead}><strong className="font-semibold text-fd-foreground">{lead}</strong> {rest}</p>
+              ))}
+            </div>
             <AgentExchange lang={lang} />
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-deploy">
@@ -112,19 +117,6 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
               </DeployOption>
             </div>
             <Link className="swb-text-link mt-6 inline-block text-sm" href={`${localize(lang, '/docs/get-started')}#deploy-swb`} prefetch={false} data-deploy-start>{deploy.start}</Link>
-          </section>
-          <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-usage">
-            <h2 id="landing-usage" className={sectionTitle}>{copy.usage.title}</h2>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {copy.usage.examples.map((text, index) => (
-                <div className="grid content-start gap-3 rounded-lg border bg-fd-card p-4" key={text}>
-                  <div className="flex gap-1.5">
-                    {usageMarks[index].map((mark) => <MarkTile key={mark} kind={mark} className="swb-win-avatar" />)}
-                  </div>
-                  <p className="text-sm leading-6">{text}</p>
-                </div>
-              ))}
-            </div>
           </section>
         </SiteContainer>
       </HomeLayout>

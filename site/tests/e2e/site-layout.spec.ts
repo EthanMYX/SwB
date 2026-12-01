@@ -279,7 +279,7 @@ test('landing header, hero, sections and footer share both grid edges', async ({
         right: [rect('.swb-hero-grid').right, ...sections.map((section) => section.getBoundingClientRect().right)],
       };
     });
-    expect(edges.left).toHaveLength(5);
+    expect(edges.left).toHaveLength(4);
     for (const left of edges.left) expect(Math.abs(left - edges.headerLeft), `${width}px left edge`).toBeLessThanOrEqual(1);
     for (const right of edges.right) expect(Math.abs(right - edges.headerRight), `${width}px right edge`).toBeLessThanOrEqual(1);
   }
@@ -442,7 +442,7 @@ test('docs GitHub option opens the release source file', async ({ page }) => {
   );
 });
 
-test('landing shows supported deployment links and six usage examples in each locale', async ({ page }) => {
+test('landing shows supported deployment links and no usage section in each locale', async ({ page }) => {
   for (const [prefix, deployGuide, allowance, paid, hobby] of [
     ['', 'Deploy guide', 'Free with monthly allowance', 'Paid plan', 'Hobby plan'],
     ['/zh-Hans', '部署指南', '每月额度内免费', '付费套餐', 'Hobby 套餐'],
@@ -471,8 +471,7 @@ test('landing shows supported deployment links and six usage examples in each lo
     await expect(tunnel).toHaveCSS('border-radius', '6px');
     await expect(deploy.locator(`a[href="${prefix}/docs/install"] > .lucide-book-open`)).toHaveCount(1);
     await expect(deploy.locator(`a[href="${prefix}/docs/deploy#docker-compose"] > .lucide-book-open`)).toHaveCount(1);
-    const usage = page.locator('#landing-usage').locator('..');
-    await expect(usage.locator('p')).toHaveCount(6);
+    await expect(page.locator('#landing-usage')).toHaveCount(0);
     await expect(deploy.getByRole('link', { name: deployGuide })).toHaveAttribute('href', `${prefix}/docs/deploy`);
     await fly.click();
     await expect(page).toHaveURL(`${prefix}/docs/deploy#fly`);
