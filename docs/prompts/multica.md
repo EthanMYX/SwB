@@ -8,7 +8,7 @@ Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
 Use a SwB client with owner access to get the settings for the terminal agents I run in Multica. If the SwB tools are missing, ask me to run `swb connect coding-agent` from my SwB folder. If I run SwB with uvx, use `uvx swb.one` in place of `swb`. Ask me to keep its output in my private terminal.
 
-Call connect(what="coding-agent"). Ask me to name the agent I use. Call `connect` again with `choose={"agent":"<name>"}`. In my terminal, use `swb connect coding-agent --choose agent=<name>` instead. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
+Call connect(what="coding-agent"). Find which agent runs this session. Offer the likely names and ask me to approve one. Call `connect` again with `choose={"agent":"<name>"}`. In my terminal, use `swb connect coding-agent --choose agent=<name>` instead. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
 
 If `connect` gives OAuth settings, apply them on my computer. Use the matching command below as an alternative. Ask me to sign in to SwB in the browser.
 
@@ -22,7 +22,7 @@ If `connect` gives a pairing code, redeem that code as described at https://swb.
 
 A scope is a group of memory entries. A paired key gets its agent scope and any scope I grant. A project named in the pairing adds its scope. Read `general` if the key has access to it.
 
-In the new client, call `inbox` to check the connection. Ask me to send a test message from another SwB app. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
+In the new client, call `inbox` to check the connection. Send a test message to the new address with `send` from the owner client. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
 ## Local sessions
 
