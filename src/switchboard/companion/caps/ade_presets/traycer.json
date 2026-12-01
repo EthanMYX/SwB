@@ -1,0 +1,27 @@
+{
+  "name": "traycer",
+  "caller_env": "TRAYCER_AGENT_ID",
+  "caller_error": "Run the companion in a Traycer agent terminal in the same Task.",
+  "environment": ["TRAYCER_EPIC_ID", "TRAYCER_AGENT_CLI_SURFACE"],
+  "available": {
+    "argv": ["traycer", "--version"]
+  },
+  "list": {
+    "argv": ["traycer", "agent", "list", "--json", "--no-progress"],
+    "expect": {"type": "result", "status": "ok", "data.caller.agentId": "{caller}",
+               "data.caller.canSendMessages": true},
+    "sessions": "data.agents",
+    "id": "id",
+    "name": "title",
+    "dir": "folderPaths.0",
+    "state": "active",
+    "states": {"false": "idle", "true": "working"},
+    "where": {"isLocal": true, "isSelf": false, "archived": false,
+              "capabilities.sendMessage": true}
+  },
+  "send": {
+    "argv": ["traycer", "agent", "send", "--to", "{session}",
+             {"option": "--message", "value": "{text}"}, "--json", "--no-progress"],
+    "expect": {"type": "result", "status": "ok"}
+  }
+}

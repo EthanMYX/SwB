@@ -16,6 +16,7 @@ DRIVERS = {
     "maestro": ("ade", "maestro"),
     "orchestrator": ("ade", "orchestrator"),
     "paradev": ("ade", "paradev"),
+    "traycer": ("ade", "traycer"),
     "openchamber": ("opencode", None),
 }
 FALLBACK = {"happy", "monocode"}

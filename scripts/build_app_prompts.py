@@ -25,6 +25,11 @@ TRUST = (
 )
 GUIDE = "Read the setup guide at https://swb.one/docs/setup/{id} for reference.\n\n" + TRUST + "\n\n"
 OPEN_SESSIONS = {
+    "traycer": (
+        "Traycer agent in the same Task", "--cap ade --cap hooks",
+        "For Traycer, run the companion in the terminal of a Traycer agent. "
+        "SwB then sends each message to an idle agent in the same Task with `traycer agent send`.",
+    ),
     "paradev": (
         "Paradev chat session", "--cap ade --cap hooks",
         "For Paradev, run the companion in a terminal of the Paradev workspace. "

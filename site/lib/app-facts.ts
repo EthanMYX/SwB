@@ -41,7 +41,7 @@ export const appFacts = {
   monocode: ['oauthOrKey', 'inbox', 'computer'],
   multica: ['oauthOrKey', 'inbox', 'computer'],
   openchamber: ['oauthOrKey', 'session', 'computer'],
-  traycer: ['oauthOrKey', 'inbox', 'computer'],
+  traycer: ['oauthOrKey', 'session', 'computer'],
   slack: ['slackTokens', 'chat', 'cloud'],
   discord: ['botToken', 'chat', 'cloud'],
   telegram: ['botToken', 'chat', 'cloud'],
