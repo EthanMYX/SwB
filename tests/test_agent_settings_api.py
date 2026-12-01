@@ -1,4 +1,3 @@
-import httpx
 from conftest import CAPTAIN, OWNER, STATIC_KEY, base_config, call, default_env, payload
 from test_project_routines import TOKEN
 
