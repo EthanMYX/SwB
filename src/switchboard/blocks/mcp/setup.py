@@ -289,9 +289,16 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                             step.pop("call", None)
                     out["next"].extend(steps)
                 if what == "conductor" and p.is_unrestricted_owner:
-                    if block is None:
+                    args = {"what": what, **({"project": project} if project else {})}
+                    if block is None and "conductor" not in core.cfg.disabled_blocks:
+                        from ..conductor import CONFIG_EXAMPLE
+
+                        steps = [core.registrations.request(p, block="core", kind="enable", label="Turn on Conductor Cloud in SwB",
+                                                            target={"name": "conductor", "use": "conductor", "settings": dict(CONFIG_EXAMPLE)}),
+                                 {"by": "you", "do": "Call connect again after the approval for the Conductor Cloud claim link.",
+                                  "call": {"tool": "connect", "arguments": args}}]
+                    elif block is None:
                         steps = enable_steps(core.cfg, what, choose)
-                        args = {"what": what, **({"project": project} if project else {})}
                         steps.append({"by": "you", "do": "Call connect again after restart for the Conductor Cloud claim link.",
                                       "call": {"tool": "connect", "arguments": args}})
                     else:

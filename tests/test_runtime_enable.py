@@ -17,6 +17,16 @@ def test_owner_turns_on_discord_with_one_approval(make, tmp_path, capy):
     assert not status.get("isError") and "setup" in payload(status)
 
 
+def test_owner_turns_on_conductor_with_one_approval(make):
+    core, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    out = connect(client, "conductor")
+    [step] = [s for s in out["next"] if s.get("pending")]
+    approve(client, step["link"])
+    assert "conductor" in core.blocks
+    again = connect(client, "conductor")
+    assert not any(s.get("pending") for s in again["next"])
+
+
 def test_a_turned_on_block_loads_at_the_next_start(make, tmp_path, capy):
     core, client = make(config=base_config(version=2, blocks={"mcp": {}}))
     approve(client, connect(client, "telegram")["next"][0]["link"])
