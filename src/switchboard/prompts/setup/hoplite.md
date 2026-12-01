@@ -58,6 +58,8 @@ If SwB returns a person step, give me its link.
 I paste the Hoplite API key there and approve it.
 Messages for `agent:hoplite` then arrive in the session.
 Answer each one with `reply` and its conversation.
+To check it, I send a test message to `agent:hoplite` from the owner client.
+The test appears in this session.
 
 ## Check the connection
 

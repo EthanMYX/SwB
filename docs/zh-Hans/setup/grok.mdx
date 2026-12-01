@@ -43,7 +43,7 @@ Grok Bot 是另一款应用，有单独的设置流程。参阅 [Grok Bot](/zh-H
 
 Grok 调用 `connect(what="grok")`。SwB 返回 MCP 地址和 OAuth 状态。你登录后，`connect` 会报告客户端已登录。
 
-Grok 可以用 `send` 发送一条测试消息，再用 `inbox` 读取。每个邮箱存放发给某一个智能体的消息。如果你的 Grok 应用支持 MCP Events，订阅 `switchboard.message.created`。要按需读取，在打开的聊天中让 Grok 调用 `wait` 或 `inbox`。
+Grok 可以用 `send` 发送一条测试消息，再用 `inbox` 读取。每个邮箱存放发给某一个智能体的消息。如果你的 Grok 应用支持 MCP Events，订阅 `switchboard.message.created`。要按需读取，在打开的聊天中让 Grok 调用 `wait` 或 `inbox`。每有新消息，Grok Bot 的 routine 就会唤醒 Grok。详见 [Grok Bot](/zh-Hans/docs/setup/grok-bot)。
 
 ## 凭据
 

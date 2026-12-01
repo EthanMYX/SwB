@@ -40,7 +40,8 @@ def live_messages(text: str, app: str, name: str) -> str:
     section = (f"## Live messages\n\nSwB posts each new message into your running {name} session.\n"
                f"Call `cloud_session_register` with `app=\"{app}\"` and `session` set to the ID of this {name} session.\n"
                f"{extra}If SwB returns a person step, give me its link.\nI paste the {key} there and approve it.\n"
-               f"Messages for `agent:{app}` then arrive in the session.\nAnswer each one with `reply` and its conversation.\n\n")
+               f"Messages for `agent:{app}` then arrive in the session.\nAnswer each one with `reply` and its conversation.\n"
+               f"To check it, I send a test message to `agent:{app}` from the owner client.\nThe test appears in this session.\n\n")
     at = min(i for heading in LIVE_BEFORE if (i := text.find(heading)) >= 0)
     return text[:at] + section + text[at:]
 

@@ -21,6 +21,10 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 Open a new session in Happy. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
 
+## New messages [#new-messages]
+
+SwB keeps each new message in the agent's mailbox. A mailbox holds the messages for one agent. The agent reads new messages with `wait` or `inbox` in its open Happy session. To check it, ask the agent to call `setup_test`. The test appears when the agent calls `inbox`.
+
 ## Reference [#reference]
 
 Visit [happy.engineering](https://happy.engineering) to learn more about Happy.
