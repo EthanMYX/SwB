@@ -9,6 +9,8 @@ SwB funciona en Linux, macOS y Windows. Para compilar SwB desde el código fuent
 
 Consulta cómo [actualizar SwB](/es/docs/updating).
 
+La instalación forma parte de la primera etapa, [Despliega SwB](/es/docs/get-started#deploy-swb). Cuando SwB esté en marcha, [conecta tus apps](/es/docs/get-started#connect-your-apps).
+
 ## Instalar e iniciar
 
 Usa una carpeta vacía para tus archivos de SwB. La clave de propietario permite al comando `swb` iniciar sesión en tu nombre.
@@ -21,7 +23,7 @@ Usa una carpeta vacía para tus archivos de SwB. La clave de propietario permite
     uvx swb.one up
     ```
 
-    uvx descarga e inicia SwB. Abre el enlace de inicio de sesión de un solo uso que aparece en tu terminal en un plazo de cinco minutos. En los demás ejemplos, cambia el `swb` inicial por `uvx swb.one`.
+    uvx descarga e inicia SwB. El enlace de inicio de sesión aparece en tu terminal. Es de un solo uso y caduca a los cinco minutos. Ábrelo para iniciar sesión. En los demás ejemplos, cambia el `swb` inicial por `uvx swb.one`.
   </Tab>
   <Tab value="pipx">
     [Instala pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html). SwB necesita Python 3.12 o una versión posterior.
@@ -31,7 +33,7 @@ Usa una carpeta vacía para tus archivos de SwB. La clave de propietario permite
     swb up
     ```
 
-    pipx instala el comando `swb` para tu cuenta de usuario. Abre el enlace de inicio de sesión de un solo uso que aparece en tu terminal en un plazo de cinco minutos.
+    pipx instala el comando `swb` para tu cuenta de usuario. El enlace de inicio de sesión aparece en tu terminal. Es de un solo uso y caduca a los cinco minutos. Ábrelo para iniciar sesión.
 
     Si pipx usa una versión anterior de Python, usa `pipx install --python 3.12 swb.one`.
   </Tab>
@@ -49,7 +51,7 @@ Usa una carpeta vacía para tus archivos de SwB. La clave de propietario permite
   </Tab>
 </Tabs>
 
-En el primer arranque local, `swb up` crea `.env`, `config/switchboard.yaml` y `data/` en la carpeta de la instancia. Ejecuta `swb login-link` más tarde para obtener un enlace nuevo.
+En el primer arranque local, `swb up` crea `.env`, `config/swb.yaml` y `data/` en la carpeta de la instancia. Ejecuta `swb login-link` más tarde para obtener un enlace nuevo.
 
 Para crear los archivos antes de iniciar el servidor, ejecuta `swb init`. Después ejecuta `swb up`. Ejecuta `swb login-link` en una segunda terminal desde la misma carpeta.
 
@@ -63,7 +65,7 @@ Usa `swb up --dir ./my-swb` para elegir una carpeta de instancia. Usa el mismo `
 curl -fsS http://127.0.0.1:8870/healthz
 ```
 
-Esta petición anónima muestra `status` y `version`. Ejecuta `swb status` o llama a `/healthz` con la clave de propietario para ver los bloques, su estado y las variables que faltan.
+Esta petición anónima muestra `status` y `version`. Consulta los bloques, su estado y las variables que faltan con `swb status`. También puedes llamar a `/healthz` con la clave de propietario.
 
 En un servidor SwB público, usa su dirección HTTPS.
 
@@ -80,8 +82,8 @@ Ejecuta `swb --help` para ver los grupos de comandos. Añade `--help` a un coman
 | `swb init` | Escribe una clave de propietario privada y una configuración mínima. |
 | `swb up` | Inicia SwB en este ordenador. |
 | `swb connect PLATFORM` | Muestra los pasos para conectar una plataforma. |
-| `swb companion` | Empareja, ejecuta o desconecta un companion. |
-| `swb hook HARNESS` | Reenvía al companion un evento de un agente local. |
+| `swb companion` | Empareja, ejecuta o desconecta Companion. |
+| `swb hook HARNESS` | Reenvía a Companion un evento de un agente local. |
 | `swb status` | Muestra el estado y los siguientes pasos. |
 | `swb login-link` | Crea un enlace de inicio de sesión de propietario de un solo uso. |
 | `swb claim` | Guarda una credencial desde un enlace o un código de entrega. |
@@ -98,4 +100,4 @@ Ejecuta `swb --help` para ver los grupos de comandos. Añade `--help` a un coman
 
 {/* prepublication */}
 
-PyPI aloja el paquete `swb.one`. GitHub Container Registry aloja la imagen `ghcr.io/zhehanzhang/swb`. Para elegir una versión concreta, usa un número como `1.0.0`. La etiqueta de imagen `latest` apunta siempre a la versión estable más reciente.
+PyPI aloja el paquete `swb-one`. GitHub Container Registry aloja la imagen `ghcr.io/zhehanzhang/swb`. Para elegir una versión concreta, usa un número como `1.1.0`. La etiqueta de imagen `latest` apunta siempre a la versión estable más reciente.

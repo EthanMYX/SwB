@@ -11,6 +11,8 @@ from starlette.testclient import TestClient
 from conftest import CAPTAIN, call, payload
 from slackfix import BOT_USER, ENV, KEY_FIXED, KEY_FULL, OWNER_A, ROOT, TEAM_A, Clock, FakeWorld, Hooks, base_config
 from switchboard.app import create_app
+from switchboard.blocks._routine_retry import POST_ATTEMPTS
+from switchboard.chat_routing import TRANSPORT_FAILURE_S, problem_key, relay_batch
 from switchboard.core import Switchboard
 from test_listen import ingest, opened
 
@@ -371,7 +373,7 @@ def test_slack_audits_a_published_delegate_as_queued_when_routine_did_not_fire(t
         client.portal.call(intake.refresh)
         client.portal.call(core.slack.ingest, "a2a", mention("claude Route this"))
         [queued] = core.audit.recent(action="routed", outcome="queued")
-        [item] = [item for item in core.inbox.read(owner="full")["items"] if item["kind"] == "message"]
+        [item] = [item for item in core.inbox.read(owner="full")["items"] if item["kind"] == "message" and item["from"].get("kind") != "system"]
         [audit] = [row for row in core.slack.store.recent_audit() if row["action"] == "routed"]
         assert audit["detail"]["outcome"] == "queued" and queued["ref"] == audit["detail"]["handle"] == item["handle"]
         assert not core.store.one("SELECT 1 FROM chat_pending")
@@ -404,6 +406,184 @@ def test_slack_selected_agent_wakes_on_work_but_not_passive_items(tmp_path):
         assert out["status"] == "sent" and out["thread_ts"] == "1700000500.000003"
         client.portal.call(core.slack.ingest, "a2a", mention("full New addressed work", ts="1700000500.000004"))
         assert len(routine) == 2 and handle in json.loads(routine[-1].content)["text"]
+
+
+def test_slack_addressed_routine_retries_without_a_second_inbox_item(tmp_path, monkeypatch):
+    from test_slack_replies import build, mention
+
+    core, _, routine = build(tmp_path)
+    clock = Clock(core.clock())
+    monkeypatch.setattr(core, "clock", clock)
+    monkeypatch.setattr(core.store, "clock", clock)
+    http = core.blocks["claude-routine"].http
+    post = http.post
+    attempts = []
+
+    async def exhaust_provider_retries(*args, **kw):
+        attempts.append(1)
+        return httpx.Response(503) if len(attempts) <= POST_ATTEMPTS else await post(*args, **kw)
+
+    monkeypatch.setattr(http, "post", exhaust_provider_retries)
+    with TestClient(create_app(core)) as client:
+        intake = core.blocks["slack"]
+        client.portal.call(intake.refresh)
+        rt = core.slack.runtime("a2a")
+        rt.cfg = replace(rt.cfg, default_target="agent:full")
+        event = mention("Wake the selected agent")
+        client.portal.call(core.slack.ingest, "a2a", event)
+        client.portal.call(core.slack.ingest, "a2a", event)
+        [item] = addressed(core, "full")
+        assert len(attempts) == POST_ATTEMPTS and not routine
+        assert core.owner_notices()[0]["key"] == problem_key("slack", "a2a", "wake")
+        clock.t += 61
+        client.portal.call(intake._retry_pending)
+        assert len(attempts) == POST_ATTEMPTS + 1 and len(routine) == 1 and item["handle"] in json.loads(routine[0].content)["text"]
+        client.portal.call(core.slack.ingest, "a2a", event)
+        clock.t += 61
+        client.portal.call(intake._retry_pending)
+        assert len(attempts) == POST_ATTEMPTS + 1 and addressed(core, "full") == [item] and not core.owner_notices()
+
+
+def test_slack_releases_an_owner_claim_after_an_intake_exception(slack_app, monkeypatch):
+    from test_slack_replies import mention
+
+    core, client, _, _, _, _, _ = slack_app
+    intake = core.blocks["slack"]
+    deliver = intake.deliver
+
+    async def fail_once(*args, **kw):
+        monkeypatch.setattr(intake, "deliver", deliver)
+        raise RuntimeError("temporary write failure")
+
+    monkeypatch.setattr(intake, "deliver", fail_once)
+    event = mention("full Try again")
+    with pytest.raises(RuntimeError, match="temporary write failure"):
+        client.portal.call(core.slack.ingest, "a2a", event)
+    assert client.portal.call(core.slack.ingest, "a2a", event)["target"] == "full"
+    assert client.portal.call(core.slack.ingest, "a2a", event) is None
+    assert len(addressed(core, "full")) == 1
+
+
+def test_slack_captain_falls_back_after_unconfirmed_ephemeral(slack_app, monkeypatch):
+    core, _, world, _, _, _, message = slack_app
+    monkeypatch.delitem(core.slack.targets, "captain", raising=False)
+    world.canned["chat_postEphemeral"] = lambda *_: {"ok": False}
+    message("captain first private request")
+    message("captain second private request")
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("slack", "a2a", "captain")
+    [post] = [kw for _, method, kw in world.calls if method == "chat_postEphemeral"]
+    assert "Captain" in post["text"] and "private request" not in post["text"]
+
+
+def test_slack_no_target_hints_are_limited_to_their_channel(slack_app):
+    core, _, world, _, _, command, message = slack_app
+    other = "COTHER1234"
+    message("Find a target")
+    message("Find another target", channel=other)
+    message("Still need a target", channel=other)
+    command("use full")
+    message("Use configured full")
+    message("Still waiting here", channel=other)
+    channels = [kw["channel"] for _, method, kw in world.calls if method == "chat_postEphemeral" and "/swb use" in kw["text"]]
+    assert channels == [CHANNEL, other]
+    assert not core.owner_notices()
+
+
+def test_slack_relay_acknowledges_pending_approval_as_terminal(slack_app, monkeypatch):
+    core, client, _, _, _, _, _ = slack_app
+    block = core.blocks["slack"]
+    reader = "test-slack-relay"
+    thread = "1700000500.000001"
+
+    async def exercise():
+        handle = core.inbox.open_handle(owner=reader, destination="slack", ref=thread, project=None, title=None, meta={"slack_trust": "owner"})
+        cursors = [await core.inbox.add(handle, "final", {"text": text}) for text in ("requires approval", "sent afterward")]
+        core.slack.store.add_relay(handle, "a2a", CHANNEL, thread, "full")
+        posts = []
+
+        async def submit(key, workspace, identity, action, params, **kw):
+            posts.append(params["text"])
+            return {"status": "pending_approval", "request_id": "test_approval"} if len(posts) == 1 else {"status": "sent"}
+
+        monkeypatch.setattr(core.slack.gate, "submit", submit)
+        await relay_batch(core, reader, reader, block.relay)
+        assert posts == ["requires approval", "sent afterward"]
+        assert core.inbox.read(owner=reader, reader=reader, advance=False)["cursor"] == cursors[-1]
+        [notice] = core.store.q("SELECT handle FROM owner_notices WHERE key=?", (problem_key("slack", "a2a", "reply_pending"),))
+        row = core.store.one("SELECT data FROM inbox WHERE handle=? UNION ALL SELECT data FROM owner_delivery_pending WHERE handle=?",
+                             (notice["handle"], notice["handle"]))
+        assert "requires approval" not in row["data"] and "owner approval required" in row["data"]
+
+    client.portal.call(exercise)
+
+
+@pytest.mark.parametrize("legacy_item", [False, True])
+def test_slack_relay_progresses_after_an_item_or_post_follow_up_fails(slack_app, monkeypatch, caplog, legacy_item):
+    core, client, _, _, _, _, _ = slack_app
+    block = core.blocks["slack"]
+    reader = "test-slack-relay"
+    thread = "1700000500.000001"
+
+    async def exercise():
+        meta = {"slack_trust": "owner"}
+        if legacy_item:
+            meta.update(channel_mode={"mode": "triage"}, slack_thread={"workspace": "a2a", "target": "full", "channel": CHANNEL})
+        first = core.inbox.open_handle(owner=reader, destination="slack", ref=thread, project=None, title=None, meta=meta)
+        last = core.inbox.open_handle(owner=reader, destination="slack", ref=thread, project=None, title=None, meta={"slack_trust": "owner"})
+        for handle in (first, last):
+            core.slack.store.add_relay(handle, "a2a", CHANNEL, thread, "full")
+        await core.inbox.add(first, "final", {"text": "first reply"})
+        cursor = await core.inbox.add(last, "final", {"text": "last reply"})
+        posts, receipts = [], []
+        ack = core.inbox.ack
+
+        async def submit(key, workspace, identity, action, params, **kw):
+            posts.append(params["text"])
+            return {"status": "sent"}
+
+        def verify_receipt(reader, cursor):
+            receipts.append(core.store.one("SELECT disposition FROM chat_relay_receipts WHERE reader=? AND cursor=?", (reader, cursor))["disposition"])
+            return ack(reader, cursor)
+
+        def fail_cleanup(key):
+            raise RuntimeError("private transport detail")
+
+        monkeypatch.setattr(core.slack.gate, "submit", submit)
+        monkeypatch.setattr(core.inbox, "ack", verify_receipt)
+        if not legacy_item:
+            monkeypatch.setattr(core, "owner_notice_clear", fail_cleanup)
+        await relay_batch(core, reader, reader, block.relay, on_error=block._relay_failed)
+        assert posts == (["last reply"] if legacy_item else ["first reply", "last reply"])
+        assert receipts == (["error", "sent"] if legacy_item else ["sent", "sent"])
+        assert core.inbox.read(owner=reader, reader=reader, advance=False) == {"items": [], "cursor": cursor}
+
+    client.portal.call(exercise)
+    assert "private transport detail" not in caplog.text
+    assert ("stopped relaying" if legacy_item else "relay follow-up failed") in caplog.text
+
+
+def test_slack_poll_health_marks_only_the_failed_workspace(slack_app, monkeypatch):
+    core, _, _, _, _, _, _ = slack_app
+    block = core.blocks["slack"]
+    clock = Clock(core.clock())
+    monkeypatch.setattr(core, "clock", clock)
+    block._poll_result("a2a", False)
+    assert not core.owner_notices()
+    failed_at = clock()
+    clock.t += TRANSPORT_FAILURE_S
+    block._poll_result("private", True)
+    block._poll_result("a2a", False)
+    block._poll_result("a2a", False)
+    assert block.status()["poll_health"] == {
+        "a2a": {"last_success": None, "error_since": failed_at, "degraded": True},
+        "private": {"last_success": clock(), "error_since": None, "degraded": False},
+    }
+    [notice] = core.owner_notices()
+    assert notice["key"] == problem_key("slack", "a2a", "poll")
+    block._poll_result("a2a", True)
+    assert not core.owner_notices()
+    assert block.status()["poll_health"]["a2a"] == {"last_success": clock(), "error_since": None, "degraded": False}
 
 
 def test_slack_uses_locked_global_route_instead_of_an_explicit_send(opened, capy):

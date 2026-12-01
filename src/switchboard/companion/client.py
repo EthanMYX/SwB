@@ -7,14 +7,14 @@ import random
 import re
 import socket
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Awaitable, Callable
 from pathlib import Path
 from typing import Any
 
 import httpx
 
 from .. import USER_AGENT, __version__
-from . import PROTOCOL, REPAIR_CAPABILITIES, UPDATE_REQUIRED
+from . import PROTOCOL, REPAIR_CAPABILITIES, REPORTED_PROBLEMS, UPDATE_REQUIRED
 from .caps.base import Capability, CapabilityError, CompanionContext, JobContext
 from .harness import harness
 from .macos_app import UpdateStatus
@@ -31,6 +31,67 @@ class Disconnected(Exception):
 
 class PairAgain(CompanionError):
     pass
+
+
+class Health:
+    def __init__(self, runtime: Runtime) -> None:
+        self.runtime = runtime
+        self.changed = asyncio.Event()
+        self.active: dict[str, set[str]] = {}
+        self.failed: set[str] = set()
+        self.reported: set[str] = set()
+        self.recovered: set[str] = set()
+
+    def seed(self, problems: list[Any]) -> None:
+        self.reported = {key for key in problems if isinstance(key, str) and key in REPORTED_PROBLEMS}
+        self.changed.set()
+        self._show()
+
+    def _show(self) -> None:
+        self.runtime.problems(sorted(set(self.active) | (self.reported - self.recovered)))
+
+    def change(self, problem: str, failed: bool, *, source: str = "") -> None:
+        if failed:
+            sources = self.active.get(problem)
+            if sources is not None:
+                sources.add(source)
+                return
+            self.active[problem] = {source}
+            if problem not in self.reported:
+                self.failed.add(problem)
+            self.recovered.discard(problem)
+        else:
+            if sources := self.active.get(problem):
+                sources.discard(source)
+                if not sources:
+                    del self.active[problem]
+            if problem in self.active:
+                return
+            if problem in self.recovered or (problem not in self.failed and problem not in self.reported):
+                return
+            self.recovered.add(problem)
+        self.changed.set()
+        self._show()
+
+    async def sync(self, client: httpx.AsyncClient) -> None:
+        while True:
+            await self.changed.wait()
+            self.changed.clear()
+            try:
+                for problem in sorted(self.failed):
+                    await _post(client, "health", {"problem": problem, "failed": True})
+                    self.failed.discard(problem)
+                    self.reported.add(problem)
+                for problem in sorted(self.recovered & self.reported):
+                    if problem not in self.active:
+                        await _post(client, "health", {"problem": problem, "failed": False})
+                        self.reported.discard(problem)
+                        if problem in self.active:
+                            self.failed.add(problem)
+                        self.recovered.discard(problem)
+            except httpx.HTTPError:
+                await asyncio.sleep(5)
+                self.changed.set()
 
 
 def _client(url: str, key: str | None = None) -> httpx.AsyncClient:
@@ -169,12 +230,17 @@ def _job(data: str) -> tuple[str, str, str, dict[str, Any]] | None:
 
 async def _execute(
     client: httpx.AsyncClient, caps: dict[str, Capability], job_id: str, capability: str, action: str, args: dict[str, Any],
+    health: Health, defer_result: Callable[[Awaitable[None]], asyncio.Task[None]],
 ) -> None:
     async def progress(data: dict[str, Any]) -> None:
         try:
             await _post(client, "results", {"job_id": job_id, "progress": data})
         except httpx.HTTPError:
-            pass
+            health.change("progress_post", True)
+            if (capability, action) == ("imessage", "watch"):
+                raise CapabilityError("SwB could not accept iMessage progress.") from None
+        else:
+            health.change("progress_post", False)
 
     async def claim(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
         return await _post_json(client, "claims", {"job_id": job_id, "kind": kind, "payload": payload},
@@ -194,24 +260,57 @@ async def _execute(
             result = {"ok": False, "error": str(error)}
         except Exception:
             result = {"ok": False, "error": "The device action failed."}
-    try:
-        await _post(client, "results", {"job_id": job_id, **result})
-    except httpx.HTTPError:
-        pass
+    await asyncio.shield(defer_result(_post_result(client, job_id, result, health)))
 
 
-async def _run_capability(client: httpx.AsyncClient, companion_id: str, cap: Capability) -> None:
+async def _post_result(client: httpx.AsyncClient, job_id: str, result: dict[str, Any], health: Health) -> None:
+    for delay in (0, 0.25, 1, 3, 10):
+        if delay:
+            await asyncio.sleep(delay)
+        try:
+            await _post(client, "results", {"job_id": job_id, **result})
+        except httpx.HTTPStatusError as error:
+            if error.response.status_code < 500 and error.response.status_code not in (408, 429):
+                return
+        except httpx.HTTPError:
+            pass
+        else:
+            health.change("result_post", False)
+            return
+    health.change("result_post", True)
+
+
+async def _run_capability(client: httpx.AsyncClient, companion_id: str, cap: Capability, health: Health | None = None) -> None:
+    delay = 1
+    loop = asyncio.get_running_loop()
+
+    def report(problem: str, failed: bool) -> None:
+        if health is not None:
+            health.change(problem, failed, source=cap.id if problem == "capability_loop" else "")
+
     async def emit(kind: str, payload: dict[str, Any]) -> dict[str, Any]:
         endpoint = f"emit?kind={MEMORY_SYNC_EVENT}" if kind == MEMORY_SYNC_EVENT else "emit"
-        return await _post_json(client, endpoint, {"capability": cap.id, "kind": kind, "payload": payload},
-                                "SwB could not accept the device event.")
+        result = await _post_json(client, endpoint, {"capability": cap.id, "kind": kind, "payload": payload},
+                                  "SwB could not accept the device event.")
+        report("capability_loop", False)
+        return result
 
-    try:
-        await cap.run(CompanionContext(companion_id, emit))
-    except Disconnected:
-        raise
-    except Exception:
-        pass
+    ctx = CompanionContext(companion_id, emit, report)
+    while True:
+        started = loop.time()
+        try:
+            await cap.run(ctx)
+        except Disconnected:
+            raise
+        except Exception:
+            report("capability_loop", True)
+            if loop.time() - started >= 30:
+                delay = 1
+            await asyncio.sleep(delay)
+            delay = min(delay * 2, 60)
+        else:
+            report("capability_loop", False)
+            return
 
 
 async def run(state: CompanionState, path: Path, caps: dict[str, Capability]) -> None:
@@ -220,70 +319,15 @@ async def run(state: CompanionState, path: Path, caps: dict[str, Capability]) ->
 
 
 async def _run(state: CompanionState, path: Path, caps: dict[str, Capability], runtime: Runtime) -> None:
-    delay = 1.0
     slots = asyncio.Semaphore(4)
     disconnected = False
     pair_again = False
+    health = Health(runtime)
+    seen: dict[str, None] = {}
     async with _client(state.url, state.device_key) as client:
         try:
-            while True:
-                active: dict[str, asyncio.Task[None]] = {}
-                hooks = []
-
-                async def execute(job_id: str, capability: str, action: str, args: dict[str, Any]) -> None:
-                    try:
-                        async with slots:
-                            await _execute(client, caps, job_id, capability, action, args)
-                    finally:
-                        active.pop(job_id, None)
-
-                async with asyncio.TaskGroup() as tasks:
-                    try:
-                        response = await client.post("hello", json={"version": __version__, "protocol": PROTOCOL,
-                                                                    **_hello(caps, state.name)})
-                        if response.status_code == 401:
-                            raise Disconnected
-                        if response.status_code == 403:
-                            pair_again = True
-                            break
-                        try:
-                            hello = response.json()
-                        except (ValueError, RecursionError):
-                            hello = None
-                        if ((response.is_success or response.status_code == 426) and isinstance(hello, dict)
-                                and type(minimum := hello.get("min_protocol")) is int and minimum > PROTOCOL):
-                            print(UPDATE_REQUIRED, file=sys.stderr, flush=True)
-                            return
-                        response.raise_for_status()
-                        async with client.stream("GET", "events", headers={"Accept": "text/event-stream"},
-                                                 timeout=httpx.Timeout(15, read=75)) as response:
-                            if response.status_code == 401:
-                                raise Disconnected
-                            response.raise_for_status()
-                            if response.headers.get("content-type", "").partition(";")[0] != "text/event-stream":
-                                raise httpx.StreamError("Unexpected event stream.")
-                            runtime.connection("Connected")
-                            harness().reset_reports()
-                            hooks = [tasks.create_task(_run_capability(client, state.companion_id, cap))
-                                     for cap in caps.values()]
-                            first_ping = True
-                            async for event, data in _events(response):
-                                if event == "revoked":
-                                    raise Disconnected
-                                if event == "job" or (event == "ping" and not first_ping):
-                                    delay = 1.0
-                                if event == "ping":
-                                    first_ping = False
-                                if event == "job" and (job := _job(data)) and job[0] not in active:
-                                    active[job[0]] = tasks.create_task(execute(*job))
-                    except (httpx.HTTPError, httpx.StreamError):
-                        pass
-                    finally:
-                        for task in (*hooks, *active.values()):
-                            task.cancel()
-                runtime.connection("Reconnecting")
-                await asyncio.sleep(max(1, min(60, random.uniform(0.8, 1.2) * delay)))
-                delay = min(delay * 2, 60.0)
+            async with asyncio.TaskGroup() as results:
+                pair_again = await _connected(state, client, caps, slots, health, seen, results)
         except* Disconnected:
             disconnected = True
     if pair_again:
@@ -291,3 +335,74 @@ async def _run(state: CompanionState, path: Path, caps: dict[str, Capability], r
     if disconnected:
         state.clear(path)
         print(DISCONNECTED, flush=True)
+
+
+async def _connected(
+    state: CompanionState, client: httpx.AsyncClient, caps: dict[str, Capability], slots: asyncio.Semaphore, health: Health,
+    seen: dict[str, None], results: asyncio.TaskGroup,
+) -> bool:
+    delay = 1.0
+    runtime = health.runtime
+    while True:
+        active: dict[str, asyncio.Task[None]] = {}
+        hooks = []
+
+        async def execute(job_id: str, capability: str, action: str, args: dict[str, Any]) -> None:
+            try:
+                async with slots:
+                    await _execute(client, caps, job_id, capability, action, args, health, results.create_task)
+            finally:
+                active.pop(job_id, None)
+
+        async with asyncio.TaskGroup() as tasks:
+            try:
+                response = await client.post("hello", json={"version": __version__, "protocol": PROTOCOL, "health_reports": True,
+                                                            **_hello(caps, state.name)})
+                if response.status_code == 401:
+                    raise Disconnected
+                if response.status_code == 403:
+                    return True
+                try:
+                    hello = response.json()
+                except (ValueError, RecursionError):
+                    hello = None
+                if ((response.is_success or response.status_code == 426) and isinstance(hello, dict)
+                        and type(minimum := hello.get("min_protocol")) is int and minimum > PROTOCOL):
+                    print(UPDATE_REQUIRED, file=sys.stderr, flush=True)
+                    return False
+                response.raise_for_status()
+                async with client.stream("GET", "events", headers={"Accept": "text/event-stream"},
+                                         timeout=httpx.Timeout(15, read=75)) as response:
+                    if response.status_code == 401:
+                        raise Disconnected
+                    response.raise_for_status()
+                    if response.headers.get("content-type", "").partition(";")[0] != "text/event-stream":
+                        raise httpx.StreamError("Unexpected event stream.")
+                    runtime.connection("Connected")
+                    harness().reset_reports()
+                    hooks = [tasks.create_task(_run_capability(client, state.companion_id, cap, health))
+                             for cap in caps.values()]
+                    if isinstance(hello, dict) and isinstance(problems := hello.get("problems"), list):
+                        health.seed(problems)
+                        hooks.append(tasks.create_task(health.sync(client)))
+                    first_ping = True
+                    async for event, data in _events(response):
+                        if event == "revoked":
+                            raise Disconnected
+                        if event == "job" or (event == "ping" and not first_ping):
+                            delay = 1.0
+                        if event == "ping":
+                            first_ping = False
+                        if event == "job" and (job := _job(data)) and job[0] not in seen and job[0] not in active:
+                            if len(seen) >= 1024:
+                                del seen[next(iter(seen))]
+                            seen[job[0]] = None
+                            active[job[0]] = tasks.create_task(execute(*job))
+            except (httpx.HTTPError, httpx.StreamError):
+                pass
+            finally:
+                for task in (*hooks, *active.values()):
+                    task.cancel()
+        runtime.connection("Reconnecting")
+        await asyncio.sleep(max(1, min(60, random.uniform(0.8, 1.2) * delay)))
+        delay = min(delay * 2, 60.0)

@@ -7,17 +7,27 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { agentLogo, agentToolLabel, sessionIdentity } from "@/lib/agent-identity"
+import { targetIdentity } from "@/lib/target-identity"
 import { cn } from "@/lib/utils"
 import type { Mode, ModeChanges, ModeRow, ModesStatus, ModeTarget, TriageAction } from "@/lib/channel-modes"
+import { useFormat, useT } from "../../i18n"
+import type { MessageKey } from "../../i18n/runtime"
 
-const modeLabel = { off: "Off", watch: "Watch", assist: "Assist", triage: "Triage", work: "Work", inherit: "Inherit" }
-const sources = { override: "Override", channel: "From channel", space: "From space", project: "From project", default: "Default", legacy: "From earlier settings" }
-const actionLabel = { reply: "Reply", label: "Label", comment: "Comment", open_issue: "Open issue", link_duplicate: "Link duplicate", notify_owner: "Notify owner" }
+const modeLabel = {
+  off: "channelModes.off", watch: "channelModes.watch", assist: "channelModes.assist",
+  triage: "channelModes.triage", work: "channelModes.work", inherit: "channelModes.inherit",
+} as const satisfies Record<ModeChanges["mode"], MessageKey>
+const sources = {
+  override: "channelModes.override", channel: "channelModes.fromChannel", space: "channelModes.fromSpace",
+  project: "channelModes.fromProject", default: "channelModes.default", legacy: "channelModes.fromEarlierSettings",
+} as const satisfies Record<ModeRow["source"], MessageKey>
+const actionLabel = {
+  reply: "channelModes.reply", label: "channelModes.label", comment: "channelModes.comment",
+  open_issue: "channelModes.openIssue", link_duplicate: "channelModes.linkDuplicate", notify_owner: "channelModes.notifyOwner",
+} as const satisfies Record<TriageAction, MessageKey>
 const issueActions = new Set<TriageAction>(["label", "comment", "open_issue", "link_duplicate"])
 const menuButton = cn("min-h-8 max-w-full justify-between gap-2 px-2 [&_svg]:size-3.5")
 const settingsUrl = /^https:\/\/github\.com\/(?:organizations\/[\w-]+\/)?settings\/installations\/\d+$/
-const reportDate = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" })
 
 export function rowName(row: ModeRow) {
   return row.name ?? (row.channel || row.space)
@@ -31,35 +41,24 @@ export function ModeMenu({ label, value, options, reset, disabled, onChange }: {
   label: string; value?: ModeChanges["mode"]; options: Mode[]; reset: boolean; disabled: boolean;
   onChange: (value: ModeChanges["mode"]) => void
 }) {
+  const t = useT()
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className={menuButton} aria-label={label} disabled={disabled}>
-          {value ? modeLabel[value] : "Mode"} <ChevronDown aria-hidden />
+          {t(value ? modeLabel[value] : "console.mode")} <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start">
         <DropdownMenuRadioGroup value={value ?? ""} onValueChange={next => {
           if (next === "inherit" || options.includes(next as Mode)) onChange(next as ModeChanges["mode"])
         }}>
-          {options.map(mode => <DropdownMenuRadioItem key={mode} value={mode}>{modeLabel[mode]}</DropdownMenuRadioItem>)}
-          {reset && <><DropdownMenuSeparator /><DropdownMenuRadioItem value="inherit">Reset to inherit</DropdownMenuRadioItem></>}
+          {options.map(mode => <DropdownMenuRadioItem key={mode} value={mode}>{t(modeLabel[mode])}</DropdownMenuRadioItem>)}
+          {reset && <><DropdownMenuSeparator /><DropdownMenuRadioItem value="inherit">{t("channelModes.resetToInherit")}</DropdownMenuRadioItem></>}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-function targetIdentity(target: ModeTarget) {
-  if (target.kind === "session") return sessionIdentity({
-    name: target.name, kind: target.agent || target.persona?.id || target.block || target.kind,
-    harness: target.harness, detail: target.detail, avatarUrl: target.console_avatar_url,
-  })
-  return {
-    label: target.kind === "agent" ? agentToolLabel(target.name) : target.name,
-    kind: target.kind === "agent" ? agentLogo(target.id) : target.kind,
-    avatarUrl: target.console_avatar_url,
-  }
 }
 
 function TargetIdentity({ identity }: { identity: ReturnType<typeof targetIdentity> }) {
@@ -75,6 +74,8 @@ export function TargetMenu({ label, address, targets, unavailable, busy, bulk, d
   label: string; address?: string | null; targets: ModeTarget[]; unavailable: boolean; busy: boolean; bulk?: boolean;
   disabled: boolean; onChange: (address: string) => void
 }) {
+  const t = useT()
+  const format = useFormat()
   const key = address?.toLowerCase()
   const active = key ? targets.find(target => target.address.toLowerCase() === key || target.slugs.includes(key)) : null
   return (
@@ -82,14 +83,15 @@ export function TargetMenu({ label, address, targets, unavailable, busy, bulk, d
       <DropdownMenuTrigger asChild>
         <Button variant="outline" size="sm" className={menuButton} aria-label={label} title={address || undefined} disabled={disabled}>
           {active ? <TargetIdentity identity={targetIdentity(active)} />
-            : <span className="truncate">{bulk ? "Target" : address === "" ? "Inherit target" : address ? "Agent unavailable" : "Choose target"}</span>}
+            : <span className="truncate">{t(bulk ? "console.target" : address === "" ? "channelModes.inheritTarget"
+              : address ? "channelModes.agentUnavailable" : "channelModes.chooseTarget")}</span>}
           <ChevronDown aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="max-w-channel-menu">
         <DropdownMenuRadioGroup value={active?.address ?? (address === "" ? "" : undefined)}
           onValueChange={onChange}>
-          <DropdownMenuRadioItem value="">Inherit target</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="">{t("channelModes.inheritTarget")}</DropdownMenuRadioItem>
           {targets.map(target => {
             const identity = targetIdentity(target)
             return <DropdownMenuRadioItem key={target.address} value={target.address} title={target.address} textValue={identity.label}>
@@ -99,7 +101,8 @@ export function TargetMenu({ label, address, targets, unavailable, busy, bulk, d
         </DropdownMenuRadioGroup>
         {(busy || unavailable || targets.length === 0) && (
           <div className="px-2.5 py-2 text-caption text-muted-foreground" role="status">
-            {unavailable ? "Targets unavailable" : busy ? "Loading targets…" : "Available targets 0"}
+            {unavailable ? t("channelModes.targetsUnavailable") : busy ? t("channelModes.loadingTargets")
+              : t("channelModes.availableTargets", { count: format.number(0) })}
           </div>
         )}
       </DropdownMenuContent>
@@ -123,9 +126,11 @@ function issuePermissions(row: ModeRow, status: ModesStatus) {
 
 export function ChannelModeRow({ row, status, targets, targetsUnavailable, targetsBusy, draft, error, selected, busy, onSelect, onChange }: {
   row: ModeRow; status: ModesStatus; targets: ModeTarget[]; targetsUnavailable: boolean; targetsBusy: boolean;
-  draft?: Partial<ModeChanges>; error?: string; selected: boolean; busy: boolean;
+  draft?: Partial<ModeChanges>; error?: MessageKey; selected: boolean; busy: boolean;
   onSelect: () => void; onChange: (changes: Partial<ModeChanges>) => void
 }) {
+  const t = useT()
+  const format = useFormat()
   const detailId = useId()
   const [open, setOpen] = useState(false)
   const name = rowName(row)
@@ -140,7 +145,7 @@ export function ChannelModeRow({ row, status, targets, targetsUnavailable, targe
     <>
       <tr className="border-b max-md:grid max-md:grid-cols-auto-fill-auto max-md:gap-x-2 max-md:py-2">
         <td className={rowCell}>
-          <input type="checkbox" aria-label={`Select ${name}`} checked={selected} onChange={onSelect} disabled={busy}
+          <input type="checkbox" aria-label={t("channelModes.selectChannel", { name })} checked={selected} onChange={onSelect} disabled={busy}
             className="size-4 align-middle accent-primary" />
         </td>
         <td className={rowCell}>
@@ -152,41 +157,43 @@ export function ChannelModeRow({ row, status, targets, targetsUnavailable, targe
         </td>
         <td className={rowCell}>
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <ModeMenu label={`Mode for ${name}`} value={mode} options={modeOptions(row, status)}
+            <ModeMenu label={t("channelModes.modeForChannel", { name })} value={mode} options={modeOptions(row, status)}
               reset={row.override_channel != null || !!draft} disabled={busy} onChange={value => onChange({ mode: value })} />
-            {!draft?.mode && <span className="text-caption text-muted-foreground">{sources[row.source]}</span>}
+            {!draft?.mode && <span className="text-caption text-muted-foreground">{t(sources[row.source])}</span>}
           </div>
         </td>
         <td className={`${rowCell} max-md:col-start-2`}>
-          <TargetMenu label={`Target for ${name}`} address={target} targets={targets}
+          <TargetMenu label={t("channelModes.targetForChannel", { name })} address={target} targets={targets}
             unavailable={targetsUnavailable} busy={targetsBusy} disabled={busy || inherited}
             onChange={address => onChange({ target: address })} />
         </td>
         <td className={`${rowCell} text-right`}>
           <Button variant="ghost" size="sm" className="min-h-8 px-2 text-muted-foreground hover:text-foreground"
-            aria-label={`Details for ${name}`} aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(!open)}>
-            Details <ChevronDown aria-hidden className={open ? "rotate-180" : undefined} />
+            aria-label={t("channelModes.detailsForChannel", { name })} aria-expanded={open} aria-controls={detailId} onClick={() => setOpen(!open)}>
+            {t("channelModes.details")} <ChevronDown aria-hidden className={open ? "rotate-180" : undefined} />
           </Button>
         </td>
       </tr>
-      {error && <tr className="border-b max-md:block"><td colSpan={5} className="pb-2 ps-7"><p role="alert" className="text-destructive">{error}</p></td></tr>}
+      {error && <tr className="border-b max-md:block"><td colSpan={5} className="pb-2 ps-7"><p role="alert" className="text-destructive">{t(error)}</p></td></tr>}
       <tr id={detailId} hidden={!open} className="border-b max-md:[&:not([hidden])]:block">
         <td colSpan={5} className="space-y-3 py-3 ps-7 max-md:block">
           {row.digest && (
             <dl className="flex flex-wrap gap-x-4 gap-y-1 text-caption">
-              <div className="flex gap-1"><dt className="text-muted-foreground">Pending messages</dt><dd>{row.digest.pending}</dd></div>
-              {row.digest.next_at !== null && <div className="flex gap-1"><dt className="text-muted-foreground">Next report</dt>
-                <dd>{reportDate.format(row.digest.next_at * 1000)}</dd></div>}
-              <div className="flex gap-1"><dt className="text-muted-foreground">Destination</dt><dd><Link to="/inbox" className="underline">Inbox</Link></dd></div>
+              <div className="flex gap-1"><dt className="text-muted-foreground">{t("channelModes.pendingMessages")}</dt>
+                <dd>{format.number(row.digest.pending, { useGrouping: false })}</dd></div>
+              {row.digest.next_at !== null && <div className="flex gap-1"><dt className="text-muted-foreground">{t("channelModes.nextReport")}</dt>
+                <dd>{format.date(row.digest.next_at * 1000, { dateStyle: "medium", timeStyle: "short" })}</dd></div>}
+              <div className="flex gap-1"><dt className="text-muted-foreground">{t("channelModes.destination")}</dt>
+                <dd><Link to="/inbox" className="underline">{t("nav.inbox")}</Link></dd></div>
             </dl>
           )}
           {status.schema.actions.length > 0 && row.kind !== "dm" && (
             <fieldset>
-              <legend className="text-label-sm">Triage actions</legend>
+              <legend className="text-label-sm">{t("channelModes.triageActions")}</legend>
               <div className="mt-1 grid max-w-170 gap-x-6 gap-y-0.5 sm:grid-cols-2 xl:grid-cols-3">
                 {status.schema.actions.map(action => (
                   <label key={action} className="flex min-h-9 items-center justify-between gap-2 border-b py-1.5 has-disabled:text-muted-foreground">
-                    <span>{actionLabel[action]}</span>
+                    <span>{t(actionLabel[action])}</span>
                     <input role="switch" type="checkbox" checked={actions.includes(action)} className="peer sr-only"
                       disabled={busy || mode !== "triage" || (issueActions.has(action) && !issue.canWrite)}
                       onChange={event => onChange({ actions: event.currentTarget.checked
@@ -196,7 +203,7 @@ export function ChannelModeRow({ row, status, targets, targetsUnavailable, targe
                 ))}
               </div>
               {!issue.canWrite && issue.url && <a href={issue.url} target="_blank" rel="noreferrer"
-                className="mt-2 inline-block underline underline-offset-2">Review permissions</a>}
+                className="mt-2 inline-block underline underline-offset-2">{t("console.reviewPermissions")}</a>}
             </fieldset>
           )}
         </td>

@@ -12,7 +12,7 @@ from switchboard.auth import Principal
 from switchboard.connect import LOCAL_TOOL_CLIENT, Connections
 from switchboard.store import Store
 
-AGENTS = ("claude-code", "codex", "gemini-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "other")
+AGENTS = ("claude-code", "codex", "antigravity-cli", "goose", "opencode", "cline", "kiro", "qwen-code", "amp", "droid", "other")
 
 
 def connect(client, agent=None, token=STATIC_KEY):
@@ -66,14 +66,27 @@ def test_coding_agent_snippet_uses_remote_url_and_oauth_where_supported(make, ag
             assert out["next"][-2]["do"] == "Sign in to SwB from /mcp in Claude Code."
             assert snippet == f"claude mcp add --transport http --scope user swb {PUBLIC}/mcp"
             assert "Claude Code channel" in out["next"][-1]["do"]
+        elif agent == "droid":
+            assert setup["do"] == "Add SwB with this command."
+            assert snippet == f"droid mcp add swb {PUBLIC}/mcp --type http"
+            assert out["next"][-2]["do"] == "Run droid mcp auth to sign in to SwB."
         elif agent == "amp":
             assert snippet == f"amp mcp add swb {PUBLIC}/mcp"
             assert out["next"][-2]["do"] == "Sign in to SwB when Amp opens the browser."
         else:
             config = entry(agent, snippet)
-            assert (config.get("httpUrl") or config.get("url") or config["uri"]) == f"{PUBLIC}/mcp"
-            if agent in {"codex", "gemini-cli", "opencode", "cline"}:
+            assert (config.get("httpUrl") or config.get("serverUrl") or config.get("url") or config["uri"]) == f"{PUBLIC}/mcp"
+            if agent in {"codex", "opencode", "cline"}:
                 assert " swb" in out["next"][-2]["do"]
+            if agent == "antigravity-cli":
+                assert config == {"serverUrl": f"{PUBLIC}/mcp"}
+                assert "~/.gemini/config/mcp_config.json" in setup["do"]
+                assert out["next"][-2]["do"] == "Sign in when Antigravity CLI opens the browser, or open /mcp."
+
+
+def test_gemini_cli_choice_returns_antigravity_cli_settings(make):
+    _, client = make()
+    assert connect(client, "gemini-cli") == connect(client, "antigravity-cli")
 
 
 @pytest.mark.parametrize("agent", AGENTS)
@@ -255,9 +268,7 @@ def test_openclaw_preset_provides_channel_and_mcp_settings(make):
     assert json.loads(settings) == {
         "transport": "streamable-http", "url": paired["mcp_url"], "headers": {"Authorization": "Bearer ${SWB_KEY}"},
     }
-    assert install.splitlines() == [
-        "cd integrations/openclaw", "npm ci --omit=dev", 'openclaw plugins install --link --force --accept-capabilities "$PWD"',
-    ]
+    assert install == "swb hook openclaw --install-plugin"
     assert json.loads(channel) == {"channels": {"swb": {
         "enabled": True, "url": PUBLIC, "key": {"source": "env", "provider": "default", "id": "SWB_KEY"},
     }}}

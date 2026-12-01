@@ -1,0 +1,42 @@
+---
+title: Rex
+description: Rex のペインで動くエージェントを SwB に接続します。
+---
+
+Rex は Superlogical のターミナルアプリです。Rex サーバーは、セッションを動かし続けます。
+
+SwB は、開いている Rex のペインで動くエージェントに作業を送れます。ペインとは、Rex のターミナル内の 1 つの領域です。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## セットアップ用プロンプトをコピーする [#setup-prompt]
+
+<SetupPrompt name="rex" lang="ja" />
+
+プロンプトを SwB のオーナー権限を持つエージェントに貼り付けてください。エージェントは `connect(what="rex")` でセットアップの手順を取得します。
+
+Rex のペインで動くエージェントは、`connect(what="coding-agent")` で接続します。[ターミナルエージェント](/ja/docs/setup/coding-agent)の手順に従って、そのエージェントに SwB と[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。キーは非公開の設定に保存してください。
+
+Rex が動いているデバイスでコンパニオンを起動してください。Rex 0.1.0-preview.25 以降を使ってください。
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。ターミナルに入力欄が表示されたら、デバイスのワンタイムコードを入力してください。
+
+オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。`local:session:<companion>:rex:<block uuid>` の形式の送信先を探してください。その送信先にテストメッセージを送ってください。`result` で返信を確認してください。
+
+## リファレンス [#reference]
+
+デバイス上の Rex サーバーの各ターミナルペインが、1 つの送信先になります。ブロック ID は、Rex が各ペインに付ける一定の ID です。送信先には、ブロック ID のうち `block:` の後ろの部分を使います。
+
+SwB は、Claude Code、Codex、Antigravity CLI などが動くペインにメッセージを届けます。SwB がメッセージを貼り付けて Enter キーを押します。シェルやほかのプログラムが動くペインでは、メールボックスにメッセージを保管します。
+
+返信にはステータスフックを使います。Claude Code は `channel/hooks/hooks.json`、Codex は `integrations/codex/hooks.json` です。フックは、Rex が各ペインに設定する `REX_BLOCK` を読み取ります。ステータスフックが報告するまで、セッションの状態は `unknown` と表示されます。
+
+コンパニオンは、コマンド検索パスか `REX_BIN_DIR` で `rex` を探します。Rex は各ターミナルに `REX_BIN_DIR` を設定します。`rex version --json` で API リビジョンが 24 以降であることを確認してください。
+
+`rex` の検出に失敗したときは、`swb companion status` に `Rex is unavailable on this device.` と表示されます。更新が必要なときは `Update Rex to API revision 24 or later to use it with SwB.` と表示されます。
+
+ほかの Rex ホストのペインも一覧に出すには、`SWB_REX_HOSTS` に `rex hosts` のホスト名をカンマ区切りで設定してください。ホストとは、Rex サーバーが動いているコンピューターです。ステータスフックは、エージェントが動く場所で実行されます。返信が届くのは、コンパニオンと同じデバイスのペインです。ほかのホストで返信を受け取るには、そのホストでもコンパニオンを実行してください。

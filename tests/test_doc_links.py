@@ -145,13 +145,16 @@ def _assert_docs_target(url: str, latest: str) -> None:
     path = re.fullmatch(r"(?:/(?P<lang>[a-zA-Z-]+))?/docs/v(?P<version>\d+\.\d+)(?:/(?P<slug>.*))?", parts.path)
     assert path, url
     root = ROOT / "docs"
-    if path["version"] != latest:
-        root = root / "versions" / path["version"]
+    snapshot = root / "versions" / path["version"]
+    if snapshot.is_dir() or path["version"] != latest:
+        root = snapshot
     directory = root / (path["lang"] or "en")
     slug = (path["slug"] or "").strip("/").removesuffix(".mdx")
     page = directory / f"{slug}.mdx" if slug else directory / "index.mdx"
     if slug and not page.is_file():
         page = directory / slug / "index.mdx"
+    if not page.is_file() and re.fullmatch(r"setup/[^/]+", slug):
+        page = ROOT / "docs" / (path["lang"] or "en") / f"{slug}.mdx"
     assert page.is_file(), f"{url} has no page at {page}"
     anchor = unquote(parts.fragment.split("&", 1)[0])
     if anchor and not anchor.startswith("swb="):

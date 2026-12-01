@@ -1,0 +1,14 @@
+{
+  "title": "聊天平台与事件",
+  "pages": [
+    "../../setup/slack",
+    "../../setup/discord",
+    "../../setup/telegram",
+    "../../setup/lark",
+    "../../setup/matrix",
+    "../../setup/wechat",
+    "../../setup/imessage",
+    "../../setup/github",
+    "../../setup/webhooks"
+  ]
+}

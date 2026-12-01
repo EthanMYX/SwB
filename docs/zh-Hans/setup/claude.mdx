@@ -3,7 +3,9 @@ title: Claude
 description: 把 SwB 作为自定义连接器添加到你的 Claude 账号。
 ---
 
-连接器让 Claude 可以使用外部服务的工具。有了 SwB 连接器，Claude 就能读取你的项目、向其他智能体发送任务，并回复消息。
+Claude 是可通过专用应用或网站使用的 AI 助手。连接器让 Claude 可以使用外部服务的工具。有了 SwB 连接器，Claude 就能读取你的项目、向其他智能体发送任务，并回复消息。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 开始之前
 
@@ -64,19 +66,19 @@ https://swb.example.com/mcp
 
 在聊天中选择 **+** → **Connectors**，开启 SwB。如果是 Claude Project，在协调者聊天中操作。
 
+通过 [Claude Projects](/zh-Hans/docs/setup/claude-project) 从 SwB 启动已保存的任务。
+
 ## 智能体会做什么
 
-智能体调用 `connect(what="claude")`。SwB 返回 MCP 地址，并说明 OAuth 是否可用。使用 OAuth 时，你在浏览器中批准访问。
+智能体调用 `connect(what="claude")`。SwB 返回 MCP 地址，并说明 OAuth 是否可用。使用 OAuth 时，你在浏览器中批准访问。Claude 通过 OAuth 以 `claude` 的身份登录。
 
 智能体把点击路径和地址告诉你。你批准后，它再次调用 `connect`，SwB 会报告客户端已登录。
 
 ## 添加 SwB 技能
 
-在 Claude.ai 中打开 **Plugins**。在旧版界面中，打开 **Customize** → **Plugins**。选择 **Add** → **Add marketplace**。输入 `ZhehanZhang/SwB`。选择 **SwB**，再点击 **Add**。
+在 Claude.ai 中打开 **Customize**。选择 **Plugins**。选择 **Add marketplace**。输入 `ZhehanZhang/SwB`。选择 **SwB**。点击 **Add**。
 
 Claude.ai 会加载插件中的技能。Claude Projects 的新云端线程也会从同一账号加载这些技能。要在对话中使用 MCP 工具，请使用上文介绍的 SwB 自定义连接器。
-
-如果要使用特定版本，或工作区采用技能上传方式，请使用发行版中的 ZIP 文件。在 [GitHub Releases](https://github.com/ZhehanZhang/SwB/releases) 中打开对应版本。在 **Assets** 下下载 `swb-routine.zip`。打开 **Customize** → **Skills**。选择 **+** → **Create skill** → **Upload a skill**。上传 ZIP 文件。启用技能。
 
 ## 凭据
 

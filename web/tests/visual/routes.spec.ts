@@ -81,6 +81,21 @@ const agentSheets = [
   ["mailbox", "northwind-procurement-assistant-staging"],
 ] as const
 
+const issueReport = {
+  repo_url: "https://github.com/ZhehanZhang/SwB",
+  diagnostics: {
+    text: ["SwB 1.1.1", "Install uvx", "OS macOS 15.2 (Python 3.13.1)", "Deployment tunnel", "", "Log tail",
+      "2026-01-15 11:58:02 slack intake socket closed (1006)", "2026-01-15 11:58:04 slack intake connected"].join("\n"),
+    fields: { version: "1.1.1", install_method: "uvx", os: "macOS 15.2 (Python 3.13.1)", deployment: "tunnel", agent: "" },
+  },
+  drafts: [{
+    id: "ir_visual", agent: "claude-code", created_at: 1768477680, notice: null,
+    title: "Slack replies stop after a socket reconnect", summary: "Agent replies stay in the outbox after the Slack socket reconnects.",
+    what_happened: "New replies stay held in the outbox.", expected: "Replies post to the Slack thread.",
+    steps: "Restart the Slack block and send a message.", notes: "",
+  }],
+}
+
 const scenarios: Scenario[] = [
   { name: "overview", path: "/", seeds: all },
   { name: "agents", path: "/agents", seeds: all },
@@ -114,12 +129,9 @@ const scenarios: Scenario[] = [
   })),
   ...agentSheets.map(([kind, id]) => ({
     name: `agent-${kind}`, path: `/agents/${id}`, ready: async (page: Page) => {
-      await expect(page.getByRole("tab", { name: "Overview", exact: true })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("heading", { name: "Details", exact: true }).first()).toBeVisible()
     },
   })),
-  { name: "agent-tab-routines", path: "/agents/release-captain", selectedTab: "Routines" },
-  { name: "agent-tab-tokens", path: "/agents/ak_000000000009", selectedTab: "Tokens" },
-  { name: "agent-tab-activity", path: "/agents/jam_EXAMPLEMERIDIAN", selectedTab: "Activity" },
   ...["Routes", "Tokens", "Memory", "Messages"].map((name) => ({
     name: `audit-${name.toLowerCase()}`, path: "/audit", selectedTab: name,
   })),
@@ -145,11 +157,9 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "agent-revoke-inline", path: "/agents/northwind-procurement-assistant-staging", interact: async (page) => {
-      await page.getByRole("tab", { name: "Tokens", exact: true }).press("Space")
-      await expectActiveTab(page, "Tokens")
-      await button(page, "Revoke").first().click()
-      await expect(button(page, "Revoke token")).toBeVisible()
+    name: "agent-revoke-confirm", path: "/agents/northwind-procurement-assistant-staging", interact: async (page) => {
+      await button(page, /^Revoke ak_/).first().click()
+      await expect(page.getByRole("alertdialog", { name: /^Revoke ak_.+\?$/ })).toBeVisible()
     },
   },
   {
@@ -260,6 +270,14 @@ const scenarios: Scenario[] = [
     }, interact: async (page) => {
       await button(page, "Pair a device").click()
       await expect(page.getByLabel("Pairing code", { exact: true })).toHaveText("ABCDE-FGHJK")
+    },
+  },
+  {
+    name: "dialog-issue-report", path: "/settings", prepare: async (page) => {
+      await page.route("**/api/issue-report**", (route) => route.fulfill({ json: issueReport }))
+    }, interact: async (page) => {
+      await button(page, "Report an issue").click()
+      await expect(page.getByRole("dialog", { name: "Report an issue" }).getByRole("textbox", { name: "Title" })).toHaveValue(issueReport.drafts[0].title)
     },
   },
   {

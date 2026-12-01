@@ -9,6 +9,8 @@ from unittest.mock import patch
 
 import httpx
 import pytest
+
+from switchboard.config import INSTANCE_DB
 import yaml
 from starlette.testclient import TestClient
 
@@ -92,7 +94,7 @@ def test_no_config_starts_default_blocks_and_reports_missing_env(tmp_path, monke
     assert health["block_setup"]["dots"] == {"enabled": False, "missing_env": []}
     assert core.cfg.branding == Branding("SwB", "swb", None, "#64748b", None)
     assert core.cfg.timezone == "UTC"
-    assert (tmp_path / "data" / "switchboard.db").is_file()
+    assert (tmp_path / "data" / INSTANCE_DB).is_file()
     assert "capy: off (missing env: CAPY_API_KEY, CAPY_API_KEY_SERVICE)" in _display("switchboard_status", health)
 
 

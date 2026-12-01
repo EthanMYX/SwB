@@ -1,0 +1,20 @@
+---
+title: 接入 Feishu / Lark
+description: 将自建应用接入 SwB。
+---
+
+<SetupPrompt name="lark" lang="zh-Hans" />
+
+将设置提示词交给有 SwB 所有者权限的智能体。
+
+打开[飞书](https://open.feishu.cn/app)或 [Lark](https://open.larksuite.com/app) 的开发者后台。
+
+创建自建应用。添加机器人功能。按提示词开通权限。
+
+打开 SwB 服务器上的 `/connections/lark`。在表单中保存四项凭据。
+
+从同一页面复制请求地址。在**事件与回调**中选择**将事件发送至开发者服务器**。
+
+在开放平台保存请求地址。添加 `im.message.receive_v1` 事件。发布应用版本。
+
+给机器人发一条单聊消息。与智能体确认你的开放 ID。选择在此对话中答复的智能体。

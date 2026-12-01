@@ -3,15 +3,17 @@ title: MCP 클라이언트
 description: 로컬 소유자 키나 페어링 코드로 MCP 클라이언트를 연결합니다.
 ---
 
-MCP는 앱이 외부 도구를 쓰는 표준 방식입니다. 이 가이드에서는 키로 앱을 SwB과 페어링합니다.
+MCP 클라이언트는 앱을 SwB 같은 도구에 연결합니다.
+
+SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
 
 ## 시작하기 전에
 
-Streamable HTTP로 원격 MCP를 지원하는 앱을 사용하세요. 이 방식으로 앱이 웹을 통해 도구를 호출합니다. 키를 보내려면 앱이 사용자 지정 요청 헤더도 지원해야 합니다. SwB 소유자 클라이언트나 SwB 컴퓨터의 터미널이 필요합니다.
+Streamable HTTP로 원격 MCP를 호출할 수 있는 앱을 사용하세요. 인증 헤더는 앱의 비공개 설정에 저장하세요.
 
 앱과 같은 컴퓨터에서 SwB을 시작하려면 빈 폴더에서 `uvx swb.one up`을 실행하세요. 터미널에 나온 일회용 로그인 링크를 여세요. 다른 방법은 [설치](/ko/docs/install)를 참고하세요.
 
-Claude, ChatGPT, Grok, 코딩 에이전트는 OAuth 로그인을 다루는 별도 페이지가 있습니다. 이 앱들은 해당 페이지를 따르세요.
+Claude, ChatGPT, Grok 또는 [터미널 에이전트](/ko/docs/setup/coding-agent)는 각 앱의 안내를 따르세요.
 
 ## 설정 프롬프트 복사
 
@@ -35,7 +37,7 @@ Claude, ChatGPT, Grok, 코딩 에이전트는 OAuth 로그인을 다루는 별�
 SwB 소유자 에이전트에게 앱 이름으로 `connect_code`를 호출하도록 요청하세요. SwB 인스턴스 폴더에서 `uvx swb.one connect mcp-client --choose agent=notes-bot`을 실행해도 됩니다. `notes-bot`을 내 앱 이름으로 바꾸세요.
 ### 키 받기
 
-앱을 실행하는 컴퓨터의 터미널에서 비공개 폴더를 여세요. `https://swb.example.com`을 내 SwB 주소로 바꾸세요. 끝의 `/connect`는 그대로 두세요. 로컬 SwB이면 시작할 때 표시된 포트로 `http://localhost:8870/connect`를 사용하세요. 입력 내용이 가려지는 프롬프트에 페어링 코드를 10분 안에 입력하세요.
+앱을 실행하는 컴퓨터의 터미널에서 비공개 폴더를 여세요. 끝의 `/connect`는 그대로 두세요. 로컬 SwB이면 시작할 때 표시된 포트로 `http://localhost:8870/connect`를 사용하세요. 입력 내용이 가려지는 프롬프트에 페어링 코드를 10분 안에 입력하세요.
 
 
 ```bash
@@ -59,6 +61,10 @@ bash -c '
 
 앱의 비공개 설정에 `Authorization: Bearer <key>` 헤더를 추가하세요. 키를 저장한 뒤 `.swb-pairing.json`을 삭제하세요.
 
+## 연결 확인
+
+새 에이전트에게 `setup_test` 호출을 요청하세요. 소유자로 로그인한 에이전트에게 `connect_list`를 호출해 새 키의 마지막 호출 시각을 확인해 달라고 요청하세요. 새 에이전트가 `inbox`로 테스트 메시지를 읽고 `reply`로 답하게 하세요.
+
 ## 에이전트가 하는 일
 
 에이전트가 소유자 로그인으로 `connect(what="mcp-client")`를 호출합니다. SwB은 MCP 주소를 돌려주고 앱 이름을 묻습니다. 에이전트는 `choose={"agent":"notes-bot"}`로 `connect`를 다시 호출합니다.
@@ -76,10 +82,6 @@ SwB 서버의 터미널에서 `swb connect mcp-client --choose agent=notes-bot`�
 
 키는 앱의 비공개 설정에 저장하세요. SwB은 키 자체 대신 키의 해시를 저장합니다.
 
-## 연결 확인
-
-새 에이전트에게 `inbox` 호출을 요청하세요. 소유자로 로그인한 에이전트에게 `connect_list`를 호출해 새 키의 마지막 호출 시각을 확인해 달라고 요청하세요. 소유자 에이전트가 `agent:notes-bot`으로 테스트 메시지를 보내게 하세요. 새 에이전트가 `inbox`로 읽고 `reply`로 답하게 하세요.
-
 ## 문제 해결
 
-`POST /connect`가 실패하면 SwB 주소를 확인하세요. 코드가 만료되었거나 이미 사용되었다면 소유자에게 새 코드를 요청하세요. 키가 유출되면 `connect_revoke`로 폐기하세요. 그러면 SwB은 그 키를 쓰는 호출을 거부합니다.
+`POST /connect`에서 오류가 표시되면 SwB 주소를 확인하세요. 코드가 만료되었거나 이미 사용되었다면 소유자에게 새 코드를 요청하세요. 키가 유출되면 `connect_revoke`로 폐기하세요. 그러면 SwB은 그 키를 쓰는 호출을 거부합니다.

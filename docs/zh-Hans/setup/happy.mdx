@@ -1,0 +1,26 @@
+---
+title: Happy
+description: 把 Happy 中的智能体连接到 SwB。
+---
+
+在 Happy 中，你可以运行一组终端智能体，并将它们接入 SwB。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="happy" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会获取你在 Happy 中使用的终端智能体的设置。
+
+## 连接智能体 [#connect-agent]
+
+<CodingAgentSteps app="happy" lang="zh-Hans" />
+
+## 连接之后 [#after-connect]
+
+在 Happy 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
+
+## 参考 [#reference]
+
+要进一步了解 Happy，请访问 [happy.engineering](https://happy.engineering)。

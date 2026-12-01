@@ -4,8 +4,8 @@ from types import SimpleNamespace
 import pytest
 from mcp.server.mcpserver.exceptions import ToolError
 
-from conftest import CAPTAIN, CAPTAIN2, OWNER, STATIC_KEY, base_config, call, error_text, payload, rpc
-from switchboard.blocks import BLOCKS, BlockError
+from conftest import CAPTAIN, CAPTAIN2, OWNER, STATIC_KEY, all_blocks_config, base_config, call, error_text, payload, rpc
+from switchboard.blocks import BlockError
 from switchboard.blocks.mcp import PRINCIPAL_SCOPE, READ
 from switchboard.blocks.mcp.policy import CONVERSATION_NOT_FOUND, MEMORY_NOT_FOUND, MESSAGE_NOT_FOUND, READ_ROLES, REFERENCE_ARGS
 from switchboard.refusals import PolicyRefusal
@@ -62,7 +62,7 @@ def assert_refused(core, client, keys, name, args, missing, reason):
 
 
 async def test_every_id_taking_read_tool_has_a_role(make):
-    core, _ = make(base_config(version=2, blocks={use: {"use": use} for use in BLOCKS}))
+    core, _ = make(base_config(version=2, blocks=all_blocks_config()))
     mcp = core.blocks["mcp"].mcp
     declared = {t.name: t for t in await mcp.list_tools()}
     id_reads = {name for name, tool in declared.items()

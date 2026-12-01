@@ -1,7 +1,8 @@
 import { connectorKind } from "./connector-kind.js"
 
 const clientNames: Record<string, string> = {
-  claude: "Claude", "claude-code": "Claude Code", codex: "Codex", chatgpt: "ChatGPT", gemini: "Gemini", "gemini-cli": "Gemini CLI",
+  claude: "Claude", "claude-code": "Claude Code", codex: "Codex", chatgpt: "ChatGPT", gemini: "Gemini",
+  "antigravity-cli": "Antigravity CLI", "gemini-cli": "Antigravity CLI",
   grok: "Grok", xai: "xAI",
 }
 

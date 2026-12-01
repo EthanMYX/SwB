@@ -39,6 +39,9 @@ def test_native_bundle_metadata():
     assert info["CFBundleExecutable"] == "SwBCompanion"
     assert info["CFBundleShortVersionString"] == info["CFBundleVersion"] == server_version()
     assert info["SwBCompanionServiceVersion"] == "1"
+    assert info["NSAppleEventsUsageDescription"]
+    entitlements = plistlib.loads(source.with_name("Entitlements.plist").read_bytes())
+    assert entitlements == {"com.apple.security.automation.apple-events": True}
     assert not any(key.startswith("NSBluetooth") for key in info)
 
 

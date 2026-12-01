@@ -67,13 +67,13 @@ Crea otra aplicación de Access en el mismo nombre de host para las rutas marcad
 | `/hooks/*` | Bypass para Webhooks y el hook de Muse |
 | Todas las demás rutas, incluidas `/pairing/companion`, `/authorize` e `/inbox` | Propietario |
 
-SwB comprueba los códigos de emparejamiento en `/companion/pair`. Comprueba la clave del dispositivo en las demás peticiones del companion. Si usas Access, pide a un agente con acceso de propietario que llame a `companion_code`.
+SwB comprueba los códigos de emparejamiento en `/companion/pair`. Comprueba la clave del dispositivo en las demás peticiones de Companion. Si usas Access, pide a un agente con acceso de propietario que llame a `companion_code`.
 
 ### Permitir las peticiones HTTP de los agentes
 
 Browser Integrity Check puede bloquear las peticiones de los agentes. Añade una [Configuration Rule](https://developers.cloudflare.com/rules/configuration-rules/) en tu zona de Cloudflare para estas rutas de SwB.
 
-Cambia `swb.example.com` por el nombre de host de tu SwB. Usa esta expresión para la regla.
+Usa esta expresión para la regla.
 
 ```text
 (http.host eq "swb.example.com" and (
@@ -98,7 +98,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 Si tu configuración contiene `public_url`, actualiza también ese ajuste con la misma dirección.
 
-Añade el dominio de tu equipo y la etiqueta de audiencia de la aplicación del propietario a `config/switchboard.yaml`. La etiqueta indica a SwB qué aplicación emitió el token.
+Añade el dominio de tu equipo y la etiqueta de audiencia de la aplicación del propietario a `config/swb.yaml`. La etiqueta indica a SwB qué aplicación emitió el token.
 
 | Valor | Dónde encontrarlo | Clave de configuración |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ SwB lee primero el token de la cabecera `Cf-Access-Jwt-Assertion`. Como segunda 
 
 ### Proxies de confianza [#trusted-proxies]
 
-Un proxy inverso reenvía las peticiones a SwB. Añade su dirección o su red dedicada a `trusted_proxies` en `config/switchboard.yaml`. Escribe los rangos de red en notación CIDR, como `192.0.2.0/24`.
+Un proxy inverso reenvía las peticiones a SwB. Añade su dirección o su red dedicada a `trusted_proxies` en `config/swb.yaml`. Escribe los rangos de red en notación CIDR, como `192.0.2.0/24`.
 
 También puedes definir `SWB_TRUSTED_PROXIES` en `.env`. Separa las entradas con comas. El ajuste de YAML tiene prioridad.
 
@@ -132,7 +132,7 @@ Ejecuta `docker compose --profile tunnel up -d` para aplicar los ajustes con el 
 
 Abre la pestaña **Routes** del túnel. Selecciona **Add route**. Elige **Published application**. Escribe tu nombre de host público.
 
-En **Service URL**, escribe `http://switchboard:8000` para el conector de Compose. Para un conector en el host, usa `http://localhost:8870`. Selecciona **Add route** para guardar la ruta.
+En **Service URL**, escribe `http://swb:8000` para el conector de Compose. Para un conector en el host, usa `http://localhost:8870`. Selecciona **Add route** para guardar la ruta.
 
 ### Comprobar la conexión
 

@@ -1,0 +1,18 @@
+---
+title: iMessage
+description: Connect Messages on your Mac to SwB.
+---
+
+On your Mac, sign in to Messages with a separate Apple ID. Send a message to that account from your iPhone. To use your own Apple ID on the Mac, text your own number from your iPhone.
+
+Give the following prompt to an agent with SwB owner access. The prompt asks the agent to connect the Mac and set where your messages go.
+
+<SetupPrompt name="imessage" lang="en" />
+
+In SwB, the prompt is also available as `setup-imessage`. Add `--cap imessage --no-run` to `swb companion connect` on your Mac. Run `swb companion service install`. See the [Companion guide](/docs/companion) for the pairing code and service commands.
+
+On the Mac, open **System Settings**. In **Privacy & Security**, open **Full Disk Access**. Add or enable `~/Applications/SwB Companion.app` so it can read incoming messages. Run `swb companion service stop`. Run `swb companion service start`.
+
+Send a text from your iPhone. When the first reply is ready, allow SwB Companion to control Messages at the macOS Automation prompt. Check for the reply in the same chat. Keep your Mac awake and signed in to receive messages and send replies.
+
+[iMessage block](/docs/blocks/imessage)

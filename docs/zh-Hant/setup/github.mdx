@@ -3,7 +3,9 @@ title: GitHub
 description: 把 GitHub 事件傳送到 SwB，讓代理處理議題和 Pull Request。
 ---
 
-SwB 透過 GitHub App 接收存放庫事件。事件是 GitHub 上某個動作的通知。有了應用程式的私密金鑰，代理還能替議題加上標籤、在議題中留言，以及建立議題。
+GitHub 是向 SwB 傳送事件的服務。事件是建立議題等存放庫操作的通知。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 開始之前
 
@@ -22,12 +24,15 @@ GitHub 需要能連到你伺服器上的 `https://swb.example.com/github/webhook
 ### 開啟 GitHub App 設定
 
 按一下個人頭像 → **Settings** → **Developer settings** → **GitHub Apps**，再按一下 **New GitHub App**。
+
 ### 為應用程式命名
 
 輸入 **GitHub App name** 和 **Homepage URL**。首頁可以填你的存放庫網址。
+
 ### 設定 Webhook
 
 讓 **Webhook** 下的 **Active** 保持勾選。Webhook 是 GitHub 傳送事件的目的網址。在 **Webhook URL** 中輸入你的 SwB 網址，後面加上 `/github/webhook`。
+
 ### 設定 Webhook 密鑰
 
 在私有檔案中產生一組密鑰。
@@ -36,30 +41,39 @@ GitHub 需要能連到你伺服器上的 `https://swb.example.com/github/webhook
 (umask 077; set -C; openssl rand -hex 32 > "$HOME/.swb-github-secret")
 ```
 
-把密鑰存進密碼管理工具，再輸入到 **Webhook secret**。SwB 接受長度至少 16 個字元的密鑰。
+把密鑰存進密碼管理工具，再輸入到 **Webhook secret**。SwB 接受長度至少 16 個字元的密鑰。 SwB 用密鑰確認事件來自 GitHub。
+
 ### 設定權限
 
-在 **Repository permissions** 下，依照表格設定存取等級。
+在 **Repository permissions** 下，依照表格設定存取等級。 這些權限決定應用程式能讀取和修改哪些內容。
+
 ### 訂閱事件
 
-在 **Subscribe to events** 下，選取下方表格中的事件。
+在 **Subscribe to events** 下，選取下方表格中的事件。 GitHub 會將選取的事件傳送到 SwB。
 
 ### 建立應用程式
 
 在 **Where can this GitHub App be installed?** 下選取 **Only on this account**，再按一下 **Create GitHub App**。
+
 ### 產生私密金鑰
 
-在 **Private keys** 下選取 **Generate a private key**。下載的 `.pem` 檔案要保密。
+在 **Private keys** 下選取 **Generate a private key**。下載的 `.pem` 檔案要保密。 SwB 用私密金鑰透過已安裝的應用程式執行操作。
 
 ### 儲存憑證
 
-用對應的 SwB 認領連結儲存 Webhook 密鑰，儲存後刪除暫存的密鑰檔案。SwB 提出要求時，再用各自的認領連結儲存 **App ID** 和 `.pem` 檔案。
+用對應的 SwB 認領連結儲存 Webhook 密鑰。儲存後刪除暫存密鑰檔案。SwB 提出要求時，用各自的認領連結儲存 **App ID** 和 `.pem` 檔案。SwB 會將憑證存入私人設定。
+
 ### 安裝應用程式
 
 按一下 **Install App**，再按一下你帳號旁的 **Install**。選取 **Only select repositories**。
+
 ### 選取存放庫
 
-選取你的存放庫，再按一下 **Install**。
+選取你的存放庫，再按一下 **Install**。 應用程式可以存取你選取的存放庫。
+
+在組織中，GitHub 可能顯示 **Request** 來取代 **Install**。這時由組織擁有者核准請求。
+
+### 存放庫權限 [#permissions]
 
 | 存放庫資源 | 存取等級 | 事件 |
 | --- | --- | --- |
@@ -70,13 +84,11 @@ GitHub 需要能連到你伺服器上的 `https://swb.example.com/github/webhook
 | **Actions** | **Read-only** | `workflow_run` |
 | **Metadata** | 自動設為 **Read-only** | |
 
-在組織中，GitHub 可能顯示 **Request** 來取代 **Install**。這時由組織擁有者核准請求。
-
 ## 代理會做什麼
 
 代理呼叫 `connect(what="github")`。SwB 會顯示 Webhook 網址、密鑰狀態和存放庫路由的數量。一條路由會把事件傳送到一個目標。
 
-代理在 `config/switchboard.yaml` 的 `blocks.github.spaces` 下加入每個存放庫。空間（space）為存放庫設定模式、專案和目標。下面的範例把 `acme/app` 的 Watch 摘要傳送到專案 `demo` 中的 `agent:beta`。
+代理在 `config/swb.yaml` 的 `blocks.github.spaces` 下加入每個存放庫。空間（space）為存放庫設定模式、專案和目標。下面的範例把 `acme/app` 的 Watch 摘要傳送到專案 `demo` 中的 `agent:beta`。
 
 ```yaml
 blocks:
@@ -90,23 +102,11 @@ blocks:
         project: demo
 ```
 
-如果使用 Work 模式，代理會把 `mode.mode` 設為 `work`，並把你的 GitHub 使用者數字 ID 加入空間的 `owner_ids`。ID 的查詢方式和範例見[擁有者帳號](/zh-Hant/docs/blocks/github#擁有者帳號)。
-
-SwB 會檢查事件文字的作者。出自 `owner_ids` 中某個人的文字，信任等級可以為 `owner`。SwB 把分支名稱、ref、工作流程標題和檢查名稱視為 `external`。
-
-即使檢查由擁有者啟動，檢查名稱仍是 `external`。來自 fork 的 Pull Request 可以變更這個名稱。
-
-儲存 Webhook 密鑰並更新路由後，重新啟動 SwB。
+儲存 Webhook 密鑰後，SwB 會立即使用它。更新路由後，重新啟動 SwB。
 
 代理再次呼叫 `connect(what="github")`，取得其餘的 App ID 或私密金鑰連結。如果要從現有的個人存取權杖改用 App，代理會選擇 `choose={"credential":"app"}`。
 
 重新啟動後，代理呼叫 `github_status`，檢查應用程式的安裝狀態和權限。
-
-如果使用分流模式，呼叫 `space_mode(block="github", space="acme/app", mode="triage", target="agent:beta")`，並從 `targets` 中選擇位址。如果使用 assist 模式，改用 `mode="assist"`。在分流模式下，`github_reply` 是預設的 GitHub 寫入動作。
-
-如果要開放給外部傳送者，同時授予 `channel:github/acme/app` 和 `target:beta` 的存取權。存取規則見[頻道可見性](/zh-Hant/docs/channel-modes#允許外部的-github-傳送者)。
-
-經過 `modes.digest_minutes` 分鐘或累積 50 個事件後，Watch 模式會傳送摘要。請接收摘要的代理查看收件匣。詳見[讀取 Watch 摘要](/zh-Hant/docs/channel-modes#讀取-watch-摘要)。
 
 ## 憑證
 
@@ -128,6 +128,81 @@ SwB 用私密金鑰向 GitHub 取得安裝權杖。每個安裝權杖的有效�
 
 ## 疑難排解
 
-如果出現簽章錯誤，依照[設定 Webhook 密鑰](#設定-webhook-密鑰)產生新密鑰，並輸入到 GitHub App 設定中。請代理呼叫 `connect(what="github", choose={"replace":"secret"})`，再用認領連結儲存同一組密鑰。重新啟動 SwB，然後從 **Recent deliveries** 重新傳送事件。
+如果出現簽章錯誤，依照[設定 Webhook 密鑰](#設定-webhook-密鑰)產生新密鑰，並輸入到 GitHub App 設定中。請代理呼叫 `connect(what="github", choose={"replace":"secret"})`，再用認領連結儲存同一組密鑰。然後從 **Recent deliveries** 重新傳送事件。
 
 如果 `connect` 要求 **Issues** 的寫入權限，開啟應用程式設定 → **Permissions & events**，把 **Issues** 設為 **Read & write**，並在已安裝的應用程式上接受這項變更。
+
+## 參考
+
+### 路由事件 [#route-events]
+
+```yaml
+blocks:
+  github:
+    use: github
+    sinks:
+      team: {url_env: SWB_EXAMPLE_GITHUB_SINK_URL}
+    routes:
+      "acme/app": [team]
+      "acme/*": [team]
+```
+
+在伺服器環境中，把 `SWB_EXAMPLE_GITHUB_SINK_URL` 設為接收端的網址。
+
+**接收端**（sink）是用來接收事件副本的 URL。在 `watch` 模式下，SwB 會向每個相符的接收端傳送一個精簡的 JSON 事件。設有接收端路由的存放庫預設使用 `watch`。頻道模式和空間模式優先。SwB 會把其他詳細資料引述在 `metadata` 中。每個請求都以事件的傳遞 ID 作為 `Idempotency-Key`。遇到連線失敗、逾時和 HTTP 5xx 回應時，SwB 會重試。
+
+如果 Cloudflare Access 保護你的主機，放行 `/github/webhook`。這個路徑由 GitHub 簽章保護。
+
+在 `watch` 模式下，SwB 依 `modes.digest_minutes` 設定的間隔傳送摘要。同一空間的信箱累計收到 50 則事件時也會觸發傳送。
+
+### 擁有者帳號 [#owner-accounts]
+
+在 `off` 模式下，SwB 會捨棄這個空間的所有 GitHub 事件，包括來自擁有者帳號的事件。
+
+如果只想接受來自已設定擁有者帳號的事件，使用 `work` 模式。把 `https://api.github.com/users/USERNAME` 中的 `USERNAME` 換成你的 GitHub 使用者名稱，開啟這個 URL，再把數字 `id` 複製到空間的 `owner_ids` 清單中。重新啟動 SwB 來套用設定。
+
+```yaml
+blocks:
+  github:
+    use: github
+    spaces:
+      acme/app:
+        owner_ids: [4242]
+        mode:
+          mode: work
+          target: agent:beta
+```
+
+用 `blocks.github.owner_ids` 設定預設的擁有者 ID。空間的 `owner_ids` 清單會取代這項預設值，清單留空則會清除預設值。
+
+SwB 會檢查每個標題、內文或留言的作者。只有當文字的作者本人列在 `owner_ids` 中，而且是真人時，這段文字才算 `owner`。SwB 把分支名稱、ref、工作流程標題和檢查名稱引述為 `external`。
+
+帶有檢查名稱的 `check_run`，信任等級為 `external`，即使由擁有者觸發也一樣。來自 fork 的 Pull Request 可以設定檢查名稱。在存取規則中使用 `github:4242` 這類 ID。這些規則授予的存取權與信任等級各自獨立。
+
+如果要執行 GitHub 對話動作，在 `conversation` 或 `handle` 中傳入 SwB 對話識別碼。
+
+### 設定 [#config]
+
+| 鍵 | 用途 |
+| - | - |
+| `blocks.github` | GitHub 事件和動作的設定 |
+| `blocks.github.use` | 填入 `github` |
+| `blocks.github.enabled` | 設為 `false` 可略過這個連線 |
+| `blocks.github.app_id_env` | 存放 App ID 的變數名稱 |
+| `blocks.github.private_key_env` | 存放 App 私密金鑰的變數名稱 |
+| `blocks.github.token_env` | 存放細粒度權杖的變數名稱，可用來替代 App 憑證 |
+| `blocks.github.secret_env` | 存放 Webhook 密鑰的變數名稱 |
+| `blocks.github.sinks` | 依事件接收端名稱區分的設定 |
+| `blocks.github.sinks.*.url_env` | 存放接收端網址的變數名稱 |
+| `blocks.github.routes` | 存放庫名稱或 `owner/*` 與事件接收端清單的對應表 |
+| `blocks.github.owner_ids` | 預設清單，列出視為擁有者而受信任的 GitHub 使用者數字 ID |
+| `blocks.github.spaces` | 共用設定的具名存放庫集合。`acme/app` 這類名稱會選取對應的存放庫 |
+| `blocks.github.spaces.*.repo` | 存放庫名稱，格式為 `owner/repo` |
+| `blocks.github.spaces.*.owner_ids` | GitHub 使用者數字 ID 清單，在這個空間中取代預設值 |
+| `blocks.github.spaces.*.mode` | 這個空間中存放庫的預設[頻道模式](/zh-Hant/docs/channel-modes) |
+| `blocks.github.spaces.*.mode.target` | 模式設定中的目標。選擇 `agent:beta` 這類位址 |
+| `blocks.github.spaces.*.project` | 這個空間的事件使用的預設 SwB 專案 |
+
+如果使用分流模式，呼叫 `space_mode(block="github", space="acme/app", mode="triage", target="agent:beta")`，並從 `targets` 中選擇位址。如果使用 assist 模式，改用 `mode="assist"`。在分流模式下，`github_reply` 是預設的 GitHub 寫入動作。
+
+如果要開放給外部傳送者，同時授予 `channel:github/acme/app` 和 `target:beta` 的存取權。存取規則見[頻道可見性](/zh-Hant/docs/channel-modes#允許外部的-github-傳送者)。

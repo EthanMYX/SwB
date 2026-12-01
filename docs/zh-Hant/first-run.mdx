@@ -7,9 +7,9 @@ description: 讓 SwB 可從外部連線，登入並查看你的執行個體。
 
 {/* prepublication */}
 
-在空資料夾中執行 `uvx swb.one up`，並在 5 分鐘內開啟終端機顯示的一次性登入連結。SwB 預設使用 `http://localhost:8870`。如果設定了 `SWB_PORT`，網址會改用該連接埠。其他啟動方式（包括從原始碼建置）見[安裝](/zh-Hant/docs/install)。
+在空資料夾中執行 `uvx swb.one up`。請在 5 分鐘內開啟終端機顯示的一次性登入連結。SwB 預設使用 `http://localhost:8870`。你可用 `SWB_PORT` 選擇連接埠。若要採用其他方式啟動 SwB，例如從原始碼建置，請參閱[安裝](/zh-Hant/docs/install)。
 
-## 取得公開網址
+## 取得公開網址 [#get-a-public-address]
 
 Claude、ChatGPT 和 Grok 都在雲端執行，需要一個公開的 HTTPS 網址才能連到 SwB。通道可以為本機的 SwB 伺服器提供公開網址。
 
@@ -21,7 +21,7 @@ uvx swb.one up --tunnel cloudflare
 
 SwB 會開啟一條 Cloudflare Quick Tunnel，並印出公開的 MCP 網址。每次加上這個選項重新啟動，都會得到新的網址，這時要更新各個應用程式中的網址。
 
-如果使用 Tailscale，先[安裝 Tailscale](https://tailscale.com/download) 並登入，再啟用 [Funnel](https://tailscale.com/docs/features/tailscale-funnel)。確認終端機可以執行 `tailscale version` 後，在上面的指令中改用 `--tunnel tailscale`。
+如果使用 Tailscale，先[安裝 Tailscale](https://tailscale.com/download)。登入 Tailscale。啟用 [Funnel](https://tailscale.com/docs/features/tailscale-funnel)。確認終端機可以執行 `tailscale version`。在上方的指令中改用 `--tunnel tailscale`。
 
 如果要在自己的網域上使用固定網址，參閱[具名通道](/zh-Hant/docs/cloudflare#named-tunnel)。
 

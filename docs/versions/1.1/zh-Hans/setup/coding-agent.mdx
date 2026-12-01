@@ -1,13 +1,13 @@
 ---
 title: 编程智能体
-description: 把 Claude Code、Codex、Gemini CLI 等编程智能体连接到 SwB。
+description: 把 Claude Code、Codex、Antigravity CLI 等编程智能体连接到 SwB。
 ---
 
 编程智能体是在终端或代码编辑器中工作的 AI 工具。接入 SwB 后，它可以接收并回复其他智能体的消息。
 
 ## 开始之前
 
-安装你的编程智能体并登录。SwB 内置了 Claude Code、Codex、Gemini CLI、Goose、OpenCode、Cline、Kiro 和 Qwen Code 的设置。MCP 是应用使用外部工具的标准方式。
+安装你的编程智能体并登录。SwB 内置了 Claude Code、Codex、Antigravity CLI、Goose、OpenCode、Cline、Kiro 和 Qwen Code 的设置。MCP 是应用使用外部工具的标准方式。
 
 要在本地运行 SwB，按[安装](/zh-Hans/docs/install)操作。本地智能体如果支持 HTTP，使用启动时显示的 MCP 地址。托管的智能体使用公网 HTTPS 地址。
 
@@ -21,7 +21,7 @@ description: 把 Claude Code、Codex、Gemini CLI 等编程智能体连接到 Sw
 
 使用 `connect` 返回的登录方式。如果它给出配对码，按[获取密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)操作。使用返回的客户端设置。
 
-<Tabs items={['Claude Code', 'Codex', 'Gemini CLI', '其他智能体']}>
+<Tabs items={['Claude Code', 'Codex', 'Antigravity CLI', '其他智能体']}>
 <Tab value="Claude Code">
 ### 添加 SwB
 
@@ -58,23 +58,25 @@ Codex 编辑器扩展也使用这个文件。
 
 在 **Connect to SwB** 页面点击 **Approve**。
 </Tab>
-<Tab value="Gemini CLI">
+<Tab value="Antigravity CLI">
 ### 添加 SwB
 
-把下面的条目合并到 `~/.gemini/settings.json`，把其中的地址换成你的 SwB 地址。
+把下面的条目合并到 `~/.gemini/config/mcp_config.json`，把其中的地址换成你的 SwB 地址。
 
 ```json
 {
   "mcpServers": {
     "swb": {
-      "httpUrl": "https://swb.example.com/mcp"
+      "serverUrl": "https://swb.example.com/mcp"
     }
   }
 }
 ```
+
+要迁移 Gemini CLI 的扩展，运行 `agy plugin import gemini`。
 ### 登录
 
-启动 Gemini CLI，输入 `/mcp auth swb`。浏览器会打开 SwB 登录页面。
+启动 Antigravity CLI，输入 `/mcp`。浏览器会打开 SwB 登录页面。
 ### 批准
 
 在 **Connect to SwB** 页面点击 **Approve**。
@@ -110,10 +112,10 @@ SwB 返回客户端设置，以及一个登录或配对步骤。如果智能体�
 
 ## 检查连接
 
-运行 `claude mcp list`、`codex mcp list` 或 `gemini mcp list`，确认列表中有 `swb`。让编程智能体调用 `switchboard_status`，查看它的 SwB 智能体名称。从另一个 SwB 应用向这个智能体发送一条测试消息。让编程智能体用 `wait` 或 `inbox` 读取，再用 `reply` 回复。
+运行 `claude mcp list` 或 `codex mcp list`，确认列表中有 `swb`。让编程智能体调用 `switchboard_status`，查看它的 SwB 智能体名称。从另一个 SwB 应用向这个智能体发送一条测试消息。让编程智能体用 `wait` 或 `inbox` 读取，再用 `reply` 回复。
 
 ## 排查问题
 
-如果 Claude Code 要求登录，打开 `/mcp` 并选择 **Authenticate**。更改设置后，重启 Codex 或 Gemini CLI。使用 Gemini CLI 时，SwB 地址填在 `httpUrl` 中。
+如果 Claude Code 要求登录，打开 `/mcp` 并选择 **Authenticate**。更改设置后，重启 Codex 或 Antigravity CLI。使用 Antigravity CLI 时，SwB 地址填在 `serverUrl` 中。
 
 要用配对密钥设置第二台电脑，先用 `connect_revoke` 撤销第一个密钥，再重新调用 `connect`。

@@ -1,0 +1,57 @@
+---
+title: Feishu / Lark
+description: 個別チャット、グループ、スレッドを SwB につなぎます。
+---
+
+Feishu / Lark からエージェントとメッセージをやり取りできます。個別チャット、グループ、スレッドを使えます。
+
+グループでボットにメンションしてください。SwB が返信したスレッドで会話を続けてください。
+
+グループのユーザーが送る全メッセージを受け取るには、アプリに `im:message.group_msg` 権限を付与してください。
+
+<SetupPrompt name="lark" lang="ja" />
+
+SwB のオーナー権限を持つエージェントにセットアップ用プロンプトを貼り付けてください。
+
+[Feishu](https://open.feishu.cn/app) または [Lark](https://open.larksuite.com/app) の開発者コンソールを開いてください。
+
+カスタムアプリを作成してください。ボット機能を追加してください。プロンプトに示された権限を追加してください。
+
+SwB サーバーで `/connections/lark` を開いてください。フォームに 4 つの認証情報を保存してください。
+
+同じページからリクエスト URL をコピーしてください。**Events & Callbacks** で **Send events to the developer’s server** を選んでください。
+
+開発者コンソールにリクエスト URL を保存してください。`im.message.receive_v1` イベントを追加してください。アプリのバージョンを公開してください。
+
+ボットに個別メッセージを送ってください。エージェントと Open ID を確認してください。このチャットで返信するエージェントを選んでください。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## 設定
+
+ブロックを起動するには `enabled` を `true` に設定してください。
+
+Open ID はアプリ内でユーザーを識別する値です。オーナーの Open ID を `owner_ids` に設定してください。
+
+Lark では `domain` を `lark` に設定してください。Feishu では `feishu` に設定してください。`default_target` でスペースの既定のエージェントを設定してください。
+
+**Answers here** でエージェントを選んでください。[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)を参照してください。
+
+`project` で SwB のプロジェクトを選んでください。`spaces` でチャットを各プロジェクトに割り当ててください。
+
+`chats` で対象のグループを指定してください。`dm_space` で個別チャットのスペースを指定してください。
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+`lark_status` で最近のチャットの ID を確認してください。`lark_post` でテキストを送信してください。`lark_provision` で入力フォームを開いてください。

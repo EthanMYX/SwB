@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
 from .api_runtime import runtime_info
+from .api_write import _Body, _body, _error
 from .deployment import PLATFORM
 from .doc_links import public_origin
 from .env import env_value
+from .i18n import normalize_locale, save_owner_locale
 
 _DOC_PLATFORMS = {"fly", "render", "railway", "compose", "local"}
 
@@ -33,4 +35,16 @@ async def settings(request: Request) -> JSONResponse:
     })
 
 
-SETTINGS_ROUTES = [Route("/settings", settings)]
+class _LocaleBody(_Body):
+    locale: str
+
+
+async def update_locale(request: Request) -> Response:
+    body = await _body(request, _LocaleBody)
+    if body is None or (locale := normalize_locale(body.locale)) is None:
+        return _error("invalid_request")
+    save_owner_locale(request.app.state.core, request.state.owner, locale)
+    return Response(status_code=204)
+
+
+SETTINGS_ROUTES = [Route("/settings", settings), Route("/settings/locale", update_locale, methods=["POST"])]

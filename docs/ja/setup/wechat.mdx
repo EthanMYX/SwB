@@ -3,16 +3,49 @@ title: WeChat ClawBot
 description: WeChat ClawBot を自分で運用する SwB サーバーに接続します。
 ---
 
+WeChat は、メッセージをやり取りするためのチャットサービスです。ClawBot は WeChat とエージェントをつなぎます。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
+## WeChat ClawBot を接続する
+
 SwB にオーナーとしてサインインしてください。次のプロンプトを、オーナー権限を持つエージェントに渡してください。
 
 <SetupPrompt name="wechat" lang="ja" />
 
-エージェントは `connect(what="wechat")` で接続の案内を取得します。エージェントツールで ClawBot を使用中の場合は、エージェントに伝えます。その場合は今の接続を保ちます。SwB に ClawBot を任せる場合は、応答するエージェントを選びます。
+エージェントは `connect(what="wechat")` で接続手順を確認します。使用中の ClawBot 接続がある場合は、その接続を保ってください。
 
 SwB コンソールで `/connections/wechat` を開いてください。**Connect** を選択してください。WeChat で QR コードを読み取ってください。WeChat で接続を確認してください。WeChat に PIN の入力を求められた場合は、SwB コンソールに入力してください。
 
+QR コードを読み取ると、WeChat アカウントが SwB とつながります。接続を確認したアカウントが接続のオーナーになります。
+
+## 接続を確認する
+
 ClawBot との個別チャットでテキストメッセージを送ってください。同じチャットにテキストで返信が届くことを確認してください。
 
-WeChat がセッションを終了したら、同じ画面を開いてください。**Reconnect** を選択してください。新しい QR コードを読み取ってください。
+## 接続し直す
 
-[WeChat ClawBot ブロック](/ja/docs/blocks/wechat)
+WeChat がセッションを終了したら、同じ画面で **Reconnect** を選んでください。新しい QR コードを読み取ると、接続が戻ります。
+
+## リファレンス
+
+### 応答するエージェントを選ぶ [#choose-who-answers]
+
+SwB は、ClawBot との個別チャットでテキストをやり取りします。SwB サーバーごとに ClawBot を 1 つ接続できます。
+
+WeChat ClawBot の接続画面で **Answers here** からエージェントを選びます。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+### 設定 [#block-settings]
+
+SwB は Tencent の iLink サービスを使って ClawBot に接続します。詳しくは、[Tencent の iLink v2.4.10 の資料](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol.md)、[Tencent の PIN に関する案内](https://github.com/Tencent/openclaw-weixin/discussions/381)をご覧ください。
+
+| キー | 用途 |
+| - | - |
+| `blocks.wechat` | WeChat ClawBot の設定 |
+| `blocks.wechat.use` | `wechat` を指定します |
+| `blocks.wechat.enabled` | `true` を指定すると接続を読み込みます |
+| `blocks.wechat.project` | 個別チャットで使う SwB プロジェクト |
+| `blocks.wechat.default_target` | 個別チャットのメッセージの既定の宛先 |
+| `blocks.wechat.agents` | メッセージを受け取って返信できるエージェントです。各エージェントに `owner` チャットへのアクセスを許可します。 |

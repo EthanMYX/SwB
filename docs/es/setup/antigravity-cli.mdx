@@ -1,0 +1,62 @@
+---
+title: Antigravity CLI
+description: Conecta Antigravity CLI a SwB.
+---
+
+Antigravity CLI es un agente de IA que se ejecuta en el terminal de tu ordenador. Puede modificar código.
+
+MCP permite que las apps usen herramientas de otro servicio.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente conecta Antigravity CLI con SwB.
+
+Pide a un agente con acceso de propietario en SwB que haga esta llamada. Usa el método de acceso que indique SwB.
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+Si SwB devuelve un código de emparejamiento, [obtén la clave](/es/docs/setup/mcp-client#obtener-la-clave). Usa los ajustes de SwB.
+
+## Iniciar sesión en SwB [#sign-in]
+
+Incorpora esta entrada a `~/.gemini/config/mcp_config.json`. 
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "serverUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+Abre Antigravity CLI y escribe `/mcp`. Pulsa **Approve** en la página **Connect to SwB**.
+
+## Comprobar la conexión [#check-connection]
+
+Abre `/mcp` en Antigravity CLI. Comprueba que aparece `swb`.
+
+Pide a Antigravity CLI que llame a `setup_test`. Pide a Antigravity CLI que lea el mensaje de prueba con `inbox`. Pide a Antigravity CLI que responda con `reply`.
+
+## Referencia [#reference]
+
+Reinicia Antigravity CLI tras cambiar los ajustes. Pon la dirección de SwB en `serverUrl`. Para leer mensajes, usa `wait` o `inbox`.
+
+Para traer tus extensiones de Gemini CLI, ejecuta `agy plugin import gemini`.
+
+### Hooks de estado [#status-hooks]
+
+Configura los [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para que SwB muestre el estado de la sesión.
+
+Instala el plugin de SwB.
+
+```sh
+swb hook antigravity --install-plugin
+```

@@ -28,6 +28,7 @@ from switchboard.blocks.telegram import RECEIVER_CONFLICT
 from switchboard.bot_identity import BotIdentity
 from switchboard.chat import Persona
 from switchboard.core import Switchboard
+from switchboard.i18n import catalog
 from test_project_routines import Anthropic, TOKEN as ROUTINE_TOKEN
 
 BOT, OWNER_ID, STRANGER = 111111, 222222, 333333
@@ -442,11 +443,20 @@ def test_telegram_start_leaves_a_foreign_webhook_in_place(run, tmp_path, monkeyp
         assert not status["connected"] and status["state"] == "in_use_elsewhere"
         assert status["missing"] == [step]
         assert core.status()["blocks"]["telegram"]["next_step"] == step
+        assert block.receiver_issue_display() == (
+            ("connections.telegram.receiverConflict", {}) if stored
+            else ("connections.telegram.receiverConflictEnv", {"variable": "TELEGRAM_BOT_TOKEN"})
+        )
         setup = payload(call(client, STATIC_KEY, "connect", {"what": "telegram"}))
         assert not setup["complete"] and setup["next"][0]["do"] == step
         connection = client.get("/api/connections/telegram", headers=OWNER)
         assert connection.json()["state"] == "in_use_elsewhere"
-        assert connection.json()["details"]["receiver_issue"] == step
+        details = connection.json()["details"]
+        assert details["receiver_issue"] == step
+        assert details["receiver_issue_key"] == (
+            "connections.telegram.receiverConflict" if stored else "connections.telegram.receiverConflictEnv"
+        )
+        assert details["receiver_issue_args"] == ({} if stored else {"variable": "TELEGRAM_BOT_TOKEN"})
         assert set(bot.calls) == {"getMe", "getWebhookInfo"}
         assert bot.webhook_url not in json.dumps(status) + connection.text + caplog.text
 
@@ -463,6 +473,7 @@ def test_telegram_start_leaves_a_foreign_webhook_in_place(run, tmp_path, monkeyp
         client.portal.call(bot.deliver)
         assert len(bot.calls["getWebhookInfo"]) == 2
         assert block.connected() and block.next_step() is None
+        assert block.receiver_issue_display() is None
         assert {"deleteWebhook", "setWebhook"}.isdisjoint(bot.calls)
 
 
@@ -494,6 +505,26 @@ def test_claim_leaves_foreign_webhook_and_accepts_a_new_bot(run, legacy):
         assert len(bot.calls["getWebhookInfo"]) == 3
         assert block.token() == NEW_TOKEN
         assert {"deleteWebhook", "setWebhook"}.isdisjoint(bot.calls)
+
+
+def test_claim_localizes_receiver_conflict_for_html_only(run, monkeypatch):
+    bot = FakeBotAPI()
+    bot.webhook_url = "https://another.example.test/telegram"
+    monkeypatch.setitem(catalog("ja"), "pages.claim.telegramReceiverConflict", "{provider}で{product}用のボットを作成してください。")
+    with run(token=None, bot=bot, claim_key=CLAIM_KEY) as (core, client, block, _, _):
+        legacy_path = block.claims.open("bot_token", "test")["link"].removeprefix(PUBLIC)
+        form = client.get(legacy_path, headers=OWNER)
+        csrf = form.text.split('name="csrf" value="')[1].split('"')[0]
+        response = client.post(legacy_path, headers={**OWNER, "Accept-Language": "ja"}, data={"csrf": csrf, "token": TOKEN})
+        assert response.status_code == 400
+        assert "<h1>BotFatherでSwB用のボットを作成してください。</h1>" in response.text
+
+        path = core.claims.mint(block.token_env, PUBLIC).removeprefix(PUBLIC)
+        response = client.post(path, headers={"Authorization": f"Bearer {CLAIM_KEY}", "Accept": "application/json",
+                                              "Accept-Language": "ja"}, data={"token": TOKEN})
+        assert response.status_code == 400
+        assert response.json()["message"] == RECEIVER_CONFLICT
+        assert block.token() is None
 
 
 @pytest.fixture

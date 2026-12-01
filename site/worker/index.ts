@@ -1,12 +1,13 @@
 import { docsAssetPath } from '../lib/docs-asset-path';
 import { locales } from '../lib/i18n';
+import { withSecurityHeaders } from './security-headers';
 // @ts-ignore The OpenNext build writes this file.
 import handler from '../.open-next/worker.js';
 
 const localePrefix = new RegExp(`^/(?:${locales.join('|')})(?=/)`);
 const methodRestricted = new Set(['/llms.txt', '/llms-full.txt', '/en/llms-full.txt', '/sitemap.xml']);
 
-export default {
+const site = {
   async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
     const { pathname } = new URL(request.url);
     if (pathname.startsWith(`${docsAssetPath}/`)) {
@@ -32,5 +33,11 @@ export default {
       return new Response(null, { status: 400 });
     }
     return response;
+  },
+};
+
+export default {
+  async fetch(request: Request, env: CloudflareEnv, ctx: ExecutionContext) {
+    return withSecurityHeaders(await site.fetch(request, env, ctx));
   },
 };

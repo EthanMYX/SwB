@@ -71,7 +71,7 @@ PROJECTS = [
     ("security-review", "Security review"), ("growth", "Growth"), ("design-system", "Design system"),
     ("data-pipeline", "Data pipeline"), ("support", "Support"), ("onboarding-v2", "Onboarding v2"),
 ]
-AGENTS = ["claude-code", "codex", "chatgpt", "gemini-cli", "grok", "claude", "cursor", "muse",
+AGENTS = ["claude-code", "codex", "chatgpt", "antigravity-cli", "grok", "claude", "cursor", "muse",
           "northwind-procurement-assistant-staging"]
 TITLES = ["Release checklist review", "Deploy canary to the edge", "Rotate the GitHub App key", "Triage issue 4127",
           "Weekly status digest", "Summarize the incident timeline for the regional failover drill on Tuesday night and list every follow up owner",
@@ -106,7 +106,7 @@ SENDERS = [
     lambda c: {"kind": "agent", "agent": "codex", "name": "Codex"},
     lambda c: {"kind": "agent", "agent": "chatgpt", "name": "ChatGPT"},
     lambda c: {"kind": "agent", "agent": "grok", "name": "Grok"},
-    lambda c: {"kind": "agent", "agent": "gemini-cli", "name": "Gemini CLI"},
+    lambda c: {"kind": "agent", "agent": "antigravity-cli", "name": "Antigravity CLI"},
     lambda c: c.blocks["capy"]._from(rng.choice(CAPTAINS[:5])[0], {"source": "assistant"}),
     lambda c: {"kind": "slack", "workspace": "studio", "channel": "C0PLANNING", "channel_name": "planning", "user": "U0ALEX", "user_name": "Alex Rivera"},
     lambda c: {"kind": "discord", "channel": "2001", "channel_name": "deployments", "user": "1001", "user_name": "Morgan Okafor-Lindqvist"},
@@ -181,6 +181,9 @@ def make_core(path: Path) -> Switchboard:
 def seed_busy(core: Switchboard) -> None:
     for slug, name in PROJECTS:
         core.projects.create(slug=slug, name=name)
+    for i, (captain, _, _) in enumerate(CAPTAINS):
+        core.routes.set(destination="capy", agent=None if i < len(PROJECTS) else "codex", project=PROJECTS[i % len(PROJECTS)][0],
+                        target={"captain": captain}, defaults=None, allow_override=False, note="", by="owner")
     core.store.x("INSERT INTO owner_passkeys(id, name, public_key, sign_count, created_at, last_used_at) VALUES (?,?,?,?,?,?)",
                  ("Zml4dHVyZQ", "Fixture passkey", b"fixture", 0, 1767268800, 1767355200))
     core.store.x("INSERT INTO owner_passkeys(id, name, public_key, sign_count, created_at, last_used_at) VALUES (?,?,?,?,?,?)",

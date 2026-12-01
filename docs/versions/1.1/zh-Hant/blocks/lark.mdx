@@ -1,0 +1,39 @@
+---
+title: Feishu / Lark
+description: 將一對一聊天、群組與主題連接至 SwB。
+---
+
+透過 SwB 在 Feishu / Lark 與代理之間收發文字。支援一對一聊天、群組與主題。
+
+在群組中提及機器人。也可以在 SwB 已回覆的主題中繼續對話。
+
+授予應用程式 `im:message.group_msg` 權限，以接收群組的一般訊息。
+
+## 設定
+
+開放 ID 是應用程式用來識別使用者的編號。將擁有者的開放 ID 填入 `owner_ids`。
+
+Lark 使用 `domain` 值 `lark`。飛書使用 `feishu`。用 `default_target` 設定空間的預設代理。
+
+在 **Answers here** 中選擇代理。請參閱[選擇聊天中的回覆者](/zh-Hant/docs/chat-answers)。
+
+用 `project` 指定 SwB 專案。用 `spaces` 將對話分配到不同的專案。
+
+用 `chats` 指定要連接的群組。用 `dm_space` 指定接收一對一聊天的空間。
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+用 `lark_status` 查看近期聊天的編號。用 `lark_post` 傳送文字。用 `lark_provision` 開啟憑證表單。
+
+[設定 Feishu / Lark](/zh-Hant/docs/setup/lark)

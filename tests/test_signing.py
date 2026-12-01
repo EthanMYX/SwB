@@ -9,6 +9,7 @@ import yaml
 from aiohttp import web
 from aiohttp.test_utils import TestServer
 
+from switchboard.blocks.github import snapshot
 from switchboard.claims import Claims
 from switchboard.core import Switchboard
 from switchboard.signing import stripe_signature
@@ -74,7 +75,7 @@ async def test_slack_stripe_sink_signs_delivered_bytes(tmp_path, monkeypatch, ca
         assert request.content == b'{"message":"caf\\u00e9"}'
         assert request.headers[header or "Stripe-Signature"] == expected
         assert ("Stripe-Signature" in request.headers) == (header is None)
-        assert "X-Switchboard-Timestamp" not in request.headers and "X-Switchboard-Signature" not in request.headers
+        assert not {"X-SwB-Timestamp", "X-SwB-Signature", "X-Switchboard-Timestamp", "X-Switchboard-Signature"} & set(request.headers)
         assert request.headers["Idempotency-Key"] == "slackgate:example:event"
         assert SECRET not in caplog.text and expected not in caplog.text and "slack-private-url" not in caplog.text
     finally:
@@ -99,14 +100,16 @@ async def test_github_stripe_sink_signs_delivered_bytes(tmp_path, caplog, header
         await core.start()
         github = core.blocks["github"]
         sink = github.sinks["example"]
-        await github.dispatch("issues", "stripe-delivery", {
+        data = snapshot("issues", "stripe-delivery", {
             "repository": {"full_name": "acme/app"},
             "issue": {"number": 7, "title": "café", "html_url": "https://github.example/acme/app/issues/7",
                       "body": "Issue body", "state": "open"},
-        }, "127.0.0.1")
-        await asyncio.wait_for(sink.queue.join(), timeout=5)
+        })
+        assert github._accept("issues", "stripe-delivery", data, "127.0.0.1") == "accepted"
+        await github._run_delivery("stripe-delivery")
+        await asyncio.wait_for(sink.join(), timeout=5)
         if not credential:
-            assert not seen and sink.failed == 1
+            assert not seen and sink.status()["failed"] == 1
             return
         (body, headers), = seen
         digest = hmac.digest(SECRET.encode(), f"{NOW}.".encode() + body, "sha256").hex()

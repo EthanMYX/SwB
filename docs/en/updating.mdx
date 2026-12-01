@@ -1,7 +1,9 @@
 ---
 title: Updating
-description: Update SwB 1.0 or return to a specific release.
+description: Update to SwB 1.1 or return to a specific release.
 ---
+
+See the [SwB 1.1 release notes](/docs/release-notes).
 
 ## Keep your data [#keep-your-data]
 
@@ -64,11 +66,11 @@ Use the `updates` section of your [config file](/docs/config).
 ```yaml
 updates:
   automatic: false
-  channel: '1.0'
+  channel: '1.1'
   owner_project: my-project
 ```
 
-Set `updates.automatic` to `false` to turn off automatic installation and keep release checks. Set `updates.channel` to `'1.0'` to limit automatic updates to 1.0 releases. The default channel is `stable`. Use the optional `updates.owner_project` to select a project by its short name, or slug, for owner notices.
+Set `updates.automatic` to `false` to turn off automatic installation and keep release checks. Set `updates.channel` to `'1.1'` to limit automatic updates to 1.1 releases. The default channel is `stable`. Use the optional `updates.owner_project` to select a project by its short name, or slug, for owner notices.
 
 ### SwB Companion on macOS
 
@@ -76,52 +78,30 @@ The native Companion app updates separately from the server. SwB checks the down
 
 ## uvx [#uvx]
 
-A cache is a local copy that uvx can use again. A plain `uvx swb.one up` can reuse the old release from the cache.
+A cache is a local copy that uvx can use again. A plain `uvx swb-one up` can reuse the old release from the cache.
 
 Stop SwB. Run either command from the same instance folder to check for the latest release and start it.
 
 ```sh
-uvx swb.one@latest up
-uvx --refresh swb.one up
-```
-
-To return to 1.0.0, stop SwB. Start that version with this command.
-
-```sh
-uvx swb.one==1.0.0 up
+uvx swb-one@latest up
+uvx --refresh swb-one up
 ```
 
 ## pipx [#pipx]
 
-Stop SwB. Upgrade the `swb.one` package. Start SwB from the same instance folder.
+Stop SwB. Upgrade the `swb-one` package. Start SwB from the same instance folder.
 
 ```sh
-pipx upgrade swb.one
-swb up
-```
-
-To return to 1.0.0, stop SwB. Install that version. Start SwB.
-
-```sh
-pipx install --force swb.one==1.0.0
+pipx upgrade swb-one
 swb up
 ```
 
 ## Docker Compose and GHCR [#docker-compose]
 
-The [Compose setup](/docs/deploy#docker-compose) builds `switchboard:local` from the repository. Update the source in your local copy. Rebuild the SwB service in that folder.
+The [Compose setup](/docs/deploy#docker-compose) builds `swb:local` from the repository. Update the source in your local copy. Rebuild the SwB service in that folder.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
-docker compose up -d --build --no-deps switchboard
-```
-
-A Git tag marks the source of a release. To return to 1.0.0, get its tag. Switch to that tag. Rebuild SwB.
-
-```sh
-git fetch origin tag v1.0.0
-git switch --detach v1.0.0
+git pull
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -133,7 +113,7 @@ To use the published image with the repo's Compose file, add this to `compose.ov
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.0
+    image: ghcr.io/zhehanzhang/swb:latest
 ```
 
 Pull the image. Start SwB with that image.
@@ -143,36 +123,23 @@ docker compose pull switchboard
 docker compose up -d --no-deps switchboard
 ```
 
-To return to 1.0.0, set `image` to `ghcr.io/zhehanzhang/swb:1.0.0`. Run the same commands.
-
 If you used the [Docker install command](/docs/install), replace that container. Run these commands from the folder with its `.env` file. Use the same `swb-data` volume, which is the disk Docker keeps for SwB.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.0
+docker pull ghcr.io/zhehanzhang/swb:latest
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.0
+  ghcr.io/zhehanzhang/swb:latest
 ```
-
-To return to 1.0.0, use `ghcr.io/zhehanzhang/swb:1.0.0` in both image commands.
 
 ## Fly.io [#fly]
 
 Update the source checkout. Run the deploy script for your existing app. Replace `my-swb` with its name.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
-sh deploy/fly.sh my-swb --existing
-```
-
-To return to 1.0.0, switch to the release tag. Run the same deploy script.
-
-```sh
-git fetch origin tag v1.0.0
-git switch --detach v1.0.0
+git pull
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -180,18 +147,9 @@ sh deploy/fly.sh my-swb --existing
 
 The SwB Blueprint sets Render to deploy on request. In the SwB service, open **Deploys**. Open **Manual Deploy**. Select **Deploy latest commit**.
 
-To return to 1.0.0, use the Git commit from the release tag. A Git commit identifies one copy of the source.
-
-```sh
-git fetch origin tag v1.0.0
-git rev-parse v1.0.0^{commit}
-```
-
-In **Manual Deploy**, select **Deploy a specific commit**. Paste the commit ID. Select **Deploy Commit**.
-
 ## Railway [#railway]
 
-The SwB template builds from the connected `release/1.0` branch. With automatic deploys on, Railway builds and starts SwB when that branch changes.
+The SwB template builds from the connected `main` branch. With automatic deploys on, Railway builds and starts SwB when that branch changes.
 
 For a manual update, open the command palette with `Cmd+K` or `Ctrl+K`. Select **Deploy Latest Commit** for the SwB service.
 
@@ -208,27 +166,14 @@ For the Compose tunnel, use the Compose commands above. They replace only the `s
 If your companion runs in a terminal, stop it. For uvx, run this command to start the latest release.
 
 ```sh
-uvx swb.one@latest companion run
-```
-
-To return to 1.0.0, stop the companion. Run this command.
-
-```sh
-uvx swb.one==1.0.0 companion run
+uvx swb-one@latest companion run
 ```
 
 For the background service installed with `uv tool install`, upgrade the package. Run the service install command from your macOS desktop session.
 
 ```sh
-uv tool upgrade swb.one
+uv tool install swb-one@latest
 swb companion service install
 ```
 
 The install command verifies and replaces the app in `~/Applications` when the version changes. It restarts the service and keeps the pairing in `~/.config/swb/companion.json`.
-
-To return to 1.0.0, install that version of the package. Run the service install command again.
-
-```sh
-uv tool install --force swb.one==1.0.0
-swb companion service install
-```

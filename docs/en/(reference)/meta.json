@@ -1,0 +1,10 @@
+{
+  "title": "Reference",
+  "pages": [
+    "../tools",
+    "../config",
+    "../credentials",
+    "../operate",
+    "../release-notes"
+  ]
+}

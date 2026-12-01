@@ -3,7 +3,9 @@ title: Grok
 description: Connectez Grok sur grok.com à SwB comme connecteur personnalisé.
 ---
 
-Ajoutez SwB à Grok sur [grok.com](https://grok.com). Un connecteur donne à Grok l'accès à des outils externes. Grok se connecte à SwB sous le nom `grok`.
+Grok est un assistant IA accessible sur [grok.com](https://grok.com). Un connecteur donne à Grok l'accès à des outils externes. Grok se connecte à SwB sous le nom `grok`.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
 
 ## Avant de commencer
 
@@ -51,7 +53,7 @@ Grok peut envoyer un message de test avec `send` et le lire avec `inbox`. Une bo
 
 ## Vérifier la connexion
 
-Demandez à Grok d'appeler `connect(what="grok")` pour vérifier la connexion. Depuis un autre agent SwB, envoyez un message de test à `agent:grok`. Demandez à Grok de le lire avec `inbox`.
+Demandez à Grok d'appeler `connect(what="grok")` pour vérifier la connexion. Demandez ensuite à Grok d'appeler `setup_test`. Demandez à Grok de lire le message de test avec `inbox` et de répondre avec `reply`.
 
 ## Résoudre les problèmes
 

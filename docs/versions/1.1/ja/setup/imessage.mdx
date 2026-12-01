@@ -1,0 +1,18 @@
+---
+title: iMessage
+description: Mac の「メッセージ」を SwB に接続します。
+---
+
+Mac の「メッセージ」に別の Apple ID でサインインしてください。iPhone からそのアカウントにメッセージを送ってください。Mac で自分の Apple ID を使う場合は、iPhone から自分の電話番号にメッセージを送ってください。
+
+次のプロンプトを、SwB のオーナー権限を持つエージェントに渡してください。プロンプトはエージェントに Mac の接続とメッセージの宛先の設定を依頼します。
+
+<SetupPrompt name="imessage" lang="ja" />
+
+SwB では `setup-imessage` としてもこのプロンプトを使えます。Mac で `swb companion connect` を実行するときに `--cap imessage --no-run` を追加してください。`swb companion service install` を実行してください。ペアリングコードとコマンドは [コンパニオンのガイド](/ja/docs/companion)を参照してください。
+
+Mac で **システム設定** を開いてください。**プライバシーとセキュリティ** で **フルディスクアクセス** を開いてください。受信メッセージを読めるように `~/Applications/SwB Companion.app` を追加するか、有効にしてください。`swb companion service stop` を実行してください。`swb companion service start` を実行してください。
+
+iPhone からテキストメッセージを送ってください。最初の返信時に、macOS のオートメーションの確認画面で SwB Companion による「メッセージ」の操作を許可してください。同じチャットに届く返信を確認してください。メッセージをやり取りできるように、Mac を起動し、サインインした状態にしてください。
+
+[iMessage ブロック](/ja/docs/blocks/imessage)

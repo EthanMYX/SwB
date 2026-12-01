@@ -3,7 +3,11 @@ title: Telegram
 description: 用机器人把 Telegram 聊天和群组连接到 SwB。
 ---
 
+Telegram 是供人们互相收发消息的聊天平台。
+
 SwB 借助你在 BotFather 中创建的机器人与 Telegram 通信。SwB 主动向 Telegram 查询新消息，因此 SwB 服务器使用内网地址即可。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 开始之前
 
@@ -20,6 +24,7 @@ SwB 借助你在 BotFather 中创建的机器人与 Telegram 通信。SwB 主动
 ### 打开 BotFather
 
 在 Telegram 中打开 [https://t.me/BotFather](https://t.me/BotFather)。如果是第一次与 BotFather 聊天，点按 **Start**。
+
 ### 创建机器人
 
 发送 `/newbot`，然后回复一个显示名称。
@@ -27,34 +32,50 @@ SwB 借助你在 BotFather 中创建的机器人与 Telegram 通信。SwB 主动
 ### 选择用户名
 
 回复一个以 `bot` 结尾的用户名。BotFather 会回复令牌。
+
 ### 保存令牌
 
-打开智能体给出的 SwB 认领链接，把令牌粘贴到字段中。
+打开智能体发给你的 SwB 认领链接。把令牌粘贴到对应字段。认领链接会私密保存令牌。
+
 ### 发起私聊
 
 在与机器人的私聊中点按 **Start**。发送一条消息，让 SwB 能找到你的用户 ID。
+
 ### 把机器人添加到群组
 
-打开智能体给出的群组链接，选择群组。
+打开智能体给出的群组链接。选择你希望智能体回复的群组。
 
 ### 发送设置命令
 
 在群组中发送 `/swb@<bot username>`。SwB 由此得知群组 ID。
+
 ### 读取群组的全部消息
 
 如果机器人需要读取某些群组的每条消息，向 BotFather 发送 `/setprivacy`。选择你的机器人，再选择 **Disable**。
 
 ### 重新添加机器人
 
-把机器人从每个群组中移除，再重新添加到群组。
+把机器人从每个群组中移除，再重新添加到群组。 重新添加后，Telegram 会应用新的隐私设置。
 
 ## 智能体会做什么
 
-智能体调用 `connect(what="telegram")`，必要时启用 `telegram` 模块。模块启用后，`connect` 或 `telegram_provision` 返回用来保存 Bot 令牌的认领链接。
+智能体调用 `connect(what="telegram")`，必要时启用 Telegram 连接。连接启用后，`connect` 或 `telegram_provision` 返回用来保存 Bot 令牌的认领链接。
 
 你保存令牌后，智能体调用 `telegram_status`，检查机器人和隐私模式。群组邀请链接在 `setup.add_to_group_url` 中，最近的聊天 ID 在 `setup.seen_chats` 中。
 
-智能体在 `config/switchboard.yaml` 的 `blocks.telegram.spaces` 下配置一个空间。空间把一组聊天指向一个 SwB 项目。在 `chats` 中填群组 ID，在 `owner_ids` 中填你的用户 ID。编辑文件后重启 SwB。
+智能体会给你一个群组的批准链接。打开链接，选择 **Approve**。SwB 把群组添加为空间，把你设为所有者，并向智能体授予访问权限。空间把一组聊天指向一个 SwB 项目。SwB 会立即使用这个空间。
+
+```yaml
+blocks:
+  telegram:
+    use: telegram
+    agents: {claude: [home]}
+    spaces:
+      home:
+        chats: [-100111222]
+        owner_ids: [222222]
+        default_target: claude
+```
 
 ## 凭据
 
@@ -72,4 +93,56 @@ SwB 借助你在 BotFather 中创建的机器人与 Telegram 通信。SwB 主动
 
 如果机器人在群组中只能读到命令，在 BotFather 中关闭隐私模式，然后移除机器人并重新添加。
 
+每枚 Telegram 机器人令牌只用于一条在线连接。
+
 每个 Telegram 机器人只向一个程序发送消息。如果其他程序已在使用你的机器人，请在 BotFather 中为 SwB 新建一个机器人。
+
+## 参考
+
+### 从 Telegram 发送 [#send-from-telegram]
+
+给机器人发一条私聊消息。在群聊中提及机器人。回复任意一条答复，消息就会送给原来的智能体。启用 `persona_prefix` 后，回复可以用粗体显示智能体名称。
+
+### 选择回复者 [#choose-who-answers]
+
+用 `/use name` 选择聊天的主要智能体。在群聊中用 `/use@botname name` 向指定机器人发送命令。如果其他应用已在使用 Telegram 机器人，请为 SwB 单独连接一个机器人。
+
+[选择聊天中的回复者](/zh-Hans/docs/chat-answers)
+
+### 设置 [#block-settings]
+
+在 **Settings** 中打开 Telegram，修改机器人的名称和头像。Telegram 在所有聊天中使用同一套名称和头像。
+
+| 键 | 用途 |
+| - | - |
+| `blocks.telegram` | Telegram 机器人及其空间的设置 |
+| `blocks.telegram.use` | 加载 Telegram 连接 |
+| `blocks.telegram.enabled` | 设为 `true` 打开连接，设为 `false` 关闭连接 |
+| `blocks.telegram.token_env` | Bot 令牌的环境变量名 |
+| `blocks.telegram.dm_space` | 为私聊提供路由和所有者设置的空间。默认为第一个已配置的空间 |
+| `blocks.telegram.dm_mode` | 其他人所发私聊消息的模式。填 `watch` 收集摘要，填 `off` 忽略这些消息 |
+| `blocks.telegram.ack_reaction` | 机器人收到发给它的消息后，用来确认收到的表情符号。设为 `null` 可关闭这项回应 |
+| `blocks.telegram.persona_prefix` | 设为 `true` 时，在第一行用粗体显示智能体使用的名称 |
+| `blocks.telegram.refresh_minutes` | 目标列表的更新间隔，单位为分钟。默认为 `30` |
+| `blocks.telegram.target_aliases` | 把额外的目标名称映射到已有的目标 |
+| `blocks.telegram.agents` | 每个智能体可以发布消息和接收事件的空间。填 `*` 表示所有空间 |
+
+要通过项目路由唤醒智能体，使用[频道模式](/zh-Hans/docs/channel-modes)。
+
+### 空间和群组 [#spaces-and-groups]
+
+| 键 | 用途 |
+| - | - |
+| `blocks.telegram.spaces` | 把 SwB 中使用的名称映射到一组 Telegram 群组的设置 |
+| `blocks.telegram.spaces.*.chats` | 这个空间中的群组聊天 ID。使用负整数。每个群组只放在一个空间中 |
+| `blocks.telegram.spaces.*.owner_ids` | 视为所有者的 Telegram 用户 ID |
+| `blocks.telegram.spaces.*.known` | 把已知的 Telegram 用户 ID 映射到显示名称 |
+| `blocks.telegram.spaces.*.default_target` | 发给 SwB 的新消息省略目标名称时使用的目标 |
+| `blocks.telegram.spaces.*.project` | 这个空间的默认 SwB 项目 |
+| `blocks.telegram.spaces.*.channel_projects` | 按群组聊天 ID 设定 SwB 项目 |
+| `blocks.telegram.spaces.*.mode` | 空间的模式。群组的模式可以覆盖它 |
+| `blocks.telegram.spaces.*.channels` | 按群组聊天 ID 设定模式或更详细的设置 |
+| `blocks.telegram.spaces.*.channels.*.mode` | 单个群组的模式 |
+| `blocks.telegram.spaces.*.channels.*.project` | 单个群组的 SwB 项目。它优先于空间的项目 |
+| `blocks.telegram.spaces.*.listen` | 旧版设置，列出使用 `assist` 模式的群组聊天 ID |
+| `blocks.telegram.spaces.*.bot_posts_per_hour` | 机器人一小时内在每个对话中最多发布的消息数。默认为 `20` |

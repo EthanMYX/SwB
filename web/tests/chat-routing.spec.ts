@@ -35,8 +35,22 @@ const wechat: ChatRoutingBlock = {
   }],
 }
 
-async function fixture(page: Page, platform: "slack" | "wechat", { failFirstWrite = false } = {}) {
-  const block = platform === "slack" ? slack : wechat
+const matrix: ChatRoutingBlock = {
+  block: "matrix-chat", title: "Matrix",
+  caps: { ...slack.caps, native_commands: null, persona: false, typing: true, max_text: 16000 },
+  spaces: [{
+    space: "home", main: main(atlas, "space"),
+    chats: [{ chat: "!room:matrix.example.test", name: "Matrix room", dm: true, use: "assistant", main: main(atlas, "space") }],
+  }],
+}
+
+async function fixture(page: Page, platform: "slack" | "wechat" | "matrix", { failFirstWrite = false } = {}) {
+  const block = { slack, wechat, matrix }[platform]
+  const details = {
+    slack: { workspaces: [{ name: "Studio", connected: true, intake: "socket" }] },
+    wechat: { owner_id: "fixture-owner", login: { state: "confirmed", generation: 1, has_qr: false, can_start: false } },
+    matrix: { homeserver: "https://matrix.example.test", bot_user_id: "@bot:matrix.example.test" },
+  }[platform]
   const routes: ChatMainChange[] = []
   const snapshot = structuredClone(block)
   await page.route("**/auth/session", route => route.fulfill({
@@ -66,12 +80,7 @@ async function fixture(page: Page, platform: "slack" | "wechat", { failFirstWrit
       return route.fulfill({ json: snapshot })
     }
     if (pathname === `/api/connections/${platform}`) return route.fulfill({
-      json: { platform, block: block.block, state: "connected", details: platform === "slack" ? {
-        workspaces: [{ name: "Studio", connected: true, intake: "socket" }],
-      } : {
-        owner_id: "fixture-owner",
-        login: { state: "confirmed", generation: 1, has_qr: false, can_start: false },
-      } },
+      json: { platform, block: block.block, state: "connected", details },
     })
     if (pathname === `/api/bot-identities/${block.block}`) return route.fulfill({
       json: { block: block.block, platform, spaces: [], identity: {
@@ -139,4 +148,21 @@ test("a direct-only block shows a single space selector", async ({ page }, testI
   await expect(page.getByRole("alert")).toHaveCount(0)
   expect(routes).toEqual(Array.from({ length: 2 }, () => ({ block: wechat.block, space: "owner", chat: "", target: "atlas" })))
   await page.screenshot({ path: testInfo.outputPath("chat-routing-direct.png") })
+})
+
+test("Matrix uses the shared room routing selector", async ({ page }, testInfo) => {
+  await page.setViewportSize({ width: 1024, height: 760 })
+  const routes = await fixture(page, "matrix")
+  await expect(page.getByText("https://matrix.example.test", { exact: true })).toBeVisible()
+  await expect(page.getByText("@bot:matrix.example.test", { exact: true })).toBeVisible()
+  const answers = page.getByRole("region", { name: "Answers here" })
+  const space = answers.getByRole("button", { name: "Answers here in home" })
+  const room = answers.getByRole("button", { name: "Answers here in Matrix room" })
+  await expect(room).toHaveText("Atlas")
+  await room.click()
+  await page.getByRole("menuitemradio", { name: "Nova" }).click()
+  await expect(room).toHaveText("Nova")
+  await expect(space).toHaveText("Atlas")
+  expect(routes).toEqual([{ block: matrix.block, space: "home", chat: "!room:matrix.example.test", target: "nova" }])
+  await page.screenshot({ path: testInfo.outputPath("chat-routing-matrix.png") })
 })

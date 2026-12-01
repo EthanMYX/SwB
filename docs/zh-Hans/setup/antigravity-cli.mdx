@@ -1,0 +1,62 @@
+---
+title: Antigravity CLI
+description: 将 Antigravity CLI 接入 SwB。
+---
+
+Antigravity CLI 是在你电脑的终端中运行、可以修改代码的 AI 智能体。
+
+应用可以通过 MCP 使用其他服务的工具。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
+## 复制设置提示词 [#setup-prompt]
+
+<SetupPrompt name="antigravity-cli" lang="zh-Hans" />
+
+把提示词粘贴到以 SwB 所有者身份登录的智能体中。它会把 Antigravity CLI 连接到 SwB。
+
+请具有 SwB 所有者权限的智能体执行下面的调用。选用 SwB 返回的授权方式。
+
+```text
+connect(what="coding-agent", choose={"agent":"antigravity-cli"})
+```
+
+如果 SwB 返回配对码，请用它[换取密钥](/zh-Hans/docs/setup/mcp-client#获取密钥)。使用 SwB 返回的设置。
+
+## 登录 SwB [#sign-in]
+
+将下面的设置合并到 `~/.gemini/config/mcp_config.json`。
+
+```json
+{
+  "mcpServers": {
+    "swb": {
+      "serverUrl": "https://swb.example.com/mcp"
+    }
+  }
+}
+```
+
+启动 Antigravity CLI。输入 `/mcp`。在 **Connect to SwB** 页面点击 **Approve**。
+
+## 检查连接 [#check-connection]
+
+在 Antigravity CLI 中打开 `/mcp`。确认列表中有 `swb`。
+
+请 Antigravity CLI 调用 `setup_test`。请 Antigravity CLI 用 `inbox` 读取测试消息。请 Antigravity CLI 用 `reply` 回复。
+
+## 参考 [#reference]
+
+修改设置后，重启 Antigravity CLI。将 SwB 地址填入 `serverUrl`。用 `wait` 或 `inbox` 读取消息。
+
+要迁移 Gemini CLI 的扩展，运行 `agy plugin import gemini`。
+
+### 状态钩子 [#status-hooks]
+
+设置[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，在 SwB 中查看会话状态。
+
+安装 SwB 插件。
+
+```sh
+swb hook antigravity --install-plugin
+```

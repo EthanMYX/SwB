@@ -6,17 +6,32 @@ on:
       - 'site/**'
       - 'docs/**'
       - 'scripts/upgrade/**'
+      - 'README*.md'
+      - 'guides/**'
+      - 'skills/**'
+      - 'src/switchboard/**'
+      - 'web/src/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/site.yml'
   push:
+    branches: [release/1.0, main]
     paths:
       - 'site/**'
       - 'docs/**'
       - 'scripts/upgrade/**'
+      - 'README*.md'
+      - 'guides/**'
+      - 'skills/**'
+      - 'src/switchboard/**'
+      - 'web/src/**'
       - 'pnpm-lock.yaml'
       - 'pnpm-workspace.yaml'
       - '.github/workflows/site.yml'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,10 +55,17 @@ jobs:
           cache-dependency-path: pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
       - run: pnpm check:style
+      - run: pnpm check:marks
+      - run: pnpm check:margins
       - run: pnpm test:unit
       - run: pnpm typecheck
       - run: pnpm build
       - run: pnpm check:cjk
+      - name: Check links in the built site, READMEs, prompts and agent text
+        run: |
+          pnpm exec next start --hostname 127.0.0.1 --port 4173 &
+          for attempt in $(seq 1 60); do curl -fs -o /dev/null http://127.0.0.1:4173/ && break; sleep 1; done
+          SWB_LINK_BASE=http://127.0.0.1:4173 pnpm check:links
       - run: pnpm exec opennextjs-cloudflare build
       - run: pnpm exec wrangler deploy --dry-run --env= --outdir .open-next/size-check
       - run: node scripts/check-worker-size.mjs
@@ -71,7 +93,7 @@ jobs:
         with:
           python-version: '3.13'
           ignore-nothing-to-cache: true
-      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm exec playwright install --with-deps chromium webkit
       - run: pnpm test:e2e --shard=${{ matrix.shard }}/3 --reporter=line
         env:
           CI: 'true'

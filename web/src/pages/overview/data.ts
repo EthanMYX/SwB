@@ -1,4 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
+import { formatServerMessage, type ServerMessageFields, type Translate, type Translator } from "@/i18n/runtime"
 import { agentToolKind, agentToolLabel, sessionIdentity } from "@/lib/agent-identity"
 import { requestJson, requestMarkdown } from "@/lib/api"
 import { isIdentityInput, type IdentityInput } from "@/lib/console-identity"
@@ -14,14 +15,14 @@ export type Endpoint = {
   avatar_url?: string | null
   identity?: IdentityInput | null
   session?: { harness: string | null; detail: string | null }
-}
+} & ServerMessageFields<"label" | "short_label" | "detail">
 
 type Placement = Endpoint & {
   role: string
   state: LampState | null
   by: Endpoint | null
   at: string | null
-}
+} & ServerMessageFields<"role" | "state">
 
 type Project = {
   slug: string
@@ -49,7 +50,7 @@ export type ProjectRoute = {
   at: string | null
   state: LampState | null
   delivery: string | null
-}
+} & ServerMessageFields<"delivery" | "state">
 
 type History = {
   id: number
@@ -58,9 +59,9 @@ type History = {
   by: Endpoint | null
   destination: string
   outcome: string
-}
+} & ServerMessageFields<"destination">
 
-type Conversation = { handle: string; endpoint: Endpoint; title: string | null; at: string | null }
+type Conversation = { handle: string; endpoint: Endpoint; title: string | null; at: string | null } & ServerMessageFields<"title">
 type Note = { id: string; key: string; title: string; updated_at: string | null; by: Endpoint | null }
 
 export type ProjectBoard = {
@@ -70,6 +71,21 @@ export type ProjectBoard = {
   conversations: Conversation[]
   history: History[]
   memory: Note[]
+}
+
+export function endpointLabel(t: Translator, endpoint: Endpoint, short = false) {
+  const compact = short ? formatServerMessage(t, endpoint.short_label, endpoint.short_label_key, endpoint.short_label_args) : null
+  if (compact !== null) return compact
+  if (endpoint.label_key === "server.board.repoCount.one" || endpoint.label_key === "server.board.repoCount.other") {
+    const count = endpoint.label_args?.count
+    if (typeof count === "number" && Number.isSafeInteger(count) && count >= 0) return t.plural("server.board.repoCount", count)
+  }
+  return formatServerMessage(t, endpoint.label, endpoint.label_key, endpoint.label_args)
+}
+
+export function boardStateLabel(t: Translate, state: LampState, fields: ServerMessageFields<"state">) {
+  return formatServerMessage(t, null, fields.state_key, fields.state_args) ?? t(state === "on"
+    ? "project.routeStatus.available" : state === "fault" ? "project.routeStatus.failed" : "project.routeStatus.unavailable")
 }
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -202,23 +218,3 @@ export const coordinatorQuery = queryOptions({
   queryKey: ["prompt", "coordinator"],
   queryFn: ({ signal }) => requestMarkdown("/api/prompts/coordinator", signal),
 })
-
-export function formatDay(at: string) {
-  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" })
-}
-
-export function formatTime(at: string) {
-  return `${formatDay(at)} ${new Date(at).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" })}`
-}
-
-export function formatAge(at: string) {
-  const minutes = Math.max(0, Math.floor((Date.now() - new Date(at).getTime()) / 60_000))
-  if (minutes < 1) return "now"
-  if (minutes < 60) return `${minutes} min`
-  if (minutes < 1440) return `${Math.floor(minutes / 60)} h`
-  return `${Math.floor(minutes / 1440)} d`
-}
-
-export function quantity(n: number, unit: string) {
-  return `${n} ${unit}${n === 1 ? "" : "s"}`
-}

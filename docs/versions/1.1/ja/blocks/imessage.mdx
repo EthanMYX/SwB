@@ -1,0 +1,26 @@
+---
+title: iMessage
+description: iMessage の個別チャットでエージェントとテキストメッセージをやり取りできます。
+---
+
+SwB Companion は Mac の「メッセージ」でメッセージを受け取り、エージェントの返信を送ります。SwB への送信元は、設定に登録したオーナーの電話番号と Apple ID のメールアドレスに限ります。
+
+[iMessage をセットアップする](/ja/docs/setup/imessage)
+
+## 応答するエージェントを選ぶ
+
+iMessage の接続画面で **Answers here** からエージェントを選びます。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+## ブロックの設定
+
+| キー | 用途 |
+| - | - |
+| `blocks.imessage` | iMessage の設定 |
+| `blocks.imessage.use` | `imessage` を指定します |
+| `blocks.imessage.enabled` | `true` を指定するとブロックを読み込みます |
+| `blocks.imessage.handles` | オーナーの国番号付き電話番号または Apple ID のメールアドレスを 1 件から 8 件指定します |
+| `blocks.imessage.companion` | コンパニオンの名前またはデバイス ID を指定できます |
+| `blocks.imessage.project` | チャットで使う SwB プロジェクトを指定できます |
+| `blocks.imessage.default_target` | チャットの既定のエージェントのアドレスを指定できます |

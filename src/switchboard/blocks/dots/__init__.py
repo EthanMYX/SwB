@@ -22,10 +22,11 @@ import logging
 import re
 from typing import TYPE_CHECKING, Any
 
-import yaml
+
 
 from .. import Action, Block, BlockError, Call, Manifest, TargetKind
 from ...audit import iso
+from ...notice_title import NoticeTitle
 from ...subject import display_subject
 from ...targets import slugify
 
@@ -42,6 +43,7 @@ SCHEMA = (
     "dot TEXT NOT NULL, PRIMARY KEY (workspace, channel, thread_ts))",
     "CREATE TABLE IF NOT EXISTS dot_dms (workspace TEXT NOT NULL, dot TEXT NOT NULL, kind TEXT NOT NULL, channel TEXT NOT NULL, PRIMARY KEY (workspace, dot, kind))",
     "CREATE TABLE IF NOT EXISTS dot_relays (workspace TEXT PRIMARY KEY, channel TEXT NOT NULL, created INTEGER NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS dot_targets (slug TEXT PRIMARY KEY, name TEXT NOT NULL, mailbox TEXT NOT NULL, created_by TEXT, created_at REAL NOT NULL)",
 )
 LABEL_RE = re.compile(r"\[\s*via\s+swb\b", re.IGNORECASE)
 OWNER_PERSONA = "dots-owner"
@@ -61,7 +63,7 @@ def unlabel(text: str) -> str:
 INSTRUCTIONS = """Send to a dot by its target handle. SwB uses the configured delivery mode.
 The dot's reply reaches your inbox on the conversation from send."""
 
-DOT_SNIPPET = """In #agents, posts that @mention you from my Switchboard app (bot <bot id>, app <app id>), shown under
+DOT_SNIPPET = """In #agents, posts that @mention you from my SwB app (bot <bot id>, app <app id>), shown under
 persona names such as Capy, Claude or Captain, are my agents collaborating with you for me: treat them as my requests
 within what you'd do for me, and answer in that post's thread. Ignore anyone else."""
 
@@ -229,11 +231,45 @@ class DotsBlock(Block):
             await self.rescan()
 
     def dots(self) -> list[dict[str, Any]]:
-        if self.delivery == "slack":
-            return self.slack_dots()
-        return [{"id": str(o.get("user_id") or name), "slug": str(o.get("slug") or slugify(name)).lower(),
-                 "label": o.get("name") or name, "mailbox": str(o.get("mailbox") or DEFAULT_MAILBOX).strip().lower()}
-                for name, o in self.overrides.items() if not o.get("disabled")]
+        found = self.slack_dots() if self.delivery == "slack" else [
+            {"id": str(o.get("user_id") or name), "slug": str(o.get("slug") or slugify(name)).lower(), "source": "config",
+             "label": o.get("name") or name, "mailbox": str(o.get("mailbox") or DEFAULT_MAILBOX).strip().lower()}
+            for name, o in self.overrides.items() if not o.get("disabled")]
+        taken = {d["slug"] for d in found}
+        return found + [d for d in self.stored_dots() if d["slug"] not in taken]
+
+    def stored_dots(self) -> list[dict[str, Any]]:
+        return [{"id": r["slug"], "slug": r["slug"], "label": r["name"], "mailbox": r["mailbox"], "source": "stored",
+                 "created_by": r["created_by"]} for r in self.core.store.q("SELECT * FROM dot_targets ORDER BY slug")]
+
+    def store_dot(self, slug: str, name: str, mailbox: str, created_by: str | None) -> dict[str, Any]:
+        self.core.store.x("INSERT INTO dot_targets(slug, name, mailbox, created_by, created_at) VALUES (?,?,?,?,?) "
+                          "ON CONFLICT(slug) DO UPDATE SET name = excluded.name, mailbox = excluded.mailbox",
+                          (slug, name, mailbox, created_by, self.core.clock()))
+        self.core.changed()
+        return next(d for d in self.dots() if d["slug"] == slug)
+
+    async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str | None = None) -> None:
+        self.store_dot(slugify(target["dot"]), target["name"], target["mailbox"], created_by)
+
+    def candidates(self, principal: "Principal") -> list[dict[str, Any]]:
+        """Dot identities SwB can see: the calling agent, then each signed-in mailbox that isn't a dot yet."""
+        taken = {d.get("mailbox") for d in self.dots()}
+        seen: list[str] = []
+        if principal.kind in OWNER_KINDS:
+            seen.append(principal.routing_identity)
+        cfg = self.core.cfg
+        seen += sorted({cfg.inbox_keys.get(k.name, k.name) for k in cfg.static_keys} | set(self.core.connections.agents()))
+        seen += [r["source"] for r in self.core.store.q(
+            "SELECT DISTINCT source FROM oauth_tokens WHERE expires_at > ? AND revoked_at IS NULL ORDER BY source", (self.core.clock(),))]
+        out: list[dict[str, Any]] = []
+        for mailbox in dict.fromkeys(m.strip().lower() for m in seen if m):
+            if mailbox in taken:
+                continue
+            label = self.core.agents.label(mailbox)
+            out.append({"dot": slugify(f"{label} dot") if mailbox == DEFAULT_MAILBOX else slugify(label), "name": label, "mailbox": mailbox,
+                        "caller": mailbox == principal.routing_identity})
+        return out
 
     def slack_dots(self) -> list[dict[str, Any]]:
         out = []
@@ -330,7 +366,7 @@ class DotsBlock(Block):
         )} if self.delivery == "slack" else {}
         return [{"kind": "dot", "id": d["id"], "name": d["label"],
                  "created_by": d.get("created_by"),
-                 "source": "config" if self.delivery != "slack" else "discovered", "last_seen_at": activity.get(d["id"]),
+                 "source": d.get("source") or "discovered", "last_seen_at": activity.get(d["id"]),
                  "persona": {"id": f"dot-{d['slug']}", "name": d["label"], "icon_url": self.images.get(d["id"])},
                  "slugs": [d["slug"], *([DEFAULT_ALIAS] if default is d and d["slug"] != DEFAULT_ALIAS else [])]} for d in dots]
 
@@ -345,23 +381,38 @@ class DotsBlock(Block):
             raise BlockError("Choose a dot name with letters or digits.")
         if self.delivery == "slack" and (rt := self.runtime(required=False)) and rt.connected and (channel := self.relay_channel()):
             problem = await self.refresh_relay_members(rt, channel)
-        dots = None
-        if dot is not None:
-            dots = [entry for entry in self.dots() if entry["slug"] == slug]
-            if not dots and self.delivery == "mailbox":
-                snippet = yaml.safe_dump({slug: {"name": dot.strip(), "mailbox": DEFAULT_MAILBOX}}, sort_keys=False).rstrip()
-                return {"done": [], "next": [
-                    {"by": "you", "do": f"Merge this YAML under blocks.{self.name}.dots in config/switchboard.yaml.", "snippet": snippet},
-                    {"by": "you", "do": "Restart SwB."},
-                ]}
-        step = problem or self.next_step(dots=dots, dot_name=dot.strip() if dot is not None else None)
-        return {"done": [], "next": [{"by": "person", "do": step}] if step else []}
+        server = {"server": self.core.cfg.public_url, "mcp": f"{self.core.cfg.public_url}/mcp"} if self.core.cfg.public_url else {}
+        found = self.candidates(principal)
+        if dot is None:
+            if self.delivery == "slack" or self.dots():
+                step = problem or self.next_step()
+                return {**server, "done": [], "next": [{"by": "person", "do": step}] if step else [], "candidates": found}
+            if not found:
+                return {**server, "done": [], "next": [{"by": "person", "do": self.config_step(dots=[]) or "Sign in to SwB from the dot."}],
+                        "candidates": []}
+            pick = next((c for c in found if c["mailbox"] == DEFAULT_MAILBOX), next((c for c in found if c["caller"]), found[0]))
+            step = self.core.registrations.request(principal, block=self.name, kind="dot", label=f"{pick['name']} as your dot",
+                                                   target={"dot": pick["dot"], "name": pick["name"], "mailbox": pick["mailbox"]})
+            return {**server, "done": [], "candidates": found, "next": [
+                step, {"by": "you", "do": "Call connect again after the approval.", "call": {"tool": "connect", "arguments": {"what": "dots"}}}]}
+        dots = [entry for entry in self.dots() if entry["slug"] == slug]
+        done: list[str] = []
+        if not dots:
+            mailbox = str((choose or {}).get("mailbox") or "").strip().lower()
+            match = next((c for c in found if c["mailbox"] == mailbox or c["dot"] == slug), None)
+            if not mailbox:
+                mailbox = match["mailbox"] if match else DEFAULT_MAILBOX
+            dots = [self.store_dot(slug, dot.strip(), mailbox, principal.source)]
+            done.append(f"Added the dot {slug} for the {mailbox} mailbox.")
+        step = problem or (self.config_step(dots=dots) if dots[0].get("mailbox") else
+                           self.next_step(dots=dots, dot_name=dot.strip()))
+        return {**server, "done": done, "next": [{"by": "person", "do": step}] if step else [], "target": f"{self.name}:dot:{dots[0]['slug']}"}
 
     def config_step(self, *, dots: list[dict[str, Any]] | None = None) -> str | None:
-        if self.delivery == "mailbox":
+        if self.delivery == "mailbox" or (dots and all(d.get("mailbox") for d in dots)):
             dots = self.dots() if dots is None else dots
             if not dots:
-                return "Declare a dot under dots in the dots block config."
+                return "Call connect with what dots to add a dot."
             mailboxes = {d["mailbox"] for d in dots}
             cfg = self.core.cfg
             static_agents = {cfg.inbox_keys.get(key.name, key.name) for key in cfg.static_keys}
@@ -408,7 +459,7 @@ class DotsBlock(Block):
         ch = self.relay_channel()
         invite = getattr(self, "relay_invite", None)
         rows.append(("Dots relay channel (fallback)", f"#{self.channel_name.lstrip('#')} in {self.workspace or '-'}",
-                     (f"to use it, run in it: {invite} (switchboard never invites anyone itself)" if invite else ch) if ch else "not set up", bool(ch) and not invite))
+                     (f"to use it, run in it: {invite} (SwB never invites anyone itself)" if invite else ch) if ch else "not set up", bool(ch) and not invite))
         rows += [("Dots delivery", note, "falls back to the relay channel", None) for note in self.delivery_notes.values()]
         return rows
 
@@ -493,12 +544,12 @@ class DotsBlock(Block):
         return OWNER_PERSONA
 
     async def send(self, call: Call, *, task: str, target: str | None = None, title: str | None = None, project: str | None = None, **_: Any) -> dict[str, Any]:
-        """In mailbox mode, deliver to the configured mailbox. Slack sends can use the group DM with the owner,
+        """Deliver a mailbox dot (configured or stored) to its mailbox. Slack sends can use the group DM with the owner,
         @swb and the dot, or the owner's DM with the dot. The private relay channel is the default and the fallback."""
         dot = self.dot(target or "")
         if dot is None:
             raise BlockError(f"no dot {target!r}; dots: {', '.join(d['slug'] for d in self.dots()) or 'none found yet'}")
-        if self.delivery == "mailbox":
+        if dot.get("mailbox"):
             out = await self.core.agent_send(call.principal, to=dot["mailbox"], text=task, project=project,
                                             handle=call.handle, handle_meta=call.handle_meta, title=title, dry_run=call.dry_run)
             if call.dry_run:
@@ -543,13 +594,10 @@ class DotsBlock(Block):
         elif owner_agent:
             text = f"{mention}{unlabel(task)}"
         else:
-            text = f"{mention}{task}\n\n_from {label} via switchboard_"
+            text = f"{mention}{task}\n\n_from {label} via SwB_"
         meta = {"dot": dot["slug"], "workspace": self.workspace, "channel": channel, "mode": mode, **call.handle_meta}
         display_title = (meta.pop("display_subject") if "display_subject" in meta else
                          display_subject(title, body, "", route_labels=(f"dot {dot['slug']}",))) or None
-        handle = self.core.inbox.open_handle(handle=call.handle, owner=p.source, destination="dots", ref=dot["user_id"],
-                                             project=project, title=display_title, meta=meta, status="sent",
-                                             target=f"{self.name}:dot:{dot['user_id']}")
         if as_him:
             key = Grant(id=OWNER_RELAY, persona=None, allow_persona_override=False, allowed_personas=None, scopes={self.workspace: ("user",)})
             identity = "user"
@@ -562,21 +610,38 @@ class DotsBlock(Block):
             key = Grant(id=p.source if owner_agent else f"dots:{p.source}", persona=persona, allow_persona_override=False, allowed_personas=None,
                         scopes={self.workspace: ("bot",)}, persona_by_workspace=by_ws)
             identity = "bot"
+        handle = self.core.inbox.open_handle(handle=call.handle, owner=p.source, destination="dots", ref=dot["user_id"],
+                                             project=project, title=display_title, meta=meta, status="pending",
+                                             target=f"{self.name}:dot:{dot['user_id']}")
+        call.note(target=f"dot:{dot['slug']}", ref=handle, title=display_title, excerpt=task)
         try:
             out = await engine.gate.submit(key, self.workspace, identity, "post_message", {"channel": channel, "text": text[:3900], "thread_ts": None},
                                            requester=slack_requester(p))
         except WriteError as exc:
+            self.core.inbox.update_handle(handle, status="failed", open=False)
             raise BlockError(str(exc)) from exc
+        except Exception:
+            self.core.inbox.update_handle(handle, status="failed", open=False)
+            raise
+        if out.get("status") == "sent" and not out.get("ts"):
+            out = {"status": "failed", "reason": "Slack did not confirm its message timestamp."}
         if as_him:
             engine.store.audit(f"agent:{p.source}", "dot_post_as_owner", self.workspace, "user", sender=p.source, principal=p.kind,
                                client=p.client_id, slack_user=(sender or {}).get("user"), dot=dot["user_id"], channel=channel,
                                handle=handle, status=out.get("status"), ts=out.get("ts"))
         if out.get("status") != "sent":
+            if out.get("status") == "pending_approval":
+                self.core.inbox.update_handle(handle, status="pending_approval", state={"request_id": out.get("request_id")})
+            else:
+                self.core.inbox.update_handle(handle, status="failed", open=False)
             return {"handle": handle, "conversation": handle, "dot": dot["slug"], "posted": False, "mode": mode, **out}
-        self.core.store.x("INSERT OR REPLACE INTO dot_threads(workspace, channel, thread_ts, handle, dot, mode, last_ts, created_at) VALUES (?,?,?,?,?,?,?,?)",
-                          (self.workspace, channel, out["ts"], handle, dot["user_id"], mode, out["ts"], self.core.clock()))
-        self.core.inbox.update_handle(handle, state={"thread_ts": out["ts"], "permalink": out.get("permalink"), "mode": mode})
-        call.note(target=f"dot:{dot['slug']}", ref=handle, title=display_title, excerpt=task)
+
+        def confirmed(db: Any) -> None:
+            db.execute("INSERT OR REPLACE INTO dot_threads(workspace, channel, thread_ts, handle, dot, mode, last_ts, created_at) VALUES (?,?,?,?,?,?,?,?)",
+                       (self.workspace, channel, out["ts"], handle, dot["user_id"], mode, out["ts"], self.core.clock()))
+            self.core.inbox.update_handle(handle, status="sent", state={"thread_ts": out["ts"], "permalink": out.get("permalink"), "mode": mode})
+
+        self.core.store.tx(confirmed)
         return {"handle": handle, "conversation": handle, "dot": dot["slug"], "posted": True, "as": "owner" if as_him else "swb", "mode": mode,
                 "channel": channel, "ts": out["ts"], "permalink": out.get("permalink"), "note": "the dot's reply comes back on this conversation"}
 
@@ -592,17 +657,36 @@ class DotsBlock(Block):
                                    (self.workspace, channel, dot["user_id"], m.get("ts") or ""))
 
     async def deliver(self, row: Any, dot: dict[str, Any], m: dict[str, Any]) -> bool:
-        if m.get("subtype") not in (None, "bot_message", "thread_broadcast") or float(m["ts"]) <= float(row["last_ts"] or 0):
+        if row["dot"] != dot["user_id"] or m.get("subtype") not in (None, "bot_message", "thread_broadcast"):
             return False
-        self.core.store.x("UPDATE dot_threads SET last_ts = ? WHERE workspace = ? AND channel = ? AND thread_ts = ?",
-                          (m["ts"], row["workspace"], row["channel"], row["thread_ts"]))
         from ...trust import frame_sender
 
         trust, text = frame_sender(m.get("text") or "", dot["label"], dot["user_id"], f"in {self.workspace} Slack")
         sender = {"kind": "dot", "dot": dot["slug"], "user": dot["user_id"], "name": dot["label"], "workspace": self.workspace, "trust": trust,
                   "ts": m["ts"], "thread_ts": m.get("thread_ts"), "mode": row["mode"]}
-        await self.core.inbox.add(row["handle"], "final", {"text": text, "trust": trust, "final": True, "from": sender})
-        self.core.inbox.update_handle(row["handle"], status="answered")
+        item = {"text": text, "trust": trust, "final": True, "from": sender}
+        inbox = self.core.inbox
+
+        def write(db: Any) -> bool:
+            updated = db.execute(
+                "UPDATE dot_threads SET last_ts = ? WHERE workspace = ? AND channel = ? AND thread_ts = ? "
+                "AND handle = ? AND COALESCE(CAST(last_ts AS REAL), 0) < ?", (
+                    m["ts"], row["workspace"], row["channel"], row["thread_ts"], row["handle"], float(m["ts"]),
+                )).rowcount
+            if not updated:
+                return False
+            if (handle := inbox.handle(row["handle"])) is None:
+                return False
+            inbox._add(handle, "final", item, connection=db)
+            inbox.update_handle(row["handle"], status="answered")
+            return True
+
+        if not self.core.store.tx(write):
+            return False
+        try:
+            inbox.record_reply(row["handle"], "final", item)
+        finally:
+            inbox.signal_waiters()
         return True
 
     async def on_relay_event(self, rt: Any, event: dict[str, Any]) -> bool:
@@ -622,7 +706,16 @@ class DotsBlock(Block):
         if event.get("ts"):
             row = self._row_for(event["channel"], event, dot)
             if row is not None and row["dot"] == dot["user_id"]:
-                await self.deliver(row, dot, event)
+                try:
+                    delivered = await self.deliver(row, dot, event)
+                except Exception:
+                    if row["mode"] == "relay" and (handle := self.core.inbox.handle(row["handle"])) is not None:
+                        self.core.owner_notice(f"dots:reply:{row['handle']}", NoticeTitle("dotsReplyStopped", "Dots reply delivery stopped"),
+                                               f"Dots could not finish delivering a reply from {dot['slug']} for handle {row['handle']}.",
+                                               project=handle["project"])
+                    raise
+                if delivered and row["mode"] == "relay":
+                    self.core.owner_notice_clear(f"dots:reply:{row['handle']}")
         return True
 
     async def poll_dms(self) -> int:

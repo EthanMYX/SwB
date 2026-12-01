@@ -1,0 +1,31 @@
+---
+title: Matrix
+description: Intercambia mensajes de texto con tus agentes en Matrix.
+---
+
+SwB intercambia mensajes de texto mediante una cuenta de bot de Matrix. Responde en la misma sala o hilo. Menciona al bot en una sala de grupo para enviarle un mensaje.
+
+Desactiva el cifrado al crear una sala para SwB. El bot solo acepta invitaciones de las cuentas de propietario que indiques en SwB.
+
+[Configurar Matrix](/es/docs/setup/matrix)
+
+## Configuración del bloque
+
+Un espacio de SwB agrupa salas de Matrix que comparten ajustes. Un ID de usuario de Matrix tiene la forma `@alex:matrix.example.org`. Un ID de sala tiene la forma `!team:matrix.example.org`.
+
+| Clave | Uso |
+| - | - |
+| `blocks.matrix` | Ajustes de la conexión de Matrix |
+| `blocks.matrix.use` | Usa `matrix` |
+| `blocks.matrix.enabled` | Usa `true` para cargar el bloque |
+| `blocks.matrix.homeserver` | Dirección HTTPS del servidor que aloja la cuenta del bot |
+| `blocks.matrix.token_env` | Nombre de la variable de entorno del token de acceso |
+| `blocks.matrix.project` | Proyecto de SwB para los mensajes de Matrix |
+| `blocks.matrix.default_target` | Dirección del agente predeterminado, como `agent:claude` |
+| `blocks.matrix.agents` | Espacios donde cada agente puede publicar y recibir eventos |
+| `blocks.matrix.spaces` | Grupos de salas con ajustes comunes |
+| `blocks.matrix.spaces.*.rooms` | ID de las salas de Matrix del espacio |
+| `blocks.matrix.spaces.*.owner_ids` | ID de los usuarios de Matrix que SwB trata como propietarios |
+| `blocks.matrix.spaces.*.known` | ID de usuario de Matrix y nombres de personas conocidas |
+| `blocks.matrix.spaces.*.project` | Proyecto para este espacio |
+| `blocks.matrix.spaces.*.default_target` | Dirección del agente predeterminado de este espacio |

@@ -12,9 +12,32 @@ uvx twine check dist/*
 scripts/smoke-fresh-install.sh
 ```
 
-Use [the English release notes](docs/release-notes/1.1.0.md) for the GitHub Release draft.
+Use [the English release notes](docs/release-notes/1.1.1.md) for the GitHub Release draft.
 
 Set the version in the static GHCR badge in all eight README files. Use the new release version.
+
+## Sign a guide bundle
+
+The release key signs guide bundles that SwB accepts from outside the package. It is an Ed25519 key. Keep it on the release manager's computer, outside this repository and outside CI. SwB 1.1.1 serves only its packaged guide, so this step is ready for the first release that fetches guidance.
+
+Make the key once. Protect it with a passphrase.
+
+```sh
+openssl genpkey -algorithm ed25519 -aes-256-cbc -out ~/.config/swb/release-key.pem
+chmod 600 ~/.config/swb/release-key.pem
+uv run python scripts/sign_guide_bundle.py public-key --key ~/.config/swb/release-key.pem
+```
+
+Add the printed `ed25519` value to `keys` in `src/switchboard/guides/release-keys.json`. Ship it in a release.
+
+Sign each bundle with a version higher than the last signed version. Check the result.
+
+```sh
+uv run python scripts/sign_guide_bundle.py sign --key ~/.config/swb/release-key.pem --version 1 --out guide-bundle-1.json
+uv run python scripts/sign_guide_bundle.py verify guide-bundle-1.json
+```
+
+SwB writes each accepted bundle to the audit log with its version and SHA-256. SwB keeps the packaged guide for an unsigned, older or changed bundle.
 
 ## Repository owner actions
 
@@ -48,7 +71,8 @@ Set `SIGNING_IDENTITY` to the Developer ID Application identity. Run the command
 work="$(mktemp -d)"
 app="$work/SwB Companion.app"
 bash native/companion-macos/build.sh "$app"
-codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp "$app"
+codesign --force --sign "$SIGNING_IDENTITY" --options runtime --timestamp \
+  --entitlements native/companion-macos/Entitlements.plist "$app"
 codesign --verify --deep --strict "$app"
 ditto -c -k --sequesterRsrc --keepParent "$app" "$work/submission.zip"
 xcrun notarytool submit "$work/submission.zip" --keychain-profile swb-notary-1.0 --wait
@@ -85,19 +109,16 @@ Make the repository public before you publish the release.
 
 Select the version tag in the GitHub Release draft. Attach the locally notarized `swb-companion-macos.zip` and its `.sha256` file.
 
-Build the Claude.ai skill ZIPs in the same folder. Create `SHA256SUMS` from the final upload files.
+Create `SHA256SUMS` from the final upload files.
 
 ```sh
-python scripts/build_guides.py --check --claude-ai-assets "$work"
-(cd "$work" && shasum -a 256 swb-companion-macos.zip swb-companion-macos.zip.sha256 swb-captain.zip swb-coding-agent.zip swb-routine.zip > SHA256SUMS)
+(cd "$work" && shasum -a 256 swb-companion-macos.zip swb-companion-macos.zip.sha256 > SHA256SUMS)
 (cd "$work" && shasum -a 256 --check SHA256SUMS)
 ```
 
-Attach the skill ZIPs and `SHA256SUMS` to the draft. Publish the release.
+Attach `SHA256SUMS` to the draft. Publish the release.
 
 The release starts the PyPI and container workflows. The PyPI workflow checks the app's signature and notarization. It pins the attached archive in the Python packages and checks the public download before it uploads them.
-
-The release workflow checks the digests of the attached skill ZIPs. It adds missing skill ZIPs to a mutable release.
 
 For retries, keep the same archive attached and select **Re-run failed jobs**.
 

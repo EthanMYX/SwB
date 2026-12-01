@@ -1,0 +1,28 @@
+---
+title: Paradev
+description: Connectez les agents de Paradev à SwB.
+---
+
+Dans Paradev, vous pouvez lancer une équipe d’agents de code dans des terminaux.
+
+Vous pouvez connecter à SwB les agents que vous y lancez.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
+
+## Copier le prompt de configuration [#setup-prompt]
+
+<SetupPrompt name="paradev" lang="fr" />
+
+Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère les paramètres de l’agent que vous utilisez dans Paradev.
+
+## Connecter un agent [#connect-agent]
+
+<CodingAgentSteps app="paradev" lang="fr" />
+
+## Après la connexion [#after-connect]
+
+Ouvrez une nouvelle session dans Paradev. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
+
+## Référence [#reference]
+
+Visitez [paradev.com](https://paradev.com) pour en savoir plus sur Paradev.

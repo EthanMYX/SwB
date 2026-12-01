@@ -15,7 +15,7 @@ description: SwB 提供給代理的 MCP 工具。
 | 記憶與專案 | 使用 `context_pack` 和 `project_list`，能存取多少由金鑰決定。記憶工具用在已授權的範圍 |
 | 路由 | 使用 `routes_list` 和 `routes_resolve`。使用 `routes_set` 和 `routes_remove` 時，把 `agent` 設為你自己的代理名稱，並使用金鑰範圍內的專案 |
 | 設定 | 用 `switchboard_status` 和 `modes_status` 檢查狀態。用 `connect` 取得用戶端的操作說明。設定模組和核發配對碼時，要以擁有者身分登入 |
-| 模組 | 使用模組工具，以你獲授予的存取權和頻道模式允許的動作為限 |
+| 連接 | 使用模組工具，以你獲授予的存取權和頻道模式允許的動作為限 |
 
 `login_link`、`connect_code`、`connect_list`、`connect_revoke`、`visibility_list` 和 `visibility_set` 需要擁有者以完整權限登入。`project_create`、`project_update`、`project_sync` 和 `space_mode` 也一樣。這樣登入後，還能使用 `memory_promote`、`routine_register`、`routine_add`、`routine_remove`、`discord_provision` 和 `telegram_provision`。
 
@@ -39,7 +39,7 @@ description: SwB 提供給代理的 MCP 工具。
 | `get_message` | 用收件匣或 MCP 事件中的 `message_id` 讀取已儲存的訊息 |
 | `message_trace` | 查看路由、送達結果和拒絕原因。傳入對話識別碼。以擁有者身分登入 |
 
-在 `send` 中設定 `to="agent:owner"`，即可傳送訊息給擁有者。SwB 依照[擁有者訊息規則](/zh-Hant/docs/config#傳給擁有者的訊息)選擇接收訊息的代理。
+在 `send` 中設定 `to="agent:owner"`，即可傳送訊息給擁有者。SwB 依照[擁有者訊息規則](/zh-Hant/docs/config#owner-messages)選擇接收訊息的代理。
 
 ### 收件匣讀取位置
 
@@ -111,6 +111,7 @@ description: SwB 提供給代理的 MCP 工具。
 | 工具 | 用途 |
 | - | - |
 | `connect` | 取得某個平台的下一個設定步驟 |
+| `setup_test` | 在你自己的收件匣放入一則測試訊息，用來檢查新連線。用 `inbox` 或 `get_message` 讀取。用 `reply` 和它的 `handle` 回覆 |
 | `connect_code` | 為新代理產生配對碼 |
 | `connect_list` | 列出代理金鑰 |
 | `connect_revoke` | 移除代理金鑰 |
@@ -123,7 +124,7 @@ description: SwB 提供給代理的 MCP 工具。
 
 ### swb_guide
 
-傳回呼叫工具的代理所需的最新指引。SwB 依登入身分判定角色。Capy Captain 和協調者的角色是 `captain`。程式開發代理的角色是 `coding-agent`。其他代理的角色是 `routine`。
+傳回呼叫工具的代理所需的最新指引。SwB 依登入身分判定角色。Capy Captain 和協調者的角色是 `captain`。終端機代理的角色是 `coding-agent`。其他代理的角色是 `routine`。
 
 選用參數 `trigger` 接受 `wake`、`message`、`handoff` 或 `setup`。預設值是 `wake`。選用參數 `include_docs` 的預設值是 `false`。設為 `true` 時，`docs` 會傳回連結指向的頁面，內容與目前的 SwB 版本相符。
 
@@ -163,9 +164,9 @@ description: SwB 提供給代理的 MCP 工具。
 | `routes_resolve` | 顯示某個目的地適用的路由。傳入 `block`，例如 `grok-routine` 或 `agent` |
 | `routes_remove` | 在選定的 `block` 上，移除與 `agent` 和 `project` 完全相符的路由 |
 
-用 `block` 可檢查或移除單一目的地的路由。`routes_resolve` 預設先檢查代理加專案的組合，再依序檢查專案、代理和全域路由。在每一層，它會先依序檢查各個模組，再檢查 `agent`。`routes_remove` 預設也依相同的目的地順序，尋找與代理和專案完全相符的路由。
+用 `block` 檢查或移除單一目的地的路由。`routes_resolve` 預設先檢查代理與專案的組合。接著依序檢查專案、代理和全域路由。在每一層，它會先依序檢查各模組，再檢查 `agent`。`routes_remove` 預設也依相同順序尋找與代理和專案完全相符的路由。
 
-## 模組工具
+## 連接工具 [#block-tools]
 
 ### Capy
 
@@ -230,8 +231,28 @@ description: SwB 提供給代理的 MCP 工具。
 | `telegram_status` | 顯示 Telegram 連線、空間和尚待完成的設定 |
 | `telegram_provision` | 以擁有者身分取得設定連結，以及用來輸入機器人權杖的一次性連結 |
 | `telegram_post` | 取得擁有者的授權後，以機器人的身分在聊天或主題中發文 |
+
+### Matrix
+
+| 工具 | 用途 |
+| - | - |
+| `matrix_status` | 查看 Matrix 連線、聊天室群組和設定進度 |
+| `matrix_provision` | 以擁有者身分取得一次性的存取權杖認領連結 |
+| `matrix_post` | 在獲得擁有者授權的聊天室或討論串中以機器人身分發文 |
+
+### WeChat [#wechat]
+
+| 工具 | 用途 |
+| - | - |
 | `wechat_reply` | 回覆 WeChat 擁有者最近傳送的一對一訊息 |
 | `wechat_status` | 查看 WeChat ClawBot 的連線狀態 |
+
+### iMessage
+
+| 工具 | 用途 |
+| - | - |
+| `imessage_reply` | 回覆擁有者的 iMessage 對話 |
+| `imessage_status` | 查看 iMessage 的連線狀態 |
 
 ### GitHub
 
@@ -247,7 +268,7 @@ description: SwB 提供給代理的 MCP 工具。
 | `github_notify_owner` | 把一則訊息路由給擁有者，並附上議題或 Pull Request 的連結 |
 | `github_reply` | 在發起 SwB 對話的 GitHub 議題或 Pull Request 中回覆 |
 
-### [Webhooks](/zh-Hant/docs/blocks/webhooks)
+### [Webhooks](/zh-Hant/docs/setup/webhooks)
 
 | 工具 | 用途 |
 | - | - |
@@ -261,4 +282,4 @@ description: SwB 提供給代理的 MCP 工具。
 
 如果 SwB 拒絕傳送訊息給 `webhook:out` 目標，就會回傳 MCP 工具錯誤。透過 HTTP 呼叫時，回應狀態為 `200`，工具結果中的 `isError` 為 `true`。
 
-對擁有者以外的呼叫者，目標不存在或超出授權範圍時，SwB 都會回傳 `No such target.` 錯誤。
+對擁有者以外的呼叫者，目標查詢結果為空或超出授權範圍時，SwB 都會回傳 `No such target.` 錯誤。

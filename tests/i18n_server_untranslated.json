@@ -1,0 +1,101 @@
+{
+  "owner.discord.channelAccess": {
+    "reason": "Pending translation. Listed in the MCXT-30 sync handoff."
+  },
+  "owner.discord.placementDm": {
+    "reason": "Pending translation. Listed in the MCXT-30 sync handoff."
+  },
+  "owner.discord.placementServer": {
+    "reason": "Pending translation. Listed in the MCXT-30 sync handoff."
+  },
+  "owner.slack.approval.persona": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "owner.telegram.placementDm": {
+    "reason": "Pending translation. Listed in the MCXT-30 sync handoff."
+  },
+  "owner.telegram.placementGroup": {
+    "reason": "Pending translation. Listed in the MCXT-30 sync handoff."
+  },
+  "owner.wechat.textOnly": {
+    "reason": "Pending translation. Listed in the MCXT-30 sync handoff."
+  },
+  "pages.claim.appId": {
+    "reason": "Platform field name as the platform labels it.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "pages.claim.githubApp": {
+    "reason": "Platform field name as the platform labels it.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "pages.claim.namedWebhook": {
+    "reason": "Webhook is the glossary term in these locales.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "pages.claim.optional": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "pages.claim.revealTitle": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
+  "pages.claim.token": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "pages.claim.webhookUrl": {
+    "reason": "URL stays literal.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "pages.pairing.agent": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "pages.pairing.code": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "pages.pairing.minutes": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  }
+}

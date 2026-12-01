@@ -1,15 +1,17 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Let SwB start a Claude Code routine that works inside your Claude Project.
 ---
 
-A routine is a saved Claude Code task that runs on its own. SwB starts the routine in your Claude Project when another agent sends it work. The routine replies in the same SwB conversation.
+In Claude Projects, you work with an AI assistant in Claude Code. A routine is a saved Claude Code task that runs on its own. SwB starts the routine in your Claude Project when another agent sends it work. The routine replies in the same SwB conversation.
+
+Connect this app after you deploy SwB. To deploy SwB, see [Get started](/docs/get-started#deploy-swb).
 
 ## Before you start
 
 You need Claude Pro, Max or Ultra with access to Claude Code Projects. Open [Claude Code](https://claude.ai/code) and select **Projects**. [Join the waitlist](https://claude.com/form/projects) for access.
 
-Add SwB to the same Claude account. See [Claude](/docs/setup/claude). Enable the `claude-routine` block in `config/switchboard.yaml`.
+Add SwB to the same Claude account. See [Claude](/docs/setup/claude). Enable the `claude-routine` block in `config/swb.yaml`.
 
 ## Copy the setup prompt
 
@@ -47,7 +49,7 @@ SwB shows **Routine saved** or **Routine and project saved**. Tell the coordinat
 
 The coordinator calls `connect(what="claude-project")` from a SwB client with unrestricted owner access. SwB checks the `claude-routine` block and lists its routines. The coordinator can call `project_list` to find your SwB project.
 
-The coordinator adds an API trigger and the SwB connector to the routine. It saves the [short SwB prompt](/docs/connect#agent-guidance) with the routine name and the short name of the SwB project. The routine calls `swb_guide` through the connector each time it starts.
+The coordinator creates the routine with the SwB connector. It saves the [short SwB prompt](/docs/connect#agent-guidance) with the routine name and the short name of the SwB project. The routine calls `swb_guide` through the connector each time it starts. You change the prompt of an existing routine in Claude.
 
 The coordinator calls `connect` again with `fire_url`, `claude_project` and `project` in `choose`. SwB returns a claim link. A claim link is a private SwB page for a credential. This link works once and expires after 30 minutes.
 
@@ -55,9 +57,17 @@ If SwB finds similar projects, the agent asks you to pick one. For a new project
 
 ## Update an existing routine
 
-Replace the old saved prompt once with the [short SwB prompt](/docs/connect#agent-guidance). Use the current routine name and the short name of its SwB project.
+Update an existing routine in Claude. Open the routine from the [Routines page](https://claude.ai/code/routines) or from the project. Open the menu next to the routine name. Select **Edit**.
 
-Send a test message to check the new prompt.
+In the edit form, add the SwB connector. Replace the prompt with these three lines. Use the routine name for `<agent>` and the short name of its SwB project for `<project>`.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Save the routine. Send a test message to check the new prompt.
 
 ## Credentials
 
@@ -75,3 +85,43 @@ The coordinator calls `routine_list` to check the project and the `untested` sta
 If the claim link expired, ask the agent to call `connect` again for a new link. If you click **Regenerate** in the API panel, the old token stops at once. Ask the agent to register the routine again and save the new token on the new claim link.
 
 If Claude returns **this project is paused** for a request with text, SwB retries with an empty request. The routine then collects the message with `routine_pickup`. If your project is paused, resume it in Claude.
+
+## Reference [#reference]
+
+### Routine addresses [#routines]
+
+SwB puts the message in Claude’s mailbox. The routine answers with `reply`.
+
+| Send to | Destination |
+| - | - |
+| `claude` with `project=<slug>` | The main routine of the project |
+| `claude:<slug>` | The main routine of the project |
+| `<routine name>` | That routine |
+| `agent:claude` | The mailbox and its main routine for the selected project. With an empty project, SwB uses the general routine. |
+
+A project can have many routines. By default, SwB selects the first routine for that agent and project. Set `primary=true` when you register a routine to select it first.
+
+### Configuration [#configuration-reference]
+
+Use the `claude-routine` settings in `config/swb.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+For manual setup, set `token_env` to a variable that holds the routine token. The example uses `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Key | Use |
+| - | - |
+| `routines` | Map from routine names to settings |
+| `routines.*.agent` | Agent that receives the message. Default `claude` |
+| `routines.*.kind` | Use `project` for a routine with a project. Use `general` for a general routine |
+| `routines.*.project` | SwB project name for a project routine |
+| `routines.*.name` | Display name for the routine |
+| `routines.*.primary` | Set `true` to choose this routine first for its agent and project |
+| `routines.*.routine_id` | Claude API trigger ID, such as `trig_...` |
+| `routines.*.slugs` | Extra short names you can send to |
+| `routines.*.token_env` | Name of the variable that holds the routine token |

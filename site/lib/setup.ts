@@ -1,7 +1,7 @@
-import type { MarkKind } from '@/components/mark-tile';
-import { localize, type Locale } from './i18n';
+import type { AppMark, MarkKind } from '@/components/mark-tile';
+export { getStartedHref } from './setup-links';
 
-export type SetupMark = Exclude<MarkKind, 'swb'>;
+export type SetupMark = Exclude<MarkKind, 'swb' | AppMark>;
 export type Target = 'claude' | 'chatgpt' | 'grok';
 
 export const openUrl: Record<Target, (prompt: string) => string> = {
@@ -17,21 +17,18 @@ export const setup: Record<SetupMark, { open: Target[]; docs: string }> = {
   capy: { open: ['claude', 'chatgpt'], docs: '/docs/setup/capy-captain' },
   grok: { open: ['grok'], docs: '/docs/setup/grok' },
   'grok-bot': { open: ['grok'], docs: '/docs/setup/grok-bot' },
-  codex: { open: [], docs: '/docs/setup/coding-agent' },
-  'claude-code': { open: [], docs: '/docs/setup/coding-agent' },
-  gemini: { open: [], docs: '/docs/setup/coding-agent' },
+  codex: { open: [], docs: '/docs/setup/codex' },
+  'claude-code': { open: [], docs: '/docs/setup/claude-code' },
+  antigravity: { open: [], docs: '/docs/setup/antigravity-cli' },
   muse: { open: [], docs: '/docs/setup/muse' },
   openclaw: { open: [], docs: '/docs/setup/openclaw' },
   slack: { open: ['claude', 'chatgpt'], docs: '/docs/setup/slack' },
   discord: { open: ['claude', 'chatgpt'], docs: '/docs/setup/discord' },
   telegram: { open: ['claude', 'chatgpt'], docs: '/docs/setup/telegram' },
+  lark: { open: ['claude', 'chatgpt'], docs: '/docs/setup/lark' },
+  matrix: { open: ['claude', 'chatgpt'], docs: '/docs/setup/matrix' },
   wechat: { open: ['claude', 'chatgpt'], docs: '/docs/setup/wechat' },
+  imessage: { open: ['claude', 'chatgpt'], docs: '/docs/setup/imessage' },
   github: { open: ['claude', 'chatgpt'], docs: '/docs/setup/github' },
-  webhook: { open: ['claude', 'chatgpt'], docs: '/docs/blocks/webhooks' },
+  webhook: { open: ['claude', 'chatgpt'], docs: '/docs/setup/webhooks' },
 };
-
-export function getStartedHref(lang: Locale, marks: readonly SetupMark[] = []) {
-  const path = localize(lang, '/docs/get-started');
-  const agents = new Set(marks.map((mark) => mark === 'chatgpt' || mark === 'dots' ? 'chatgpt-dots' : mark));
-  return agents.size ? `${path}?agents=${[...agents].join(',')}` : path;
-}

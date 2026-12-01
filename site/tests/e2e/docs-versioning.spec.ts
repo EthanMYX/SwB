@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { latestDocsVersion } from '../../lib/docs-version';
+import { compactHeader, headerControl } from './header-controls';
 
 const fixture = '0.9.0';
 const archive = `/docs/v${fixture}`;
@@ -11,31 +12,33 @@ test('latest docs show a compact version control with a working current entry', 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('swb-address', 'https://swb.example.net'));
   await page.goto('/docs/install?source=versions');
-  const button = trigger(page);
+  const button = await headerControl(page, 'version');
   const header = page.locator('#nd-nav');
   await expect(button).toHaveAccessibleName(`Docs version ${latestDocsVersion}`);
-  await expect(header.locator('[data-header-item="address"]')).toBeVisible();
   const before = await header.boundingBox();
-  const dimension = await button.evaluate((node) => {
-    const { left, right, height } = node.getBoundingClientRect();
-    const address = document.querySelector('[data-header-item="address"]')!.getBoundingClientRect();
-    const search = [...document.querySelectorAll('[data-header-item="search"], [data-header-item="search-icon"]')]
-      .find((control) => control.getClientRects().length)!.getBoundingClientRect();
-    const text = node.querySelector('span > span')!.getBoundingClientRect();
-    const icon = node.querySelector('svg')!.getBoundingClientRect();
-    const glyphOffset = Math.abs(text.top + text.height / 2 - icon.top - icon.height / 2);
-    return {
-      left, right, height, addressHeight: address.height,
-      searchGap: left - search.right, addressGap: address.left - right,
-      glyphOffset, viewport: window.innerWidth,
-    };
-  });
-  expect(dimension.left).toBeGreaterThanOrEqual(20);
-  expect(dimension.right).toBeLessThanOrEqual(dimension.viewport - 20);
-  expect(dimension.height).toBe(dimension.addressHeight);
-  expect(dimension.searchGap).toBe(dimension.viewport < 640 ? 0 : 8);
-  expect(dimension.addressGap).toBe(dimension.searchGap);
-  expect(dimension.glyphOffset).toBeLessThanOrEqual(1);
+  if (!compactHeader(page)) {
+    await expect(header.locator('[data-header-item="address"]')).toBeVisible();
+    const dimension = await button.evaluate((node) => {
+      const { left, right, height } = node.getBoundingClientRect();
+      const address = document.querySelector('[data-header-item="address"]')!.getBoundingClientRect();
+      const search = [...document.querySelectorAll('[data-header-item="search"], [data-header-item="search-icon"]')]
+        .find((control) => control.getClientRects().length)!.getBoundingClientRect();
+      const text = node.querySelector('span > span')!.getBoundingClientRect();
+      const icon = node.querySelector('svg')!.getBoundingClientRect();
+      const glyphOffset = Math.abs(text.top + text.height / 2 - icon.top - icon.height / 2);
+      return {
+        left, right, height, addressHeight: address.height,
+        searchGap: left - search.right, addressGap: address.left - right,
+        glyphOffset, viewport: window.innerWidth,
+      };
+    });
+    expect(dimension.left).toBeGreaterThanOrEqual(20);
+    expect(dimension.right).toBeLessThanOrEqual(dimension.viewport - 20);
+    expect(dimension.height).toBe(dimension.addressHeight);
+    expect(dimension.searchGap).toBe(dimension.viewport < 640 ? 0 : 8);
+    expect(dimension.addressGap).toBe(dimension.searchGap);
+    expect(dimension.glyphOffset).toBeLessThanOrEqual(1);
+  }
   await button.click();
   const panel = versions(page);
   await expect(panel).toBeVisible();
@@ -93,29 +96,29 @@ test.describe('archived docs fixture', () => {
 
   test('switches to the same page or the target index and keeps snapshot links scoped', async ({ page }) => {
     await page.goto('/docs/install');
-    await trigger(page).click();
+    await (await headerControl(page, 'version')).click();
     await versions(page).getByRole('link', { name: fixture, exact: true }).click();
     await expect(page).toHaveURL(`${archive}/install`);
     await expect(page.getByRole('heading', { name: 'Archived install' })).toBeVisible();
     await expect(trigger(page)).toHaveText(fixture);
-    await trigger(page).click();
+    await (await headerControl(page, 'version')).click();
     await versions(page).getByRole('link', { name: `${latestDocsVersion} latest` }).click();
     await expect(page).toHaveURL('/docs/install');
 
     await page.goto('/docs/setup/claude');
-    await trigger(page).click();
+    await (await headerControl(page, 'version')).click();
     await versions(page).getByRole('link', { name: fixture, exact: true }).click();
     await expect(page).toHaveURL(archive);
     const article = page.locator('.swb-mdx');
     await expect(article.getByRole('link', { name: 'install page' })).toHaveAttribute('href', `${archive}/install#start-swb`);
     await article.getByRole('link', { name: 'Archive records' }).click();
     await expect(page).toHaveURL(`${archive}/archived-only`);
-    await trigger(page).click();
+    await (await headerControl(page, 'version')).click();
     await versions(page).getByRole('link', { name: `${latestDocsVersion} latest` }).click();
     await expect(page).toHaveURL('/docs');
 
     await page.goto('/zh-Hant/docs/install');
-    await trigger(page).click();
+    await (await headerControl(page, 'version')).click();
     await page.getByRole('dialog', { name: '文件版本' }).getByRole('link', { name: fixture, exact: true }).click();
     await expect(page).toHaveURL(`/zh-Hant${archive}/install`);
   });
@@ -131,7 +134,9 @@ test.describe('archived docs fixture', () => {
 
     await page.goto(`${archive}/install`);
     const searchDialog = page.getByRole('dialog', { name: 'Search' });
-    await page.locator('[data-search-full]:visible, [data-search]:visible').click();
+    const opening = page.locator('[data-search-full]:visible, [data-search]:visible');
+    if (!await opening.count()) await page.locator('#nd-nav [data-header-item="menu"]').click();
+    await opening.click();
     await searchDialog.getByRole('combobox').fill(query);
     await expect(page.getByRole('option', { name: /Archived install/ })).toBeVisible();
     await page.keyboard.press('Escape');
@@ -145,7 +150,7 @@ test.describe('archived docs fixture', () => {
   });
 });
 
-test('pinned latest paths serve the latest docs in every locale', async ({ page, request }) => {
+test('the 1.1 snapshot serves pinned docs in every locale', async ({ page, request }) => {
   for (const lang of ['', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     for (const slug of ['', '/install', '/deploy', '/setup/muse']) {
       const pinned = `${lang}/docs/v${latestDocsVersion}${slug}`;
@@ -153,7 +158,87 @@ test('pinned latest paths serve the latest docs in every locale', async ({ page,
       expect(response.status(), pinned).toBe(200);
     }
     await page.goto(`${lang}/docs/v${latestDocsVersion}/install`);
-    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${lang}/docs/install`);
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${lang}/docs/v${latestDocsVersion}/install`);
+    await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
     await expect(trigger(page)).toHaveText(latestDocsVersion);
+  }
+});
+
+test('SwB 1.1 release notes remain available in both trees in all eight languages', async ({ request, page }) => {
+  expect(latestDocsVersion).toBe('1.1');
+  for (const lang of ['', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
+    const path = `${lang}/docs/release-notes`;
+    const options = { maxRedirects: 0, headers: { 'Accept-Language': 'en' } };
+    const latest = await request.get(path, options);
+    const pinned = await request.get(`${lang}/docs/v1.1/release-notes`, options);
+    const frozen = await request.get(`${lang}/docs/v1.0/release-notes`, options);
+    expect(latest.status(), path).toBe(200);
+    expect(pinned.status(), path).toBe(200);
+    await page.goto(path);
+    const content = await page.locator('.swb-mdx').textContent();
+    await page.goto(`${lang}/docs/v1.1/release-notes`);
+    await expect(page.locator('.swb-mdx')).toHaveText(content!);
+    expect(frozen.status(), path).toBe(404);
+  }
+});
+
+test('SwB 1.0 keeps its install content and links scoped to the archive', async ({ page }) => {
+  const frozen = '/docs/v1.0/install';
+  expect((await page.goto('/docs/install'))?.status()).toBe(200);
+  await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
+  await (await headerControl(page, 'version')).click();
+  await expect(versions(page).getByRole('button', { name: '1.1 latest' })).toHaveAttribute('aria-current', 'true');
+  await page.keyboard.press('Escape');
+  await page.goto('/docs/v1.1/install');
+  await (await headerControl(page, 'version')).click();
+  await expect(versions(page).getByRole('link', { name: '1.1 latest' })).toHaveAttribute('aria-current', 'true');
+  const archived = versions(page).getByRole('link', { name: '1.0', exact: true });
+  await expect(archived).toHaveAttribute('href', frozen);
+  await archived.click();
+  await expect(page).toHaveURL(frozen);
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', `https://swb.one${frozen}`);
+  const content = page.locator('.swb-mdx');
+  await expect(content).toContainText('1.0.0');
+  await expect(content).not.toContainText('1.1.0');
+  await expect(content.getByRole('link', { name: 'Updating' })).toHaveAttribute('href', '/docs/v1.0/updating');
+  await (await headerControl(page, 'version')).click();
+  await expect(versions(page).getByRole('button', { name: '1.0', exact: true })).toHaveAttribute('aria-current', 'true');
+  const current = versions(page).getByRole('link', { name: '1.1 latest' });
+  await expect(current).toHaveAttribute('href', '/docs/install');
+  await current.click();
+  await expect(page).toHaveURL('/docs/install');
+  await expect(page.locator('.swb-mdx')).toContainText('1.1.0');
+});
+
+const versionLabels = {
+  en: 'Docs version', 'zh-Hans': '文档版本', 'zh-Hant': '文件版本', es: 'Versión de la documentación',
+  fr: 'Version de la documentation', de: 'Dokumentationsversion', ko: '문서 버전', ja: 'ドキュメントのバージョン',
+} as const;
+
+test('the version menu lists each label once and highlights latest on the pinned 1.1 pages', async ({ page }) => {
+  for (const path of ['/docs/install', '/docs/v1.1/install', '/docs/v1.0/install']) {
+    expect((await page.goto(path))?.status(), path).toBe(200);
+    await (await headerControl(page, 'version')).click();
+    const labels = (await versions(page).locator('button, a').allTextContents()).map((text) => text.trim()).filter((text) => text !== fixture);
+    expect(labels, path).toEqual([`${latestDocsVersion}latest`, '1.0']);
+    const active = versions(page).locator('[aria-current="true"]');
+    await expect(active, path).toHaveCount(1);
+    await expect(active, path).toHaveText(path === '/docs/v1.0/install' ? '1.0' : `${latestDocsVersion}latest`);
+  }
+});
+
+test('every locale lists each docs version once and highlights latest on /docs/v1.1', async ({ page }) => {
+  for (const [locale, name] of Object.entries(versionLabels)) {
+    const prefix = locale === 'en' ? '' : `/${locale}`;
+    expect((await page.goto(`${prefix}/docs/v1.1/install`))?.status(), locale).toBe(200);
+    await (await headerControl(page, 'version')).click();
+    const menu = page.getByRole('dialog', { name, exact: true });
+    const labels = (await menu.locator('button, a').allTextContents()).map((text) => text.trim()).filter((text) => text !== fixture);
+    expect(labels.length, locale).toBe(2);
+    expect(new Set(labels).size, locale).toBe(2);
+    expect(labels.filter((text) => text.startsWith(latestDocsVersion)), locale).toHaveLength(1);
+    await expect(menu.locator('[aria-current="true"]'), locale).toHaveCount(1);
+    await expect(menu.locator('[aria-current="true"]'), locale).toContainText(latestDocsVersion);
+    await expect(menu.locator('[aria-current="true"]'), locale).toHaveAttribute('href', `${prefix}/docs/install`);
   }
 });

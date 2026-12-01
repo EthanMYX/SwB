@@ -16,6 +16,7 @@ if TYPE_CHECKING:
 
 STATES = ("working", "blocked", "idle", "done", "ended", "unknown")
 HERDR_PANE_ID = re.compile(r"w[0-9A-HJKMNP-TV-Z]{1,16}:p[0-9A-HJKMNP-TV-Z]{1,16}")
+REX_PANE_ID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 LOCAL_SESSION_ID = re.compile(rf"[A-Za-z0-9_-][A-Za-z0-9_.-]{{0,159}}|{HERDR_PANE_ID.pattern}")
 WAKE_TTL_S = 1800
 REPLY_MAX = 12_000
@@ -23,8 +24,8 @@ COALESCE_S = 1.0
 REFRESH_S = 21600
 REPLY_RETRY_MAX_S = 60
 _DRIVER_RESERVED = RESERVED | {
-    "ade", "claude", "claude-code", "codex", "discord", "drop", "dsh", "gemini", "herdr", "hooks", "mcp",
-    "notify", "opencode", "owner", "project", "telegram",
+    "ade", "antigravity", "claude", "claude-code", "codex", "discord", "drop", "dsh", "gemini", "herdr", "hooks", "mcp",
+    "notify", "opencode", "owner", "project", "rex", "telegram",
 }
 
 
@@ -61,6 +62,7 @@ class Session:
     dir: str = ""
     state: str = "unknown"
     detail: str = ""
+    reader: bool | None = None
 
     def payload(self) -> dict[str, Any]:
         out = asdict(self)
@@ -69,6 +71,8 @@ class Session:
         out["agent"] = self.agent[:32]
         out["dir"] = self.dir.replace("\\", "/").rstrip("/").rsplit("/", 1)[-1][:64]
         out["detail"] = self.detail[:120]
+        if self.reader is None:
+            del out["reader"]
         return out
 
 
@@ -167,17 +171,19 @@ class Harness:
             task.add_done_callback(self._retries.discard)
             queued = True
             return False
+        except Exception:
+            ctx.health("reply_retry", True)
+            raise
         finally:
             if not queued:
                 self._replying.discard(id(wake))
         self._forget(wake)
+        ctx.health("reply_retry", False)
         return True
 
     async def _retry_reply(
         self, ctx: CompanionContext, kind: str, payload: dict[str, Any], keys: tuple[str, ...], wake: Wake,
     ) -> None:
-        from .client import Disconnected
-
         delay = 1
         try:
             while (remaining := wake.expires - time.monotonic()) > 0:
@@ -188,13 +194,14 @@ class Harness:
                     await ctx.emit(kind, payload)
                 except CapabilityError:
                     delay = min(delay * 2, REPLY_RETRY_MAX_S)
-                except (Disconnected, RuntimeError):
-                    return
+                except Exception:
+                    break
                 else:
                     self._forget(wake)
+                    ctx.health("reply_retry", False)
                     return
-            if time.monotonic() >= wake.expires:
-                self._forget(wake)
+            self._forget(wake)
+            ctx.health("reply_retry", True)
         finally:
             self._replying.discard(id(wake))
 

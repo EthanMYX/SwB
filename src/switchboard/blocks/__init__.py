@@ -34,7 +34,10 @@ BLOCKS = {
     "slack": "switchboard.blocks.slack:SlackBlock",
     "discord": "switchboard.blocks.discord:DiscordBlock",
     "telegram": "switchboard.blocks.telegram:TelegramBlock",
+    "lark": "switchboard.blocks.lark:LarkBlock",
+    "matrix": "switchboard.blocks.matrix:MatrixBlock",
     "wechat": "switchboard.blocks.wechat:WeChatBlock",
+    "imessage": "switchboard.blocks.imessage:IMessageBlock",
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
     "conductor": "switchboard.blocks.conductor:ConductorBlock",
@@ -259,6 +262,15 @@ class Block:
         """The primary wake target for this agent and project, or the general primary when project is absent."""
         return None
 
+    def routine_targets(self) -> list[dict[str, Any]]:
+        return []
+
+    def routine_agent(self, address: Address) -> str | None:
+        return None
+
+    def plan_routine(self, address: Address, project: str | None) -> tuple[Address, str | None, str | None]:
+        return address, None, project
+
     async def wake_mailbox(self, call: Call, target: str, record: dict[str, Any], item: dict[str, Any]) -> dict[str, Any]:
         """Wake a claimed mailbox delivery without creating another inbox item."""
         raise BlockError("This block has no mailbox wake hook.")
@@ -386,6 +398,11 @@ class Block:
     @property
     def supports_routes(self) -> bool:
         return type(self).validate_route_target is not Block.validate_route_target
+
+    async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str | None = None) -> None:
+        """Save approved settings for this block and rebuild it, so they work at once."""
+        self.core.save_block_settings(self.name, target["settings"])
+        await self.core.reload_block(self.name)
 
     async def start(self) -> None:
         """Begin background work (resume streams) once the event loop runs."""

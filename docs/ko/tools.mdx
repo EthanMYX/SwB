@@ -15,7 +15,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | 메모리와 프로젝트 | 키가 허용하는 범위 안에서 `context_pack`과 `project_list`를 사용합니다. 메모리 도구는 권한을 받은 범위에서 사용합니다 |
 | 라우트 | `routes_list`와 `routes_resolve`를 사용합니다. `routes_set`과 `routes_remove`에서는 `agent`에 자기 에이전트 이름을 지정합니다. 프로젝트는 키의 범위 안에 있는 것을 사용합니다 |
 | 설정 | 상태를 확인하려면 `switchboard_status`와 `modes_status`를 사용합니다. 클라이언트 안내를 받으려면 `connect`를 사용합니다. 블록 설정과 페어링 코드 발급에는 소유자 로그인을 사용합니다 |
-| 블록 | 받은 권한과 채널 모드가 허용하는 동작 안에서 블록 도구를 사용합니다 |
+| 연결 | 받은 권한과 채널 모드가 허용하는 동작 안에서 블록 도구를 사용합니다 |
 
 `login_link`, `connect_code`, `connect_list`, `connect_revoke`, `visibility_list`, `visibility_set`에는 전체 권한을 가진 소유자 로그인이 필요합니다. `project_create`, `project_update`, `project_sync`, `space_mode`에도 소유자 로그인을 사용하세요. 소유자 로그인으로는 `memory_promote`, `routine_register`, `routine_add`, `routine_remove`, `discord_provision`, `telegram_provision`도 쓸 수 있습니다.
 
@@ -45,9 +45,9 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 
 커서는 받은편지함에서의 위치를 표시합니다. `inbox`와 `wait` 도구는 항목을 돌려줄 때 새 위치를 저장합니다. `peek=true`이면 `inbox`는 위치를 그대로 둡니다. 처리한 항목 중 가장 큰 커서 값으로 `inbox_ack`을 호출하세요. 필터를 쓰면 별도의 위치가 앞으로 이동할 수 있습니다. 나중에 호출한 `wait`는 저장된 위치부터 읽습니다. 처음부터 읽으려면 `inbox`에 `since_cursor=0`을 넘기세요. 특정 위치부터 이어 읽으려면 돌려받은 `cursor`를 `since_cursor`로 넘기세요.
 
-스크립트는 bearer 키로 `GET /inbox/poll`을 호출해 자기 받은편지함의 항목을 기다릴 수 있습니다. 이어서 받으려면 돌려받은 `cursor`를 `after`로 넘기세요. 기본적으로 받은편지함의 현재 끝에서 시작합니다. 항목이 도착하거나 대기 시간이 끝나면 호출이 반환됩니다. 이때 MCP 커서는 그대로 유지됩니다. 메시지가 도착하는 대로 받으려면 [받은편지함 이벤트 스트림](/ko/docs/connect#받은편지함-이벤트-스트림)을 사용하세요. 내 로그인으로 볼 수 있는 맥락 항목과 Watch 요약본은 `inbox`로 읽으세요.
+스크립트는 bearer 키로 `GET /inbox/poll`을 호출해 자기 받은편지함의 항목을 기다릴 수 있습니다. 이어서 받으려면 돌려받은 `cursor`를 `after`로 넘기세요. 기본적으로 받은편지함의 현재 끝에서 시작합니다. 항목이 도착하거나 대기 시간이 끝나면 호출이 반환됩니다. 이때 MCP 커서는 그대로 유지됩니다. 메시지가 도착하는 대로 받으려면 [받은편지함 이벤트 스트림](/ko/docs/connect#받은편지함-이벤트-스트림)을 사용하세요. 내 로그인으로 볼 수 있는 맥락 항목과 Watch 요약은 `inbox`로 읽으세요.
 
-페어링 키로 접근 범위 밖의 메시지나 대화를 요청하면 존재하지 않는 ID를 요청했을 때와 같은 오류가 납니다. [제한이 있는 키](/ko/docs/security#제한이-있는-키)를 참고하세요.
+페어링 키로 접근 범위 밖의 메시지나 대화를 요청하면 등록된 ID 목록 밖의 값을 요청했을 때와 같은 오류가 납니다. [제한이 있는 키](/ko/docs/security#제한이-있는-키)를 참고하세요.
 
 ### 전송 옵션
 
@@ -111,6 +111,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | 도구 | 용도 |
 | - | - |
 | `connect` | 플랫폼의 다음 설정 단계를 받습니다 |
+| `setup_test` | 새 연결을 확인하도록 내 받은편지함에 테스트 메시지 하나를 넣습니다. `inbox`나 `get_message`로 읽습니다. `reply`와 그 `handle`로 답합니다 |
 | `connect_code` | 새 에이전트용 페어링 코드를 만듭니다 |
 | `connect_list` | 에이전트 키를 나열합니다 |
 | `connect_revoke` | 에이전트 키를 제거합니다 |
@@ -123,7 +124,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 
 ### swb_guide
 
-도구를 호출한 에이전트에 맞는 최신 SwB 지침을 돌려줍니다. SwB은 로그인 정보를 바탕으로 역할을 정합니다. Capy Captain과 코디네이터의 역할은 `captain`입니다. 코딩 에이전트의 역할은 `coding-agent`입니다. 다른 에이전트의 역할은 `routine`입니다.
+도구를 호출한 에이전트에 맞는 최신 SwB 지침을 돌려줍니다. SwB은 로그인 정보를 바탕으로 역할을 정합니다. Capy Captain과 코디네이터의 역할은 `captain`입니다. 터미널 에이전트의 역할은 `coding-agent`입니다. 다른 에이전트의 역할은 `routine`입니다.
 
 선택 항목인 `trigger`에는 `wake`, `message`, `handoff`, `setup` 중 하나를 넣습니다. 기본값은 `wake`입니다. 선택 항목인 `include_docs`의 기본값은 `false`입니다. `true`로 설정하면 이 SwB 버전에 맞는 링크의 문서가 `docs`에 들어갑니다.
 
@@ -137,7 +138,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | - | - | - |
 | `muse_hook_setup` | Set up the Muse hook | 비공개 깨우기 링크를 만들고 훅 스크립트와 설정을 반환합니다. 호출할 때마다 이전 링크를 새 링크로 바꿉니다 |
 | `muse_hook_test` | Test the Muse hook | 내 우편함에 테스트 메시지를 넣습니다. 훅은 다음 확인 때 워커를 깨웁니다 |
-| `muse_hook_status` | Muse hook status | 링크를 만든 시각, 마지막 훅 확인 시각, 읽지 않은 메시지 수를 보여 줍니다 |
+| `muse_hook_status` | Muse hook status | 링크를 만든 시각, 마지막 훅 확인 시각, 읽기 대기 중인 메시지 수를 보여 줍니다 |
 | `muse_hook_revoke` | Revoke the Muse hook link | 링크를 멈춥니다. 훅은 스스로 꺼집니다 |
 
 ### 컴패니언 도구
@@ -165,7 +166,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 
 수신처 하나의 라우트를 확인하거나 제거하려면 `block`을 사용하세요. 기본적으로 `routes_resolve`는 에이전트와 프로젝트를 함께 확인한 뒤 프로젝트, 에이전트, 전역 라우트 순서로 확인합니다. 단계마다 블록을 순서대로 확인한 다음 `agent`를 확인합니다. `routes_remove`도 기본적으로 정확한 에이전트와 프로젝트에 대해 같은 수신처 순서로 확인합니다.
 
-## 블록 도구
+## 연결 도구 [#block-tools]
 
 ### Capy
 
@@ -229,8 +230,28 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `telegram_status` | Telegram 연결, 공간, 남은 설정을 보여 줍니다 |
 | `telegram_provision` | 소유자 권한으로 설정 링크와 일회용 봇 토큰 입력 링크를 받습니다 |
 | `telegram_post` | 소유자의 권한을 받아 채팅이나 스레드에 봇으로 게시합니다 |
+
+### Matrix
+
+| 도구 | 용도 |
+| - | - |
+| `matrix_status` | Matrix 연결과 공간 및 설정 상태를 확인합니다 |
+| `matrix_provision` | 소유자 권한으로 액세스 토큰을 입력할 일회용 링크를 받습니다 |
+| `matrix_post` | 소유자가 허용한 방이나 스레드에 봇으로 게시합니다 |
+
+### WeChat [#wechat]
+
+| 도구 | 용도 |
+| - | - |
 | `wechat_reply` | WeChat 소유자가 최근에 보낸 일대일 메시지에 답장합니다 |
 | `wechat_status` | WeChat ClawBot 연결을 확인합니다 |
+
+### iMessage
+
+| 도구 | 용도 |
+| - | - |
+| `imessage_reply` | 소유자의 iMessage 채팅에 답장합니다 |
+| `imessage_status` | iMessage 연결을 확인합니다 |
 
 ### GitHub
 
@@ -246,7 +267,7 @@ GitHub 대화 동작에서는 SwB 대화 ID를 `conversation`이나 `handle`에 
 | `github_notify_owner` | 이슈나 풀 리퀘스트 링크를 담은 소유자용 메시지를 전달합니다 |
 | `github_reply` | SwB 대화를 시작한 GitHub 스레드에 답장합니다 |
 
-### [웹훅](/ko/docs/blocks/webhooks)
+### [웹훅](/ko/docs/setup/webhooks)
 
 | 도구 | 용도 |
 | - | - |

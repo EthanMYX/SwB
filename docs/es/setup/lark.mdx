@@ -1,0 +1,57 @@
+---
+title: Feishu / Lark
+description: Conecta chats privados, grupos e hilos a SwB.
+---
+
+Intercambia texto entre Feishu / Lark y tu agente. Usa un chat privado, un grupo o un hilo.
+
+Menciona al bot para dirigirte a él en un grupo. Continúa en un hilo donde SwB ya respondió.
+
+Concede a la aplicación el permiso `im:message.group_msg` para recibir todos los mensajes de los usuarios del grupo.
+
+<SetupPrompt name="lark" lang="es" />
+
+Pega el prompt de configuración en un agente con acceso de propietario de SwB.
+
+Abre la consola de desarrollador de [Feishu](https://open.feishu.cn/app) o [Lark](https://open.larksuite.com/app).
+
+Crea una aplicación personalizada. Añade la función de bot. Concede los permisos que indica el prompt de configuración.
+
+Abre `/connections/lark` en tu servidor SwB. Guarda las cuatro credenciales en el formulario.
+
+Copia la URL de solicitud de esa página. En **Events & Callbacks**, elige **Send events to the developer’s server**.
+
+Guarda la URL de solicitud en la plataforma. Añade el evento `im.message.receive_v1`. Publica una versión de la aplicación.
+
+Envía un mensaje privado al bot. Confirma tu ID abierto con tu agente. Elige el agente que responde en este chat.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Configuración
+
+Define `enabled` como `true` para iniciar el bloque.
+
+El ID abierto identifica a una persona en esta aplicación. Guarda el ID abierto del propietario en `owner_ids`.
+
+Configura `domain` como `lark` para Lark o `feishu` para Feishu. Usa `default_target` como agente predeterminado del espacio.
+
+Elige el agente en **Answers here**. Consulta [Elige quién responde en un chat](/es/docs/chat-answers).
+
+Usa `project` para elegir un proyecto de SwB. Usa `spaces` para asignar chats a proyectos distintos.
+
+Usa `chats` para limitar un espacio a grupos concretos. Usa `dm_space` para elegir el espacio de los chats privados.
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+Usa `lark_status` para ver los ID de los chats recientes. Usa `lark_post` para enviar texto. Usa `lark_provision` para encontrar el formulario de credenciales.

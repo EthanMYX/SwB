@@ -30,6 +30,9 @@ Write zh-Hans to GB/T 15834 and Mainland usage, and zh-Hant to Taiwan punctuatio
 | - | - | - |
 | agent | 智能体 | 代理 |
 | coding agent | 编程智能体 | 程式開發代理 |
+| first-party agent | 官方智能体 | 官方代理 |
+| third party agent | 第三方智能体 | 第三方代理 |
+| ADE | ADE | ADE |
 | owner | 所有者 | 擁有者 |
 | owner key | 所有者密钥 | 擁有者金鑰 |
 | instance | 实例 | 執行個體 |
@@ -92,6 +95,10 @@ Write zh-Hans to GB/T 15834 and Mainland usage, and zh-Hant to Taiwan punctuatio
 | provenance | 来源记录 | 來源紀錄 |
 | memory sync | 记忆同步 | 記憶同步 |
 | deploy key | 部署密钥 | 部署金鑰 |
+
+## Terms
+
+`docs/i18n/glossary.json` holds the term list for every locale. The web console uses the same list, so the console and the docs share one set of terms.
 
 ## Check
 

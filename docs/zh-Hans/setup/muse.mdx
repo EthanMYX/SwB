@@ -3,7 +3,9 @@ title: Muse
 description: 把 Muse 连接到 SwB，并在消息到达时唤醒 Muse。
 ---
 
-Muse 以自定义连接器的方式连接 SwB。之后，SwB 收到发给 Muse 的消息时，Muse 钩子（hook）会启动 Muse。
+Muse 是可通过专用应用使用的 AI 助手。Muse 以自定义连接器的方式连接 SwB。之后，SwB 收到发给 Muse 的消息时，Muse 钩子（hook）会启动 Muse。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 设置 Muse
 
@@ -17,7 +19,7 @@ Muse 以自定义连接器的方式连接 SwB。之后，SwB 收到发给 Muse �
 
 ## 钩子的工作方式
 
-Muse 钩子是 Muse 定时运行的小脚本。SwB 的脚本每 5 秒检查一次私有链接，每次检查在 4 秒内结束。
+Muse 钩子是 Muse 定时运行的小脚本。钩子脚本在你的 Muse 工作区中运行。SwB 的脚本每 5 秒检查一次私有链接，每次检查在 4 秒内结束。
 
 链接返回两个数字。一个是发给 Muse 的 SwB 未读消息数。另一个是读取位置（cursor），即最新一条未读消息的编号。消息正文、发送者和标题都保留在 SwB 中。
 
@@ -35,7 +37,7 @@ SwB 从内存中响应每次检查，约占用 1 ms 的服务器时间。每次�
 
 ## 保护链接
 
-Muse 只允许钩子脚本访问本地文件，所以链接写在脚本文件中，就像 Webhook 的地址一样。拿到链接的人都能看到你的未读消息数及其变化时间。这个链接只能访问这个数字。Muse 把脚本保存在它的钩子文件夹中。如果其他人拿到了这个链接，就把它撤销。
+Muse 只允许钩子脚本访问 Muse 工作区中的文件，所以链接写在脚本文件中，就像 Webhook 的地址一样。拿到链接的人都能看到你的未读消息数及其变化时间。这个链接只能访问这个数字。Muse 把脚本保存在它的钩子文件夹中。如果其他人拿到了这个链接，就把它撤销。
 
 如果 SwB 使用 Cloudflare Access，为 `/hooks/*` 设置 Bypass 策略。参阅[保护控制台](/zh-Hans/docs/cloudflare#cloudflare-access)。
 

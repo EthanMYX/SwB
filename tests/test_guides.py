@@ -10,12 +10,11 @@ from zipfile import ZipFile
 import pytest
 import yaml
 
-from conftest import STATIC_KEY, base_config, call, default_env, error_text, payload, rpc
+from conftest import STATIC_KEY, all_blocks_config, base_config, call, default_env, error_text, payload, rpc
 import switchboard
 from switchboard import guidance
 from switchboard.agents import Agents
 from switchboard.auth import Principal
-from switchboard.blocks import BLOCKS
 from switchboard.blocks.capy import CapyBlock
 from switchboard.blocks.mcp.coding import GUIDES as CODING_CONNECT_GUIDES
 from switchboard.doc_links import docs_version, rewrite_doc_links
@@ -24,7 +23,8 @@ from switchboard.guidance import guide_bundle, guide_role
 ROOT = Path(__file__).resolve().parents[1]
 BUILD = Path("scripts/build_guides.py")
 BUNDLE = Path("src/switchboard/guides/bundle.json")
-ROLES = {"nightly": "Routine", "claude-code": "Coding agent", "coordinator": "Captain"}
+ROLES = [("nightly", "routine", "Routine"), ("claude-code", "coding-agent", "Terminal agent"),
+         ("coordinator", "captain", "Captain")]
 
 
 @pytest.fixture
@@ -44,11 +44,10 @@ def guides(make):
     return core, client, pair, scoped_keys
 
 
-@pytest.mark.parametrize("agent, heading", ROLES.items())
+@pytest.mark.parametrize("agent, role, heading", ROLES)
 @pytest.mark.parametrize("trigger", ["wake", "message", "handoff", "setup"])
-def test_guide_for_each_role_and_trigger(guides, agent, heading, trigger):
+def test_guide_for_each_role_and_trigger(guides, agent, role, heading, trigger):
     core, client, pair, _ = guides
-    role = heading.lower().replace(" ", "-")
     out = payload(call(client, pair(agent), "swb_guide", {"trigger": trigger}))
     bundle = guide_bundle()["guides"]
     expected = bundle["baseline"]["text"].rstrip() + "\n\n" + bundle[role]["sections"][trigger]
@@ -62,7 +61,8 @@ def test_guide_for_each_role_and_trigger(guides, agent, heading, trigger):
 @pytest.mark.parametrize(("agent", "platform", "role", "cli_agent"), [
     ("claude-code", "claude_code", "coding-agent", "claude-code"),
     ("codex", "skills_cli", "coding-agent", "codex"),
-    ("gemini-cli", "skills_cli", "coding-agent", "gemini-cli"),
+    ("antigravity-cli", "skills_cli", "coding-agent", "antigravity-cli"),
+    ("gemini-cli", "skills_cli", "coding-agent", "antigravity-cli"),
     ("cursor", "skills_cli", "coding-agent", "cursor"),
     ("claude", "claude_ai", "routine", ""),
     ("claude-project", "claude_ai", "routine", ""),
@@ -88,14 +88,13 @@ def test_guide_returns_skill_install_for_the_platform(guides, monkeypatch, agent
         "Open Plugins. In the older layout, open Customize > Plugins. Select Add > Add marketplace. "
         "Enter `ZhehanZhang/SwB`. Select SwB and choose Add."
     )
-    fallback = install["claude_ai"]["fallback"]
-    assert fallback["download_url"] == f"https://github.com/ZhehanZhang/SwB/releases/download/v1.1.0/{skill}.zip"
-    assert "Upload a skill" in fallback["instructions"]
+    assert set(install["claude_ai"]) == {"instructions"}
+    assert ".zip" not in json.dumps(install).lower()
 
 
 @pytest.mark.parametrize(("version", "agent"), [
     ("1.0.0", "codex"),
-    ("1.0.0-canary+abc123", "gemini-cli"),
+    ("1.0.0-canary+abc123", "antigravity-cli"),
     ("1.0.1", "cursor"),
     ("1.0.2+dev", "claude-code"),
     ("1.1.0.dev0", "cursor"),
@@ -105,12 +104,11 @@ def test_guide_uses_release_branch_for_old_or_unreleased_versions(guides, monkey
     monkeypatch.setattr(switchboard, "__version__", version)
     install = payload(call(client, pair(agent), "swb_guide"))["skill_install"]
     assert install["server_version"] == version
-    assert install["ref"] == "release/1.0"
-    assert install["claude_code"]["install"][0] == "/plugin marketplace add ZhehanZhang/SwB#release/1.0"
-    assert install["skills_cli"] == f"npx skills add 'ZhehanZhang/SwB#release/1.0' --skill swb-coding-agent -a {agent}"
-    fallback = install["claude_ai"]["fallback"]
-    assert fallback["source_url"] == "https://github.com/ZhehanZhang/SwB/tree/release/1.0/skills/swb-coding-agent"
-    assert "download_url" not in fallback
+    assert install["ref"] == "main"
+    assert install["claude_code"]["install"][0] == "/plugin marketplace add ZhehanZhang/SwB#main"
+    assert install["skills_cli"] == f"npx skills add 'ZhehanZhang/SwB#main' --skill swb-coding-agent -a {agent}"
+    assert set(install["claude_ai"]) == {"instructions"}
+    assert ".zip" not in json.dumps(install).lower()
 
 
 def test_wake_and_handoff_return_different_sections(guides):
@@ -190,7 +188,7 @@ def test_initialize_has_the_baseline_and_guide_has_only_public_inputs(guides):
 
 
 async def test_guide_tool_names_are_registered_and_not_owner_only(make):
-    core, _ = make(base_config(version=2, blocks={use: {"use": use} for use in BLOCKS}))
+    core, _ = make(base_config(version=2, blocks=all_blocks_config()))
     mcp = core.blocks["mcp"].mcp
     names = {tool.name for tool in await mcp.list_tools()}
     owner_only = {name for name, role in mcp.roles.items() if role == "owner"}

@@ -1,0 +1,28 @@
+---
+title: Emdash
+description: Emdash의 에이전트를 SwB에 연결합니다.
+---
+
+Emdash에서 여러 터미널 에이전트를 함께 실행할 수 있습니다.
+
+SwB는 Emdash에서 실행되는 터미널 에이전트를 연결합니다.
+
+SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
+
+## 설정 프롬프트 복사 [#setup-prompt]
+
+<SetupPrompt name="emdash" lang="ko" />
+
+복사한 프롬프트를 SwB 소유자 에이전트에 붙여 넣으세요. 에이전트가 Emdash에서 쓰는 터미널 에이전트의 설정을 가져옵니다.
+
+## 에이전트 연결 [#connect-agent]
+
+<CodingAgentSteps app="emdash" lang="ko" />
+
+## 연결한 뒤 [#after-connect]
+
+Emdash에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지함을 읽고 `reply`로 답장을 보낼 수 있습니다. 에이전트는 공유한 메모리도 사용할 수 있습니다. [상태 훅](/ko/docs/local-sessions#상태-훅)을 추가하세요. 상태 훅은 세션 상태를 SwB에 알려 줍니다.
+
+## 참고 [#reference]
+
+자세한 내용은 [emdash.com](https://emdash.com)에서 확인하세요.

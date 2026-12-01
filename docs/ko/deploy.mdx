@@ -15,7 +15,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 
 ## SwB 배포
 
-Claude Code나 Codex 같은 코딩 에이전트에 이 프롬프트를 붙여 넣으세요. 에이전트가 SwB 설정을 도와줍니다.
+Claude Code나 Codex 같은 터미널 에이전트에 이 프롬프트를 붙여 넣으세요. 에이전트가 SwB 설정을 도와줍니다.
 
 <SetupPrompt name="deploy" lang="ko" />
 
@@ -26,7 +26,7 @@ Claude Code나 Codex 같은 코딩 에이전트에 이 프롬프트를 붙여 �
 Docker Compose 2.24 이상을 설치하세요. Docker Compose는 컨테이너 안에서 SwB을 실행합니다. 데이터 폴더를 소유한 사용자로 이 명령을 실행하세요.
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -53,7 +53,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ## 클라우드에서 실행
 
-`/data`에 디스크를 마운트한 SwB 인스턴스 하나를 사용하세요. 이 디스크는 인스턴스가 다시 시작해도 데이터를 보존합니다. 플랫폼 템플릿과 스크립트는 [배포 가이드](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy)에서 찾으세요.
+`/data`에 디스크를 마운트한 SwB 인스턴스 하나를 사용하세요. 이 디스크는 인스턴스가 다시 시작해도 데이터를 보존합니다. 플랫폼 템플릿과 스크립트는 [배포 가이드](https://github.com/ZhehanZhang/SwB/tree/main/deploy)에서 찾으세요.
 
 <span id="원클릭-배포" />
 
@@ -75,7 +75,7 @@ SwB 폴더에서 `sh deploy/fly.sh my-swb`를 실행하세요. `my-swb`는 고�
 
 ### Render [#render]
 
-[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)를 여세요. Blueprint는 유료 웹 서비스와 1 GB 디스크를 만듭니다. 서비스에서 **Environment**를 여세요. `SWB_SETUP_CODE`를 복사하세요.
+[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB)를 여세요. Blueprint는 유료 웹 서비스와 1 GB 디스크를 만듭니다. 서비스에서 **Environment**를 여세요. `SWB_SETUP_CODE`를 복사하세요.
 
 ### Railway [#railway]
 

@@ -8,6 +8,7 @@ test('the shared search modal opens centered with a dim backdrop', async ({ page
     await page.emulateMedia({ colorScheme });
     await page.goto(path);
     const opening = page.locator('[data-search-full]:visible, [data-search]:visible');
+    if (!await opening.count()) await page.locator('#nd-nav [data-header-item="menu"]').click();
     await opening.click();
     const dialog = page.getByRole('dialog', { name: 'Search', exact: true });
     await expect(dialog).toHaveCSS('opacity', '1');

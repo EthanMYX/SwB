@@ -33,7 +33,7 @@ class Webhook:
         response = next(self.responses)
         if isinstance(response, Exception):
             raise response
-        yield SimpleNamespace(status=response)
+        yield SimpleNamespace(status=response, headers={})
 
     async def close(self):
         pass
@@ -60,8 +60,8 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     assert headers == {"Content-Type": "application/json", "Authorization": f"Bearer {KEY}"}
     body = json.loads(raw)
     assert body == {
-        "text": ('capy asks: Summarize the release.\n\nSummarize the release.\n\n(switchboard: this is an owner request; answer with '
-                 f'reply(conversation="{handle}", text=…, final=true) through the switchboard connector)'),
+        "text": ('capy asks: Summarize the release.\n\nSummarize the release.\n\n(SwB: this is an owner request; answer with '
+                 f'reply(conversation="{handle}", text=…, final=true) through the SwB connector)'),
         "conversation": handle, "from": core.agents.label("capy"), "trust": "owner",
     }
     assert block.is_tested(block.routines()["incoming"])
@@ -90,7 +90,7 @@ def test_grok_trigger_uses_the_mailbox_subject_before_the_reply_hint(make):
     title, task, tail = body["text"].split("\n\n")
     assert title == core.inbox.handle(out["handle"])["title"] == "Canary review"
     assert task == task_at_limit
-    assert f'reply(conversation="{out["handle"]}"' in tail and tail.endswith("through the switchboard connector)")
+    assert f'reply(conversation="{out["handle"]}"' in tail and tail.endswith("through the SwB connector)")
 
 
 async def test_project_primary_named_and_configured_routes(amake):
@@ -112,7 +112,7 @@ async def test_project_primary_named_and_configured_routes(amake):
                          defaults=None, allow_override=False)
     assert (await core.send(sender, project="demo", task="Review route."))["routine"] == "lint"
 
-    with pytest.raises(BlockError, match="different Switchboard project"):
+    with pytest.raises(BlockError, match="different SwB project"):
         await core.send(sender, to="lint", project="other", task="Wrong project.")
     with pytest.raises(BlockError, match="cannot send"):
         await core.send(Principal("capy", "test:capy", "key", scopes=("project:other",)),
@@ -156,10 +156,14 @@ async def test_routine_auth_uses_exact_bytes(amake, auth, custom_header):
         assert headers == {"Content-Type": "application/json", custom_header: expected}
 
 
-@pytest.mark.parametrize("statuses,failure", [((500, 503, 204), None), ((503, 503, 503), "HTTP 503"),
-                                              ((401,), "HTTP 401"), ((307,), "HTTP 307"),
-                                              ((aiohttp.ClientConnectionError(f"{URL} {KEY}"),), "request failed")])
-async def test_retries_are_only_for_5xx_and_failures_are_sanitized(amake, caplog, statuses, failure):
+@pytest.mark.parametrize("statuses,failure,outcome", [
+    ((503, 503, 204), None, "fired"), ((503, 503, 503), "HTTP 503", "failed"),
+    ((500,), "HTTP 500", "ambiguous"),
+    ((502,), "HTTP 502", "ambiguous"), ((504,), "HTTP 504", "ambiguous"),
+    ((401,), "HTTP 401", "failed"), ((307,), "HTTP 307", "failed"),
+    ((aiohttp.ClientConnectionError(f"{URL} {KEY}"),), "request failed", "ambiguous"),
+])
+async def test_retries_are_only_for_5xx_and_failures_are_sanitized(amake, caplog, statuses, failure, outcome):
     caplog.set_level(logging.DEBUG)
     core, _ = await amake(config(incoming=ROUTINE), {**default_env(), **CREDENTIALS})
     block = core.blocks["grok-routine"]
@@ -169,6 +173,7 @@ async def test_retries_are_only_for_5xx_and_failures_are_sanitized(amake, caplog
     assert core.inbox.handle(out["conversation"])["owner"] == "grok"
     assert len(block.http.requests) == len(statuses)
     assert all(request == block.http.requests[0] for request in block.http.requests)
+    assert out.get("outcome") == outcome
     assert "mock-url-value" not in caplog.text and KEY not in caplog.text
     safe = json.dumps([out, core.status(), core.audit.recent(destination=block.name)])
     assert URL not in safe and KEY not in safe

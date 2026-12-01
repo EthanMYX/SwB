@@ -44,8 +44,7 @@ def test_captain_registrant_uses_exact_owner_links_without_capy_user_lookup(make
     assert rows["jam_EXAMPLEREGISTERED"]["registrant"] == {"kind": "owner"}
     assert rows["jam_EXAMPLEDELEGATE"]["registrant"] == {"kind": "delegate", "name": "Capy", "mark": "capy"}
     assert rows["jam_EXAMPLEOTHER"]["registrant"] == {"kind": "person"}
-    assert rows["jam_EXAMPLEUNREGISTERED"]["registrant"] is None
-    assert rows["jam_EXAMPLEUNREGISTERED"]["created_by"] is None
+    assert "jam_EXAMPLEUNREGISTERED" not in rows
     assert get(client, "/agents/jam_EXAMPLEREGISTERED")["agent"] == rows["jam_EXAMPLEREGISTERED"]
     assert all(not path.endswith("/users") for _, path, _ in capy.requests)
     assert "user_OTHER" not in json.dumps(rows)
@@ -73,6 +72,8 @@ def test_message_sender_uses_its_own_captain_avatar_not_the_conversation_target(
     ):
         client.portal.call(core.inbox.add, handle, "reply", {"text": "Example reply", "from": sender})
 
+    core.routes.set(destination="capy", agent="codex", project=None, target={"captain": CAPTAIN2}, defaults={},
+                    allow_override=False, note="", by="owner")
     avatar = next(row["avatar_url"] for row in get(client, "/agents")["captains"] if row["id"] == CAPTAIN2)
     detail = get(client, f"/conversations/{handle}")
     assert lookups == [("capy",)]
@@ -164,6 +165,7 @@ def test_audit_labels_capy_references_but_preserves_event_identities(make):
     assert events["*/*"]["metadata"]["target_name"] == "Captain"
     assert events[f"captain Previous name ({CAPTAIN2})"]["metadata"] == {
         "target_label": CAPTAIN2_NAME, "ref_label": "Capy thread", "target_avatar_url": avatar,
+        "ref_label_key": "server.display.capyThread", "ref_label_args": {},
     }
     assert events[CAPTAIN2]["metadata"] == {
         "target_label": CAPTAIN2_NAME, "ref_label": CAPTAIN2_NAME, "target_avatar_url": avatar,
@@ -171,6 +173,8 @@ def test_audit_labels_capy_references_but_preserves_event_identities(make):
     assert events[CAPTAIN2]["ref"] == CAPTAIN2
     assert events[f"capy:captain:{UNKNOWN}"]["metadata"]["target_label"] == "Captain"
 
+    core.routes.set(destination="capy", agent="codex", project=None, target={"captain": CAPTAIN2}, defaults={},
+                    allow_override=False, note="", by="owner")
     selected = get(client, "/agents/detail", kind="captain", id=CAPTAIN2, block="capy")
     [reply] = [row for row in selected["audit"] if row["action"] == "reply"]
     assert reply["metadata"]["target_label"] == CAPTAIN2_NAME
@@ -224,8 +228,13 @@ def test_watch_sender_and_owner_delivery_metadata_are_projected_without_a_read_r
     assert watch["target"] == "agent:claude" and watch["first_target"] == "Claude"
     assert watch["for_owner"] is True and watch["resolved_by"] == "project"
     assert watch["first_sender"]["name"] == "GitHub watch" and watch["first_sender"]["kind"] == "watch"
-    assert (watch["source_kind"], watch["channel_label"], watch["project"]) == ("github", repo, "example")
+    assert (watch["title"], watch["title_key"], watch["title_args"]) == (
+        f"Watch digest for {repo}", "server.inbox.title.watchFor", {"channel": repo},
+    )
     detail = get(client, f"/conversations/{routed}")
+    for sender in (watch["first_sender"], detail["items"][0]["from"]):
+        assert (sender["name_key"], sender["name_args"]) == ("server.inbox.sender.platformWatch", {"platform": "GitHub"})
+    assert (watch["source_kind"], watch["channel_label"], watch["project"]) == ("github", repo, "example")
     assert detail["conversation"] == watch and detail["cursor"] == cursor
     assert detail["items"][0]["from"]["name"] == "GitHub watch"
     assert not core.store.q("SELECT 1 FROM inbox_cursors")
@@ -263,6 +272,9 @@ def test_legacy_channel_titles_use_first_item_even_on_later_detail_pages(make):
     row = get(client, f"/conversations/{handle}", cursor=cursor)["conversation"]
     assert (row["title"], row["first_target"], row["target_avatar_url"]) == ("Fix the release", "Codex", "/avatars/codex.png")
     assert row["channel"] == "100:7" and row["channel_label"] == "Home › Topic 7"
+    assert (row["channel_label_key"], row["channel_label_args"]) == (
+        "server.inbox.location.topicInChat", {"chat": "Home", "topic": "7"},
+    )
 
 
 def test_channel_addresses_render_labels_and_telegram_uses_stored_topic_and_route(make):
@@ -331,6 +343,7 @@ def test_bare_captain_slug_collision_is_not_a_canonical_recipient(make, capy):
     generic = get(client, f"/conversations/{legacy}")["conversation"]
     resolved = get(client, f"/conversations/{picked}")["conversation"]
     assert (generic["first_target"], generic["target_kind"], generic["target_avatar_url"]) == ("Captain", "captain", "/avatars/capy.png")
+    assert (generic["first_target_key"], generic["first_target_args"]) == ("server.display.captain", {})
     assert resolved["first_target"] == CAPTAIN2_NAME and resolved["target"] == f"capy:captain:{CAPTAIN2}"
 
 

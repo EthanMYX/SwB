@@ -1,15 +1,17 @@
 ---
-title: Agentenwerkzeug
-description: Verbinden Sie ein Agentenwerkzeug über MCP oder eine lokale Sitzung mit SwB.
+title: Eine App koppeln
+description: Koppeln Sie eine App mit SwB für Nachrichten und ein gemeinsames Gedächtnis.
 ---
 
-Ein Agentenwerkzeug führt einen oder mehrere Agenten aus. Mit MCP kann ein Agent externe Werkzeuge nutzen. Eine lokale Sitzung ist eine offene Agentenunterhaltung auf einem gekoppelten Gerät.
+Sie können jede App mit SwB verbinden. Mit MCP können Apps Tools eines anderen Dienstes nutzen.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
 
 ## Einrichtungsprompt kopieren [#setup-prompt]
 
 <SetupPrompt name="agent-tool" lang="de" />
 
-Fügen Sie den Prompt in einen SwB-Agenten mit Inhaberzugriff ein. Er ruft `connect(what="agent-tool", choose={"agent":"example-agent"})` auf und erhält die Einstellungen. Beginnen Sie den Namen mit einem Kleinbuchstaben oder einer Ziffer. Verwenden Sie bis zu 40 Kleinbuchstaben, Ziffern oder Bindestriche. SwB zeigt diesen Namen für den Agenten an.
+Fügen Sie den Einrichtungsprompt im Chat mit einem SwB-Agenten ein, der Inhaberzugriff hat. Er ruft die Einstellungen mit `connect(what="agent-tool", choose={"agent":"example-agent"})` ab. Beginnen Sie den Namen mit einem Kleinbuchstaben oder einer Ziffer. Verwenden Sie bis zu 40 Kleinbuchstaben, Ziffern oder Bindestriche. SwB zeigt diesen Namen für den Agenten an.
 
 Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-client#schlüssel-abrufen). Dadurch kann SwB Aufgaben lokal an diesen Agentennamen zustellen. Bewahren Sie den Schlüssel in den privaten Einstellungen auf.
 
@@ -17,7 +19,7 @@ Rufen Sie mit dem Kopplungscode [den Agentenschlüssel ab](/de/docs/setup/mcp-cl
 <Tab value="MCP">
 Fügen Sie SwB mit den erhaltenen Einstellungen und dem Agentenschlüssel zu Ihrem Werkzeug hinzu.
 
-Senden Sie eine Testnachricht an den Agentennamen. Bitten Sie den Agenten, sie mit `inbox` zu lesen und mit `reply` zu antworten. Der Agent kann den Speicher nutzen, den Sie freigeben.
+Senden Sie eine Testnachricht an den Agentennamen. Bitten Sie den Agenten, sie mit `inbox` zu lesen. Bitten Sie ihn um eine Antwort mit `reply`. Ihr Agent kann das Gedächtnis nutzen, das Sie mit ihm teilen.
 </Tab>
 <Tab value="Lokale Sitzung">
 Verwenden Sie eine [Treiberdatei](#driver-manifest), wenn das Werkzeug Befehle zum Anzeigen und Anschreiben offener Sitzungen bietet. Verwenden Sie [Status-Hooks](#status-hooks), wenn das Werkzeug bei Zustandswechseln einen Befehl ausführen kann.
@@ -26,7 +28,7 @@ Geben Sie beim Koppeln des Geräts den Einmalcode ein. Bitten Sie den Inhaber-Ag
 </Tab>
 </Tabs>
 
-## Persönliche Agenten [#personal-agents]
+## Benachrichtigungen über neue Nachrichten [#personal-agents]
 
 MCP Events meldet neue Nachrichten. Ein Rückruf empfängt die Meldungen an einer Webadresse.
 
@@ -67,9 +69,23 @@ chmod 0600 "${XDG_CONFIG_HOME:-$HOME/.config}/swb/ade/example-agent.json"
 
 Setzen Sie `name` auf den Namen Ihres Agenten. Hinterlegen Sie unter `available` einen Befehl, der bei einem betriebsbereiten Werkzeug erfolgreich ist. Hinterlegen Sie unter `list` einen Befehl, der Sitzungen als JSON ausgibt. Geben Sie unter `sessions` den Pfad zum Sitzungsarray an. Verwenden Sie einen leeren Text, wenn das Array auf der obersten Ebene steht. Ordnen Sie `id`, `name`, `dir` und `state` den Sitzungsfeldern zu. Ordnen Sie unter `states` die Zustände des Werkzeugs den Zuständen in SwB zu.
 
-Jeder Befehl verwendet ein Array namens `argv`. Der erste Eintrag ist das ausführbare Programm. Jeder weitere Eintrag ist ein Argument. Wählen Sie die offene Sitzung in `send` mit `{session}` aus. Setzen Sie `{text}` direkt hinter das Argument `--` oder übergeben Sie den Text mit `"stdin": "text"` über die Standardeingabe.
+Jeder Befehl verwendet ein Array namens `argv`. Der erste Eintrag ist das ausführbare Programm. Jeder weitere Eintrag ist ein Argument. Wählen Sie die offene Sitzung in `send` mit `{session}` aus. Für die Übergabe als Argument setzen Sie `{text}` direkt hinter das Argument `--`. Für die Übergabe über die Standardeingabe setzen Sie `"stdin": "text"`.
 
-Prüfen Sie mit `check`, ob die Sitzung neue Aufgaben annehmen kann. Lesen Sie mit `send.reply` die Antwort aus der Ausgabe des Sendebefehls. Legen Sie für einen eigenen Lesebefehl `read` und darin `reply` fest. Verwenden Sie `wait`, wenn das Werkzeug einen Befehl zum Warten auf die Antwort bietet. Siehe die [mitgelieferten Beispiele](https://github.com/ZhehanZhang/SwB/tree/release/1.0/src/switchboard/companion/caps/ade_presets).
+Prüfen Sie mit `check`, ob die Sitzung neue Aufgaben annehmen kann. Lesen Sie mit `send.reply` die Antwort aus der Ausgabe des Sendebefehls. Legen Sie für einen eigenen Lesebefehl `read` und darin `reply` fest. Verwenden Sie `wait`, wenn das Werkzeug einen Befehl zum Warten auf die Antwort bietet. Siehe die [mitgelieferten Beispiele](https://github.com/ZhehanZhang/SwB/tree/main/src/switchboard/companion/caps/ade_presets).
+
+Dieses Beispiel zeigt die Sendeeinstellung `without_caller` aus dem mitgelieferten Paseo-Beispiel.
+
+```json
+{
+  "send": {
+    "argv": ["paseo", "send", "{session}", "--no-wait", "--json", "--", "{text}"],
+    "expect": {
+      "agentId": "{session}",
+      "status": "sent"
+    }
+  }
+}
+```
 
 [Koppeln Sie das Gerät](/de/docs/companion#gerät-koppeln) mit der Treiberfunktion.
 
@@ -94,3 +110,5 @@ Verwenden Sie den Namen des gekoppelten Agenten in `swb hook <name>`. Übergeben
 Verwenden Sie `start`, `working`, `blocked`, `idle`, `done` oder `ended` als Ereignis. Geben Sie beim Ereignis `done` die Antwort in `text` an.
 
 Rufen Sie `swb hook <name> --wakes <session>` auf, um Aufgaben für die Sitzung zu lesen. Jede Zeile enthält ein JSON-Objekt mit `text` und `conversation`. Übergeben Sie den Text über die Schnittstelle des Werkzeugs an die offene Sitzung. SwB sendet die Antwort an den Absender zurück.
+
+Lesen Sie die [Anleitung für weitere Apps](/de/docs/setup/connect-another-app), um eine andere App zu verbinden.

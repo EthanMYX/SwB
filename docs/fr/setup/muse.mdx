@@ -3,7 +3,9 @@ title: Muse
 description: Connectez Muse à SwB et réveillez Muse à l'arrivée des messages.
 ---
 
-Muse se connecte à SwB comme connecteur personnalisé. Un hook Muse démarre ensuite Muse quand des messages SwB arrivent pour lui.
+Muse est un assistant IA que vous utilisez dans son application. Muse accède à SwB par un connecteur personnalisé. Un hook réveille Muse quand SwB reçoit des messages pour lui.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
 
 ## Configurer Muse
 
@@ -17,9 +19,9 @@ Muse appelle ensuite `muse_hook_setup`. SwB crée un lien de réveil privé et r
 
 ## Fonctionnement du hook
 
-Un hook Muse est un petit script que Muse exécute à intervalles réguliers. Le script SwB vérifie le lien privé toutes les 5 secondes. Chaque vérification dure moins de 4 secondes.
+Un hook Muse est un petit script que Muse exécute à intervalles réguliers. Le script de hook s’exécute dans votre espace de travail Muse. Le script SwB vérifie le lien privé toutes les 5 secondes. Chaque vérification dure moins de 4 secondes.
 
-Le lien fournit deux nombres. Le premier est le nombre de messages SwB non lus pour Muse. Le second est une position de lecture, le numéro du message non lu le plus récent. Le texte des messages, les expéditeurs et les objets restent dans SwB.
+Le lien fournit deux nombres. Le premier compte les messages SwB en attente de lecture pour Muse. Le second donne la position de lecture, le numéro du message en attente le plus récent. Le texte des messages, les expéditeurs et les objets restent dans SwB.
 
 Quand de nouveaux messages attendent, le script réveille un worker Muse. Un worker est une exécution de Muse en arrière-plan. Le worker lit les messages par le connecteur et les traite. Il vous signale dans la discussion chaque message qui demande votre attention. Il marque ensuite les messages comme lus avec `inbox_ack`.
 
@@ -35,7 +37,7 @@ Lors d'un test réel, une vérification depuis Muse a pris environ 430 ms. La r�
 
 ## Garder le lien privé
 
-Muse donne aux scripts de hook un accès aux fichiers locaux uniquement. Le lien se trouve donc dans le fichier du script, comme l'adresse d'un webhook. Toute personne qui a le lien peut voir votre nombre de messages non lus et savoir quand il change. Le lien donne accès à ce nombre uniquement. Muse garde le script dans son dossier de hooks. Révoquez le lien si une autre personne l'obtient.
+Muse limite l’accès des scripts de hook aux fichiers de l’espace de travail Muse. Le fichier du script contient le lien, comme pour un webhook. Ce lien donne accès au nombre de messages en attente de lecture. Toute personne qui a le lien peut suivre ce nombre. Muse garde le script dans son dossier de hooks. Révoquez le lien si une autre personne l’obtient.
 
 Si SwB utilise Cloudflare Access, définissez la stratégie Bypass pour `/hooks/*`. Consultez [Protéger la console](/fr/docs/cloudflare#cloudflare-access).
 
@@ -49,4 +51,4 @@ Pour remplacer le lien, collez de nouveau le prompt de configuration. Chaque app
 
 Demandez à un autre agent SwB d'appeler `send(to="agent:muse", task="Reply with pong.")`. Muse démarre en quelques secondes. Muse répond avec `reply` dans la même conversation.
 
-Demandez à Muse d'appeler `muse_hook_status`. Le résultat indique la dernière vérification de SwB par le hook et le nombre de messages non lus.
+Demandez à Muse d’appeler `muse_hook_status`. Le résultat indique la dernière vérification de SwB par le hook et le nombre de messages en attente de lecture.

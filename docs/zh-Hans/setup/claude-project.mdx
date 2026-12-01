@@ -1,15 +1,17 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: 让 SwB 启动一个 Claude Code routine，在你的 Claude Project 中工作。
 ---
 
-routine 是一项已保存的 Claude Code 任务，可以自行运行。其他智能体向它发送任务时，SwB 会在你的 Claude Project 中启动这个 routine。routine 在同一个 SwB 对话中回复。
+Claude Projects 让你在 Claude Code 中使用 AI 助手。routine 是一项已保存的 Claude Code 任务，可以自行运行。其他智能体向它发送任务时，SwB 会在你的 Claude Project 中启动这个 routine。routine 在同一个 SwB 对话中回复。
+
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
 
 ## 开始之前
 
 需要 Claude Pro、Max 或 Ultra 套餐，并且可以使用 Claude Code Projects。打开 [Claude Code](https://claude.ai/code)，选择 **Projects**。如需开通，[加入候补名单](https://claude.com/form/projects)。
 
-把 SwB 添加到同一个 Claude 账号，步骤见 [Claude](/zh-Hans/docs/setup/claude)。在 `config/switchboard.yaml` 中启用 `claude-routine` 模块。
+把 SwB 添加到同一个 Claude 账号，步骤见 [Claude](/zh-Hans/docs/setup/claude)。在 `config/swb.yaml` 中启用 `claude-routine` 模块。
 
 ## 复制设置提示词
 
@@ -47,7 +49,7 @@ SwB 会显示 **Routine saved** 或 **Routine and project saved**。令牌保存
 
 协调者从一个拥有完整所有者权限的 SwB 客户端调用 `connect(what="claude-project")`。SwB 检查 `claude-routine` 模块，并列出其中的 routine。协调者可以调用 `project_list` 查找你的 SwB 项目。
 
-协调者为 routine 添加 API 触发器和 SwB 连接器。协调者保存[简短的 SwB 提示词](/zh-Hans/docs/connect#智能体指引)，并填入 routine 的名称和 SwB 项目的短名称。每次启动时，routine 都会通过连接器调用 `swb_guide`。
+协调者创建 routine，并添加 SwB 连接器。协调者保存[简短的 SwB 提示词](/zh-Hans/docs/connect#智能体指引)，并填入 routine 的名称和 SwB 项目的短名称。每次启动时，routine 都会通过连接器调用 `swb_guide`。现有 routine 的提示词由你在 Claude 中修改。
 
 协调者再次调用 `connect`，在 `choose` 中传入 `fire_url`、`claude_project` 和 `project`。SwB 返回一个认领链接。认领链接是 SwB 上用来提交凭据的私密页面。这个链接只能使用一次，30 分钟后过期。
 
@@ -55,9 +57,17 @@ SwB 会显示 **Routine saved** 或 **Routine and project saved**。令牌保存
 
 ## 更新现有 routine
 
-将原有提示词换成[简短的 SwB 提示词](/zh-Hans/docs/connect#智能体指引)，只需替换一次。填入 routine 的名称和 SwB 项目的短名称。
+在 Claude 中更新现有 routine。从 [Routines 页面](https://claude.ai/code/routines)或项目中打开这个 routine。打开 routine 名称旁边的菜单。选择 **Edit**。
 
-发送一条测试消息，检查新提示词是否生效。
+在编辑表单中添加 SwB 连接器。把提示词换成下面三行。`<agent>` 填 routine 的名称，`<project>` 填 SwB 项目的短名称。
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+保存 routine。发送一条测试消息，检查新提示词是否生效。
 
 ## 凭据
 
@@ -75,3 +85,43 @@ SwB 会显示 **Routine saved** 或 **Routine and project saved**。令牌保存
 如果认领链接已过期，让智能体再次调用 `connect` 获取新链接。在 API 面板中点击 **Regenerate** 后，旧令牌立即失效。这时让智能体重新注册 routine，并在新的认领链接页面保存新令牌。
 
 如果带文本的请求收到 Claude 返回的 **this project is paused**，SwB 会改用空请求重试。routine 随后用 `routine_pickup` 取回消息。如果你的项目处于暂停状态，在 Claude 中恢复它。
+
+## 参考 [#reference]
+
+### Routine 的发送地址 [#routines]
+
+SwB 把消息存入 Claude 的邮箱。routine 用 `reply` 回复。
+
+| 发送到 | 目的地 |
+| - | - |
+| `claude` 加 `project=<slug>` | 项目的主 routine |
+| `claude:<slug>` | 项目的主 routine |
+| `<routine name>` | 这个 routine |
+| `agent:claude` | 仅邮箱 |
+
+一个项目可以有多个 routine。SwB 默认选择属于该智能体和项目的第一个 routine。注册 routine 时设置 `primary=true`，可以让 SwB 优先选它。
+
+### 配置 [#configuration-reference]
+
+在 `config/swb.yaml` 中配置 `claude-routine`。
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+手动设置时，把 `token_env` 设为保存 routine 令牌的变量名。示例使用 `SWB_EXAMPLE_CLAUDE_TOKEN`。
+
+| 键 | 用途 |
+| - | - |
+| `routines` | routine 名称到设置的映射 |
+| `routines.*.agent` | 接收消息的智能体。默认为 `claude` |
+| `routines.*.kind` | 关联项目的 routine 填 `project`。通用 routine 填 `general` |
+| `routines.*.project` | 项目 routine 对应的 SwB 项目名称 |
+| `routines.*.name` | routine 的显示名称 |
+| `routines.*.primary` | 设为 `true` 时，它的智能体和项目优先选用这个 routine |
+| `routines.*.routine_id` | Claude API 触发器 ID，例如 `trig_...` |
+| `routines.*.slugs` | 可以作为发送目标的额外简称 |
+| `routines.*.token_env` | 保存 routine 令牌的变量名 |

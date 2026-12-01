@@ -1,9 +1,11 @@
 ---
 title: Muse
-description: 把 Muse 連接到 SwB，並在訊息送達時喚醒 Muse。
+description: 將 Muse 連線至 SwB，在訊息送達時喚醒 Muse。
 ---
 
-Muse 以自訂連接器的方式連接 SwB。之後，SwB 收到發給 Muse 的訊息時，Muse 掛鉤（hook）會啟動 Muse。
+Muse 是可透過專用應用程式使用的 AI 助理。Muse 以自訂連接器的方式連接 SwB。之後，SwB 收到發給 Muse 的訊息時，Muse 掛鉤（hook）會啟動 Muse。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 設定 Muse
 
@@ -13,11 +15,11 @@ Muse 以自訂連接器的方式連接 SwB。之後，SwB 收到發給 Muse 的�
 
 提示詞會請 Muse 把 SwB 新增為自訂連接器。連接器讓 Muse 透過 Model Context Protocol（MCP）使用 SwB 的工具。Muse 會傳給你一個登入連結。以擁有者身分登入 SwB，核准這個連線。Muse 會以 `muse` 的身分連接 SwB。
 
-接著 Muse 呼叫 `muse_hook_setup`。SwB 會產生一個私有喚醒連結，並回傳使用這個連結的掛鉤指令碼。Muse 把指令碼寫入 `~/hooks/scripts/swb-wake.sh`，再新增掛鉤。Muse 會先試執行一次指令碼，並把結果顯示給你。試執行只會檢查指令碼。然後 Muse 啟用掛鉤，並傳送一則測試訊息。Muse 在聊天中回報收到這則測試訊息後，測試就完成了。
+Muse 接著呼叫 `muse_hook_setup`。SwB 會建立私人喚醒連結，並提供使用這個連結的掛鉤指令碼。Muse 會將指令碼寫入 `~/hooks/scripts/swb-wake.sh`。接著新增掛鉤。Muse 會先試執行一次以檢查指令碼，並向你顯示結果。接著啟用掛鉤並傳送測試訊息。Muse 在聊天中確認收到訊息時，測試即完成。
 
 ## 掛鉤的運作方式
 
-Muse 掛鉤是 Muse 依排程執行的一支小型指令碼。SwB 的指令碼每 5 秒檢查一次私有連結，每次檢查都在 4 秒內結束。
+Muse 掛鉤是 Muse 依排程執行的一支小型指令碼。掛鉤指令碼在你的 Muse 工作區中執行。SwB 的指令碼每 5 秒檢查一次私有連結，每次檢查都在 4 秒內結束。
 
 連結會回傳兩個數字。一個是 Muse 的 SwB 未讀訊息數。另一個是讀取位置（cursor），也就是最新一則未讀訊息的編號。訊息內容、傳送者和主旨都留在 SwB 中。
 
@@ -35,7 +37,7 @@ SwB 從記憶體回應每次檢查，約使用 1 ms 的伺服器時間。每次�
 
 ## 保護連結
 
-Muse 只允許掛鉤指令碼存取本機檔案，所以連結寫在指令碼檔案中，就像 Webhook 的網址一樣。取得連結的人都能看到你的未讀訊息數及其變化時間。這個連結只能存取這個數字。Muse 把指令碼存放在它的掛鉤資料夾中。其他人取得這個連結時，撤銷這個連結。
+Muse 只允許掛鉤指令碼存取 Muse 工作區中的檔案，所以連結寫在指令碼檔案中，就像 Webhook 的網址一樣。取得連結的人都能看到你的未讀訊息數及其變化時間。這個連結只能存取這個數字。Muse 把指令碼存放在它的掛鉤資料夾中。其他人取得這個連結時，撤銷這個連結。
 
 如果 SwB 使用 Cloudflare Access，為 `/hooks/*` 設定 Bypass 原則。參閱[保護主控台](/zh-Hant/docs/cloudflare#cloudflare-access)。
 

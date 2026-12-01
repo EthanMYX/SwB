@@ -1,0 +1,39 @@
+---
+title: Feishu / Lark
+description: Connectez vos discussions privées, groupes et fils à SwB.
+---
+
+Échangez du texte entre Feishu / Lark et votre agent. Utilisez une discussion privée, un groupe ou un fil.
+
+Mentionnez le bot pour lui parler dans un groupe. Continuez dans un fil où SwB a répondu.
+
+Accordez à l’application le droit `im:message.group_msg` pour recevoir tous les messages envoyés par les utilisateurs du groupe.
+
+## Configuration
+
+Un ID ouvert identifie une personne dans cette application. Ajoutez celui du propriétaire à `owner_ids`.
+
+Réglez `domain` sur `lark` pour Lark ou `feishu` pour Feishu. Utilisez `default_target` comme agent par défaut de l’espace.
+
+Choisissez l’agent dans **Answers here**. Consultez [Choisir qui répond dans un chat](/fr/docs/chat-answers).
+
+Choisissez un projet SwB avec `project`. Affectez les discussions à des projets distincts avec `spaces`.
+
+Limitez un espace à des groupes précis avec `chats`. Choisissez l’espace des discussions privées avec `dm_space`.
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+Consultez les discussions récentes avec `lark_status`. Envoyez un texte avec `lark_post`. Ouvrez le formulaire avec `lark_provision`.
+
+[Configurez Feishu / Lark](/fr/docs/setup/lark)

@@ -1,3 +1,5 @@
+from hashlib import sha256
+
 import pytest
 
 from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, payload
@@ -99,6 +101,27 @@ def test_telegram_connection_uses_seen_chats_and_actual_spaces(providers):
     assert client.get("/api/connections/telegram", headers=OWNER).json()["state"] == "connected"
 
 
+@pytest.mark.parametrize("from_env", [False, True])
+def test_telegram_receiver_issue_keeps_english_and_exposes_message_key(make, from_env):
+    env = {**default_env(), **({"TELEGRAM_BOT_TOKEN": TELEGRAM_TOKEN} if from_env else {})}
+    core, client = make(base_config(version=2, blocks={"telegram": {"connect": False}}), env=env)
+    bot = core.blocks["telegram"]
+    if not from_env:
+        bot.claims.put("bot_token", TELEGRAM_TOKEN, "owner")
+    bot._receiver_conflict = sha256(TELEGRAM_TOKEN.encode()).hexdigest()
+
+    response = client.get("/api/connections/telegram", headers=OWNER)
+    assert response.status_code == 200 and TELEGRAM_TOKEN not in response.text
+    data = response.json()
+    assert data["state"] == "in_use_elsewhere"
+    issue = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
+    if from_env:
+        issue += " Replace TELEGRAM_BOT_TOKEN with the new token. Restart SwB."
+    assert data["details"]["receiver_issue"] == issue
+    assert data["details"]["receiver_issue_key"] == "connections.telegram.receiverConflict" + ("Env" if from_env else "")
+    assert data["details"]["receiver_issue_args"] == ({"variable": "TELEGRAM_BOT_TOKEN"} if from_env else {})
+
+
 @pytest.mark.parametrize("platform", ["discord", "telegram", "slack", "github"])
 def test_connection_routes_require_owner_and_list_unconfigured(make, platform):
     _, client = make(base_config(version=2, blocks={}))
@@ -112,6 +135,27 @@ def test_connection_routes_require_owner_and_list_unconfigured(make, platform):
     assert client.get(f"{route}/avatar", headers=OWNER).status_code == 404
     csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
     assert client.post(route, headers={**OWNER, "origin": PUBLIC, "x-csrf-token": csrf}).status_code == 405
+
+
+def test_matrix_connection_projects_identity_and_live_status(make, monkeypatch):
+    core, client = make(base_config(version=2, blocks={
+        "ops-bot": {"use": "matrix", "homeserver": "https://matrix.example.test/", "connect": False},
+    }))
+    bot = core.blocks["ops-bot"]
+    path = "/api/connections/matrix"
+    response = client.get(path, headers=OWNER)
+    assert response.headers["cache-control"] == "no-store"
+    assert response.json() == {
+        "platform": "matrix", "block": "ops-bot", "state": "disconnected",
+        "details": {"homeserver": "https://matrix.example.test", "bot_user_id": None},
+    }
+
+    monkeypatch.setattr(bot, "connected", lambda: True)
+    monkeypatch.setattr(bot, "bot_user_id", "@bot:matrix.example.test")
+    assert client.get(path, headers=OWNER).json() == {
+        "platform": "matrix", "block": "ops-bot", "state": "connected",
+        "details": {"homeserver": "https://matrix.example.test", "bot_user_id": "@bot:matrix.example.test"},
+    }
 
 
 @pytest.mark.parametrize("configured", [False, True])

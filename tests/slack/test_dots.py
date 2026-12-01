@@ -392,7 +392,10 @@ def test_owner_mentions_route_in_dots_channels_but_dot_replies_are_consumed(tmp_
         assert dot["channel"] == channel
         push = client.portal.call(core.slack.ingest, "a2a", mention("claude check uptime", channel=channel))
         assert push is not None and (push["kind"], push["target"], push["trust"]) == ("mention", "claude", "owner")
-        (item,) = [i for i in core.inbox.read(owner="full", since=0)["items"] if i["kind"] == "message"]
+        messages = [i for i in core.inbox.read(owner="full", since=0)["items"] if i["kind"] == "message"]
+        (item,) = [i for i in messages if not i.get("for_owner") and i["from"].get("kind") != "system"]
+        (notice,) = [i for i in messages if i["from"].get("kind") == "system"]
+        assert notice["subject"] == "Routine wake failed for full."
         assert "check uptime" in item["text"] and core.slack.store.relay(item["handle"])["channel"] == channel
 
         text = f"<@{BOT_USER}> claude dot answer"
@@ -458,7 +461,7 @@ def test_a_non_owner_reaching_a_shared_dot_posts_as_swb_naming_them(tmp_path, gr
                  resources={"target:workspace-dots": "shared"}, known={"UKNOWN001": "Joe"}) as (core, world, scans, client):
         client.portal.call(core.slack.ingest, "a2a", mention("workspace-dots hi", user="UKNOWN001"))
         (post,) = [kw for t, kw in settle(client, world, "chat_postMessage", 1) if t == "xoxb-a"]
-        assert post["channel"] == channel and post["text"].startswith(f"<@{DOT}> ") and "via switchboard" in post["text"]
+        assert post["channel"] == channel and post["text"].startswith(f"<@{DOT}> ") and "via SwB" in post["text"]
         assert not [kw for t, kw in calls(world, "chat_postMessage") if t == "xoxp-a"]
 
 

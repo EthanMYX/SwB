@@ -2,6 +2,7 @@
 link for the token, duplicate-project guard, and the empty-body fire for Project routines Anthropic refuses text for."""
 
 import json
+import re
 
 import httpx
 import pytest
@@ -214,7 +215,11 @@ def test_project_routine_refused_with_text_is_woken_without_it(tmp_path):
     core.blocks["claude-routine"].http = httpx.AsyncClient(transport=httpx.MockTransport(paused))
     try:
         out = payload(call(c, STATIC_KEY, "send", {"task": "deploy status?", "to": "claude", "project": "beacon"}))
-        assert out["fired"] and out["woken_without_text"] and out["session_id"] == "session_2" and "routine_pickup" in out["note"]
+        assert out["delivered"] and out["fired"] and out["session_id"] == "session_2" and out["routine"] == "claude-beacon"
+        assert out["routine_project"] == "beacon" and out["conversation"]
+        assert out["woken_without_text"] and out["note"].endswith("; the routine collects the message from its mailbox")
+        shown = json.dumps({k: v for k, v in out.items() if k not in ("conversation", "handle", "session_id", "session_url")}).lower()
+        assert not any(re.search(rf"\b{word}\b", shown) for word in ("403", "paused", "refused", "102874"))
         assert [set(b) for b in seen] == [{"text"}, set()]
         assert {r["name"]: r for r in core.blocks["claude-routine"].rows()}["claude-beacon"]["status"] == "tested"
         tok = sign_in(c)["access_token"]
@@ -229,6 +234,25 @@ def test_project_routine_refused_with_text_is_woken_without_it(tmp_path):
         big = "y" * 30_000
         out2 = payload(call(c, STATIC_KEY, "send", {"task": big, "to": "claude", "project": "beacon"}))
         assert big in payload(call(c, tok, "routine_pickup", {}))["text"] and out2["woken_without_text"]
+    finally:
+        c.__exit__(None, None, None)
+
+
+def test_project_routine_refused_with_and_without_text_reports_the_failure(tmp_path):
+    core, c, anthropic = build(tmp_path, BOTH)
+    seen = []
+
+    def refused(request):
+        seen.append(json.loads(request.content or b"{}"))
+        return httpx.Response(403, json={"error": {"message": "this project is paused", "type": "permission_error"}})
+
+    core.blocks["claude-routine"].http = httpx.AsyncClient(transport=httpx.MockTransport(refused))
+    try:
+        out = payload(call(c, STATIC_KEY, "send", {"task": "deploy status?", "to": "claude", "project": "beacon"}))
+        assert out["delivered"] and not out["fired"]
+        assert out["note"] == "routine claude-beacon didn't start (HTTP 403); the message is in the mailbox"
+        assert [set(b) for b in seen] == [{"text"}, set()]
+        assert not core.store.q("SELECT 1 FROM routine_pickups")
     finally:
         c.__exit__(None, None, None)
 

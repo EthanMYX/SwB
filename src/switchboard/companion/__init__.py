@@ -11,6 +11,16 @@ MIN_PROTOCOL = 1
 UPDATE_REQUIRED = "Update the SwB companion and start it again."
 WEBHOOK_ROUTES_EVENT = "webhook.routes"
 WEBHOOK_ROUTE_LIMIT = 32
+DEVICE_PROBLEMS = {
+    "capability_loop": "A companion capability stopped.",
+    "hook_queue": "A companion hook queue reached its limit.",
+    "local_prompt": "Local session prompt delivery failed.",
+    "local_reply": "Local reply delivery failed.",
+    "progress_post": "Companion job progress report failed.",
+    "reply_retry": "Companion reply confirmation failed.",
+    "result_post": "Companion job result report failed.",
+}
+REPORTED_PROBLEMS = frozenset(DEVICE_PROBLEMS) - {"local_prompt", "local_reply"}
 
 
 def webhook_agent(value: object) -> bool:

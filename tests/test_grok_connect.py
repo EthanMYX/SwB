@@ -77,7 +77,7 @@ def test_grok_connect_claims_resumes_and_waits_for_successful_test(grok, monkeyp
         async def post(self, url, *, headers, data, allow_redirects):
             assert not allow_redirects
             posted.append((str(url), json.loads(data), headers))
-            yield SimpleNamespace(status=next(replies))
+            yield SimpleNamespace(status=next(replies), headers={})
 
         async def close(self):
             pass
@@ -154,7 +154,7 @@ def test_grok_replace_url_and_recover_from_not_found(grok, monkeypatch):
 
     async def post(url, body, headers):
         urls.append(url)
-        return next(replies)
+        return next(replies), None
 
     monkeypatch.setattr(block, "_post", post)
     test = connect(client, choose=CHOICE)["next"][0]["call"]
@@ -190,7 +190,7 @@ def test_grok_rejected_credential_sends_one_private_replacement(grok, monkeypatc
     replies = iter((status, status, 204))
 
     async def post(url, body, headers):
-        return next(replies)
+        return next(replies), None
 
     monkeypatch.setattr(block, "_post", post)
     args = {"to": "grok-routine:routine:grok-demo", "task": "Check the routine."}
@@ -226,7 +226,8 @@ def test_grok_unrelated_failure_after_rejection_keeps_status_until_success(grok,
     replies = iter((429, 401, 429, 204))
 
     async def post(url, body, headers):
-        return next(replies)
+        status = next(replies)
+        return status, "60" if status == 429 else None
 
     monkeypatch.setattr(block, "_post", post)
     args = {"to": "grok-routine:routine:grok-demo", "task": "Check the routine."}
@@ -251,7 +252,7 @@ def test_grok_late_rejection_does_not_flag_a_credential_resaved_in_flight(grok, 
 
     async def post(url, body, headers):
         core.claims.save_secret(name, WEBHOOK_KEY)
-        return 401
+        return 401, None
 
     monkeypatch.setattr(block, "_post", post)
     args = {"to": "grok-routine:routine:grok-demo", "task": "Check the routine."}
@@ -271,7 +272,7 @@ def test_grok_environment_secret_requires_restart_instead_of_claim(make, monkeyp
     block = core.blocks["grok-routine"]
 
     async def post(url, body, headers):
-        return status
+        return status, None
 
     monkeypatch.setattr(block, "_post", post)
     test = connect(client)["next"][0]["call"]
@@ -305,7 +306,7 @@ def test_grok_discovery_resumes_after_oauth_and_preserves_partial_choices(grok):
     routine, register = result["next"]
     assert "webhook trigger" in routine["do"]
     assert register["call"]["arguments"]["choose"] == {
-        "name": "grok-demo", "project": "<Switchboard project slug>", "auth": "signature", "primary": True,
+        "name": "grok-demo", "project": "demo", "auth": "signature", "primary": True,
     }
     assert all(tokens[key] not in json.dumps(result) for key in ("access_token", "refresh_token"))
 

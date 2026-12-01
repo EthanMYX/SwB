@@ -83,7 +83,9 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   await page.goto("/agents")
   await expect(page.getByRole("heading", { name: "Slack avatars" })).toHaveCount(0)
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
-  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"]]) {
+  await expect(page.getByRole("button", { name: "Copy Slack setup prompt" })).toBeEnabled()
+  await page.getByRole("region", { name: "Connect", exact: true }).screenshot({ path: testInfo.outputPath("agent-setup.png"), animations: "disabled" })
+  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"], ["claude-code", "Claude Code"], ["factory", "Factory"], ["mcp-client", "MCP client"]]) {
     const docs = `https://swb.one/docs/v${setup.docs_version}/setup/${id}`
     const guide = page.getByRole("link", { name: `${app} setup guide` })
     await expect(guide).toHaveAttribute("href", `${docs}#swb=${encodeURIComponent(setup.public_origin)}`)
@@ -95,14 +97,17 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
     await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", prompt)
     await expect(page.getByText("Prompt copied", { exact: true }).last()).toBeVisible()
   }
-  await page.getByRole("region", { name: "Connect an agent" }).screenshot({ path: testInfo.outputPath("agent-setup.png") })
 })
 
-test("Settings shows the SwB commands", async ({ page }) => {
+test("Settings shows the SwB commands and connection groups", async ({ page }, testInfo) => {
   await page.goto("/settings")
   const commands = page.getByRole("region", { name: "Commands", exact: true })
   await expect(commands.locator("code")).toHaveText(["swb up", "swb status", "swb log"])
   await expect(commands.getByRole("button", { name: "Copy swb log" })).toBeVisible()
+  const connections = page.getByRole("region", { name: "Connections", exact: true })
+  const chat = connections.getByRole("region", { name: "Chat Platforms & Events", exact: true })
+  await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^Matrix/, /^WeChat ClawBot/, /^iMessage/, /^GitHub/, /^Webhooks/])
+  await connections.screenshot({ path: testInfo.outputPath("connection-groups.png"), animations: "disabled" })
 })
 
 test("Memory edits tags and renames the note path", async ({ page }) => {

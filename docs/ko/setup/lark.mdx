@@ -1,0 +1,57 @@
+---
+title: Feishu / Lark
+description: 개인 채팅, 그룹, 스레드를 SwB에 연결하세요.
+---
+
+Feishu나 Lark에서 에이전트와 메시지를 주고받을 수 있습니다. 개인 채팅, 그룹, 스레드에서 사용할 수 있습니다.
+
+그룹에서 봇에게 메시지를 보내려면 봇을 멘션하세요. SwB가 답한 스레드에서 대화를 계속하세요.
+
+그룹에서 봇을 멘션하는 메시지와 일반 메시지를 모두 받으려면 앱에 `im:message.group_msg` 권한을 부여하세요.
+
+<SetupPrompt name="lark" lang="ko" />
+
+설정 프롬프트를 SwB 소유자 권한이 있는 에이전트의 채팅에 붙여 넣으세요.
+
+[Feishu](https://open.feishu.cn/app) 또는 [Lark](https://open.larksuite.com/app) 개발자 콘솔을 여세요.
+
+사용자 지정 앱을 만드세요. 봇 기능을 추가하세요. 프롬프트에 나온 권한을 추가하세요.
+
+SwB 서버에서 `/connections/lark`를 여세요. 양식에 자격 증명 네 가지를 저장하세요.
+
+같은 페이지에서 요청 URL을 복사하세요. **Events & Callbacks**에서 **Send events to the developer’s server**를 선택하세요.
+
+개발자 콘솔에 요청 URL을 저장하세요. `im.message.receive_v1` 이벤트를 추가하세요. 앱의 새 버전을 게시하세요.
+
+봇에게 개인 메시지를 보내세요. 에이전트에게 내 오픈 ID를 확인해 달라고 하세요. 이 채팅에서 답장할 에이전트를 선택하세요.
+
+SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요.
+
+## 구성
+
+블록을 시작하려면 `enabled`를 `true`로 설정하세요.
+
+오픈 ID는 앱에서 사용자를 식별하는 값입니다. 소유자의 오픈 ID를 `owner_ids`에 넣으세요.
+
+Lark를 쓰면 `domain`을 `lark`로 설정하세요. Feishu를 쓰면 `feishu`로 설정하세요. `default_target`으로 공간의 기본 에이전트를 설정하세요.
+
+**Answers here**에서 에이전트를 선택하세요. [채팅에서 답할 에이전트 선택하기](/ko/docs/chat-answers)를 참고하세요.
+
+`project`로 SwB 프로젝트를 선택하세요. `spaces`로 각 채팅을 프로젝트에 배정하세요.
+
+`chats`에 이 공간을 사용할 그룹을 지정하세요. `dm_space`로 개인 채팅이 속할 공간을 선택하세요.
+
+```yaml
+blocks:
+  lark:
+    use: lark
+    domain: lark
+    project: home
+    default_target: agent:claude
+    spaces:
+      default:
+        owner_ids: [ou_example]
+        chats: [oc_example]
+```
+
+`lark_status`로 최근 채팅의 ID를 확인하세요. `lark_post`로 메시지를 보내세요. `lark_provision`으로 자격 증명 양식을 찾으세요.

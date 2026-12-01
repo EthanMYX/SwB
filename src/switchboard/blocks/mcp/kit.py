@@ -16,7 +16,7 @@ from pydantic_core import to_json
 from ... import USER_AGENT
 from ...agent_rename import rename_agent
 from ...audit import iso
-from ...companion import webhook_agent
+from ...companion import DEVICE_PROBLEMS, webhook_agent
 from ...companion.caps.base import CapabilityError
 from ...companion.caps.drop import decode_file_content, valid_name
 from ...companion.mcp_config import NAME as LOCAL_MCP_NAME
@@ -59,6 +59,7 @@ DEVICE_ROW_IDS = {
     ("last_seen",): DEVICE_TOKEN.fullmatch,
     ("capabilities", None): SLUG.fullmatch,
     ("pending_capabilities", None): SLUG.fullmatch,
+    ("problems", None): DEVICE_PROBLEMS.__contains__,
 }
 DEVICE_LIST_IDS = {
     **DEVICE_ROW_IDS,

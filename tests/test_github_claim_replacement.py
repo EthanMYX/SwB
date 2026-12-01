@@ -57,15 +57,14 @@ def test_github_replace_secret_recovers_webhook_after_restart(make):
     assert all(steps.keys() == {SECRET} for steps in rotations)
     first, second = [steps[SECRET] for steps in rotations]
     assert len({initial["link"], first["link"], second["link"]}) == 3
-    assert "Restart SwB" in second["do"]
+    assert "Restart SwB" not in second["do"]
     assert core.secret(SECRET) == INITIAL
     save(client, second, REPLACEMENT)
     assert core.secret(SECRET) == REPLACEMENT
-    assert ping(client, INITIAL).status_code == 200
-    assert ping(client, REPLACEMENT).status_code == 401
+    assert ping(client, INITIAL).status_code == 401
+    assert ping(client, REPLACEMENT).json() == {"ok": True, "zen": "Test delivery"}
 
     pending = connect(client)
-    assert pending["next"][0] == {"by": "person", "do": "Restart SwB to apply the saved GitHub webhook secret."}
     assert SECRET not in claim_steps(core, pending)
     assert all(secret not in json.dumps([first, second, pending, core.audit.recent()]) for secret in (INITIAL, REPLACEMENT))
 
@@ -108,7 +107,7 @@ def test_github_replace_all_points_to_configuration_for_overrides(make):
     steps = connect(client, {"replace": "all"})["next"]
     assert steps == [{"by": "person", "do": instruction} for instruction in (
         "Change CUSTOM_HOOK_SECRET in .env and restart SwB.",
-        "Change blocks.github.app_id in config/switchboard.yaml and restart SwB.",
+        "Change blocks.github.app_id in config/swb.yaml and restart SwB.",
         "Change CUSTOM_APP_KEY in .env and restart SwB.",
     )]
     assert not core.store.q("SELECT 1 FROM claim_links")

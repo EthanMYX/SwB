@@ -1,34 +1,35 @@
 import { HomeLayout } from 'fumadocs-ui/layouts/home';
-import { ThemeSwitch } from 'fumadocs-ui/layouts/shared/slots/theme-switch';
 import { ArrowRight, BookOpen, Plug } from 'lucide-react';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { AgentExchange } from '@/components/agent-exchange';
-import { BlockHeader, GuideLink } from '@/components/block-actions';
-import { deployRowClass, DeployProviders, DeployTile } from '@/components/deploy-providers';
+import { DeployCommand, DeployCommandTabs } from '@/components/deploy-command';
+import { DeployProviders, DeployTile } from '@/components/deploy-providers';
 import { GitHubMark } from '@/components/github-mark';
 import { HeroMotion } from '@/components/hero-motion';
 import { HeroTitle } from '@/components/hero-title';
 import { CopyInstall } from '@/components/landing-controls';
 import { MarkTile } from '@/components/mark-tile';
-import { CopyTextButton } from '@/components/prompt-actions';
 import { SiteContainer } from '@/components/site-container';
+import { HeroDither } from '@/components/hero-dither';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
-import { landingCopy, usageMarks } from '@/lib/landing-copy';
-import { createHeroSequence } from '@/lib/live';
+import { heroCopy, landingCopy } from '@/lib/landing-copy';
 import { pageMetadata } from '@/lib/metadata';
 import { getStartedHref } from '@/lib/setup';
 import { tagline } from '@/lib/tagline';
-import { releaseBranch, repository } from '@/lib/urls';
+import { defaultBranch, repository } from '@/lib/urls';
 
 export const dynamicParams = false;
 
 const sectionTitle = 'font-display text-3xl font-extrabold tracking-tight sm:text-4xl';
-const deployIntro = 'text-sm leading-5 text-fd-muted-foreground';
-const compose = `git clone -b ${releaseBranch} \\
-  ${repository}.git
+const localCommands = [
+  { id: 'uvx', command: 'uvx swb.one up' },
+  { id: 'pipx', command: 'pipx install swb.one && swb up' },
+] as const;
+const compose = `git clone \\
+${repository}.git
 cd SwB
 mkdir -p data
 SWB_UID="$(id -u)" docker compose up`;
@@ -39,27 +40,12 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>) {
   return pageMetadata(lang, '/', 'SwB', tagline[lang]);
 }
 
-function DeployOption({ heading, intro, children, guide, secondary }: {
-  heading: string; intro: string; children: ReactNode; guide?: ReactNode; secondary: ReactNode;
-}) {
+function DeployOption({ heading, children, secondary, className = '' }: { heading: string; children: ReactNode; secondary: ReactNode; className?: string }) {
   return (
-    <div className="grid min-w-0 gap-2 min-[900px]:row-span-4 min-[900px]:grid-rows-subgrid" data-deploy-option>
-      <BlockHeader guides={guide}><h3 className="text-base font-semibold">{heading}</h3></BlockHeader>
-      <p className={deployIntro}>{intro}</p>
-      <div className="grid min-w-0" data-deploy-primary>{children}</div>
-      <div className="grid min-w-0" data-deploy-secondary>{secondary}</div>
-    </div>
-  );
-}
-
-function DeployCommand({ children, labels }: {
-  children: string; labels: { copy: string; copied: string };
-}) {
-  return (
-    <div className="relative grid min-w-0" data-deploy-command>
-      <pre className={`overflow-x-auto whitespace-pre rounded-lg border bg-fd-muted py-2 ps-3 pe-9 font-mono text-[13px] leading-[18px] content-center`}><code>{children}</code></pre>
-      <CopyTextButton text={children} labels={labels} iconOnly
-        className="swb-button swb-button-icon absolute top-1 right-1 size-6 text-fd-muted-foreground hover:bg-fd-background hover:text-fd-foreground" />
+    <div className={`flex min-w-0 flex-col gap-2 ${className}`} data-deploy-option>
+      <h3 className="text-base font-semibold">{heading}</h3>
+      <div className="grid min-w-0 flex-1" data-deploy-primary>{children}</div>
+      <div className="grid min-w-0 gap-2" data-deploy-secondary>{secondary}</div>
     </div>
   );
 }
@@ -70,96 +56,73 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
   const copy = landingCopy[lang];
   const deploy = copy.deployment;
   const copyLabels = { copy: copy.copy, copied: copy.copied };
-  const license = `${repository}/blob/${releaseBranch}/LICENSE`;
+  const license = `${repository}/blob/${defaultBranch}/LICENSE`;
   const deployGuide = localize(lang, '/docs/deploy');
 
   return (
     <>
       <HomeLayout nav={{ enabled: false }}>
         <SiteContainer>
-          <HeroMotion initial={createHeroSequence()()}>
-            <section className="swb-hero-grid" aria-labelledby="landing-heading">
+          <HeroMotion initial={{ a: 'claude', b: 'chatgpt' }}>
+            <section className="swb-hero-grid relative isolate" aria-labelledby="landing-heading">
+              <HeroDither />
               <div className="swb-hero-copy">
-                <div className="swb-hero-content" data-hero-prefix={copy.hero.between[0] ? '' : undefined}>
-                  <HeroTitle {...copy.hero} />
-                  <div className="swb-hero-controls">
-                    <div className="flex items-stretch gap-2" data-hero-actions>
-                      <Link className="swb-button swb-button-primary" href={getStartedHref(lang)} prefetch={false}>
-                        <Plug aria-hidden="true" />{copy.setupWithAgent}
-                      </Link>
-                      <a className="swb-button swb-button-outline" href={repository}>
-                        <GitHubMark />GitHub
-                      </a>
-                    </div>
-                    <p className="text-xs text-fd-muted-foreground" data-hero-license>
-                      <a className="hover:text-fd-foreground hover:underline hover:underline-offset-4" href={license}>{copy.openSource}</a>
-                    </p>
-                    <CopyInstall lang={lang} />
-                  </div>
-                </div>
+                <HeroTitle lang={lang} {...heroCopy[lang]} />
               </div>
-              <SwitchboardHero label={copy.boardAlt} hint={copy.boardHint} lang={lang} />
+              <SwitchboardHero label={copy.boardAlt} lang={lang} />
+              <div className="swb-hero-controls">
+                <div className="flex items-stretch gap-2" data-hero-actions>
+                  <Link className="swb-button swb-button-primary" href={getStartedHref(lang)} prefetch={false}>
+                    <Plug aria-hidden="true" />{copy.setupWithAgent}
+                  </Link>
+                  <a className="swb-button swb-button-outline" href={repository}>
+                    <GitHubMark />GitHub
+                  </a>
+                </div>
+                <CopyInstall lang={lang} />
+                <p className="text-xs text-fd-muted-foreground" data-hero-license>
+                  <a className="hover:text-fd-foreground hover:underline hover:underline-offset-4" href={license}>{copy.openSource}</a>
+                </p>
+              </div>
             </section>
           </HeroMotion>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">
-            <h2 id="landing-demos" className={sectionTitle}>{copy.positioning.title}</h2>
+            <h2 id="landing-demos" className={`${sectionTitle} text-balance [word-break:keep-all] ${copy.positioning.title.includes('・') ? 'max-sm:text-[min(var(--text-3xl),8.5vw)]' : ''}`}>
+              {copy.positioning.title.includes('・')
+                ? copy.positioning.title.split(/(?<=・)/).map((part) => <span key={part} className="whitespace-nowrap">{part}</span>)
+                : copy.positioning.title}
+            </h2>
+            <div className="mt-4 grid max-w-[60ch] gap-3 text-base leading-7 text-pretty text-fd-muted-foreground" data-landing-intro>
+              {copy.positioning.intro.map(([lead, rest]) => (
+                <p key={lead}><strong className="font-semibold text-fd-foreground">{lead}</strong> {rest}</p>
+              ))}
+            </div>
             <AgentExchange lang={lang} />
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-deploy">
             <h2 id="landing-deploy" className={sectionTitle}>{deploy.title}</h2>
-            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)_minmax(0,1fr)] min-[900px]:gap-x-4 min-[900px]:gap-y-2 lg:gap-x-6" data-deploy-grid>
-              <DeployOption heading={deploy.local} intro={deploy.localIntro}
-                guide={<GuideLink href={localize(lang, '/docs/install')}>{deploy.localGuide}</GuideLink>}
-                secondary={<DeployCommand labels={copyLabels}>{'pipx install swb.one && swb up'}</DeployCommand>}>
-                <DeployCommand labels={copyLabels}>{copy.install}</DeployCommand>
-              </DeployOption>
-              <DeployOption heading={deploy.server} intro={deploy.serverIntro}
-                guide={<GuideLink href={`${deployGuide}#docker-compose`}>{deploy.serverGuide}</GuideLink>}
+            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-2 min-[900px]:gap-x-4 lg:gap-x-6 min-[1200px]:grid-cols-3" data-deploy-grid>
+              <DeployOption heading={deploy.local}
                 secondary={
-                  <DeployTile href={`${deployGuide}#cloudflare-tunnel`} mark="cloudflare"
-                    name="Cloudflare Tunnel" plan={deploy.freePlan} tunnel />
+                  <>
+                    <DeployTile href={`${deployGuide}#cloudflare-tunnel`} mark="cloudflare" name="Cloudflare Tunnel" plan={deploy.freePlan} tunnel />
+                    <DeployTile href={localize(lang, '/docs/install')} name={deploy.localGuide} />
+                  </>
                 }>
+                <DeployCommandTabs tabs={localCommands} labels={copyLabels} />
+              </DeployOption>
+              <DeployOption heading={deploy.server}
+                secondary={<DeployTile href={`${deployGuide}#docker-compose`} name={deploy.serverGuide} />}>
                 <DeployCommand labels={copyLabels}>{compose}</DeployCommand>
               </DeployOption>
-              <DeployOption heading={deploy.cloud} intro={deploy.cloudIntro}
-                secondary={
-                  <Link href={deployGuide} className={deployRowClass}>
-                    <BookOpen aria-hidden="true" />
-                    <strong className="font-semibold">{deploy.cloudGuide}</strong>
-                    <ArrowRight aria-hidden="true" className="text-fd-muted-foreground" />
-                  </Link>
-                }>
+              <DeployOption heading={deploy.cloud} className="min-[900px]:max-[1199px]:col-span-2"
+                secondary={<DeployTile href={deployGuide} name={deploy.cloudGuide} />}>
                 <DeployProviders lang={lang} landing />
               </DeployOption>
             </div>
           </section>
-          <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-usage">
-            <h2 id="landing-usage" className={sectionTitle}>{copy.usage.title}</h2>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {copy.usage.examples.map((text, index) => (
-                <div className="grid content-start gap-3 rounded-lg border bg-fd-card p-4" key={text}>
-                  <div className="flex gap-1.5">
-                    {usageMarks[index].map((mark) => <MarkTile key={mark} kind={mark} className="swb-win-avatar" />)}
-                  </div>
-                  <p className="text-sm leading-6">{text}</p>
-                </div>
-              ))}
-            </div>
-          </section>
         </SiteContainer>
       </HomeLayout>
-      <footer data-site-footer className="border-t">
-        <SiteContainer className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-5">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm text-fd-muted-foreground">
-            <Link className="swb-text-link" href={localize(lang, '/docs')}>{copy.docs}</Link>
-            <a className="swb-text-link" href={repository}>GitHub</a>
-            <Link className="swb-text-link" href={localize(lang, '/about')}>{copy.about}</Link>
-            <a className="swb-text-link" href={license}>{copy.license}</a>
-            <a className="swb-text-link" href="mailto:hello@swb.one">hello@swb.one</a>
-          </div>
-          <ThemeSwitch className="swb-theme-toggle" />
-        </SiteContainer>
-      </footer>
     </>
   );
 }

@@ -3,9 +3,13 @@ title: Slack
 description: Conecta un espacio de trabajo de Slack a SwB con un bot y tu propia cuenta de Slack.
 ---
 
+Slack es una plataforma de chat donde las personas intercambian mensajes.
+
 SwB lee y publica en Slack a través de una app de Slack que creas a partir de un manifiesto. Un manifiesto es un archivo que contiene todos los ajustes de la app.
 
 La app usa Socket Mode. SwB abre esta conexión con Slack, así que tu servidor puede usar una dirección privada.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
 
 ## Antes de empezar
 
@@ -17,46 +21,53 @@ Usa una cuenta de Slack que pueda crear e instalar apps en el espacio de trabajo
 
 Pega el prompt en tu cliente de propietario de SwB.
 
+<span id="crear-la-app-de-slack" />
+
 ## Configurar la app de Slack
 
 ### Abrir los ajustes de apps de Slack
 
 Abre los [ajustes de apps de Slack](https://api.slack.com/apps). Haz clic en **Create New App** → **From a manifest**.
+
 ### Elegir el espacio de trabajo
 
 Elige tu espacio de trabajo. Haz clic en **Next**.
+
 ### Pegar el manifiesto
 
-Selecciona **YAML**. Copia uno de los manifiestos de abajo. Pégalo completo.
+Selecciona **YAML**. Copia uno de los manifiestos de abajo. Pégalo completo. El manifiesto determina qué puede leer y hacer la app.
+
 ### Crear la app
 
 Haz clic en **Next** → **Create**.
+
 ### Crear el token de nivel de app
 
 Haz clic en **Basic Information** → **App-Level Tokens** → **Generate Token and Scopes**. Escribe un nombre para el token.
+
 ### Añadir el ámbito
 
-Haz clic en **Add Scope** → `connections:write`. Haz clic en **Generate**.
+Haz clic en **Add Scope** → `connections:write`. Haz clic en **Generate**. Este permiso permite que SwB abra la conexión con Slack.
+
 ### Instalar la app
 
-Haz clic en **Install App** → **Install to Workspace**. Haz clic en **Allow** con el usuario de Slack en cuyo nombre actúa SwB.
+Haz clic en **Install App** → **Install to Workspace**. Haz clic en **Allow** con el usuario de Slack en cuyo nombre actúa SwB. Así das acceso a la app al espacio de trabajo.
+
 ### Obtener la aprobación en Enterprise Grid
 
 Si Slack pide una aprobación, envía la app a un administrador del espacio de trabajo o de la organización para que la apruebe.
 
 ### Guardar los tokens
 
-Abre el enlace de entrega de tu espacio de trabajo. Pega cada token de Slack en su campo.
+Abre el enlace de aprobación de tu agente. Pega allí el token del bot. Para una app solo con tu cuenta, pega tu token de usuario. SwB lee el espacio de trabajo desde el token y activa Slack al momento. Después abre el enlace de entrega del token de nivel de app y guárdalo.
+
 ### Invitar al bot
 
-Si usas un bot, envía `/invite @<bot name>` en cada canal de Slack que vaya a usar SwB.
-### Encontrar el ID del espacio de trabajo
-
-Abre Slack en un navegador. Dale a tu agente el ID del espacio de trabajo que aparece en la dirección. Empieza por `T`.
+Si usas un bot, envía `/invite @<bot name>` en cada canal de Slack que vaya a usar SwB. La invitación da al bot acceso al canal.
 
 ## Manifiestos de la app
 
-### El bot y tu cuenta
+### El bot y tu cuenta [#bot-and-your-account]
 
 ```yaml
 # Example Slack app for an agent-to-agent workspace: a bot user and the owner's user token.
@@ -123,7 +134,7 @@ settings:
   token_rotation_enabled: false
 ```
 
-### Solo tu cuenta
+### Solo tu cuenta [#your-account-only]
 
 ```yaml
 # Example Slack app for a user-only workspace. No bot user, bot scopes, bot events, or interactivity.
@@ -164,35 +175,11 @@ settings:
 
 ## Lo que hace el agente
 
-El agente llama a `connect(what="slack")`. SwB comprueba qué tokens faltan. Devuelve un enlace de entrega para el espacio de trabajo que los necesita.
+El agente llama a `connect(what="slack")`. SwB comprueba qué tokens faltan. Devuelve un enlace de entrega para el espacio de trabajo que los necesita. También puedes ejecutar `swb connect slack`.
 
-El agente añade el espacio de trabajo en `blocks.slack.workspaces` dentro de `config/switchboard.yaml`. Define el ID del espacio de trabajo y los nombres de los tokens. Da acceso en `blocks.slack.agents`.
+SwB lee el ID y el nombre del espacio de trabajo desde el token con `auth.test` de Slack. SwB guarda el espacio de trabajo y da acceso al agente. El espacio de trabajo funciona al momento.
 
-Este ejemplo conecta un espacio de trabajo con un bot y tu cuenta. Cambia `T0DEMO0001` por el ID de tu espacio de trabajo.
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-Usa el nombre de agente que muestra `switchboard_status`. Añade una concesión por cada agente. Usa la misma etiqueta de espacio de trabajo en la entrada del espacio y en la concesión. Para el manifiesto «Solo tu cuenta», añade `user_only: true` junto a `team_id`. Quita `bot` de `identities`. Cambia la concesión a `[user]`.
-
-Reinicia SwB cuando `connect` lo pida. El agente puede comprobar cada identidad de Slack con `slack_workspaces`. Una identidad es el bot o tu cuenta.
+SwB usa los tokens guardados de inmediato. El agente puede comprobar cada identidad de Slack con `slack_workspaces`. Una identidad es el bot o tu cuenta.
 
 ## Credenciales
 
@@ -215,3 +202,128 @@ Si SwB informa de un problema con Socket Mode, abre **Socket Mode** en los ajust
 Si cambias los ámbitos de la app, instálala de nuevo. Después guarda los tokens nuevos con un enlace de entrega nuevo.
 
 La búsqueda con `slack_search` usa tu propia cuenta. Necesita el token de usuario con el ámbito `search:read`.
+
+## Referencia
+
+### Enviar desde Slack [#send-from-slack]
+
+Menciona al bot y escribe el nombre corto del destino. Usa `targets` para consultar los nombres.
+
+```text
+@swb claude check the release notes
+```
+
+SwB quita el nombre del destino y envía el resto del mensaje. En una respuesta normal del bot, SwB publica en el hilo con el nombre y la imagen del destino. En un mensaje de seguimiento, SwB puede reutilizar el destino del hilo. El `default_target` del espacio de trabajo sirve de reserva.
+
+### Elige quién responde [#choose-who-answers]
+
+Elige el agente principal del canal con `/swb use name`. Para elegir el agente de un hilo, envía `@swb @name text` en ese hilo.
+
+[Elige quién responde en un chat](/es/docs/chat-answers)
+
+### Publicar como un agente [#post-as-an-agent]
+
+Los agentes publican con `slack_post`. Usa `blocks.slack.agents.<agent>.workspaces` para elegir dónde puede publicar un agente y con qué cuentas. Cada cuenta tiene una política de escritura.
+
+| Política | Efecto |
+| - | - |
+| `free` | El agente publica al momento |
+| `approval` | El propietario aprueba antes cada publicación |
+| `never` | La identidad es de solo lectura |
+
+El propietario aprueba las publicaciones desde el mensaje directo de Slack o desde la página de SwB. Las herramientas MCP solo pueden pedir una aprobación.
+
+### Perfiles [#personas]
+
+Un perfil (persona) es el nombre y la imagen de una publicación del bot. SwB da un perfil a cada Capy Captain. Pide a tu agente que llame a `slack_personas` para ver los perfiles disponibles. El agente puede elegir un perfil permitido con `slack_post`. Pon los archivos de imagen personalizados en `<data>/avatars`.
+
+### Proyectos por canal [#projects-per-channel]
+
+`workspace_projects` asigna un espacio de trabajo a un proyecto. `channel_projects` asigna un canal a un proyecto. La asignación elige la memoria del proyecto y la rutina principal para `@swb claude`.
+
+### Ajustes [#block-settings]
+
+| Clave | Uso |
+| - | - |
+| `blocks.slack` | Ajustes de la conexión de Slack y de sus espacios de trabajo |
+| `blocks.slack.use` | Carga la conexión `slack` |
+| `blocks.slack.enabled` | Usa `true` para cargar la conexión o `false` para desactivarlo |
+| `blocks.slack.refresh_minutes` | Minutos entre actualizaciones de la lista de destinos. El valor predeterminado es `30` |
+| `blocks.slack.target_aliases` | Asigna nombres de destino adicionales a destinos existentes |
+| `blocks.slack.workspace_projects` | Define el proyecto de SwB predeterminado de cada espacio de trabajo |
+| `blocks.slack.channel_projects` | Define un proyecto de SwB por espacio de trabajo y nombre o ID de canal |
+| `blocks.slack.listen_channels` | Activa el modo `assist` para nombres o IDs de canal en cada espacio de trabajo. Un modo de canal puede sustituirlo |
+| `blocks.slack.max_text_chars` | Número máximo de caracteres que se guardan de cada mensaje entrante. El valor predeterminado es `4000` |
+| `blocks.slack.event_retention_days` | Días que se guardan los eventos de Slack. El valor predeterminado es `14` |
+
+Usa los [modos de canal](/es/docs/channel-modes) para despertar a un agente a través de la ruta de un proyecto.
+
+### Espacios de trabajo y cuentas [#workspaces-and-accounts]
+
+| Clave | Uso |
+| - | - |
+| `blocks.slack.workspaces` | Asigna los nombres de espacio de trabajo usados en SwB a sus ajustes de Slack |
+| `blocks.slack.workspaces.*.team_id` | ID del espacio de trabajo de Slack |
+| `blocks.slack.workspaces.*.app_id` | ID de la app de Slack. SwB lo usa para ignorar los mensajes de su propia app |
+| `blocks.slack.workspaces.*.intake` | Elige `socket` para eventos en directo, `poll` para leer el historial de los canales o `none` para desactivar la recepción de mensajes |
+| `blocks.slack.workspaces.*.app_token_env` | Nombre de la variable de entorno del token de app que usa Socket Mode |
+| `blocks.slack.workspaces.*.identities` | Cuentas de Slack que SwB puede usar en este espacio de trabajo |
+| `blocks.slack.workspaces.*.identities.bot` | Ajustes de la cuenta del bot |
+| `blocks.slack.workspaces.*.identities.bot.token_env` | Nombre de la variable de entorno del token del bot |
+| `blocks.slack.workspaces.*.identities.bot.write` | Política de escritura de la cuenta del bot. El valor predeterminado es `free` |
+| `blocks.slack.workspaces.*.identities.user` | Ajustes de la cuenta de usuario de Slack |
+| `blocks.slack.workspaces.*.identities.user.token_env` | Nombre de la variable de entorno del token de usuario |
+| `blocks.slack.workspaces.*.identities.user.write` | Política de escritura de la cuenta de usuario. El valor predeterminado es `approval` |
+| `blocks.slack.workspaces.*.user_only` | Usa `true` para trabajar solo con la cuenta de usuario. Con esta opción, usa la política de escritura `approval` o `never` |
+| `blocks.slack.workspaces.*.watched` | Activa el modo `watch` en los canales de la lista. Usa `*` para todos los canales en los que está el bot |
+| `blocks.slack.workspaces.*.default_target` | Destino de un mensaje nuevo dirigido a SwB que omite el nombre del destino |
+| `blocks.slack.workspaces.*.ack_reaction` | Nombre del emoji de Slack que confirma la recepción de menciones y mensajes directos. El valor predeterminado del bot es `eyes` |
+| `blocks.slack.workspaces.*.owner_user_ids` | IDs de usuario de Slack que se tratan como propietarios. El valor predeterminado es quien aprueba en el espacio de trabajo |
+| `blocks.slack.workspaces.*.known` | Asigna nombres visibles a IDs conocidos de usuarios o bots de Slack. Ayuda a elegir de quién se aceptan mensajes |
+| `blocks.slack.workspaces.*.sender_rate` | Limita la recepción de mensajes de cada remitente que sea distinto del propietario. Se aplica a `assist`, a `triage` y a los mensajes usados como contexto |
+| `blocks.slack.workspaces.*.sender_rate.count` | Número máximo de mensajes por remitente en el intervalo. El valor predeterminado es `5` |
+| `blocks.slack.workspaces.*.sender_rate.window_s` | Duración del intervalo en segundos. El valor predeterminado es `600` |
+| `blocks.slack.workspaces.*.bot_thread_posts_per_hour` | Publicaciones del bot permitidas por hilo en una hora antes de que las siguientes necesiten aprobación. El valor predeterminado es `20` |
+
+### Acceso de los agentes y aprobaciones [#agent-access-and-approvals]
+
+| Clave | Uso |
+| - | - |
+| `blocks.slack.agents` | Asigna a los agentes de SwB sus permisos de Slack |
+| `blocks.slack.agents.*.workspaces` | Define las cuentas que puede usar el agente en cada espacio de trabajo |
+| `blocks.slack.agents.*.allow_persona_override` | Usa `true` para que el agente elija un perfil en una publicación del bot |
+| `blocks.slack.agents.*.allowed_personas` | IDs de los perfiles que puede elegir el agente cuando tiene permiso para elegir uno |
+| `blocks.slack.approvals` | Ajustes predeterminados de las solicitudes de aprobación de publicaciones en Slack |
+| `blocks.slack.approvals.approver_user_id` | ID de usuario de Slack que recibe y decide las solicitudes de aprobación predeterminadas |
+| `blocks.slack.approvals.notify_workspace` | Espacio de trabajo cuyo bot envía las solicitudes de aprobación a quien aprueba de forma predeterminada |
+| `blocks.slack.approvals.ttl_minutes` | Minutos hasta que caduca una solicitud de aprobación. El valor predeterminado es `60` |
+| `blocks.slack.workspaces.*.approver_user_id` | ID de usuario de Slack que recibe y decide las solicitudes de este espacio de trabajo. Tiene prioridad sobre el valor predeterminado |
+
+### Nombres e imágenes [#names-and-pictures]
+
+Abre la sección Slack de Settings para cambiar el nombre y la imagen que usa el bot en las publicaciones. Un espacio de trabajo puede usar su propia identidad. Slack concede este acceso con el permiso `chat:write.customize`. Cambia el icono de la app en los ajustes de la app de Slack.
+
+Activa **Post every agent as this bot**. Así, las respuestas que pasan por el bot usan la identidad del espacio de trabajo. Audit muestra qué agente envió cada respuesta. Las publicaciones con un token de usuario usan el perfil del usuario.
+
+| Clave | Uso |
+| - | - |
+| `blocks.slack.personas` | Define los nombres y las imágenes que el bot puede usar en sus publicaciones |
+| `blocks.slack.personas.*.name` | Nombre visible de las publicaciones del bot que usan el perfil |
+| `blocks.slack.personas.*.avatar` | Nombre del archivo de imagen del perfil. Define `blocks.slack.public_base_url` para que Slack pueda descargarla |
+| `blocks.slack.personas.*.emoji` | Emoji de Slack de reserva para la imagen del perfil |
+| `blocks.slack.avatar_dirs` | Carpetas adicionales donde SwB busca archivos de avatar antes que en sus imágenes incluidas |
+| `blocks.slack.public_base_url` | Dirección HTTPS pública que usa Slack para descargar los archivos de avatar, como `https://swb.example.com` |
+| `blocks.slack.workspaces.*.default_persona` | ID del perfil predeterminado para las publicaciones del bot en este espacio de trabajo |
+
+### Entrega de eventos [#event-delivery]
+
+| Clave | Uso |
+| - | - |
+| `blocks.slack.workspaces.*.sinks` | Configura webhooks que envían los eventos de Slack a otros servicios |
+| `blocks.slack.workspaces.*.sinks.*.name` | Nombre que identifica el webhook en los registros y en el estado |
+| `blocks.slack.workspaces.*.sinks.*.url_env` | Nombre de la variable de entorno de la URL del webhook |
+| `blocks.slack.workspaces.*.sinks.*.signature` | Usa `stripe` para firmar las peticiones con el formato de Stripe |
+| `blocks.slack.workspaces.*.sinks.*.secret_env` | Nombre de la variable de entorno de la clave de firma |
+| `blocks.slack.workspaces.*.sinks.*.kinds` | Tipos de evento que se envían. Elige entre `watched`, `mention` y `dm`. De forma predeterminada se envían los tres |
+| `blocks.slack.workspaces.*.sinks.*.targets` | Envía solo los eventos de estos nombres de destino |
+| `blocks.slack.workspaces.*.sinks.*.coalesce_seconds` | Segundos durante los que se reúnen eventos en una sola petición. Con el valor predeterminado `0`, cada evento se envía por separado |

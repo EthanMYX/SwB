@@ -134,7 +134,7 @@ def run(base: Path, dotenv: dict[str, str], tunnel: str | None, *, host: str | N
     if first_run:
         prior_data = instance_data_dir(env, selected)
         first_run = not any((data / name).is_file() for data in {prior_data, base / "data"}
-                            for name in (INSTANCE_DB, "capy-bridge.db"))
+                            for name in (INSTANCE_DB, "switchboard.db", "capy-bridge.db"))
     configured = None
     if first_run or host not in LOOPBACK_HOSTS:
         configured = load_config(env=env, instance=selected, tunnel_url=public_url).public_url

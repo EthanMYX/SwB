@@ -3,16 +3,49 @@ title: WeChat ClawBot
 description: Conecta WeChat ClawBot al servidor SwB que alojas.
 ---
 
+WeChat es una plataforma de chat donde las personas intercambian mensajes. ClawBot conecta WeChat con tu agente.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Conectar WeChat ClawBot
+
 Inicia sesión en SwB como propietario. Dale este prompt a un agente con acceso de propietario.
 
 <SetupPrompt name="wechat" lang="es" />
 
-El agente llama a `connect(what="wechat")` para obtener las instrucciones. Dile al agente si tu herramienta de agentes ya usa ClawBot. Si es así, conserva esa conexión. Si SwB gestiona ClawBot, elige el agente que responde.
+El agente obtiene las instrucciones con `connect(what="wechat")`. Conserva tu conexión de ClawBot si ya usas una.
 
 Abre `/connections/wechat` en la consola de SwB. Selecciona **Connect**. Escanea el código QR con WeChat. Confirma la conexión en WeChat. Si WeChat te pide un PIN, introdúcelo en la consola de SwB.
 
+El código QR vincula tu cuenta de WeChat a SwB. La cuenta que confirma la conexión pasa a ser su propietaria.
+
+## Comprobar la conexión
+
 Envía un mensaje de texto a ClawBot en el chat privado. Comprueba que llega una respuesta de texto al mismo chat.
 
-Si WeChat cierra la sesión, abre la misma página. Selecciona **Reconnect**. Escanea un código QR nuevo.
+## Volver a conectar
 
-[Bloque de WeChat ClawBot](/es/docs/blocks/wechat)
+Si WeChat cierra la sesión, abre la misma página. Selecciona **Reconnect**. Escanea un código nuevo para restablecer la conexión.
+
+## Referencia
+
+### Elige quién responde [#choose-who-answers]
+
+SwB intercambia mensajes de texto con ClawBot en un chat privado. Cada servidor de SwB admite una conexión con ClawBot.
+
+Elige un agente en **Answers here** en la conexión de WeChat ClawBot.
+
+[Elige quién responde en un chat](/es/docs/chat-answers)
+
+### Ajustes [#block-settings]
+
+SwB se conecta a ClawBot mediante iLink, un servicio de Tencent. Consulta la [documentación de Tencent para iLink v2.4.10](https://github.com/Tencent/openclaw-weixin/blob/v2.4.10/docs/protocol.md) y [las indicaciones de Tencent sobre el PIN](https://github.com/Tencent/openclaw-weixin/discussions/381).
+
+| Clave | Uso |
+| - | - |
+| `blocks.wechat` | Ajustes de WeChat ClawBot |
+| `blocks.wechat.use` | Usa `wechat` |
+| `blocks.wechat.enabled` | Usa `true` para cargar la conexión |
+| `blocks.wechat.project` | Proyecto de SwB para el chat |
+| `blocks.wechat.default_target` | Destino predeterminado para los mensajes del chat |
+| `blocks.wechat.agents` | Agentes que reciben mensajes y pueden responder. Da a cada agente acceso al chat `owner`. |

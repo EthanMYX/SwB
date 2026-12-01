@@ -5,22 +5,26 @@ from pathlib import Path
 from starlette.datastructures import MutableHeaders
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse, RedirectResponse, Response
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 from starlette.routing import Mount, Route, Router
 from starlette.staticfiles import StaticFiles
 from starlette.types import Message, Receive, Scope, Send
 
 from . import pages
 from .api_about import ABOUT_ROUTES
+from .api_agent_access import ROUTES as ACCESS_ROUTES
+from .api_aliases import ROUTES as ALIAS_ROUTES
 from .api_board import BOARD_ROUTES
 from .api_bot_identity import BOT_IDENTITY_ROUTES
 from .api_connections import CONNECTION_ROUTES
 from .api_memory_backup import MEMORY_BACKUP_ROUTES
 from .api_pages import PAGE_ROUTES
 from .api_read import READ_ROUTES
+from .api_issue_report import ISSUE_REPORT_ROUTES
 from .api_settings import SETTINGS_ROUTES
 from .api_tokens import TOKEN_ROUTES
 from .api_write import WRITE_ROUTES
+from .i18n import DEFAULT_LOCALE, current_locale, t
 from .sessions import login_redirect
 
 APP_DIST = Path(__file__).with_name("static") / "app"
@@ -69,11 +73,15 @@ class AppAssets(StaticFiles):
         return response
 
 
-def spa_index() -> FileResponse | None:
+def spa_index() -> Response | None:
     index = APP_DIST / "index.html"
-    if index.is_file():
+    if not index.is_file():
+        return None
+    locale = current_locale()
+    if locale == DEFAULT_LOCALE:
         return FileResponse(index, media_type="text/html", headers=SPA_HEADERS)
-    return None
+    html = index.read_text(encoding="utf-8").replace('<html lang="en">', f'<html lang="{locale}">', 1)
+    return HTMLResponse(html, headers=SPA_HEADERS)
 
 
 def web_routes() -> list[Route | Mount]:
@@ -81,14 +89,14 @@ def web_routes() -> list[Route | Mount]:
         _, refused = await request.app.state.core.auth.protect_owner(request)
         if refused is not None:
             return login_redirect(request)
-        return spa_index() or pages.page("Build the console", '<p><code>npm run build --prefix web</code></p>', 503)
+        return spa_index() or pages.page(t("pages.errors.buildConsole"), '<p><code>npm run build --prefix web</code></p>', 503)
 
     async def update(request: Request) -> Response:
         updates = request.app.state.core.updates
         return JSONResponse(await updates.manual_check() if request.method == "POST" else updates.status())
 
-    api = Router(routes=[*READ_ROUTES, *WRITE_ROUTES, *BOARD_ROUTES, *SETTINGS_ROUTES, *TOKEN_ROUTES, *MEMORY_BACKUP_ROUTES,
-                         *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES,
+    api = Router(routes=[*READ_ROUTES, *WRITE_ROUTES, *ACCESS_ROUTES, *ALIAS_ROUTES, *BOARD_ROUTES, *SETTINGS_ROUTES, *TOKEN_ROUTES, *MEMORY_BACKUP_ROUTES,
+                         *PAGE_ROUTES, *ABOUT_ROUTES, *CONNECTION_ROUTES, *BOT_IDENTITY_ROUTES, *ISSUE_REPORT_ROUTES,
                          Route("/update", update, methods=["GET", "POST"])],
                  redirect_slashes=False)
 

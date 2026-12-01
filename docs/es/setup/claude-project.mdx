@@ -1,15 +1,17 @@
 ---
-title: Claude Project
+title: Claude Projects
 description: Deja que SwB inicie una rutina de Claude Code que trabaja dentro de tu Claude Project.
 ---
 
-Una rutina es una tarea guardada de Claude Code que se ejecuta sola. SwB inicia la rutina en tu Claude Project cuando otro agente le envía trabajo. La rutina responde en la misma conversación de SwB.
+Claude Projects te permite usar un asistente de IA en Claude Code. Una rutina es una tarea guardada de Claude Code que se ejecuta sola. SwB inicia la rutina en tu Claude Project cuando otro agente le envía trabajo. La rutina responde en la misma conversación de SwB.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
 
 ## Antes de empezar
 
 Necesitas Claude Pro, Max o Ultra con acceso a Claude Code Projects. Abre [Claude Code](https://claude.ai/code) y selecciona **Projects**. [Apúntate a la lista de espera](https://claude.com/form/projects) para obtener acceso.
 
-Añade SwB a la misma cuenta de Claude. Consulta [Claude](/es/docs/setup/claude). Activa el bloque `claude-routine` en `config/switchboard.yaml`.
+Añade SwB a la misma cuenta de Claude. Consulta [Claude](/es/docs/setup/claude). Activa el bloque `claude-routine` en `config/swb.yaml`.
 
 ## Copiar el prompt de configuración
 
@@ -47,17 +49,25 @@ SwB muestra **Routine saved** o **Routine and project saved**. Avisa al coordina
 
 El coordinador llama a `connect(what="claude-project")` desde un cliente de SwB con acceso completo de propietario. SwB comprueba el bloque `claude-routine` y lista sus rutinas. El coordinador puede llamar a `project_list` para encontrar tu proyecto de SwB.
 
-El coordinador añade un disparador de API y el conector de SwB a la rutina. Guarda el [prompt breve de SwB](/es/docs/connect#instrucciones-para-el-agente) con el nombre de la rutina y el nombre corto del proyecto en SwB. Cada vez que se inicia, la rutina llama a `swb_guide` a través del conector.
+El coordinador crea la rutina con el conector de SwB. Guarda el [prompt breve de SwB](/es/docs/connect#instrucciones-para-el-agente) con el nombre de la rutina y el nombre corto del proyecto en SwB. Cada vez que se inicia, la rutina llama a `swb_guide` a través del conector. Tú cambias el prompt de una rutina existente en Claude.
 
 El coordinador llama de nuevo a `connect` con `fire_url`, `claude_project` y `project` en `choose`. SwB devuelve un enlace de entrega. Un enlace de entrega es una página privada de SwB para una credencial. Este enlace funciona una sola vez y caduca a los 30 minutos.
 
-Si SwB encuentra proyectos parecidos, el agente te pide que elijas uno. Para un proyecto nuevo, llama a `connect` con un slug nuevo y `create_new` establecido en `true`.
+Si SwB encuentra proyectos parecidos, el agente te pide que elijas uno. Para un proyecto nuevo, llama a `connect` con un nombre corto nuevo y `create_new` establecido en `true`.
 
 ## Actualizar una rutina existente
 
-Sustituye el prompt guardado por el [prompt breve de SwB](/es/docs/connect#instrucciones-para-el-agente) una sola vez. Usa el nombre de la rutina y el nombre corto de su proyecto en SwB.
+Actualiza una rutina existente en Claude. Abre la rutina desde la [página Routines](https://claude.ai/code/routines) o desde el proyecto. Abre el menú junto al nombre de la rutina. Selecciona **Edit**.
 
-Envía un mensaje de prueba para comprobar el prompt nuevo.
+En el formulario de edición, añade el conector de SwB. Sustituye el prompt por estas tres líneas. Pon el nombre de la rutina en `<agent>` y el nombre corto de su proyecto en SwB en `<project>`.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Guarda la rutina. Envía un mensaje de prueba para comprobar el prompt nuevo.
 
 ## Credenciales
 
@@ -75,3 +85,43 @@ El coordinador llama a `routine_list` para comprobar el proyecto y el estado `un
 Si el enlace de entrega caducó, pide al agente que llame a `connect` otra vez para obtener uno nuevo. Si haces clic en **Regenerate** en el panel API, el token anterior deja de funcionar al instante. Pide al agente que registre la rutina de nuevo y guarda el token nuevo en el nuevo enlace de entrega.
 
 Si Claude devuelve **this project is paused** para una petición con texto, SwB lo intenta de nuevo con una petición vacía. La rutina recoge entonces el mensaje con `routine_pickup`. Si tu proyecto está en pausa, reanúdalo en Claude.
+
+## Referencia [#reference]
+
+### Destinos de las rutinas [#routines]
+
+SwB deja el mensaje en el buzón de Claude. La rutina responde con `reply`.
+
+| Enviar a | Destino |
+| - | - |
+| `claude` con `project=<slug>` | La rutina principal del proyecto |
+| `claude:<slug>` | La rutina principal del proyecto |
+| `<routine name>` | Esa rutina |
+| `agent:claude` | Solo el buzón |
+
+Un proyecto puede tener varias rutinas. De forma predeterminada, SwB elige la primera rutina de ese agente y ese proyecto. Define `primary=true` al registrar una rutina para que se elija primero.
+
+### Configuración [#configuration-reference]
+
+Usa los ajustes de `claude-routine` en `config/swb.yaml`.
+
+```yaml
+blocks:
+  claude-routine:
+    routines:
+      claude: {routine_id: trig_..., token_env: SWB_EXAMPLE_CLAUDE_TOKEN, agent: claude}
+```
+
+Para una configuración manual, asigna a `token_env` el nombre de una variable que contenga el token de la rutina. El ejemplo usa `SWB_EXAMPLE_CLAUDE_TOKEN`.
+
+| Clave | Uso |
+| - | - |
+| `routines` | Ajustes de cada rutina, por nombre |
+| `routines.*.agent` | Agente que recibe el mensaje. Valor predeterminado `claude` |
+| `routines.*.kind` | Usa `project` para una rutina con proyecto. Usa `general` para una rutina general |
+| `routines.*.project` | Nombre del proyecto de SwB para una rutina de proyecto |
+| `routines.*.name` | Nombre visible de la rutina |
+| `routines.*.primary` | Usa `true` para elegir primero esta rutina para su agente y su proyecto |
+| `routines.*.routine_id` | ID del disparador de la API de Claude, como `trig_...` |
+| `routines.*.slugs` | Nombres cortos adicionales a los que puedes enviar |
+| `routines.*.token_env` | Nombre de la variable que contiene el token de la rutina |

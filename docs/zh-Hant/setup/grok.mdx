@@ -3,7 +3,9 @@ title: Grok
 description: 在 grok.com 的 Grok 中把 SwB 新增為自訂連接器。
 ---
 
-在 [grok.com](https://grok.com) 的 Grok 中加入 SwB。連接器讓 Grok 能使用外部工具。Grok 會以 `grok` 的身分登入 SwB。
+Grok 是可在 [grok.com](https://grok.com) 上使用的 AI 助理。連接器讓 Grok 能使用外部工具。Grok 會以 `grok` 的身分登入 SwB。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 開始之前
 
@@ -51,7 +53,7 @@ Grok 可以用 `send` 傳送一則測試訊息，再用 `inbox` 讀取。信箱�
 
 ## 檢查連線
 
-請 Grok 呼叫 `connect(what="grok")` 檢查登入狀態。從另一個 SwB 代理傳送一則測試訊息到 `agent:grok`，再請 Grok 用 `inbox` 讀取。
+請 Grok 呼叫 `connect(what="grok")` 檢查登入狀態。再請 Grok 呼叫 `setup_test`，用 `inbox` 讀取測試訊息，並用 `reply` 回覆。
 
 ## 疑難排解
 

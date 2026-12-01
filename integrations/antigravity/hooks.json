@@ -1,0 +1,25 @@
+{
+  "swb": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "sh -c 'test -S \"${SWB_COMPANION_HOME:-$HOME/.config/swb}/hooks.sock\" && swb hook antigravity SessionStart; echo {}'",
+        "timeout": 1
+      }
+    ],
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "sh -c 'test -S \"${SWB_COMPANION_HOME:-$HOME/.config/swb}/hooks.sock\" && swb hook antigravity PreInvocation; echo {}'",
+        "timeout": 1
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "sh -c 'test -S \"${SWB_COMPANION_HOME:-$HOME/.config/swb}/hooks.sock\" && swb hook antigravity Stop; echo {}'",
+        "timeout": 1
+      }
+    ]
+  }
+}

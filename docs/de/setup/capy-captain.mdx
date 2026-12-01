@@ -3,13 +3,17 @@ title: Capy Captain
 description: Leiten Sie Aufgaben aus SwB an einen Capy Captain weiter und holen Sie die Antworten zurück.
 ---
 
-Ein Capy Captain ist ein Capy-Agent, der eine Gruppe von Threads steuert. SwB sendet Aufgaben an den Captain und gibt jede Antwort an den Absender zurück.
+Capy ist eine App, in der Sie ein Team aus Agenten starten und steuern. Ein Captain steuert eine Gruppe von Threads. SwB sendet Aufgaben an den Captain und gibt jede Antwort an den Absender zurück.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
 
 ## Voraussetzungen
 
 Sie brauchen ein Capy-Konto, ein Projekt und einen Captain in derselben Organisation. Ein Service User ist ein Capy-Konto für Software.
 
 Aktivieren Sie den Block `capy`. Fügen Sie SwB in Capy unter **Settings** → **MCP & plugins** hinzu. Verwenden Sie einen SwB-Client mit vollem Inhaberzugriff.
+
+Capy meldet sich per OAuth als `capy` bei SwB an.
 
 ## Einrichtungsprompt kopieren
 
@@ -31,10 +35,6 @@ Erstellen Sie einen persönlichen API-Schlüssel mit Zugriff auf Ihren Captain. 
 
 Öffnen Sie den Claim-Link von Ihrem Agenten. Fügen Sie den Schlüssel in **Token** ein. Wählen Sie **Save token** aus.
 
-### SwB neu starten
-
-Starten Sie SwB neu, wenn Ihr Agent Sie darum bittet. SwB lädt danach den Schlüssel.
-
 ### Capy Captain erstellen
 
 Erstellen Sie bei Bedarf einen Capy Captain. Wählen Sie das Projekt und die Maschine aus, auf der der Captain läuft.
@@ -49,21 +49,21 @@ Erstellen Sie unter **Settings** → **API** einen Service User mit der Rolle `r
 
 ### Capy Captain teilen
 
-Öffnen Sie das Menü des Capy Captain. Wählen Sie **Share** aus. Geben Sie dem Service User Zugriff. Bei einem Captain auf einem gekoppelten Gerät geben Sie dem Service User auch Zugriff auf das Gerät. {/* unverified */}
+Öffnen Sie das Menü des Capy Captain. Wählen Sie **Share** aus. Geben Sie dem Service User Zugriff. Bei einem Captain auf einem gekoppelten Gerät geben Sie dem Service User auch Zugriff auf das Gerät.
 
 ### Sendeschlüssel speichern
 
 Öffnen Sie den zweiten Claim-Link. Fügen Sie den Schlüssel in **Token** ein. Wählen Sie **Save token** aus.
 
-### SwB noch einmal neu starten
+### Agenten informieren
 
-Starten Sie SwB neu. Sagen Sie Ihrem Agenten danach, dass Sie fertig sind.
+Sagen Sie Ihrem Agenten, dass Sie fertig sind. SwB verwendet den gespeicherten Schlüssel sofort.
 
 ## Das macht der Agent
 
 Rufen Sie in einem Client mit vollem Inhaberzugriff `connect(what="capy-captain")` auf. Wenn SwB den Leseschlüssel braucht, gibt es einen Claim-Link zurück. Ein Claim-Link ist eine private Seite zur Eingabe von Zugangsdaten.
 
-Nach dem Neustart listet `connect` die verfügbaren Captains auf. Bestätigen Sie, welcher Captain die Aufgaben erhält. Rufen Sie `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})` auf. Für eine Projektroute fügen Sie `"project":"<project>"` zu `choose` hinzu. Eine Route sagt SwB, wohin es Aufgaben sendet.
+Nachdem Sie den Schlüssel gespeichert haben, listet `connect` die verfügbaren Captains auf. Bestätigen Sie, welcher Captain die Aufgaben erhält. Rufen Sie `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})` auf. Für eine Projektroute fügen Sie `"project":"<project>"` zu `choose` hinzu. Eine Route sagt SwB, wohin es Aufgaben sendet.
 
 SwB fragt nach einem Dienstschlüssel, wenn der Agent einen zum Senden braucht. Prüfen Sie die Route mit `capy_captains`, `routes_list` und `routes_resolve`.
 
@@ -86,6 +86,48 @@ Ein Capy-Schlüssel hat die Berechtigungen seines Kontos. Wenn `connect` nach ei
 
 Wenn das Senden mit einem Zugriffsfehler fehlschlägt, prüfen Sie den Zugriff des Service User auf das Projekt, den Captain und das gekoppelte Gerät.
 
-Ein Wert aus der Serverumgebung hat Vorrang vor einem über Claim-Link gespeicherten Wert. Ändern Sie ihn in der Serverumgebung und starten Sie SwB neu.
+Nutzen Sie am besten den Claim-Link. SwB verwendet einen über Claim-Link gespeicherten Schlüssel sofort. Ein Wert aus der Serverumgebung hat Vorrang vor einem über Claim-Link gespeicherten Wert. Um ihn zu ändern, aktualisieren Sie die Serverumgebung und starten Sie SwB neu.
 
 Um einen verlorenen Schlüssel zu ersetzen, widerrufen Sie ihn unter **Settings** → **API**. Erstellen Sie einen neuen Schlüssel. Jeder Claim-Link gilt einmalig und läuft nach 30 Minuten ab.
+
+## Referenz [#reference]
+
+### Routen für Captains [#captain-routing]
+
+Lassen Sie `to` leer, um die Projektroute zu verwenden. Verwenden Sie den reservierten Namen `captain` nur, wenn SwB genau einen Captain findet. Verwenden Sie sonst einen benannten Alias oder die vollständige Adresse, zum Beispiel `capy:captain:jam_...`. Die Adresse finden Sie mit `targets`.
+
+SwB verfolgt Aktualisierungen im Capy-Thread und sendet sie an das Postfach des Absenders. Nach einem Neustart setzt SwB die Verfolgung aktueller Aufgaben an der zuletzt gespeicherten Position fort.
+
+| Routenmodus | Wirkung von `send` |
+| - | - |
+| `captain_thread` | Sendet eine Nachricht an den Capy Captain |
+| `new_thread` | Startet einen neuen Crew-Thread |
+
+### MCP Tasks [#mcp-tasks]
+
+Der Capy-Block aktiviert [MCP Tasks](/de/docs/how-it-works#unterhaltungen) für Clients mit MCP 2026-07-28. Clients finden die Funktion über `server/discover` und fordern sie bei jedem `send` an Capy einzeln an. Andere `send`-Aufrufe nutzen normale Unterhaltungen.
+
+### Sendeschlüssel [#send-keys]
+
+Capy zeigt das Konto, dem der Sendeschlüssel gehört. SwB versucht zuerst den Schlüssel des Agenten und danach den Dienstschlüssel. Im Modus `personal` ist der Capy-Kontoschlüssel die letzte Wahl. Melden Sie sich als Inhaber an, um unter `/healthz` die erste Wahl jedes Agenten und die Ergebnisse der Schlüsselprüfung zu sehen.
+
+### Projekte verknüpfen sich selbst [#project-links]
+
+Wenn ein Agent ein SwB-Projekt erstellt, sucht der Capy-Block ein passendes Capy-Projekt. Ein passendes Repository hat Vorrang vor einem passenden Namen. Bei genau einem Treffer verknüpft SwB die Projekte. Wenn das verknüpfte Projekt genau einen aktiven Capy Captain hat, nutzt SwB diesen Captain für die automatische Route.
+
+### Konfiguration [#configuration-reference]
+
+Nutzen Sie die Einstellungen für `capy` in `config/swb.yaml`.
+
+| Schlüssel | Zweck |
+| - | - |
+| `api_base` | Basisadresse der Capy-API. Standard `https://api.capy.ai/api/v1` |
+| `identity` | `service` für Agenten- und Dienstschlüssel. `personal` erlaubt zusätzlich den Capy-Kontoschlüssel als letzte Wahl |
+| `send_key_env` | Name der Variablen, die den Sendeschlüssel des Dienstes enthält |
+| `default_route` | Legt einmalig die erste globale Capy-Route fest. Verwenden Sie ein Capy-Ziel wie `captain:<id>` |
+| `captain_delivery` | So stellt Capy eine Nachricht an einen beschäftigten Capy Captain oder Thread zu. Werte sind `queue`, `steer` und `interrupt`. Standard `queue` |
+| `daily_cap` | Tageslimit für Capy-Delegationen. `null` hebt das Limit auf |
+| `duplicate_window_s` | Zeit in Sekunden, in der SwB eine Unterhaltungs-ID für denselben Absender, dasselbe Ziel, denselben Titel und dieselbe Aufgabe wiederverwendet. Standard `600` |
+| `max_file_bytes` | Höchstgröße aller Anhänge pro `send`-Aufruf in Bytes. Standard `10485760` |
+| `handle_ttl_days` | Höchstalter in Tagen, bis zu dem SwB die Verfolgung von Threads beim Start fortsetzt. Legt auch die Lebensdauer von MCP-Tasks fest. Standard `7` |
+| `avatars` | Erlaubt SwB, die Avatare von Capy Captains abzurufen. Mit `false` zeigt SwB stattdessen Initialen |

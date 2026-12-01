@@ -1,0 +1,40 @@
+---
+title: iMessage
+description: Verbinden Sie die App Nachrichten auf Ihrem Mac mit SwB.
+---
+
+SwB Companion empfängt Ihre Texte und sendet die Antworten Ihres Agenten über die App **Nachrichten** auf Ihrem Mac. SwB nimmt Nachrichten von den hinterlegten Telefonnummern und Apple-ID-E-Mail-Adressen des Inhabers an.
+
+Melden Sie sich auf Ihrem Mac mit einer separaten Apple-ID bei Nachrichten an. Schreiben Sie diesem Konto von Ihrem iPhone aus. Wenn Sie Ihre eigene Apple-ID auf dem Mac verwenden, senden Sie vom iPhone eine Nachricht an Ihre eigene Nummer.
+
+Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugriff ein. Der Agent verbindet Ihren Mac und legt das Ziel für Ihre Nachrichten fest.
+
+<SetupPrompt name="imessage" lang="de" />
+
+In SwB ist der Einrichtungsprompt auch als `setup-imessage` verfügbar. Ergänzen Sie auf dem Mac `swb companion connect` um `--cap imessage --no-run`. Führen Sie `swb companion service install` aus. Die Befehle und den Kopplungscode finden Sie in der [Companion-Anleitung](/de/docs/companion).
+
+Öffnen Sie die **Systemeinstellungen** auf dem Mac. Öffnen Sie unter **Datenschutz & Sicherheit** den **Festplattenvollzugriff**. Fügen Sie `~/Applications/SwB Companion.app` hinzu oder aktivieren Sie den Eintrag. So kann die App eingehende Nachrichten lesen. Führen Sie `swb companion service stop` aus. Führen Sie `swb companion service start` aus.
+
+Senden Sie eine Textnachricht vom iPhone aus. Erlauben Sie SwB Companion bei der ersten Antwort, die App **Nachrichten** zu steuern. macOS fragt Sie dann nach der Berechtigung. Prüfen Sie die Antwort im selben Chat. Lassen Sie Ihren Mac aktiv. Bleiben Sie angemeldet, um weitere Nachrichten zu empfangen und Antworten zu senden.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
+## Referenz
+
+### Agenten zum Antworten wählen [#choose-who-answers]
+
+Wählen Sie in der iMessage-Verbindung unter **Answers here** einen Agenten.
+
+[Wer im Chat antwortet](/de/docs/chat-answers)
+
+### Einstellungen [#block-settings]
+
+| Schlüssel | Verwendung |
+| - | - |
+| `blocks.imessage` | Einstellungen für iMessage |
+| `blocks.imessage.use` | Auf `imessage` setzen |
+| `blocks.imessage.enabled` | Auf `true` setzen, um die Verbindung zu laden |
+| `blocks.imessage.handles` | Eine bis acht Telefonnummern mit Ländervorwahl oder Apple-ID-E-Mail-Adressen des Inhabers eingeben |
+| `blocks.imessage.companion` | Optionaler Companion-Name oder Geräte-ID |
+| `blocks.imessage.project` | Optionales SwB-Projekt für den Chat |
+| `blocks.imessage.default_target` | Optionale Adresse des Standardagenten |

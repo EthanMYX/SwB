@@ -1,0 +1,32 @@
+{
+  "title": "第三方智能体与 ADE",
+  "pages": [
+    "../../setup/amp",
+    "../../setup/factory",
+    "../../setup/devin",
+    "../../setup/capy-captain",
+    "../../setup/openclaw",
+    "../../setup/conductor",
+    "../../setup/orca",
+    "../../setup/paseo",
+    "../../setup/herdr",
+    "../../setup/rex",
+    "../../setup/paradev",
+    "../../setup/happy",
+    "../../setup/orchestrator",
+    "../../setup/tembo",
+    "../../setup/hoplite",
+    "../../setup/agent-of-empires",
+    "../../setup/bb",
+    "../../setup/boxes",
+    "../../setup/claude-squad",
+    "../../setup/cmux",
+    "../../setup/emdash",
+    "../../setup/maestro",
+    "../../setup/monocode",
+    "../../setup/multica",
+    "../../setup/openchamber",
+    "../../setup/traycer",
+    "../../setup/mcp-client"
+  ]
+}

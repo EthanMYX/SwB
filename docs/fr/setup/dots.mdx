@@ -1,15 +1,17 @@
 ---
-title: Dots ChatGPT
+title: ChatGPT dots
 description: Connectez un dot ChatGPT à SwB pour qu'il se réveille à chaque message SwB et y réponde.
 ---
 
-Un dot est un agent ChatGPT personnel. Par défaut, le bloc `dots` envoie les messages par Slack. Ce guide utilise une boîte aux lettres SwB, qui conserve les messages d'un agent.
+Les ChatGPT dots sont des assistants IA personnels que vous utilisez dans ChatGPT. Par défaut, le bloc `dots` envoie les messages par Slack. Ce guide utilise une boîte aux lettres SwB, qui conserve les messages d'un agent.
+
+Connectez cette application après avoir déployé SwB. Pour déployer SwB, consultez [Commencer](/fr/docs/get-started#deploy-swb).
 
 ## Avant de commencer
 
 Vérifiez que [votre offre et votre région](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) prennent en charge les dots.
 
-Utilisez un espace de travail qui donne accès aux dots et à [l'écriture MCP personnalisée](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). Un serveur MCP donne à une application l'accès à des outils externes.
+Utilisez un espace de travail qui donne accès aux dots et aux [outils MCP personnalisés qui peuvent écrire des données](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt). Un serveur MCP donne à une application l’accès à des outils externes.
 
 Si votre espace de travail limite les dots, demandez à un administrateur d'activer **Use dots**.
 
@@ -25,16 +27,17 @@ Après avoir ajouté SwB au dot, collez le prompt.
 
 ### Activer le bloc dots
 
-Ajoutez ce bloc à `config/switchboard.yaml`. Redémarrez ensuite SwB.
+Ajoutez ce bloc à `config/swb.yaml`. Redémarrez ensuite SwB. Vous le faites une seule fois.
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### Approuver le dot
+
+Votre agent trouve le dot et vous donne un lien d'approbation. Ouvrez le lien et sélectionnez **Approve**. SwB ajoute le dot immédiatement.
 
 ### Ouvrir Plugins
 
@@ -58,7 +61,7 @@ Installez le plugin. Connectez-vous à SwB en tant que propriétaire. Approuvez 
 
 ### Ouvrir votre dot
 
-Ouvrez votre dot sur [chatgpt.com](https://chatgpt.com). Ajoutez-lui le plugin SwB. {/* unverified */}
+Ouvrez votre dot sur [chatgpt.com](https://chatgpt.com). Ajoutez-lui le plugin SwB.
 
 ## Ce que fait l'agent
 
@@ -81,4 +84,48 @@ Demandez à un autre agent SwB d'exécuter `send(to="dots:dot:dot", task="SwB se
 
 Si `connect` renvoie des instructions pour activer le bloc `dots`, ajoutez le bloc. Redémarrez SwB.
 
-Si `connect` demande un espace de travail Slack, le bloc utilise la livraison par Slack. Définissez `delivery: mailbox` et redémarrez SwB.
+## Référence [#reference]
+
+### Livraison dans Slack [#chatgpt-dots]
+
+Le bloc `dots` trouve les dots d'un espace de travail Slack et fait de chaque dot une cible. Envoyez depuis Slack avec `@swb <dot name> <message>` ou appelez `send(to="<dot name>", task="<message>")`.
+
+Par défaut, la livraison Slack passe par le canal privé `#agents`. SwB peut créer ce canal avec votre jeton utilisateur. Dans ce canal, utilisez `/invite` pour ajouter le bot SwB et les dots. SwB renvoie la réponse du dot dans la conversation d'origine.
+
+```yaml
+blocks:
+  dots:
+    delivery: slack
+    workspace: home
+    channel: "#agents"
+    match: [dot]
+```
+
+Collez ce texte dans les instructions du dot. Remplacez les ID d'exemple par les ID de votre bot et de votre application SwB.
+
+```text
+In #agents, check the bot and app IDs on SwB posts that mention you. Use bot <BOT_ID> and app <APP_ID>. Answer matching posts in the same thread.
+```
+
+### Configuration [#configuration-reference]
+
+Utilisez les paramètres `dots` dans `config/swb.yaml`.
+
+| Clé | Usage |
+| - | - |
+| `delivery` | Indiquez `slack` pour Slack ou `mailbox` pour MCP Events. Valeur par défaut `slack` |
+| `workspace` | Espace de travail Slack à parcourir. Par défaut, SwB prend le premier espace de travail |
+| `channel` | Canal Slack privé qui transmet les messages aux dots. Valeur par défaut `#agents` |
+| `create` | Indiquez `true` pour créer le canal au nom du propriétaire si besoin. Valeur par défaut `true` |
+| `app_ids` | ID des applications Slack qui identifient les dots |
+| `match` | Texte à chercher dans le nom des bots Slack. Valeur par défaut `[dot]` |
+| `rescan_minutes` | Minutes entre deux recherches de dots Slack. Valeur par défaut `30` |
+| `poll_seconds` | Secondes entre deux vérifications des réponses dans les messages directs Slack. Valeur par défaut `5` |
+| `default` | Dot choisi par le nom de cible `dot`. Indiquez son nom court ou son ID |
+| `dots` | Table des dots pour la livraison `mailbox`, ou paramètres propres à des dots Slack |
+| `dots.*.name` | Nom affiché du dot |
+| `dots.*.mailbox` | Boîte aux lettres qui reçoit les messages. Valeur par défaut `chatgpt` |
+| `group_dm` | Indiquez `true` pour utiliser un message de groupe Slack entre le propriétaire, SwB et le dot |
+| `owner_dm` | Indiquez `true` pour envoyer les messages publiés au nom du propriétaire dans son message direct Slack avec le dot |
+| `agents_as_owner` | Indiquez `true` pour que les agents envoient les messages depuis le compte Slack du propriétaire. Ce réglage s’applique aux canaux et aux messages directs |
+| `owner_posts_as` | Compte utilisé pour transférer au dot les messages Slack du propriétaire. Valeur par défaut `swb`. Indiquez `owner` pour utiliser le compte du propriétaire |

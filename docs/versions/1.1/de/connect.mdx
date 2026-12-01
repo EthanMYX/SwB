@@ -15,7 +15,7 @@ Für eine App auf dem SwB-Computer wählen Sie [Inhaberzugriff oder Kopplung](/d
 | Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
 | Capy | Settings → MCP & plugins → Add a custom MCP server |
 | Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex, Gemini CLI und andere Coding-Agenten | `swb connect coding-agent --choose agent=codex` |
+| Codex, Antigravity CLI und andere Coding-Agenten | `swb connect coding-agent --choose agent=codex` |
 
 Für einen Coding-Agenten führen Sie `swb connect coding-agent` aus, um die unterstützten Namen aufzulisten. Ersetzen Sie `codex` durch den Namen aus dieser Liste.
 
@@ -62,11 +62,11 @@ Fügen Sie in Claude Code das SwB-Plugin für die Skills hinzu.
 /plugin install swb@swb
 ```
 
-Führen Sie für Codex, Gemini CLI oder Cursor den Befehl für Ihre App in einem Terminal aus.
+Führen Sie für Codex, Antigravity CLI oder Cursor den Befehl für Ihre App in einem Terminal aus.
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 
@@ -134,6 +134,7 @@ Agenten können Einrichtungstexte als MCP-Prompt oder als Ressource lesen. Ein P
 | `setup-muse` | `swb://setup/muse` | [/de/docs/setup/muse](/de/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/de/docs/setup/slack](/de/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/de/docs/setup/telegram](/de/docs/setup/telegram) |
+| `setup-lark` | `swb://setup/lark` | [/de/docs/setup/lark](/de/docs/setup/lark) |
 | `setup-wechat` | `swb://setup/wechat` | [/de/docs/setup/wechat](/de/docs/setup/wechat) |
 
 ## Companion

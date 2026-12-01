@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
@@ -8,14 +9,18 @@ import json
 import logging
 import re
 import socket
+import sqlite3
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
+from email.utils import formatdate
+from types import SimpleNamespace
 from urllib.parse import urlsplit
 
 import httpx
 import pytest
 import yaml
-from conftest import Clock, acall, error_text, payload
+from conftest import Clock, acall, error_text, eventually, payload
+from starlette.requests import Request
 
 from switchboard.app import create_app
 from switchboard.auth import Principal
@@ -89,9 +94,16 @@ def claim_code(view):
 async def inbound(core, verify="stripe", *, name="payments", secret=SECRET, **options):
     view = await action(core, "create", name=name, verify=verify, to=TARGET, **options)
     key = core.claims.inspect(claim_code(view))
-    if secret is not None:
+    if secret is not None and verify not in webhooks.GENERATED:
         await core.claims.submit(claim_code(view), secret)
     return view, key
+
+
+def revealed(core, view):
+    key = core.claims.inspect(claim_code(view))
+    value = core.claims.reveal(claim_code(view))
+    assert re.fullmatch(r"[0-9a-f]{64}", value) and value == core.secret(key)
+    return value
 
 
 async def outbound(core, *, url=RECEIVER, secret=STANDARD_SECRET, **options):
@@ -128,6 +140,16 @@ def standard_signature(key, delivery, stamp, body):
     return "v1," + base64.b64encode(hmac.digest(key, signed, "sha256")).decode()
 
 
+async def accept_without_background(core, view, body, headers):
+    scope = {"type": "http", "method": "POST", "path_params": {"hook": view["id"]},
+             "headers": [(k.lower().encode(), v.encode()) for k, v in headers.items()]}
+
+    async def receive():
+        return {"type": "http.request", "body": body}
+
+    return await core.blocks["webhook"].receive(Request(scope, receive))
+
+
 @pytest.mark.parametrize("scheme", ["stripe", "linear", "sentry", "standard", "svix", "hmac-sha256", "hmac-sha1", "bearer", "path"])
 async def test_accepts_provider_signatures_and_credentials(webhook, scheme):
     async with webhook() as (core, client):
@@ -156,20 +178,22 @@ async def test_accepts_provider_signatures_and_credentials(webhook, scheme):
         elif scheme == "hmac-sha1":
             options = {"header": "X-Fixture-1", "encoding": "base64"}
             headers = {"X-Fixture-1": base64.b64encode(hmac.digest(SECRET.encode(), body, "sha1")).decode()}
-        elif scheme == "bearer":
-            headers = {"Authorization": f"Bearer {SECRET}"}
         else:
-            assert scheme == "path"
+            assert scheme in ("bearer", "path")
             headers = {}
 
         view, _ = await inbound(core, scheme, secret=secret, **options)
+        if scheme in ("bearer", "path"):
+            secret = revealed(core, view)
+            headers = {"Authorization": f"Bearer {secret}"} if scheme == "bearer" else {}
         response = await client.post(hook_path(view).replace("<secret>", secret), content=body, headers=headers)
         assert (response.status_code, response.json()) == (200, {"ok": True})
         [message] = items(core)
         assert (message["owner"], message["kind"], message["trust"]) == (AGENT, "message", "external")
         assert message["subject"] == f"Webhook payments (external): {event}"
         assert core.inbox.handle(message["handle"])["title"] == event
-        expected = delivery or f"d_{hashlib.sha256(body).hexdigest()[:16]}"
+        fallback_id = message["handle"].removeprefix("h_") if scheme in ("bearer", "path") else hashlib.sha256(body).hexdigest()[:16]
+        expected = delivery or f"d_{fallback_id}"
         assert message["text"].endswith(f"Webhook payments delivery {expected}.")
         [row] = core.audit.recent(action="webhook")
         assert (row["outcome"], row["detail"], row["ref"]) == ("ok", "woke", expected)
@@ -223,23 +247,25 @@ async def test_oversized_request_is_audited(webhook, guard_limit, streaming):
 
     async with webhook({"max_body_kb": limit // 1024}) as (core, client):
         view, _ = await inbound(core, "path")
-        path = hook_path(view).replace("<secret>", SECRET)
+        secret = revealed(core, view)
+        path = hook_path(view).replace("<secret>", secret)
         response = await client.post(path, content=chunks() if streaming else raw)
         assert response.status_code == 413
         [row] = core.audit.recent(action="webhook", outcome="refused")
         target = "unknown" if guard_limit else "payments"
         assert (row["target"], row["detail"], row["ref"], row["excerpt"]) == (target, "body too large", None, "")
-        assert SECRET not in str(row)
+        assert secret not in str(row)
         assert items(core) == []
 
 
 async def test_wrong_paths_and_path_secret_are_refused(webhook):
     async with webhook() as (core, client):
         view, _ = await inbound(core, "path")
+        secret = revealed(core, view)
         signed_view, _ = await inbound(core, name="signed")
         path = hook_path(view).removesuffix("/<secret>")
         paths = ["/hooks/not-a-webhook", f"/hooks/wh_{'0' * 32}", path, f"{path}/{NEXT_SECRET}",
-                 f"{hook_path(signed_view)}/{SECRET}"]
+                 f"{hook_path(signed_view)}/{secret}"]
         for target in paths:
             response = await client.post(target, content=RAW, headers=stripe_headers(RAW, int(core.clock())))
             assert (response.status_code, response.json()) == (404, {"error": "unknown webhook"})
@@ -250,23 +276,43 @@ async def test_wrong_paths_and_path_secret_are_refused(webhook):
 async def test_uvicorn_access_log_redacts_path_secret(webhook, caplog):
     async with webhook() as (core, _):
         view, _ = await inbound(core, "path")
+        secret = revealed(core, view)
         path = hook_path(view)
         uppercase = path.removesuffix("/<secret>").upper() + "/<secret>"
         with caplog.at_level(logging.INFO, logger="uvicorn.access"):
             logger = logging.getLogger("uvicorn.access")
             fmt = '%s - "%s %s HTTP/%s" %d'
-            logger.info(fmt, "127.0.0.1:12345", "POST", path.replace("<secret>", SECRET), "1.1", 200)
-            logger.info(fmt, "127.0.0.1:12345", "POST", uppercase.replace("<secret>", SECRET), "1.1", 404)
+            logger.info(fmt, "127.0.0.1:12345", "POST", path.replace("<secret>", secret), "1.1", 200)
+            logger.info(fmt, "127.0.0.1:12345", "POST", uppercase.replace("<secret>", secret), "1.1", 404)
             logger.info(fmt, "127.0.0.1:12345", "GET", "/healthz", "1.1", 200)
         assert caplog.messages == [
             f'127.0.0.1:12345 - "POST {path} HTTP/1.1" 200',
             f'127.0.0.1:12345 - "POST {uppercase} HTTP/1.1" 404',
             '127.0.0.1:12345 - "GET /healthz HTTP/1.1" 200',
         ]
-        assert SECRET not in caplog.text
+        assert secret not in caplog.text
 
 
-@pytest.mark.parametrize("scheme", ["bearer", "path", "hmac-sha256", "hmac-sha1"])
+@pytest.mark.parametrize("scheme", ["bearer", "path"])
+async def test_bearer_and_path_secrets_are_generated_and_shown_once(webhook, scheme):
+    async with webhook() as (core, _):
+        view, key = await inbound(core, scheme)
+        assert core.claims.inspect_details(claim_code(view))["kind"] == "reveal"
+        assert "one time" in view["next"][0]["do"]
+        with pytest.raises(ClaimInputError):
+            await core.claims.submit(claim_code(view), NEXT_SECRET)
+        first = revealed(core, view)
+        assert core.claims.reveal(claim_code(view)) is None
+        assert view["secret"] == "set" and core.secret(key) == first
+        webhooks._strong_secret(first)
+        rotated = await action(core, "rotate", name=view["name"], grace_s=60)
+        assert core.claims.inspect_details(claim_code(rotated))["kind"] == "reveal"
+        second = revealed(core, rotated)
+        assert second != first and core.secret(key) == second
+        assert core.secret(webhooks._secret_names(view["id"])[1]) == first
+
+
+@pytest.mark.parametrize("scheme", ["hmac-sha256", "hmac-sha1"])
 async def test_inbound_custom_claims_require_strong_secrets(webhook, scheme):
     async with webhook() as (core, _):
         view, key = await inbound(core, scheme, secret=None)
@@ -403,6 +449,7 @@ async def test_failure_lockout_uses_resolved_proxy_client_and_never_blocks_verif
     monkeypatch.setattr(webhooks, "LIMITS", {**webhooks.LIMITS, "webhook_fail": (1, 10.0)})
     async with webhook(clock=clock, trusted_proxies=["127.0.0.0/8"] if trusted else []) as (core, client):
         view, _ = await inbound(core, "bearer")
+        verified = revealed(core, view)
         path = hook_path(view)
 
         async def post(address, secret=NEXT_SECRET):
@@ -418,7 +465,7 @@ async def test_failure_lockout_uses_resolved_proxy_client_and_never_blocks_verif
         blocked = await post("198.51.100.1")
         assert blocked.status_code == 429 and blocked.headers["Retry-After"] == "8"
         assert core.audit.recent(action="webhook", outcome="refused")[0]["client"] == ("198.51.100.1" if trusted else "127.0.0.1")
-        assert (await post("198.51.100.1", SECRET)).status_code == 200
+        assert (await post("198.51.100.1", verified)).status_code == 200
         clock.t += 7.75
         assert (await post("198.51.100.1")).status_code == 401
 
@@ -426,7 +473,8 @@ async def test_failure_lockout_uses_resolved_proxy_client_and_never_blocks_verif
 async def test_verified_events_pass_after_the_former_per_hook_limit(webhook):
     async with webhook() as (core, client):
         view, _ = await inbound(core, "bearer")
-        headers = {"Authorization": f"Bearer {SECRET}"}
+        secret = revealed(core, view)
+        headers = {"Authorization": f"Bearer {secret}"}
         for _ in range(601):
             assert (await client.post(hook_path(view), content=RAW, headers=headers)).json() == {"ok": True}
         assert (await action(core, "list"))["webhooks"][0]["events"] == 601
@@ -445,6 +493,7 @@ async def test_distributed_failures_do_not_block_a_verified_request(webhook, mon
     monkeypatch.setattr(webhooks.v, "verify_any", verify_any)
     async with webhook(clock=clock, trusted_proxies=["127.0.0.0/8"]) as (core, client):
         view, _ = await inbound(core, "bearer")
+        verified = revealed(core, view)
         async def post(octet, *, secret=NEXT_SECRET):
             return await client.post(hook_path(view), content=RAW, headers={
                 "Authorization": f"Bearer {secret}", "CF-Connecting-IP": f"192.0.2.{octet}",
@@ -452,7 +501,7 @@ async def test_distributed_failures_do_not_block_a_verified_request(webhook, mon
 
         for i in range(1, 106):
             assert (await post(i)).status_code == 401
-        assert (await post(106, secret=SECRET)).status_code == 200
+        assert (await post(106, secret=verified)).status_code == 200
         assert checked == 106
 
 
@@ -460,11 +509,12 @@ async def test_unknown_id_probes_lock_out_probes_only(webhook, monkeypatch):
     monkeypatch.setattr(webhooks, "LIMITS", {**webhooks.LIMITS, "webhook_unknown": (2, 15.0)})
     async with webhook() as (core, client):
         view, _ = await inbound(core, "bearer")
+        secret = revealed(core, view)
         for _ in range(2):
             assert (await client.post("/hooks/wh_" + "0" * 32, content=RAW)).status_code == 404
         limited = await client.post("/hooks/wh_" + "1" * 32, content=RAW)
         assert limited.status_code == 429 and limited.headers["Retry-After"] == "15"
-        valid = await client.post(hook_path(view), content=RAW, headers={"Authorization": f"Bearer {SECRET}"})
+        valid = await client.post(hook_path(view), content=RAW, headers={"Authorization": f"Bearer {secret}"})
         assert valid.status_code == 200
 
 
@@ -473,10 +523,11 @@ async def test_other_hook_failures_never_lock_out_a_hook(webhook, monkeypatch):
     async with webhook() as (core, client):
         one, _ = await inbound(core, "bearer")
         two, _ = await inbound(core, "bearer", name="other")
+        secret = revealed(core, two)
         for _ in range(3):
             await client.post(hook_path(one), content=RAW, headers={"Authorization": f"Bearer {NEXT_SECRET}"})
         assert (await client.post(hook_path(two), content=RAW, headers={"Authorization": f"Bearer {NEXT_SECRET}"})).status_code == 401
-        assert (await client.post(hook_path(two), content=RAW, headers={"Authorization": f"Bearer {SECRET}"})).status_code == 200
+        assert (await client.post(hook_path(two), content=RAW, headers={"Authorization": f"Bearer {secret}"})).status_code == 200
 
 
 async def test_duplicates_are_ignored_and_fresh_events_still_pass(webhook):
@@ -499,6 +550,221 @@ async def test_body_hash_replay_is_refused_after_a_day(webhook):
         assert (await client.post(hook_path(view), content=RAW, headers=headers)).json() == {"ok": True}
         clock.t += 86_401
         assert (await client.post(hook_path(view), content=RAW, headers=headers)).json() == {"ok": True, "duplicate": True}
+
+
+@pytest.mark.parametrize("scheme", ["bearer", "path"])
+async def test_verified_request_id_binds_to_body_and_does_not_collapse_other_requests(webhook, scheme):
+    async with webhook() as (core, client):
+        view, _ = await inbound(core, scheme)
+        secret = revealed(core, view)
+        path = hook_path(view).replace("<secret>", secret)
+        headers = {"Authorization": f"Bearer {secret}"} if scheme == "bearer" else {}
+
+        async def post(body=RAW, request_id=None):
+            return await client.post(path, content=body, headers={**headers, **(
+                {"Idempotency-Key": request_id} if request_id is not None else {})})
+
+        assert (await post(request_id="event-1")).json() == {"ok": True}
+        assert (await post(request_id="event-1")).json() == {"ok": True, "duplicate": True}
+        assert (await post(RAW + b" ", "event-1")).status_code == 409
+        assert (await post(request_id="invalid id")).status_code == 400
+        assert (await post(request_id="event-2")).json() == {"ok": True}
+        assert (await post()).json() == (await post()).json() == {"ok": True}
+        assert len({item["handle"] for item in items(core)}) == 4
+        assert len({row["ref"] for row in core.audit.recent(action="webhook", outcome="ok")}) == 4
+
+
+@pytest.mark.parametrize("after_dispatch", [False, True])
+async def test_accepted_delivery_recovers_after_restart_without_a_second_wake(webhook, monkeypatch, after_dispatch):
+    async with webhook() as (core, _):
+        view, _ = await inbound(core)
+        block = core.blocks["webhook"]
+        original = block._dispatch
+        entered = asyncio.Event()
+
+        async def interrupt(*args):
+            if after_dispatch:
+                await original(*args)
+            entered.set()
+            await asyncio.Event().wait()
+
+        monkeypatch.setattr(block, "_dispatch", interrupt)
+        headers = stripe_headers(RAW, int(core.clock()))
+        response = await accept_without_background(core, view, RAW, headers)
+        assert (response.status_code, json.loads(response.body)) == (200, {"ok": True})
+        job = core.store.one("SELECT * FROM webhook_deliveries")
+        assert (job["replay_key"], job["finished_at"]) == (f"stripe:{EVENT_ID}", None)
+        assert json.loads(job["payload"]) == json.loads(RAW)
+        await asyncio.wait_for(entered.wait(), 1)
+        assert len(items(core)) == int(after_dispatch)
+
+    async with webhook() as (restarted, client):
+        await eventually(lambda: restarted.store.one("SELECT outcome FROM webhook_deliveries")["outcome"] == "woke")
+        [item] = items(restarted)
+        assert item["handle"] == job["handle"]
+        assert restarted.store.one("SELECT payload FROM webhook_deliveries")["payload"] is None
+        replay = await client.post(hook_path(view), content=RAW, headers=headers)
+        assert replay.json() == {"ok": True, "duplicate": True}
+        assert len(items(restarted)) == 1
+
+
+async def test_pending_cap_is_per_hook_and_refuses_before_claiming_replay_key(webhook, monkeypatch):
+    monkeypatch.setattr(webhooks, "MAX_PENDING_PER_HOOK", 1)
+    async with webhook() as (core, client):
+        first, _ = await inbound(core, "bearer")
+        second, _ = await inbound(core, "bearer", name="other")
+        first_secret, second_secret = revealed(core, first), revealed(core, second)
+        block = core.blocks["webhook"]
+        dispatch = block._dispatch
+        started, release = asyncio.Event(), asyncio.Event()
+
+        async def delay_first(row, job):
+            if row["id"] == first["id"]:
+                started.set()
+                await release.wait()
+            return await dispatch(row, job)
+
+        monkeypatch.setattr(block, "_dispatch", delay_first)
+        headers = {"Authorization": f"Bearer {first_secret}", "Idempotency-Key": "first"}
+        assert (await accept_without_background(core, first, RAW, headers)).status_code == 200
+        await asyncio.wait_for(started.wait(), 1)
+        duplicate = await client.post(hook_path(first), content=RAW, headers=headers)
+        assert duplicate.json() == {"ok": True, "duplicate": True}
+        incoming = {**headers, "Idempotency-Key": "next"}
+        full = await client.post(hook_path(first), content=RAW, headers=incoming)
+        assert full.status_code == 503 and full.headers["Retry-After"] == str(webhooks.QUEUE_RETRY_S)
+        assert full.json() == {"error": "delivery queue full"}
+        assert (await accept_without_background(core, second, RAW, {**headers, "Authorization": f"Bearer {second_secret}"})).status_code == 200
+        await eventually(lambda: core.store.one("SELECT outcome FROM webhook_deliveries WHERE hook = ?", (second["id"],))["outcome"] == "woke")
+        assert core.store.one("SELECT outcome FROM webhook_deliveries WHERE hook = ?", (first["id"],))["outcome"] is None
+
+        release.set()
+        await eventually(lambda: core.store.one("SELECT outcome FROM webhook_deliveries WHERE hook = ?", (first["id"],))["outcome"] == "woke")
+        retry = await client.post(hook_path(first), content=RAW, headers=incoming)
+        assert retry.status_code == 200 and retry.json() == {"ok": True}
+        assert len(items(core)) == 3
+
+
+async def test_completed_unkeyed_jobs_keep_only_latest_hook_result(webhook):
+    clock = Clock()
+    async with webhook(clock=clock) as (core, client):
+        view, _ = await inbound(core, "bearer")
+        headers = {"Authorization": f"Bearer {revealed(core, view)}"}
+        for _ in range(3):
+            assert (await client.post(hook_path(view), content=RAW, headers=headers)).status_code == 200
+        assert len(items(core)) == 3
+        [last] = core.store.q("SELECT handle, outcome FROM webhook_deliveries")
+        assert last["outcome"] == "woke" and last["handle"] == items(core)[-1]["handle"]
+        clock.t += webhooks.SEEN_TTL_S + 1
+        other, _ = await inbound(core, "bearer", name="other")
+        assert (await client.post(hook_path(other), content=RAW, headers={"Authorization": f"Bearer {revealed(core, other)}"})).status_code == 200
+        assert core.blocks["webhook"].hook_views()[-1]["last_dispatch"] == {"outcome": "woke", "reason": None}
+
+        keyed = {**headers, "Idempotency-Key": "keyed"}
+        assert (await client.post(hook_path(view), content=RAW, headers=keyed)).status_code == 200
+        [job] = core.store.q("SELECT replay_key, outcome FROM webhook_deliveries WHERE hook = ?", (view["id"],))
+        assert (job["replay_key"], job["outcome"]) == ("request:keyed", "woke")
+
+
+@pytest.mark.parametrize("failure_point", ["dispatch", "finish", "exhausted"])
+async def test_dispatch_storage_failure_backs_off_and_counts_attempts(webhook, monkeypatch, failure_point):
+    monkeypatch.setattr(webhooks, "STORAGE_RETRY_DELAYS", (0.01,))
+    async with webhook() as (core, client):
+        view, _ = await inbound(core)
+        block = core.blocks["webhook"]
+        dispatch, tx = block._dispatch, core.store.tx
+        dispatch_calls, finish_calls = 0, 0
+
+        async def try_dispatch(*args):
+            nonlocal dispatch_calls
+            dispatch_calls += 1
+            if failure_point == "exhausted" or failure_point == "dispatch" and dispatch_calls == 1:
+                raise sqlite3.OperationalError("fixture private database detail")
+            return await dispatch(*args)
+
+        def try_finish(fn):
+            nonlocal finish_calls
+            if fn.__name__ == "finish":
+                finish_calls += 1
+                if failure_point == "finish" and finish_calls == 1:
+                    raise sqlite3.OperationalError("fixture private database detail")
+            return tx(fn)
+
+        monkeypatch.setattr(block, "_dispatch", try_dispatch)
+        monkeypatch.setattr(core.store, "tx", try_finish)
+        headers = stripe_headers(RAW, int(core.clock()))
+        assert (await client.post(hook_path(view), content=RAW, headers=headers)).status_code == 200
+        job = core.store.one("SELECT attempts, outcome, reason FROM webhook_deliveries")
+        assert job["attempts"] == 2
+        assert dispatch_calls == (1 if failure_point == "finish" else 2)
+        if failure_point == "exhausted":
+            assert (job["outcome"], job["reason"]) == ("failed", "dispatch storage is unavailable")
+            assert len(core.owner_notices()) == 1
+        else:
+            assert job["outcome"] == "woke"
+            assert len(items(core)) == 1
+
+
+async def test_failed_storage_preserves_neither_receipt_nor_replay_claim(webhook):
+    async with webhook() as (core, client):
+        view, _ = await inbound(core)
+        core.store.x("""CREATE TRIGGER reject_webhook_count BEFORE UPDATE OF events ON webhooks
+                        BEGIN SELECT RAISE(ABORT, 'fixture failure'); END""")
+        headers = stripe_headers(RAW, int(core.clock()))
+        assert (await client.post(hook_path(view), content=RAW, headers=headers)).status_code == 503
+        assert core.store.q("SELECT handle FROM webhook_deliveries") == []
+        assert items(core) == []
+        core.store.x("DROP TRIGGER reject_webhook_count")
+        assert (await client.post(hook_path(view), content=RAW, headers=headers)).json() == {"ok": True}
+        assert len(items(core)) == 1
+
+
+@pytest.mark.parametrize(("failure", "outcome", "reason"), [
+    ("fired", "not_woken", "target did not wake"),
+    ("woke", "not_woken", "target did not wake"),
+    ("exception", "failed", "dispatch failed"),
+    ("target", "failed", "target is unavailable"),
+])
+async def test_dispatch_records_terminal_failure_and_routes_one_metadata_only_notice(webhook, monkeypatch, failure, outcome, reason):
+    async with webhook() as (core, client):
+        view, _ = await inbound(core)
+        core.routes.set(destination="agent", agent="owner", project=None, target={"agent": "assistant"}, defaults=None,
+                        allow_override=True, note="", by="owner")
+        send, resolve_to = core.send, core.resolve_to
+
+        async def fake_send(*args, **kwargs):
+            if failure == "exception":
+                raise RuntimeError("fixture sensitive exception")
+            return {failure: False, "conversation": "h_1234567890abc123", "note": "fixture sensitive note"}
+
+        async def fake_resolve(*args, **kwargs):
+            if failure == "target":
+                raise BlockError("fixture sensitive target error")
+            return await resolve_to(*args, **kwargs)
+
+        monkeypatch.setattr(core, "send", fake_send)
+        monkeypatch.setattr(core, "resolve_to", fake_resolve)
+        for n in range(2):
+            body = json.dumps({"id": f"evt_{n}", "text": "fixture sender content"}).encode()
+            response = await client.post(hook_path(view), content=body, headers=stripe_headers(body, int(core.clock())))
+            assert (response.status_code, response.json()) == (200, {"ok": True})
+        [hook] = core.blocks["webhook"].hook_views()
+        assert (hook["refused"], hook["last_refusal"], hook["last_dispatch"]) == (2, reason, {"outcome": outcome, "reason": reason})
+        [notice] = core.owner_notices()
+        [mail] = [item for item in items(core) if item["handle"] == notice["handle"]]
+        assert mail["owner"] == "assistant"
+        assert "payments" in mail["text"] and reason in mail["text"]
+        assert "fixture" not in mail["text"]
+        if failure == "target":
+            assert mail["text"] == "Webhook payments could not wake its target because the target is unavailable."
+        if outcome == "not_woken":
+            assert core.store.one("SELECT conversation FROM webhook_deliveries")["conversation"] == "h_1234567890abc123"
+            assert all(row["outcome"] == "error" for row in core.audit.recent(action="webhook"))
+
+        monkeypatch.setattr(core, "send", send)
+        monkeypatch.setattr(core, "resolve_to", resolve_to)
+        await client.post(hook_path(view), content=RAW, headers=stripe_headers(RAW, int(core.clock())))
+        assert core.owner_notices() == []
 
 
 async def test_standard_claim_refuses_an_undecodable_secret(webhook):
@@ -573,6 +839,36 @@ async def test_outbound_signed_message_retries_5xx_with_same_delivery(webhook, m
             assert request.headers["host"] == request.extensions["sni_hostname"] == urlsplit(RECEIVER).hostname
             assert request.headers["webhook-id"] == sent["id"]
             assert request.headers["webhook-timestamp"] == str(stamp)
+            assert request.headers["webhook-signature"] == standard_signature(STANDARD_KEY, sent["id"], stamp, request.content)
+
+
+async def test_outbound_retries_rate_limit_with_bounded_retry_after_and_same_signed_id(webhook, monkeypatch):
+    clock = Clock()
+    requests, delays = [], []
+
+    async def sleep(delay):
+        delays.append(delay)
+        clock.t += delay
+
+    def receiver(request):
+        requests.append(request)
+        if len(requests) == 1:
+            return httpx.Response(429, headers={"Retry-After": "3600"})
+        if len(requests) == 2:
+            return httpx.Response(429, headers={"Retry-After": formatdate(clock() + 4, usegmt=True)})
+        return httpx.Response(204)
+
+    async with webhook(clock=clock, http_handler=receiver) as (core, _):
+        view, _ = await outbound(core)
+        monkeypatch.setattr(webhooks, "asyncio", SimpleNamespace(sleep=sleep, wait_for=asyncio.wait_for, to_thread=asyncio.to_thread))
+        sent = await core.send(OWNER, to=view["address"], task="Payment recorded")
+        assert sent["delivered"]
+        assert delays == [webhooks.MAX_RETRY_AFTER_S, 4]
+        assert len(requests) == 3
+        for request in requests:
+            stamp = int(request.headers["webhook-timestamp"])
+            assert request.content == requests[0].content
+            assert request.headers["webhook-id"] == sent["id"]
             assert request.headers["webhook-signature"] == standard_signature(STANDARD_KEY, sent["id"], stamp, request.content)
 
 

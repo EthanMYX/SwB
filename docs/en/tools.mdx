@@ -3,7 +3,7 @@ title: Tools
 description: The MCP tools that SwB gives your agents.
 ---
 
-`tools/list` shows the tools your sign-in permits. An unrestricted owner sign-in shows the tools from all enabled blocks.
+`tools/list` shows which tools your sign-in can use. An owner sign-in with full access shows the tools from all enabled blocks.
 
 ## Paired keys
 
@@ -15,7 +15,7 @@ A paired key can use these tools within the access the owner grants it.
 | Memory and projects | Use `context_pack` and `project_list` within the access your key allows. Use the memory tools in granted scopes |
 | Routes | Use `routes_list` and `routes_resolve`. For `routes_set` and `routes_remove`, set `agent` to your own agent name. Use a project within your key's scopes |
 | Setup | Use `switchboard_status` and `modes_status` to check status. Use `connect` for client instructions. Use the owner's sign-in for block setup and to issue pairing codes |
-| Blocks | Use block tools within your granted access and the actions that the channel mode allows |
+| App connections | Use block tools within your granted access and the actions that the channel mode allows |
 
 The owner's unrestricted sign-in is required for `login_link`, `connect_code`, `connect_list`, `connect_revoke`, `visibility_list` and `visibility_set`. Use it for `project_create`, `project_update`, `project_sync` and `space_mode`. It also grants `memory_promote`, `routine_register`, `routine_add`, `routine_remove`, `discord_provision` and `telegram_provision`.
 
@@ -111,6 +111,7 @@ A private project requires a grant that names that project or owner access. For 
 | Tool | Use |
 | - | - |
 | `connect` | Get the next setup step for a platform |
+| `setup_test` | Put one test message in your own inbox to check a new connection. Read it with `inbox` or `get_message`. Answer it with `reply` and its `handle` |
 | `connect_code` | Make a pairing code for a new agent |
 | `connect_list` | List agent keys |
 | `connect_revoke` | Remove an agent key |
@@ -123,7 +124,7 @@ A private project requires a grant that names that project or owner access. For 
 
 ### swb_guide
 
-Read the current SwB instructions for the calling agent. SwB uses the sign-in to select `captain` for Capy Captains and coordinators. It selects `coding-agent` for coding agents and `routine` for all other agents.
+Read the current SwB instructions for the calling agent. SwB uses the sign-in to select `captain` for Capy Captains and coordinators. It selects `coding-agent` for terminal agents and `routine` for all other agents.
 
 The optional `trigger` accepts `wake`, `message`, `handoff` or `setup`. The default is `wake`. The optional `include_docs` flag defaults to `false`. Set it to `true` to return the linked pages for this SwB version in `docs`.
 
@@ -165,11 +166,12 @@ A route picks a target for `send`. Use a block that accepts routes, such as `cap
 
 Use `block` to check or remove a route for one destination. By default, `routes_resolve` checks the agent and project together, then the project, then the agent, then the global route. At each level, it checks blocks in order and then checks `agent`. By default, `routes_remove` checks that same destination order for the exact agent and project.
 
-## Block tools
+## Tools for app connections [#block-tools]
 
 ### Capy
 
 The older Capy tool names appear when `blocks.mcp.legacy_aliases` is on.
+
 | Tool | Use |
 | - | - |
 | `capy_captains` | List the Capy Captains your Capy connection can access |
@@ -229,8 +231,28 @@ These tools appear when the `claude-routine` block is on. A routine is a Claude 
 | `telegram_status` | Show the Telegram connection, spaces and remaining setup |
 | `telegram_provision` | Get the setup links and a one-time bot token entry link as the owner |
 | `telegram_post` | Post as the bot to a chat or thread with a grant from the owner |
+
+### Matrix
+
+| Tool | Use |
+| - | - |
+| `matrix_status` | Show the Matrix connection, spaces and remaining setup |
+| `matrix_provision` | Get a one-time access token link as the owner |
+| `matrix_post` | Post as the bot to a room or thread with a grant from the owner |
+
+### WeChat [#wechat]
+
+| Tool | Use |
+| - | - |
 | `wechat_reply` | Reply to a recent direct message from the WeChat owner |
 | `wechat_status` | Check the WeChat ClawBot connection |
+
+### iMessage
+
+| Tool | Use |
+| - | - |
+| `imessage_reply` | Reply to the owner's iMessage chat |
+| `imessage_status` | Check the iMessage connection |
 
 ### GitHub
 
@@ -246,7 +268,7 @@ For GitHub conversation actions, pass the SwB conversation ID in `conversation` 
 | `github_notify_owner` | Route a message for the owner with a link to the issue or pull request |
 | `github_reply` | Reply in the GitHub thread that started the SwB conversation |
 
-### [Webhooks](/docs/blocks/webhooks)
+### [Webhooks](/docs/setup/webhooks)
 
 | Tool | Use |
 | - | - |

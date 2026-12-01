@@ -1,0 +1,28 @@
+---
+title: MonoCode
+description: Conecta los agentes de MonoCode a SwB.
+---
+
+MonoCode es una app para ejecutar un equipo de agentes de terminal.
+
+Puedes conectar a SwB el agente de terminal que uses en MonoCode.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="monocode" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene los ajustes del agente de terminal que usas en MonoCode.
+
+## Conectar un agente [#connect-agent]
+
+<CodingAgentSteps app="monocode" lang="es" />
+
+## Después de conectar [#after-connect]
+
+Abre una sesión nueva en MonoCode. El agente lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.
+
+## Referencia [#reference]
+
+Visita [usemono.dev](https://usemono.dev) para conocer más sobre MonoCode.

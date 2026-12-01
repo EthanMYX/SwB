@@ -9,7 +9,7 @@ import httpx
 import pytest
 import yaml
 
-from conftest import CAPY_KEY, OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, payload, rpc, sign_in
+from conftest import CAPY_KEY, OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, error_text, payload, rpc, sign_in
 from switchboard.auth import Principal
 from switchboard.block_env import CONDUCTOR_API_KEY
 from switchboard.blocks.capy.api import CapyAPI
@@ -17,6 +17,14 @@ from switchboard.blocks.conductor import CONFIG_EXAMPLE
 from switchboard.core import Switchboard
 from switchboard.doc_links import docs_version
 
+
+
+def approve(client, link, value="approve", status=200):
+    path = urlsplit(link).path
+    page = client.get(path, headers=OWNER)
+    csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
+    form = {"csrf": csrf, "token": value, **({"owner_key": STATIC_KEY} if 'name="owner_key"' in page.text else {})}
+    assert client.post(path, data=form, headers=OWNER).status_code == status
 
 def connect(client, what, **kw):
     result = call(client, STATIC_KEY, "connect", {"what": what, **kw})
@@ -36,8 +44,8 @@ def test_connect_schema_and_unknown_kinds(make):
     assert out["what"] == "unknown"
     assert out["complete"] is False
     assert out["kinds"] == ["agent-tool", "amp", "capy-captain", "chatgpt", "claude", "claude-project", "cloudflare", "coding-agent",
-                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "mcp-client", "muse", "openclaw", "orca", "paseo",
-                            "slack", "telegram", "webhook", "wechat"]
+                            "conductor", "discord", "dots", "github", "grok", "grok-bot", "imessage", "lark", "matrix", "mcp-client", "muse", "openclaw",
+                            "orca", "paseo", "slack", "telegram", "webhook", "wechat"]
 
 
 def test_conductor_connect_offers_config_and_private_cloud_claim(make):
@@ -83,7 +91,9 @@ def test_conductor_connect_offers_config_and_private_cloud_claim(make):
     ("discord", "discord", ("DISCORD_BOT_TOKEN",)),
     ("dots", "dots", ()),
     ("github", "github", ("GITHUB_WEBHOOK_SECRET",)),
+    ("imessage", "imessage", ()),
     ("grok-bot", "grok-routine", ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET")),
+    ("lark", "lark", ()),
     ("slack", "slack", ("SLACK_A2A_APP_TOKEN", "SLACK_A2A_BOT_TOKEN")),
     ("telegram", "telegram", ("TELEGRAM_BOT_TOKEN",)),
 ])
@@ -95,7 +105,7 @@ def test_connect_offers_working_config_for_disabled_block(make, kind, block, env
     assert out["what"] == kind and out["done"] == []
     assert out["complete"] is False
     configure, restart = out["next"]
-    assert configure["by"] == "you" and "config/switchboard.yaml" in configure["do"]
+    assert configure["by"] == "you" and "config/swb.yaml" in configure["do"]
     assert "link" not in configure
     assert all(name in configure["do"] for name in env_names)
     assert (".env" in configure["do"]) == bool(env_names)
@@ -133,11 +143,91 @@ def test_connect_offers_working_config_for_disabled_block(make, kind, block, env
 
 
 def test_connect_uses_chosen_dot_in_the_config_snippet(make):
-    _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
-    configure, _ = connect(client, "dots", choose={"dot": "Research Dot"})["next"]
-    assert yaml.safe_load(configure["snippet"])["dots"]["dots"] == {
-        "research-dot": {"name": "Research Dot", "mailbox": "chatgpt"},
+    core, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    approval, _ = connect(client, "dots", choose={"dot": "Research Dot"})["next"]
+    approve(client, approval["link"])
+    assert core.blocks["dots"].delivery == "mailbox"
+    added = connect(client, "dots", choose={"dot": "Research Dot"})
+    assert added["target"] == "dots:dot:research-dot"
+
+
+def test_connect_lark_offers_the_requested_domain_and_owner_console(make):
+    env = {"SWITCHBOARD_KEY_OWNER": STATIC_KEY}
+    cfg = base_config(version=2, blocks={"mcp": {}})
+    _, client = make(config=cfg, env=env)
+    core, client = make(config=cfg, env=env)
+    result = connect(client, "lark", choose={"domain": "feishu"})
+    assert result["guide"] == {"prompt": "setup-lark", "resource": "swb://setup/lark"}
+    approve(client, result["next"][0]["link"])
+    assert core.blocks["lark"].config["domain"] == "feishu"
+    assert connect(client, "lark")["next"][0]["link"] == PUBLIC + "/connections/lark"
+@pytest.mark.parametrize("explicit_blocks", [False, True])
+def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, explicit_blocks):
+    cfg = {"version": 2, "public_url": PUBLIC}
+    if explicit_blocks:
+        cfg["blocks"] = {"mcp": {}, "matrix": {"enabled": False}}
+    env = {"SWITCHBOARD_KEY_OWNER": STATIC_KEY}
+    core, client = make(config=cfg, env=env)
+    core.projects.create(slug="matrix-testing", name="Matrix testing")
+    out = connect(client, "matrix", project="matrix-testing")
+    assert out["complete"] is False
+    [ask] = out["next"]
+    assert ask["by"] == "you"
+    assert ask["call"] == {"tool": "connect", "arguments": {
+        "what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}, "project": "matrix-testing",
+    }}
+
+    configure, restart = connect(client, "matrix", project="matrix-testing",
+                                 choose={"homeserver": "https://matrix.example.test/"})["next"]
+    if not explicit_blocks:
+        client.portal.call(core.registrations.approved, "SWB_REGISTER_" + configure["pending"])
+        assert core.blocks["matrix"].config["homeserver"] == "https://matrix.example.test"
+        assert core.blocks["matrix"].config["project"] == "matrix-testing"
+        active = connect(client, "matrix")
+        assert active["complete"] is False and any(str(step.get("link", "")).startswith(f"{PUBLIC}/claim") for step in active["next"]), active
+        return
+    assert configure["by"] == "you"
+    assert "config/swb.yaml" in configure["do"]
+    assert "get the access token claim link" in configure["do"]
+    assert restart == {"by": "you", "do": "Restart SwB."}
+    parsed = yaml.safe_load(configure["snippet"])
+    blocks = parsed if explicit_blocks else parsed["blocks"]
+    assert blocks["matrix"] == {
+        "use": "matrix", "enabled": True, "homeserver": "https://matrix.example.test", "project": "matrix-testing",
+        "spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}},
     }
+    assert not core.store.q("SELECT * FROM secrets")
+    _, enabled = make(config={**cfg, "blocks": {**cfg.get("blocks", {}), **blocks}}, env=env)
+    active = connect(enabled, "matrix")
+    [claim] = active["next"]
+    assert active["complete"] is False and claim["by"] == "person"
+    assert claim["link"].startswith(f"{PUBLIC}/claim/")
+
+
+def test_connected_matrix_sets_main_with_chat_routing(make, monkeypatch):
+    cfg = base_config(version=2, blocks={"mcp": {}, "matrix": {
+        "homeserver": "https://matrix.example.test", "connect": False,
+        "spaces": {"home": {"owner_ids": ["@owner:matrix.example.test"]}},
+    }})
+    core, client = make(cfg, env={"SWITCHBOARD_KEY_OWNER": STATIC_KEY, "SWB_KEY_CLAUDE": "fixture-matrix-agent-key",
+                                 "MATRIX_BOT_TOKEN": "fixture-matrix-bot-token"})
+    monkeypatch.setattr(core.blocks["matrix"], "connected", lambda: True)
+    args = {"what": "matrix"}
+    [step] = connect(client, **args)["next"]
+    assert step["do"] == "Ask the owner which agent answers here. Set it with chat_main_set."
+    assert step["call"]["tool"] == "chat_main_set"
+    assert step["call"]["arguments"] == {"block": "matrix", "space": "home", "chat": "", "target": "<chosen target>"}
+    assert any(choice["slug"] == "claude" for choice in step["choices"])
+    payload(call(client, STATIC_KEY, "chat_main_set", {**step["call"]["arguments"], "target": "claude"}))
+    assert connect(client, **args)["next"] == []
+
+
+@pytest.mark.parametrize("homeserver", [42, "http://matrix.example.test", "https://user:pass@matrix.example.test",
+                                        "https://matrix.example.test?extra=value"])
+def test_connect_matrix_rejects_bad_homeserver(make, homeserver):
+    _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    result = call(client, STATIC_KEY, "connect", {"what": "matrix", "choose": {"homeserver": homeserver}})
+    assert "Matrix homeserver must be an HTTPS URL" in error_text(result)
 
 
 def test_connect_checks_the_chosen_dot_in_an_enabled_mailbox_block(make):
@@ -150,10 +240,9 @@ def test_connect_checks_the_chosen_dot_in_an_enabled_mailbox_block(make):
     assert connect(client, "dots", choose={"dot": "First Dot"})["state"] == "connected"
     [step] = connect(client, "dots", choose={"dot": "Second Dot"})["next"]
     assert step["by"] == "person" and "dot mailbox" in step["do"]
-    add, restart = connect(client, "dots", choose={"dot": "Third Dot"})["next"]
-    assert "blocks.dots.dots" in add["do"]
-    assert yaml.safe_load(add["snippet"]) == {"third-dot": {"name": "Third Dot", "mailbox": "chatgpt"}}
-    assert restart == {"by": "you", "do": "Restart SwB."}
+    third = connect(client, "dots", choose={"dot": "Third Dot"})
+    assert third["state"] == "connected" and third["target"] == "dots:dot:third-dot" and third["server"] == PUBLIC
+    assert core.store.one("SELECT mailbox FROM dot_targets WHERE slug = 'third-dot'")["mailbox"] == "chatgpt"
 
 
 def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):
@@ -166,7 +255,7 @@ def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):
     }
     core, client = make(config=cfg, env=env)
     assert set(core.blocks) == {"mcp", "webhook", "github", "grok-routine"}
-    configure, restart = connect(client, "dots")["next"]
+    configure, restart = connect(client, "imessage")["next"]
     assert configure["by"] == "you" and "Add this blocks section" in configure["do"]
     assert restart["do"] == "Restart SwB."
     snippet = configure["snippet"]
@@ -176,8 +265,7 @@ def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):
     for name, config in core.cfg.blocks.items():
         assert parsed["blocks"][name] == config
     reloaded, client = make(config={**cfg, **parsed}, env=env)
-    assert set(reloaded.blocks) == {"mcp", "webhook", "github", "grok-routine", "dots"}
-    assert "state" not in connect(client, "dots")
+    assert set(reloaded.blocks) == {"mcp", "webhook", "github", "grok-routine", "imessage"}
 
 
 @pytest.mark.parametrize(("kind", "block", "routine_env"), [
@@ -317,7 +405,7 @@ def test_block_status_and_token_setup(make, monkeypatch):
         saved = client.post(step["link"], headers=OWNER, data={"csrf": csrf, "token": token})
         assert saved.status_code == 200 and token not in saved.text
         out = connect(client, kind)
-        assert "Restart SwB" in out["next"][0]["do"]
+        assert "Restart SwB" not in json.dumps(out["next"])
         assert "present" in out["done"][0] and token not in json.dumps(out)
     assert "Slack workspace" in connect(client, "dots")["next"][0]["do"]
     assert "dots" in connect(client, "unrecognized")["kinds"]
@@ -351,7 +439,7 @@ def test_status_missing_oauth_and_missing_github_routes(make):
     status = payload(call(client, STATIC_KEY, "switchboard_status"))
     assert status["blocks"]["mcp"]["next_step"] is None
     assert status["blocks"]["mcp"]["manual_steps"] == ["Give SwB a public HTTPS address for hosted MCP clients."]
-    assert status["blocks"]["github"]["next_step"].startswith("Add a GitHub repository route")
+    assert status["blocks"]["github"]["next_step"].startswith("Send a test delivery")
     assert status["next_steps"] == core.status()["next_steps"] and secret not in json.dumps(status)
     out = connect(client, "claude")
     assert out["done"] == []
@@ -376,8 +464,8 @@ async def test_saved_slack_and_github_tokens_loaded_on_restart(tmp_path):
         for name, token in tokens.items():
             url = core.claims.mint(name, PUBLIC)
             core.claims.consume(url.rsplit("/", 1)[-1], token)
-        assert "Restart SwB" in core.status()["blocks"]["slack"]["next_step"]
-        assert "Restart SwB" in core.status()["blocks"]["github"]["next_step"]
+        assert "Restart" not in core.status()["blocks"]["slack"]["next_step"]
+        assert "Restart" not in (core.status()["blocks"]["github"]["next_step"] or "")
     finally:
         await core.aclose()
 

@@ -28,6 +28,8 @@ from ...chat_routing import ChannelCaps
 from ...doc_links import rewrite_doc_links
 from ...guard import MCP_BODY_LIMIT
 from ...guidance import GuideTrigger, guide_bundle, guide_for
+from ...issue_report import report as issue_report
+from ...issue_report import save_draft as save_issue_draft
 from ...memory import GENERAL, SYNC_SOURCE_LABELS, MemoryError_, since_time
 from ...modes import ChannelModes
 from ...projects import Project, ProjectError
@@ -353,6 +355,36 @@ class MCPBlock(Block):
         async def swb_guide(ctx: Context, trigger: GuideTrigger = "wake", include_docs: bool = False) -> dict[str, Any]:
             return guide_for(who(ctx), core.agents, core.projects, core.cfg.public_url, trigger, include_docs)
 
+        @mcp.tool(title="Report an SwB issue", description=(
+            "Draft a GitHub bug report for an SwB bug that blocks your work. SwB adds the version, install, "
+            "deployment, block state, notices and a short log tail, removes secrets and personal data, and returns a "
+            "prefilled GitHub issue link. Give the link to the user. The user reviews the issue on GitHub and submits it."),
+            annotations=WRITE)
+        async def report_issue(
+            ctx: Context,
+            title: Annotated[str, Field(description="Short issue title, e.g. 'Slack replies stop after a reconnect'")],
+            what_happened: Annotated[str, Field(description="What SwB did, with tool names and error text")],
+            expected: Annotated[str, Field(description="What you expected SwB to do")],
+            steps: Annotated[str, Field(description="Steps that show the bug, one per line")] = "",
+            summary: Annotated[str, Field(description="One or two sentences for the issue summary. Defaults to the title")] = "",
+            notes: Annotated[str, Field(description="Other facts that help, such as a workaround")] = "",
+            notice: Annotated[str | None, Field(description="The SwB notice key or conversation handle the bug came from")] = None,
+        ) -> dict[str, Any]:
+            p = who(ctx)
+            request = ctx.request_context.request
+            raw = {"title": title, "summary": summary or title, "what_happened": what_happened, "expected": expected,
+                   "steps": steps, "notes": notes, "notice": notice}
+            out = issue_report(core, p, raw, user_agent=request.headers.get("user-agent") if request is not None else None,
+                               drafted_by=p.routing_identity)
+            draft_id = save_issue_draft(core, p.routing_identity, out["fields"], out["notice"])
+            review = f"{core.base_url.rstrip('/')}/settings?report={draft_id}"
+            return {"draft_id": draft_id, "issue_url": out["url"], "review_url": review, "trimmed": out["trimmed"],
+                    "fields": out["fields"], "diagnostics": out["diagnostics"],
+                    "next": ("Give the user issue_url. It opens GitHub with every field filled in, and the user reviews it there "
+                             "and submits. The user can also review the draft in the SwB console at review_url."
+                             + (" The log tail was trimmed to fit the link. Paste diagnostics into the issue if the user asks."
+                                if out["trimmed"] else ""))}
+
         def sync(fn: Any, *a: Any, **kw: Any) -> Any:
             try:
                 return fn(*a, **kw)
@@ -579,7 +611,7 @@ class MCPBlock(Block):
             return {"projects": [project.as_dict() for project in core.projects.list(include_archived) if visible(project)],
                     "pending_projects": pending}
 
-        @mcp.tool(title="Create a project", description="Create a project, a memory scope 'project:<slug>'. Do this only when the owner starts a genuinely new project. Pass its repos: switchboard then links it to its counterpart in each block (a Capy project, say) and routes it (result.auto); ambiguous matches come back as candidates to ask the owner about.", annotations=WRITE)
+        @mcp.tool(title="Create a project", description="Create a project, a memory scope 'project:<slug>'. Do this only when the owner starts a genuinely new project. Pass its repos: SwB then links it to its counterpart in each block (a Capy project, say) and routes it (result.auto); ambiguous matches come back as candidates to ask the owner about.", annotations=WRITE)
         async def project_create(ctx: Context, slug: Annotated[str, Field(description="lowercase-dashed, e.g. switchboard")], name: str,
                                  description: str = "", links: Links | None = None,
                                  private: Annotated[bool, Field(description="Require a named project grant for non-owner reads")] = False) -> dict[str, Any]:
@@ -708,6 +740,7 @@ class MCPBlock(Block):
         register(mcp, kit)
         for b in core.blocks.values():
             b.mcp_tools(mcp, kit)
+        core.block_added.append(lambda b: b.mcp_tools(mcp, kit))
         return mcp
 
 

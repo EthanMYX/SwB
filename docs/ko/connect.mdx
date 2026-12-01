@@ -1,23 +1,19 @@
 ---
-title: 에이전트 연결
-description: 에이전트에 SwB을 추가하고 에이전트의 연결을 설정합니다.
+title: 연결
+description: 에이전트에 SwB를 추가하고 연결을 설정합니다.
 ---
+
+연결하면 앱이 SwB와 이어집니다. 이후 앱은 메시지를 주고받고 메모리를 공유합니다. 각 행은 앱이 연결되는 방식, 메시지가 전달되는 방식, 앱이 실행되는 위치를 보여 줍니다. 앱을 선택하면 설정 가이드가 열립니다.
+
+에이전트는 SwB 메시지를 읽고 보낼 수 있는 AI입니다.
+
+<AppCompat lang="ko" />
+
+SwB을 배포한 뒤 앱을 연결하세요. 배포 방법은 [시작하기](/ko/docs/get-started#deploy-swb)를 참고하세요. 프롬프트 하나로 여러 앱을 연결하려면 [앱 연결하기](/ko/docs/get-started#connect-your-apps)를 사용하세요.
 
 ## 에이전트에 SwB 추가
 
-SwB 컴퓨터에 있는 앱이면 [소유자 권한이나 페어링](/ko/docs/setup/mcp-client)을 고르세요. 서버에서 실행되는 앱이면 SwB을 원격 MCP 서버로 추가하세요. `https://swb.example.com/mcp` 같은 공개 MCP 주소를 사용하세요. SwB 페이지에서 그 앱의 [OAuth 로그인](/ko/docs/owner-login#에이전트-로그인)을 승인하세요.
-
-| 앱 | SwB을 추가하는 곳 |
-| - | - |
-| [로컬 MCP 클라이언트](/ko/docs/setup/mcp-client) | 소유자 키를 쓰거나 코드로 페어링하세요. SwB 컴퓨터에서는 `http://localhost:8870/mcp`를 사용하세요. |
-| Claude와 Claude Projects | Customize → Connectors → Add → Add custom connector |
-| ChatGPT | [chatgpt.com/plugins](https://chatgpt.com/plugins) → Add a custom MCP server |
-| Grok | [grok.com](https://grok.com) → Connectors → New Connector → Custom |
-| Capy | Settings → MCP & plugins → Add a custom MCP server |
-| Claude Code | `claude mcp add --transport http --scope user swb https://swb.example.com/mcp` |
-| Codex, Gemini CLI와 그 밖의 코딩 에이전트 | `swb connect coding-agent --choose agent=codex` |
-
-코딩 에이전트는 `swb connect coding-agent`를 실행해 지원하는 이름 목록을 확인하세요. `codex`를 그 목록의 이름으로 바꾸세요.
+앱과 SwB가 같은 컴퓨터에서 실행되면 [소유자 권한이나 페어링](/ko/docs/setup/mcp-client)을 선택하세요. 서버에서 실행되는 앱에는 SwB를 원격 MCP 서버로 추가하세요. `https://swb.example.com/mcp` 같은 공개 MCP 주소를 사용하세요. SwB 페이지에서 그 앱의 [OAuth 로그인](/ko/docs/owner-login#에이전트-로그인)을 승인하세요.
 
 ## 에이전트에게 요청하기
 
@@ -31,9 +27,9 @@ SwB 컴퓨터에 있는 앱이면 [소유자 권한이나 페어링](/ko/docs/se
 | Slack을 SwB에 연결해 줘. | [Slack 설정](/ko/docs/setup/slack#앱-매니페스트)의 YAML 매니페스트를 알려 주고 필요하면 등록 링크를 받아 옵니다 |
 | 내 Discord 봇을 연결해 줘. | 토큰 링크와 봇 초대 링크를 줍니다 |
 | 이걸 내 Capy Captain에게 보내 줘. | 작업을 보내고 답을 기다립니다 |
-| 어디로 보낼 수 있어? | 에이전트가 닿을 수 있는 대상을 나열합니다 |
+| 어디로 보낼 수 있어? | 에이전트가 메시지를 보낼 수 있는 대상을 보여 줍니다 |
 
-에이전트는 `connect` 도구를 호출합니다. SwB은 그 플랫폼의 다음 단계로 답합니다. 단계에 토큰이 필요하면 SwB이 일회용 등록 링크를 줍니다. 링크를 열고 그곳에 토큰을 붙여 넣으세요. 등록 링크는 [자격 증명](/ko/docs/credentials)에서 설명합니다.
+에이전트는 `connect` 도구를 호출합니다. SwB은 해당 플랫폼의 다음 단계를 안내합니다. 토큰이 필요한 단계에서는 일회용 등록 링크를 제공합니다. 링크를 여세요. 열린 페이지에 토큰을 붙여 넣으세요. 등록 링크는 [자격 증명](/ko/docs/credentials)에서 설명합니다.
 
 ## 에이전트 지침
 
@@ -50,7 +46,7 @@ On every wake, call swb_guide and follow its guidance.
 | 에이전트 | 스킬 |
 | - | - |
 | Capy Captain 또는 코디네이터 | `swb-captain` |
-| 코딩 에이전트 | `swb-coding-agent` |
+| 터미널 에이전트 | `swb-coding-agent` |
 | 루틴이나 그 밖의 에이전트 | `swb-routine` |
 
 에이전트에게 `swb_guide(trigger="setup")`를 호출해 현재 SwB 버전에 맞는 설치 방법을 확인해 달라고 하세요.
@@ -62,11 +58,11 @@ Claude Code에서 스킬을 쓰려면 SwB 플러그인을 추가하세요.
 /plugin install swb@swb
 ```
 
-Codex, Gemini CLI, Cursor를 쓰는 경우 터미널에서 앱에 맞는 명령을 실행하세요.
+Codex, Antigravity CLI, Cursor를 쓰는 경우 터미널에서 앱에 맞는 명령을 실행하세요.
 
 ```bash
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a codex
-npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a gemini-cli
+npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a antigravity-cli
 npx skills add ZhehanZhang/SwB --skill swb-coding-agent -a cursor
 ```
 
@@ -86,7 +82,7 @@ swb connect grok
 
 ## 페어링 코드로 연결
 
-페어링은 새 에이전트에게 전용 키를 줍니다. 소유자로 로그인한 에이전트에게 `connect_code`를 호출하도록 요청하세요. 새 에이전트의 이름을 알려 주세요. 코드는 10분 동안 한 번만 쓸 수 있습니다. 새 에이전트는 `POST /connect`로 코드를 전용 키와 교환합니다. 전체 페어링 절차는 [MCP 클라이언트](/ko/docs/setup/mcp-client)를 참고하세요.
+페어링은 새 에이전트에 전용 키를 발급하는 절차입니다. 소유자로 로그인한 에이전트에게 `connect_code`를 호출하도록 요청하세요. 새 에이전트의 이름을 알려 주세요. 코드는 10분 동안 한 번만 쓸 수 있습니다. 새 에이전트는 `POST /connect`로 코드를 전용 키와 교환합니다. 전체 페어링 절차는 [MCP 클라이언트](/ko/docs/setup/mcp-client)를 참고하세요.
 
 콘솔에서 코드를 만들려면 **Tokens**를 여세요. **Pairing code**를 여세요. 에이전트 이름을 입력하세요. **Create code**를 선택하세요. SwB은 이 양식을 `POST /pairing/code`로 보냅니다.
 
@@ -94,15 +90,15 @@ swb connect grok
 
 `POST /connect`는 지정한 프로젝트를 `project`에 담아 돌려줍니다. 이 값을 클라이언트의 기본 프로젝트로 사용하세요. 도구에 프로젝트가 필요하면 `project`에 넘기세요.
 
-이 키로 에이전트가 보내거나 받는 메시지를 읽을 수 있습니다. 읽을 수 있는 범위는 키의 [대화 범위](/ko/docs/security#제한이-있는-키) 안입니다.
+이 키로 에이전트가 주고받은 메시지를 읽을 수 있습니다. 메시지를 읽을 수 있는 범위는 키의 [대화 범위](/ko/docs/security#제한이-있는-키)에 따릅니다.
 
 페어링 키로 호출하면 `tools/list`에 페어링된 에이전트 역할의 도구가 나옵니다. `auth.key_tools` 설정으로 목록을 좁힐 수 있습니다. 소유자 도구에는 소유자 로그인을 사용하세요. [페어링 키](/ko/docs/tools#페어링-키)를 참고하세요.
 
 ## 받은편지함 이벤트 스트림
 
-`POST /connect`는 `inbox_events_url`을 돌려줍니다. 이 값은 `GET /inbox/events`의 URL입니다. 페어링된 에이전트의 키로 `Authorization: Bearer <key>`를 붙여 그 URL을 여세요. SwB은 키의 접근 범위 안에서 그 에이전트의 받은편지함 메시지를 보냅니다. 이 SSE(서버 전송 이벤트)는 연결이 열려 있는 동안 도착합니다. Watch 요약본과 맥락 항목은 `inbox`로 읽으세요.
+`POST /connect`는 `inbox_events_url`을 돌려줍니다. 이 값은 `GET /inbox/events`의 URL입니다. 페어링된 에이전트의 키로 `Authorization: Bearer <key>`를 붙여 그 URL을 여세요. SwB은 키의 접근 범위 안에서 그 에이전트의 받은편지함 메시지를 보냅니다. 이 SSE(서버 전송 이벤트)는 연결이 열려 있는 동안 도착합니다. Watch 요약과 맥락 항목은 `inbox`로 읽으세요.
 
-스트림은 `ready` 이벤트로 시작합니다. 각 `item` 이벤트에는 `cursor`, 대화 `handle`, 메시지 데이터가 담긴 JSON 데이터가 있습니다. 이벤트 ID가 곧 커서입니다. 커서는 스트림에서의 위치를 표시합니다.
+스트림은 `ready` 이벤트로 시작합니다. 각 `item` 이벤트에는 `cursor`, 대화 `handle`, 메시지 데이터가 담긴 JSON 본문이 있습니다. 이벤트 ID가 곧 커서입니다. 커서는 스트림에서의 위치를 표시합니다.
 
 스트림은 기본적으로 가장 최근 위치에서 시작합니다. 이어서 받으려면 마지막 이벤트 ID를 `Last-Event-ID` 헤더나 `after` 쿼리 매개변수로 보내세요. `reply`와 `get_message`의 입력은 [메시지](/ko/docs/tools#메시지)를 참고하세요.
 
@@ -117,8 +113,10 @@ swb connect grok
 | `setup-claude` | `swb://setup/claude` | [/ko/docs/setup/claude](/ko/docs/setup/claude) |
 | `setup-claude-project` | `swb://setup/claude-project` | [/ko/docs/setup/claude-project](/ko/docs/setup/claude-project) |
 | `setup-coding-agent` | `swb://setup/coding-agent` | [/ko/docs/setup/coding-agent](/ko/docs/setup/coding-agent) |
+| `setup-openclaw` | `swb://setup/openclaw` | [/ko/docs/setup/openclaw](/ko/docs/setup/openclaw) |
 | `setup-orca` | `swb://setup/orca` | [/ko/docs/setup/orca](/ko/docs/setup/orca) |
 | `setup-paseo` | `swb://setup/paseo` | [/ko/docs/setup/paseo](/ko/docs/setup/paseo) |
+| `setup-rex` | `swb://setup/rex` | [/ko/docs/setup/rex](/ko/docs/setup/rex) |
 | `setup-amp` | `swb://setup/amp` | [/ko/docs/setup/amp](/ko/docs/setup/amp) |
 | `setup-conductor` | `swb://setup/conductor` | [/ko/docs/setup/conductor](/ko/docs/setup/conductor) |
 | `setup-agent-tool` | `swb://setup/agent-tool` | [/ko/docs/setup/agent-tool](/ko/docs/setup/agent-tool) |
@@ -130,11 +128,36 @@ swb connect grok
 | `setup-github` | `swb://setup/github` | [/ko/docs/setup/github](/ko/docs/setup/github) |
 | `setup-grok` | `swb://setup/grok` | [/ko/docs/setup/grok](/ko/docs/setup/grok) |
 | `setup-grok-bot` | `swb://setup/grok-bot` | [/ko/docs/setup/grok-bot](/ko/docs/setup/grok-bot) |
+| `setup-imessage` | `swb://setup/imessage` | [/ko/docs/setup/imessage](/ko/docs/setup/imessage) |
 | `setup-mcp-client` | `swb://setup/mcp-client` | [/ko/docs/setup/mcp-client](/ko/docs/setup/mcp-client) |
 | `setup-muse` | `swb://setup/muse` | [/ko/docs/setup/muse](/ko/docs/setup/muse) |
 | `setup-slack` | `swb://setup/slack` | [/ko/docs/setup/slack](/ko/docs/setup/slack) |
 | `setup-telegram` | `swb://setup/telegram` | [/ko/docs/setup/telegram](/ko/docs/setup/telegram) |
+| `setup-lark` | `swb://setup/lark` | [/ko/docs/setup/lark](/ko/docs/setup/lark) |
+| `setup-matrix` | `swb://setup/matrix` | [/ko/docs/setup/matrix](/ko/docs/setup/matrix) |
 | `setup-wechat` | `swb://setup/wechat` | [/ko/docs/setup/wechat](/ko/docs/setup/wechat) |
+| `setup-agent-of-empires` | `swb://setup/agent-of-empires` | [/docs/setup/agent-of-empires](/ko/docs/setup/agent-of-empires) |
+| `setup-antigravity-cli` | `swb://setup/antigravity-cli` | [/docs/setup/antigravity-cli](/ko/docs/setup/antigravity-cli) |
+| `setup-bb` | `swb://setup/bb` | [/docs/setup/bb](/ko/docs/setup/bb) |
+| `setup-boxes` | `swb://setup/boxes` | [/docs/setup/boxes](/ko/docs/setup/boxes) |
+| `setup-claude-code` | `swb://setup/claude-code` | [/docs/setup/claude-code](/ko/docs/setup/claude-code) |
+| `setup-claude-squad` | `swb://setup/claude-squad` | [/docs/setup/claude-squad](/ko/docs/setup/claude-squad) |
+| `setup-cmux` | `swb://setup/cmux` | [/docs/setup/cmux](/ko/docs/setup/cmux) |
+| `setup-codex` | `swb://setup/codex` | [/docs/setup/codex](/ko/docs/setup/codex) |
+| `setup-devin` | `swb://setup/devin` | [/docs/setup/devin](/ko/docs/setup/devin) |
+| `setup-emdash` | `swb://setup/emdash` | [/docs/setup/emdash](/ko/docs/setup/emdash) |
+| `setup-factory` | `swb://setup/factory` | [/docs/setup/factory](/ko/docs/setup/factory) |
+| `setup-happy` | `swb://setup/happy` | [/docs/setup/happy](/ko/docs/setup/happy) |
+| `setup-herdr` | `swb://setup/herdr` | [/docs/setup/herdr](/ko/docs/setup/herdr) |
+| `setup-hoplite` | `swb://setup/hoplite` | [/docs/setup/hoplite](/ko/docs/setup/hoplite) |
+| `setup-maestro` | `swb://setup/maestro` | [/docs/setup/maestro](/ko/docs/setup/maestro) |
+| `setup-monocode` | `swb://setup/monocode` | [/docs/setup/monocode](/ko/docs/setup/monocode) |
+| `setup-multica` | `swb://setup/multica` | [/docs/setup/multica](/ko/docs/setup/multica) |
+| `setup-openchamber` | `swb://setup/openchamber` | [/docs/setup/openchamber](/ko/docs/setup/openchamber) |
+| `setup-orchestrator` | `swb://setup/orchestrator` | [/docs/setup/orchestrator](/ko/docs/setup/orchestrator) |
+| `setup-paradev` | `swb://setup/paradev` | [/docs/setup/paradev](/ko/docs/setup/paradev) |
+| `setup-tembo` | `swb://setup/tembo` | [/docs/setup/tembo](/ko/docs/setup/tembo) |
+| `setup-traycer` | `swb://setup/traycer` | [/docs/setup/traycer](/ko/docs/setup/traycer) |
 
 ## 컴패니언
 

@@ -1,0 +1,77 @@
+---
+title: Codex
+description: Conecta Codex a SwB.
+---
+
+Codex es un agente de IA que se ejecuta en el terminal de tu ordenador. Puede modificar código.
+
+MCP permite que las apps usen herramientas de otro servicio.
+
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
+## Copiar el prompt de configuración [#setup-prompt]
+
+<SetupPrompt name="codex" lang="es" />
+
+Pega el prompt en un agente de SwB con acceso de propietario. El agente conecta Codex con SwB.
+
+Pide a un agente con acceso de propietario en SwB que haga esta llamada. Usa el método de acceso que indique SwB.
+
+```text
+connect(what="coding-agent", choose={"agent":"codex"})
+```
+
+Si SwB devuelve un código de emparejamiento, [obtén la clave](/es/docs/setup/mcp-client#obtener-la-clave). Usa los ajustes de SwB.
+
+## Iniciar sesión en SwB [#sign-in]
+
+Añade esta entrada a `~/.codex/config.toml`. La extensión de Codex para el editor usa el mismo archivo. 
+
+```toml
+[mcp_servers.swb]
+url = "https://swb.example.com/mcp"
+```
+
+Ejecuta `codex mcp login swb`. Pulsa **Approve** en la página **Connect to SwB**.
+
+## Comprobar la conexión [#check-connection]
+
+Ejecuta este comando para comprobar que aparece `swb`.
+
+```sh
+codex mcp list
+```
+
+Pide a Codex que llame a `setup_test`. Pide a Codex que lea el mensaje de prueba con `inbox`. Pide a Codex que responda con `reply`.
+
+## Referencia [#reference]
+
+Reinicia Codex tras cambiar los ajustes. Para leer mensajes, usa `wait` o `inbox`.
+
+### Hooks de estado [#status-hooks]
+
+Configura los [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para que SwB muestre el estado de la sesión.
+
+Incorpora los `hooks` de `integrations/codex/hooks.json` a `~/.codex/hooks.json`. Si usas una carpeta de ajustes propia, usa esa carpeta.
+
+### Abrir una sesión local [#local-session]
+
+El servidor de la app Codex es un proceso que da a otros programas acceso a las sesiones abiertas de Codex. Inícialo en una terminal.
+
+```sh
+codex app-server --listen unix://
+```
+
+Abre una sesión desde una segunda terminal.
+
+```sh
+codex --remote unix://
+```
+
+Usa otra terminal para Companion. Usa la misma carpeta de ajustes de Codex en todas las terminales. Para un socket personalizado, usa `unix://<path>` en los dos comandos anteriores. Define `SWB_CODEX_SOCKET` con esa ruta en la terminal de Companion.
+
+```sh
+swb companion connect https://swb.example.com --cap codex
+```
+
+Companion lee los eventos de sesión del servidor de la app. Comprueba que existe un destino `local:session:<companion>:codex:<session>`. Envía un mensaje corto de prueba al destino. Comprueba la respuesta con `result`.

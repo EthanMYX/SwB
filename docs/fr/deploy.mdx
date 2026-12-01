@@ -15,7 +15,7 @@ Suivez [Installation](/fr/docs/install).
 
 ## Déployer SwB
 
-Collez ce prompt dans un agent de code comme Claude Code ou Codex. L'agent vous aide à configurer SwB.
+Collez ce prompt dans un agent de terminal comme Claude Code ou Codex. L'agent vous aide à configurer SwB.
 
 <SetupPrompt name="deploy" lang="fr" />
 
@@ -26,7 +26,7 @@ Collez ce prompt dans un agent de code comme Claude Code ou Codex. L'agent vous 
 Installez Docker Compose 2.24 ou une version ultérieure. Il exécute SwB dans un conteneur. Exécutez ces commandes avec l'utilisateur propriétaire du dossier de données.
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -53,7 +53,7 @@ Un tunnel connecte votre serveur à Cloudflare et donne à SwB une adresse HTTPS
 
 ## Dans le cloud
 
-Utilisez une seule instance SwB avec un disque monté sur `/data`. Le disque conserve vos données quand l'instance redémarre. Vous trouverez les modèles et les scripts de chaque plateforme dans le [guide de déploiement](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy).
+Utilisez une seule instance SwB avec un disque monté sur `/data`. Le disque conserve vos données quand l'instance redémarre. Vous trouverez les modèles et les scripts de chaque plateforme dans le [guide de déploiement](https://github.com/ZhehanZhang/SwB/tree/main/deploy).
 
 <span id="déploiement-en-un-clic" />
 
@@ -75,7 +75,7 @@ Consultez les [tarifs actuels](https://fly.io/docs/about/pricing/) pour la factu
 
 ### Render [#render]
 
-Ouvrez le [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0). Le Blueprint crée un service web payant et un disque de 1 Go. Ouvrez **Environment** dans le service. Copiez `SWB_SETUP_CODE`.
+Ouvrez le [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB). Le Blueprint crée un service web payant et un disque de 1 Go. Ouvrez **Environment** dans le service. Copiez `SWB_SETUP_CODE`.
 
 ### Railway [#railway]
 

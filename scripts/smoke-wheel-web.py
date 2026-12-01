@@ -13,11 +13,16 @@ from zipfile import ZipFile
 import httpx
 
 from switchboard import USER_AGENT
+from switchboard.i18n import LOCALES, LOCALE_COOKIE, catalog
 from switchboard.sessions import SESSION_COOKIE
 
 
 with ZipFile(sys.argv[1]) as wheel:
     index = wheel.read("switchboard/static/app/index.html")
+    assert "switchboard/locales/_locales.json" in wheel.namelist()
+    for locale in LOCALES:
+        assert f"switchboard/locales/{locale}.json" in wheel.namelist()
+        assert catalog(locale).keys() == catalog("en").keys()
 
 with socket.socket() as probe:
     probe.bind(("127.0.0.1", 0))
@@ -68,6 +73,10 @@ with subprocess.Popen([swb, "up"], env=env, stdout=subprocess.PIPE, stderr=subpr
             assert all(token not in line for line in startup_logs)
             login_page = client.get(f"{origin}/login")
             assert login_page.status_code == 200 and login_page.content == index
+            localized_login = client.get(f"{origin}/login?lang=ja")
+            assert localized_login.content == index.replace(b'<html lang="en">', b'<html lang="ja">', 1)
+            assert localized_login.cookies.get(LOCALE_COOKIE) == "ja"
+            client.cookies.delete(LOCALE_COOKIE)
             session = client.post(f"{origin}/auth/link", json={"token": token}, headers={"Origin": origin})
             assert session.status_code == 204
             replay = client.post(f"{origin}/auth/link", json={"token": token}, headers={"Origin": origin})

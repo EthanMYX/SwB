@@ -1,3 +1,5 @@
+import { useFormat, useT } from "../../i18n"
+import type { MessageKey, Translate } from "../../i18n/runtime"
 import { useEffect, useRef, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { X } from "lucide-react"
@@ -11,13 +13,43 @@ import { Select } from "@/components/ui/select"
 import { sessionQuery } from "@/lib/api"
 import { applyMemoryAction, fetchMemoryDetail, fetchMoveScopes, type MemoryAction, type MemoryNote } from "./api"
 import { Time } from "@/components/time"
-import { Author, scopeName } from "./display"
+import { Author, useScopeName } from "./display"
+
+const confirmationLabels = {
+  move: "memory.note.confirmMove",
+  rename: "memory.note.confirmRename",
+  promote: "memory.note.confirmPromote",
+  delete: "memory.note.confirmDelete",
+} as const
+
+const revisionActions: Readonly<Partial<Record<string, MessageKey>>> = {
+  append: "memory.revision.append",
+  create: "memory.revision.create",
+  delete: "memory.revision.delete",
+  edit: "memory.revision.edit",
+  insert: "memory.revision.insert",
+  rename: "memory.revision.rename",
+  replace: "memory.revision.replace",
+  sync: "memory.revision.sync",
+}
+
+function revisionLabel(action: string, t: Translate) {
+  const key = Object.hasOwn(revisionActions, action) ? revisionActions[action] : undefined
+  if (key) return t(key)
+  const move = /^move (\S+) -> (\S+)$/.exec(action)
+  if (move) return t("memory.revision.move", { from: move[1], arrow: "->", to: move[2] })
+  const restore = /^restore (\d+)$/.exec(action)
+  return restore ? t("memory.revision.restore", { revision: restore[1] }) : action
+}
 
 export function NoteInspector({ note, onClose, onRelocate }: {
   note: MemoryNote
   onClose: () => void
   onRelocate: (scope: string) => void
 }) {
+  const t = useT()
+  const format = useFormat()
+  const scopeName = useScopeName()
   const client = useQueryClient()
   const { data: session } = useQuery(sessionQuery)
   const csrf = session?.signed_in ? session.csrf : null
@@ -52,7 +84,7 @@ export function NoteInspector({ note, onClose, onRelocate }: {
       if (saved.kind === "delete") {
         client.removeQueries({ queryKey: ["memory", "detail", note.id], exact: true })
         onClose()
-        toast.success("Note deleted.")
+        toast.success(t("memory.note.deleted"))
       } else {
         if (saved.kind === "move" || saved.kind === "promote") {
           onRelocate(saved.kind === "move" ? saved.toScope : "general")
@@ -62,11 +94,11 @@ export function NoteInspector({ note, onClose, onRelocate }: {
         setToScope("")
         setRestoreRev(null)
         toast.success({
-          edit: "Note saved.",
-          rename: "Path saved.",
-          restore: "Revision restored.",
-          promote: "Note promoted to general.",
-          move: "Note moved.",
+          edit: t("memory.note.saved"),
+          rename: t("memory.note.pathSaved"),
+          restore: t("memory.note.revisionRestored"),
+          promote: t("memory.note.promoted", { scope: scopeName("general") }),
+          move: t("memory.note.moved"),
         }[saved.kind])
       }
     },
@@ -110,76 +142,76 @@ export function NoteInspector({ note, onClose, onRelocate }: {
           <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
             <Dialog.Title className="text-heading-md wrap-anywhere">{entry?.title ?? note.title}</Dialog.Title>
             <Dialog.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close note" disabled={mutation.isPending}>
+              <Button variant="ghost" size="icon" aria-label={t("memory.note.close")} disabled={mutation.isPending}>
                 <X aria-hidden />
               </Button>
             </Dialog.Close>
           </div>
           <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4">
-            {detail.isPending ? <DataState kind="loading" message="Loading note…" />
+            {detail.isPending ? <DataState kind="loading" message={t("memory.note.loading")} />
               : detail.isError ? (
-                <DataState kind="error" message="Note unavailable." onRetry={() => void detail.refetch()} />
+                <DataState kind="error" message={t("memory.note.unavailable")} onRetry={() => void detail.refetch()} />
               ) : entry && (
                 <>
                   <dl className="grid grid-cols-auto-fill items-baseline gap-x-3 gap-y-2 border-b pb-4 text-label-sm">
                     {entry.key && <>
-                      <dt className="text-muted-foreground">Key</dt>
+                      <dt className="text-muted-foreground">{t("memory.key")}</dt>
                       <dd className="font-mono break-all">{entry.key}</dd>
                     </>}
-                    <dt className="text-muted-foreground">Path</dt>
+                    <dt className="text-muted-foreground">{t("memory.note.path")}</dt>
                     <dd className="font-mono wrap-anywhere">{entry.path}</dd>
-                    <dt className="text-muted-foreground">Scope</dt>
+                    <dt className="text-muted-foreground">{t("memory.note.scope")}</dt>
                     <dd className="font-mono break-all">{scopeName(scope)}</dd>
-                    <dt className="text-muted-foreground">Namespace</dt>
+                    <dt className="text-muted-foreground">{t("memory.note.namespace")}</dt>
                     <dd className="font-mono break-all">{entry.namespace}</dd>
-                    <dt className="text-muted-foreground">Created by</dt>
+                    <dt className="text-muted-foreground">{t("memory.note.createdBy")}</dt>
                     <dd><Author source={entry.created_by} /></dd>
-                    <dt className="text-muted-foreground">Changed by</dt>
+                    <dt className="text-muted-foreground">{t("memory.note.changedBy")}</dt>
                     <dd><Author source={entry.content_by} /></dd>
                     {entry.sync_source && <>
-                      <dt className="text-muted-foreground">Synced from</dt>
+                      <dt className="text-muted-foreground">{t("memory.note.syncedFrom")}</dt>
                       <dd className="wrap-anywhere">{entry.sync_source}</dd>
                     </>}
-                    <dt className="text-muted-foreground">Updated</dt>
+                    <dt className="text-muted-foreground">{t("memory.updated")}</dt>
                     <dd><Time value={entry.updated_at} /></dd>
                     {!!entry.tags.length && <>
-                      <dt className="text-muted-foreground">Tags</dt>
-                      <dd className="break-words">{entry.tags.join(", ")}</dd>
+                      <dt className="text-muted-foreground">{t("memory.note.tags")}</dt>
+                      <dd className="break-words">{format.list(entry.tags, { type: "unit", style: "short" })}</dd>
                     </>}
                   </dl>
                   {action === "edit" ? (
-                    <form className="space-y-3 pt-4" aria-label="Edit note" onSubmit={(event) => {
+                    <form className="space-y-3 pt-4" aria-label={t("memory.note.editNote")} onSubmit={(event) => {
                       event.preventDefault()
                       if (draft.title.trim() && !mutation.isPending) {
                         mutation.mutate({ kind: "edit", ...draft, tags: draft.tags.split(",").map(tag => tag.trim()).filter(Boolean) })
                       }
                     }}>
-                      <Field label="Title">
+                      <Field label={t("memory.note.title")}>
                         <Input ref={titleInput} required maxLength={200} value={draft.title} disabled={mutation.isPending}
                           onChange={(event) => setDraft({ ...draft, title: event.target.value })} />
                       </Field>
-                      <Field label="Tags">
+                      <Field label={t("memory.note.tags")}>
                         <Input value={draft.tags} disabled={mutation.isPending}
                           onChange={event => setDraft({ ...draft, tags: event.target.value })} />
                       </Field>
-                      <Field label="Body">
+                      <Field label={t("memory.note.body")}>
                         <textarea className="min-h-32 w-full rounded-md border border-border-strong bg-surface px-3 py-2 text-body-md"
                           maxLength={20_000} value={draft.body} disabled={mutation.isPending}
                           onChange={(event) => setDraft({ ...draft, body: event.target.value })} />
                       </Field>
-                      {mutation.isError && <p role="alert" className="text-body-sm text-destructive">Try saving the note again.</p>}
+                      {mutation.isError && <p role="alert" className="text-body-sm text-destructive">{t("memory.note.saveFailed")}</p>}
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" type="submit" disabled={!draft.title.trim() || mutation.isPending}>
-                          {mutation.isPending ? "Saving…" : "Save"}
+                          {mutation.isPending ? t("memory.saving") : t("memory.save")}
                         </Button>
-                        <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => startAction(null)}>Cancel</Button>
+                        <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => startAction(null)}>{t("memory.cancel")}</Button>
                       </div>
                     </form>
                   ) : entry.body && <div className="py-4 text-body-sm leading-6 whitespace-pre-wrap wrap-anywhere">
                     {entry.body}
                   </div>}
                   {action !== "edit" && !!entry.history.length && (
-                    <Disclosure summary="History" className="border-t py-3" summaryProps={{ onClick: (event) => {
+                    <Disclosure summary={t("memory.note.history")} className="border-t py-3" summaryProps={{ onClick: (event) => {
                         if (action === "restore") {
                           event.preventDefault()
                           if (!mutation.isPending) startAction(null)
@@ -190,7 +222,7 @@ export function NoteInspector({ note, onClose, onRelocate }: {
                           <li key={revision.rev} className="py-2">
                             <div className="flex items-center justify-between gap-3">
                               <div className="min-w-0 space-y-1">
-                                <p className="capitalize wrap-anywhere">{revision.action}</p>
+                                <p className="capitalize wrap-anywhere">{revisionLabel(revision.action, t)}</p>
                                 <div className="flex flex-wrap gap-x-2 text-muted-foreground">
                                   <Author source={revision.source} compact />
                                   <Time value={revision.at} />
@@ -199,21 +231,21 @@ export function NoteInspector({ note, onClose, onRelocate }: {
                               {csrf && <Button size="sm" variant="outline" disabled={!!action} onClick={(event) => {
                                 startAction("restore", event.currentTarget)
                                 setRestoreRev(revision.rev)
-                              }}>Restore</Button>}
+                              }}>{t("memory.restore")}</Button>}
                             </div>
                             {action === "restore" && restoreRev === revision.rev && (
-                              <form ref={confirmation} tabIndex={-1} aria-label="Confirm restore" className="mt-3 space-y-2"
+                              <form ref={confirmation} tabIndex={-1} aria-label={t("memory.note.confirmRestore")} className="mt-3 space-y-2"
                                 onSubmit={(event) => {
                                   event.preventDefault()
                                   if (!mutation.isPending) mutation.mutate({ kind: "restore", rev: revision.rev })
                                 }}>
-                                <p className="text-body-sm">Restore revision?</p>
-                                {mutation.isError && <p role="alert" className="text-body-sm text-destructive">Try restoring the revision again.</p>}
+                                <p className="text-body-sm">{t("memory.note.restoreRevisionQuestion")}</p>
+                                {mutation.isError && <p role="alert" className="text-body-sm text-destructive">{t("memory.note.restoreFailed")}</p>}
                                 <div className="flex flex-wrap gap-2">
                                   <Button type="submit" size="sm" disabled={mutation.isPending}>
-                                    {mutation.isPending ? "Restoring…" : "Restore revision"}
+                                    {mutation.isPending ? t("memory.restoring") : t("memory.note.restoreRevision")}
                                   </Button>
-                                  <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => startAction(null)}>Cancel</Button>
+                                  <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => startAction(null)}>{t("memory.cancel")}</Button>
                                 </div>
                               </form>
                             )}
@@ -223,17 +255,17 @@ export function NoteInspector({ note, onClose, onRelocate }: {
                     </Disclosure>
                   )}
                   {csrf && action !== "edit" && action !== "restore" && (
-                    <section aria-label="Note actions" className="border-t pt-4">
+                    <section aria-label={t("memory.note.actions")} className="border-t pt-4">
                       {!action ? (
                         <div ref={actionButtons} className="flex flex-wrap items-center gap-2">
-                          <Button size="sm" variant="outline" data-action="edit" onClick={(event) => startAction("edit", event.currentTarget)}>Edit</Button>
-                          <Button size="sm" variant="outline" data-action="rename" onClick={event => startAction("rename", event.currentTarget)}>Rename path</Button>
-                          {scope !== "general" && <Button size="sm" variant="outline" data-action="promote" onClick={(event) => startAction("promote", event.currentTarget)}>Promote</Button>}
-                          <Button size="sm" variant="outline" data-action="move" onClick={(event) => startAction("move", event.currentTarget)}>Move</Button>
-                          <Button size="sm" variant="ghost" data-action="delete" className="text-destructive" onClick={(event) => startAction("delete", event.currentTarget)}>Delete</Button>
+                          <Button size="sm" variant="outline" data-action="edit" onClick={(event) => startAction("edit", event.currentTarget)}>{t("memory.note.edit")}</Button>
+                          <Button size="sm" variant="outline" data-action="rename" onClick={event => startAction("rename", event.currentTarget)}>{t("memory.note.renamePath")}</Button>
+                          {scope !== "general" && <Button size="sm" variant="outline" data-action="promote" onClick={(event) => startAction("promote", event.currentTarget)}>{t("memory.note.promote")}</Button>}
+                          <Button size="sm" variant="outline" data-action="move" onClick={(event) => startAction("move", event.currentTarget)}>{t("memory.note.move")}</Button>
+                          <Button size="sm" variant="ghost" data-action="delete" className="text-destructive" onClick={(event) => startAction("delete", event.currentTarget)}>{t("memory.note.delete")}</Button>
                         </div>
                       ) : (
-                        <form ref={confirmation} tabIndex={-1} aria-label={`Confirm ${action}`} className="space-y-3" onSubmit={(event) => {
+                        <form ref={confirmation} tabIndex={-1} aria-label={t(confirmationLabels[action])} className="space-y-3" onSubmit={(event) => {
                           event.preventDefault()
                           if (mutation.isPending) return
                           if (action === "move") {
@@ -243,33 +275,33 @@ export function NoteInspector({ note, onClose, onRelocate }: {
                           } else mutation.mutate({ kind: action })
                         }}>
                           {action === "move" ? (
-                            projects.isPending ? <DataState kind="loading" message="Loading projects…" className="py-0" />
+                            projects.isPending ? <DataState kind="loading" message={t("memory.note.loadingProjects")} className="py-0" />
                               : projects.isError ? (
-                                <DataState kind="error" message="Projects unavailable." onRetry={() => void projects.refetch()} className="py-0" />
+                                <DataState kind="error" message={t("memory.note.projectsUnavailable")} onRetry={() => void projects.refetch()} className="py-0" />
                               ) : destinations.length ? (
-                                <Field label="Move to project">
+                                <Field label={t("memory.note.moveToProject")}>
                                   <Select
-                                    label="Move to project"
+                                    label={t("memory.note.moveToProject")}
                                     value={toScope}
                                     disabled={mutation.isPending}
                                     onValueChange={(value) => { setToScope(value); mutation.reset() }}
                                     className="w-full"
-                                    options={[{ value: "", label: "Select a project" },
+                                    options={[{ value: "", label: t("memory.note.selectProject") },
                                       ...destinations.map((value) => ({ value, label: scopeName(value) }))]}
                                   />
                                 </Field>
-                              ) : <DataState kind="empty" message="0 other projects" className="py-0" />
+                              ) : <DataState kind="empty" message={t.plural("memory.note.otherProjectCount", 0)} className="py-0" />
                           ) : null}
                           {action === "rename" && (
-                            <Field label="Path">
+                            <Field label={t("memory.note.path")}>
                               <Input ref={pathInput} required maxLength={250} value={path} disabled={mutation.isPending}
                                 onChange={event => { setPath(event.target.value); mutation.reset() }} />
                             </Field>
                           )}
                           {mutation.isError && (
                             <p role="alert" className="text-body-sm text-destructive">
-                              {action === "rename" ? "Check the path and try again."
-                                : action === "delete" ? "Try deleting the note again." : action === "promote" ? "Try promoting the note again." : "Try moving the note again."}
+                              {action === "rename" ? t("memory.note.checkPath")
+                                : action === "delete" ? t("memory.note.deleteFailed") : action === "promote" ? t("memory.note.promoteFailed") : t("memory.note.moveFailed")}
                             </p>
                           )}
                           <div className="flex flex-wrap gap-2">
@@ -280,10 +312,10 @@ export function NoteInspector({ note, onClose, onRelocate }: {
                               disabled={mutation.isPending || (action === "move" && !validDestination)
                                 || (action === "rename" && !validPath)}
                             >
-                              {mutation.isPending ? "Saving…" : action === "rename" ? "Save"
-                                : action === "delete" ? "Delete note" : action === "promote" ? "Promote to general" : "Move note"}
+                              {mutation.isPending ? t("memory.saving") : action === "rename" ? t("memory.save")
+                                : action === "delete" ? t("memory.note.deleteNote") : action === "promote" ? t("memory.note.promoteToScope", { scope: scopeName("general") }) : t("memory.note.moveNote")}
                             </Button>
-                            <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => startAction(null)}>Cancel</Button>
+                            <Button size="sm" variant="ghost" disabled={mutation.isPending} onClick={() => startAction(null)}>{t("memory.cancel")}</Button>
                           </div>
                         </form>
                       )}

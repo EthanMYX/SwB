@@ -3,15 +3,17 @@ title: MCP-Client
 description: Verbinden Sie einen MCP-Client mit einem lokalen Inhaberschlüssel oder einem Kopplungscode.
 ---
 
-MCP ist der Standard, über den eine App externe Tools nutzt. Diese Anleitung koppelt eine App über einen Schlüssel mit SwB.
+Ein MCP-Client verbindet eine App mit Werkzeugen wie SwB.
+
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
 
 ## Voraussetzungen
 
-Verwenden Sie eine App, die Remote-MCP über Streamable HTTP unterstützt. Mit diesem Verfahren rufen Apps Tools über das Web auf. Die App muss außerdem eigene Anfrage-Header für den Schlüssel unterstützen. Sie brauchen einen Inhaber-Client von SwB oder ein Terminal auf dem SwB-Computer.
+Verwenden Sie eine App, die entfernte MCP-Aufrufe per Streamable HTTP unterstützt. Speichern Sie den Autorisierungsheader in den privaten Einstellungen.
 
 Um SwB auf demselben Computer wie die App zu starten, führen Sie `uvx swb.one up` in einem leeren Ordner aus. Öffnen Sie den Einmal-Anmeldelink aus Ihrem Terminal. Weitere Möglichkeiten beschreibt [Installation](/de/docs/install).
 
-Claude, ChatGPT, Grok und Coding-Agenten haben eigene Seiten mit OAuth-Anmeldung. Verwenden Sie für diese Apps die jeweilige Seite.
+Für Claude, ChatGPT, Grok oder einen [Terminal-Agenten](/de/docs/setup/coding-agent) gilt die Anleitung der jeweiligen App.
 
 ## Einrichtungsprompt kopieren
 
@@ -35,7 +37,7 @@ Nennen Sie dem Agenten einen kurzen Namen für die App, zum Beispiel `notes-bot`
 Bitten Sie einen Inhaber-Agenten von SwB, `connect_code` mit dem App-Namen aufzurufen. Alternativ führen Sie im SwB-Instanzordner `uvx swb.one connect mcp-client --choose agent=notes-bot` aus. Ersetzen Sie `notes-bot` durch den Namen Ihrer App.
 ### Schlüssel abrufen
 
-Öffnen Sie auf dem Computer, auf dem die App läuft, einen privaten Ordner im Terminal. Ersetzen Sie `https://swb.example.com` durch Ihre SwB-Adresse. Behalten Sie `/connect` am Ende bei. Für ein lokales SwB verwenden Sie `http://localhost:8870/connect` mit dem Port, der beim Start erscheint. Geben Sie den Kopplungscode innerhalb von 10 Minuten an der verdeckten Eingabeaufforderung ein.
+Öffnen Sie auf dem Computer, auf dem die App läuft, einen privaten Ordner im Terminal. Behalten Sie `/connect` am Ende bei. Für ein lokales SwB verwenden Sie `http://localhost:8870/connect` mit dem Port, der beim Start erscheint. Geben Sie den Kopplungscode innerhalb von 10 Minuten an der verdeckten Eingabeaufforderung ein.
 
 ```bash
 bash -c '
@@ -58,6 +60,10 @@ Fügen Sie in den MCP-Einstellungen der App einen Server namens `swb` hinzu. Wä
 
 Fügen Sie in den privaten Einstellungen der App den Header `Authorization: Bearer <key>` hinzu. Löschen Sie `.swb-pairing.json`, nachdem Sie den Schlüssel gespeichert haben.
 
+## Verbindung prüfen
+
+Bitten Sie den neuen Agenten, `setup_test` aufzurufen. Bitten Sie den als Inhaber angemeldeten Agenten, `connect_list` aufzurufen und den Zeitpunkt des letzten Aufrufs des neuen Schlüssels zu prüfen. Lassen Sie den neuen Agenten den Test mit `inbox` lesen und mit `reply` antworten.
+
 ## Das macht der Agent
 
 Der Agent ruft `connect(what="mcp-client")` mit der Inhaber-Anmeldung auf. SwB gibt die MCP-Adresse zurück und fragt nach dem App-Namen. Der Agent ruft `connect` erneut mit `choose={"agent":"notes-bot"}` auf.
@@ -74,10 +80,6 @@ Im Terminal auf dem SwB-Server liefert `swb connect mcp-client --choose agent=no
 | Agentenschlüssel | Die Antwort auf `POST /connect`, einmalig | Beginnt mit `swb_` | Der Header `Authorization` in den privaten Einstellungen der App |
 
 Speichern Sie den Schlüssel in den privaten Einstellungen der App. SwB speichert statt des Schlüssels selbst nur einen Hash.
-
-## Verbindung prüfen
-
-Bitten Sie den neuen Agenten, `inbox` aufzurufen. Bitten Sie den als Inhaber angemeldeten Agenten, `connect_list` aufzurufen und den Zeitpunkt des letzten Aufrufs des neuen Schlüssels zu prüfen. Lassen Sie den Inhaber-Agenten eine Testnachricht an `agent:notes-bot` senden. Lassen Sie den neuen Agenten sie mit `inbox` lesen und mit `reply` antworten.
 
 ## Probleme beheben
 

@@ -13,7 +13,7 @@ See [Updating](/docs/updating) to update an existing deployment.
 
 ## Deploy SwB
 
-Paste this prompt into a coding agent such as Claude Code or Codex. The agent helps you set up SwB.
+Paste this prompt into a terminal agent such as Claude Code or Codex. The agent helps you set up SwB.
 
 <SetupPrompt name="deploy" lang="en" />
 
@@ -24,7 +24,7 @@ Paste this prompt into a coding agent such as Claude Code or Codex. The agent he
 Install Docker Compose 2.24 or later. It runs SwB in a container. Run these commands as the user who owns the data folder.
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -51,7 +51,7 @@ A tunnel connects your server to Cloudflare and gives SwB a public HTTPS address
 
 ## In the cloud
 
-Use one SwB instance with a disk mounted at `/data`. The disk keeps your data when the instance restarts. Find platform templates and scripts in the [deployment guide](https://github.com/ZhehanZhang/SwB/tree/release/1.0/deploy).
+Use one SwB instance with a disk mounted at `/data`. The disk keeps your data when the instance restarts. Find platform templates and scripts in the [deployment guide](https://github.com/ZhehanZhang/SwB/tree/main/deploy).
 
 ### One-click deploy [#one-click-deploy]
 
@@ -71,7 +71,7 @@ See the [current rates](https://fly.io/docs/about/pricing/) for billing details.
 
 ### Render [#render]
 
-Open the [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0). The Blueprint creates a paid web service and a 1 GB disk. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
+Open the [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB). The Blueprint creates a paid web service and a 1 GB disk. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
 
 ### Railway [#railway]
 

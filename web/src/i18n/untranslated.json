@@ -1,0 +1,864 @@
+{
+  "about.build.commit": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "about.build.packageVersion": {
+    "reason": "The package identifier and version stay in package order."
+  },
+  "about.build.version": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "about.links.audit": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "about.links.heading": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "about.links.openSource": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "about.links.repository": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "about.links.website": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "about.links.withDetail": {
+    "reason": "The label and file or URL are each localized or literal separately."
+  },
+  "agents.field.agent": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "agents.field.status": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "agents.kind.captain": {
+    "reason": "Captain is the Capy agent kind name."
+  },
+  "agents.kind.dot": {
+    "reason": "Dot is the agent kind name."
+  },
+  "agents.kind.routine": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "agents.list.count.one": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "agents.list.count.other": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "agents.list.kindProjects": {
+    "reason": "The slash separates a localized kind from project names."
+  },
+  "agents.setup.guide": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "agents.setup.webhooks": {
+    "reason": "Webhook is the glossary term in these locales.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "agents.tabs.routines": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "agents.tabs.tokens": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "audit.event.move.memoryToTarget": {
+    "reason": "Placeholders and punctuation only.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "audit.event.sentence.state": {
+    "reason": "Placeholders and punctuation only.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "audit.event.sentence.stateOnly": {
+    "reason": "Placeholders and punctuation only.",
+    "locales": [
+      "es",
+      "fr",
+      "de",
+      "ko"
+    ]
+  },
+  "audit.event.sentence.subject": {
+    "reason": "Placeholders and punctuation only.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "audit.event.sentence.subjectAndState": {
+    "reason": "Placeholders and punctuation only.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "audit.event.state.error": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es"
+    ]
+  },
+  "audit.group.messages": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "audit.group.routes": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "audit.group.tokens": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "audit.webOrigin": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "channelModes.details": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "channelModes.triage": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "connections.bot": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "connections.emptyWebhooks": {
+    "reason": "Webhook is the glossary term in these locales.",
+    "locales": [
+      "es"
+    ]
+  },
+  "connections.imessage.mac": {
+    "reason": "Mac is the Apple product name."
+  },
+  "connections.matrix.homeserver": {
+    "locales": [
+      "de"
+    ],
+    "reason": "The same word is standard in this locale."
+  },
+  "connections.secret": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "connections.socketMode": {
+    "reason": "Slack feature name.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "connections.type": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "connections.url": {
+    "reason": "URL stays literal."
+  },
+  "connections.webhook.name": {
+    "reason": "Webhook is the glossary term in these locales.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "connections.workspace": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "connections.workspaces": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "console.mode": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "console.name": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "identity.capyCaptain": {
+    "reason": "Captain is the Capy agent kind name.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "de",
+      "ko",
+      "ja"
+    ]
+  },
+  "identity.webhook": {
+    "reason": "Webhook is the glossary term in these locales.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de",
+      "ja"
+    ]
+  },
+  "inbox.actions": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.approval.quote": {
+    "reason": "Quotation punctuation is shared by multiple locales.",
+    "locales": [
+      "zh-Hans",
+      "ko"
+    ]
+  },
+  "inbox.conversation": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.conversationCount.one": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.conversationCount.other": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.conversations": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.filter.block": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "inbox.filter.conversation": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.filter.message": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.filter.status": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "inbox.itemKind.conversation": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.itemKind.error": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es"
+    ]
+  },
+  "inbox.itemKind.message": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.itemKind.slackMention": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.message": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.messageCount.one": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.messageCount.other": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.messageUnnamed": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.messages": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.provenance.message": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.provenance.status": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "inbox.provenance.thread": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "inbox.senderKind.agent": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "inbox.status": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "inbox.time.days": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es"
+    ]
+  },
+  "inbox.time.hours": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "inbox.time.minutes": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "memory.backup.branch": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "memory.backup.repository": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "memory.backup.status": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "memory.generalScope": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es"
+    ]
+  },
+  "memory.group.agents": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "memory.noteCount.one": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "memory.noteCount.other": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "nav.agents": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "nav.audit": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "nav.navigation": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "nav.tokens": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "overview.project.conversations.one": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "overview.project.conversations.other": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "overview.runtime.minutes.one": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "overview.runtime.minutes.other": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "project.date.dateTime": {
+    "reason": "Intl formats the date and time values separately."
+  },
+  "project.facts.noteCount.one": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "project.facts.noteCount.other": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "project.history.audit": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "project.history.outcome": {
+    "reason": "Both values are localized independently and parentheses may stay.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "project.history.result.error": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es"
+    ]
+  },
+  "project.routes.heading": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "project.routes.status": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "search.commandKey": {
+    "reason": "Keyboard key name.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "ko",
+      "ja"
+    ]
+  },
+  "select.labelWithValue": {
+    "reason": "Placeholders and punctuation only."
+  },
+  "server.board.block.chatgptDots": {
+    "reason": "Dot is the agent kind name.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "ko",
+      "ja"
+    ]
+  },
+  "server.board.role.agent": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "server.board.role.dot": {
+    "reason": "Dot is the agent kind name.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "server.board.role.routine": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "fr"
+    ]
+  },
+  "server.board.role.session": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "server.display.captain": {
+    "reason": "Captain is the Capy agent kind name."
+  },
+  "server.inbox.location.threadInChannel": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "server.inbox.title.github.issues": {
+    "reason": "GitHub event name as GitHub labels it.",
+    "locales": [
+      "es",
+      "de",
+      "ja"
+    ]
+  },
+  "server.inbox.title.github.pullRequest": {
+    "reason": "GitHub event name as GitHub labels it.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "server.inbox.title.github.push": {
+    "reason": "GitHub event name as GitHub labels it.",
+    "locales": [
+      "es",
+      "fr",
+      "de"
+    ]
+  },
+  "settings.devices.offline": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "settings.devices.online": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "settings.hosts": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "settings.hosts.host": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "settings.hosts.uptimeDays": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es"
+    ]
+  },
+  "settings.hosts.uptimeHours": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "settings.hosts.uptimeMinutes": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "settings.hosts.uptimeSeconds": {
+    "reason": "Unit symbol.",
+    "locales": [
+      "es",
+      "fr"
+    ]
+  },
+  "settings.passkeys.defaultName": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "settings.server": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  },
+  "settings.server.dataLocation": {
+    "reason": "The values are paths separated by punctuation.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant",
+      "es",
+      "fr",
+      "de",
+      "ko"
+    ]
+  },
+  "settings.server.version": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "tokens.credential.appId": {
+    "reason": "Platform field name as the platform labels it.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "tokens.credential.hook": {
+    "reason": "Platform field name as the platform labels it.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "tokens.credential.sinkUrl": {
+    "reason": "URL stays literal.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "tokens.credential.token": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es",
+      "de"
+    ]
+  },
+  "tokens.credential.webhookUrl": {
+    "reason": "URL stays literal.",
+    "locales": [
+      "zh-Hans",
+      "zh-Hant"
+    ]
+  },
+  "tokens.identity": {
+    "reason": "Both names are data and comma punctuation may stay.",
+    "locales": [
+      "es",
+      "fr",
+      "de",
+      "ko"
+    ]
+  },
+  "tokens.requests.timeSeparator": {
+    "reason": "Comma punctuation can remain the same across locales.",
+    "locales": [
+      "es",
+      "fr",
+      "de",
+      "ko"
+    ]
+  },
+  "tokens.scope.agent": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr",
+      "de"
+    ]
+  },
+  "tokens.scope.general": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "es"
+    ]
+  },
+  "tokens.stored.actions": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "fr"
+    ]
+  },
+  "tokens.stored.name": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de"
+    ]
+  }
+}

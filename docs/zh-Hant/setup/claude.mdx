@@ -3,7 +3,9 @@ title: Claude
 description: 把 SwB 新增為 Claude 帳號的自訂連接器。
 ---
 
-連接器讓 Claude 能使用外部服務的工具。有了 SwB 連接器，Claude 就能讀取你的專案、把工作傳送給其他代理，並回覆訊息。
+你可以在 Claude 應用程式或網站使用這個 AI 助理。連接器讓 Claude 能使用外部服務的工具。使用 SwB 連接器後，Claude 可以讀取你的專案、傳送工作給其他代理和回覆訊息。
+
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
 
 ## 開始之前
 
@@ -33,7 +35,7 @@ https://swb.example.com/mcp
 ```
 ### 保留預設的登入設定
 
-選取 **Continue**，檢視登入設定。在 **Authentication** 下選取 **Sign in now**，在 **OAuth client** 下選取 **Use Claude’s published identity (Recommended)**。**Request headers** 留空。
+選取 **Continue** 以查看登入設定。在 **Authentication** 下選取 **Sign in now**。在 **OAuth client** 下選取 **Use Claude’s published identity (Recommended)**。將 **Request headers** 留空。
 ### 新增並連接
 
 按一下 **Add**。如果清單中的 SwB 顯示 **Connect**，按一下 **Connect**。
@@ -64,19 +66,19 @@ https://swb.example.com/mcp
 
 在聊天中選取 **+** → **Connectors**，啟用 SwB。如果是 Claude Project，使用協調者聊天。
 
+透過 [Claude Projects](/zh-Hant/docs/setup/claude-project) 從 SwB 啟動已儲存的任務。
+
 ## 代理會做什麼
 
-代理呼叫 `connect(what="claude")`。SwB 會回傳 MCP 網址，並說明能否使用 OAuth。使用 OAuth 時，由你在瀏覽器中核准存取。
+代理呼叫 `connect(what="claude")`。SwB 會回傳 MCP 網址，並說明能否使用 OAuth。使用 OAuth 時，由你在瀏覽器中核准存取。Claude 透過 OAuth 以 `claude` 的身分登入。
 
 代理會把點選路徑和網址交給你。你核准後，代理再次呼叫 `connect`，SwB 會回覆用戶端已登入。
 
 ## 加入 SwB 技能
 
-在 Claude.ai 中開啟 **Plugins**。在舊版介面中，開啟 **Customize** → **Plugins**。選取 **Add** → **Add marketplace**。輸入 `ZhehanZhang/SwB`。選取 **SwB**，再按一下 **Add**。
+在 Claude.ai 中開啟 **Customize**。選取 **Plugins**。選取 **Add marketplace**。輸入 `ZhehanZhang/SwB`。選取 **SwB**。按一下 **Add**。
 
 Claude.ai 會載入外掛程式中的技能。Claude Projects 的新雲端執行緒也會從同一帳號載入這些技能。若要在對話中使用 MCP 工具，請使用上文介紹的 SwB 自訂連接器。
-
-若要使用特定版本，或工作區採用技能上傳方式，請使用發行版的 ZIP 檔。在 [GitHub Releases](https://github.com/ZhehanZhang/SwB/releases) 中開啟對應版本。在 **Assets** 下下載 `swb-routine.zip`。開啟 **Customize** → **Skills**。選取 **+** → **Create skill** → **Upload a skill**。上傳 ZIP 檔。啟用技能。
 
 ## 憑證
 
@@ -87,7 +89,7 @@ Claude.ai 會載入外掛程式中的技能。Claude Projects 的新雲端執行
 
 ## 檢查連線
 
-開啟 **Customize** → **Connectors**，確認 `SwB` 顯示為已連接。請 Claude 呼叫 `project_list`。如果回傳你的 SwB 專案清單，表示連線成功。
+開啟 **Customize** → **Connectors**。確認 `SwB` 顯示為已連線。請 Claude 呼叫 `project_list`。連線成功時，你會看到自己的 SwB 專案清單。
 
 ## 疑難排解
 

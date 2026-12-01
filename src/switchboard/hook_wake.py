@@ -106,14 +106,24 @@ code=$(int "$code" 0)
 ms=$(awk -v t="${took:-0}" 'BEGIN { printf "%d", t * 1000 }' 2>/dev/null)
 ms=$(int "$ms")
 
+failed_check() {
+  if [ $((now - last_ok)) -ge "$STALE_S" ] && [ "$stale" -eq 0 ]; then
+    stale=1
+    save
+    wake "$1" "{\"event\":\"stale\",\"since\":$last_ok,\"http\":$code}"
+  else
+    save
+    silent "$1" "{\"event\":\"error\",\"http\":$code,\"ms\":$ms}"
+  fi
+  exit 0
+}
+
 case "$code" in
   200)
-    p=$(jq -er '.pending | select(type == "number" and . >= 0 and . == floor)' "$body" 2>/dev/null) || p=
-    c=$(jq -er '.cursor | select(type == "number" and . >= 0 and . == floor)' "$body" 2>/dev/null) || c=
-    if [ -z "$p" ] || [ -z "$c" ]; then
-      silent "SwB sent an unreadable answer" "{\"event\":\"error\",\"http\":200,\"ms\":$ms}"
-      exit 0
-    fi
+    pair=$(jq -ers 'def position: type == "number" and . >= 0 and . == floor;
+      select(length == 1) | .[0] | select((.pending | position) and (.cursor | position)) | [.pending, .cursor] | @tsv' "$body" 2>/dev/null) ||
+      failed_check "SwB sent an unreadable answer"
+    read -r p c <<< "$pair"
     pending=$p
     cursor=$c
     tag=$(sed -n 's/^[Ee][Tt][Aa][Gg]:[[:space:]]*//p' "$head" | tr -d '\r' | tail -n 1)
@@ -138,15 +148,7 @@ case "$code" in
     exit 0
     ;;
   *)
-    if [ $((now - last_ok)) -ge "$STALE_S" ] && [ "$stale" -eq 0 ]; then
-      stale=1
-      save
-      wake "SwB is unreachable" "{\"event\":\"stale\",\"since\":$last_ok,\"http\":$code}"
-    else
-      save
-      silent "SwB is unreachable" "{\"event\":\"error\",\"http\":$code,\"ms\":$ms}"
-    fi
-    exit 0
+    failed_check "SwB is unreachable"
     ;;
 esac
 
@@ -183,6 +185,7 @@ class HookWake:
         self._tokens: dict[str, str] = {r["token_hash"]: r["agent"] for r in self.store.q("SELECT agent, token_hash FROM hook_wakes")}
         self._snapshots: dict[str, tuple[float, str, bytes]] = {}
         self._dirty: set[str] = set()
+        self.started_at = core.clock()
         self.last_seen: dict[str, float] = {}
         core.inbox.listeners.append(self._item_added)
         core.inbox.cursor_listeners.append(self._mark)
@@ -205,6 +208,7 @@ class HookWake:
         self._tokens = {h: a for h, a in self._tokens.items() if a != agent}
         self._tokens[digest] = agent
         self._snapshots.pop(agent, None)
+        self.last_seen.pop(agent, None)
         return token
 
     def revoke(self, agent: str) -> bool:
@@ -233,8 +237,20 @@ class HookWake:
             return {"configured": False}
         pending, cursor = self.unread(agent)
         seen = self.last_seen.get(agent)
-        return {"configured": True, "created_at": iso(row["created_at"]), "last_check": iso(seen) if seen else None,
-                "pending": pending, "cursor": cursor}
+        problem = self._problem(agent, row["created_at"], pending)
+        return {"configured": True, "created_at": iso(row["created_at"]), "last_check": iso(seen) if seen is not None else None,
+                "last_check_age_s": max(0, int(self.core.clock() - seen)) if seen is not None else None,
+                "pending": pending, "cursor": cursor, **({"problem": problem} if problem else {})}
+
+    def problems(self) -> list[str]:
+        return [problem for row in self.rows()
+                if (problem := self._problem(row["agent"], row["created_at"], self.unread(row["agent"])[0]))]
+
+    def _problem(self, agent: str, created: float, pending: int) -> str | None:
+        age = int(self.core.clock() - self.last_seen.get(agent, max(created, self.started_at)))
+        if pending and age >= STALE_S:
+            return f"Muse hook for {agent} last checked at least {age} seconds ago. {pending} unread items wait."
+        return None
 
     # Unread counts -----------------------------------------------------------------------
 

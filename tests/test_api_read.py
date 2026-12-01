@@ -199,6 +199,8 @@ def test_agent_inventory_has_discovered_targets_and_only_credential_metadata(mak
                                            "dots": {"delivery": "mailbox", "dots": {"research": {"name": "Research"}}}})
     routine_token = "sk-ant-oat01-" + "x" * 35
     core, client = make(config, env=default_env())
+    core.routes.set(destination="capy", agent=None, project=None, target={"captain": CAPTAIN}, defaults=None,
+                    allow_override=False, note="", by="owner")
     core.projects.create(slug="context", name="Context")
     block = core.blocks["claude-routine"]
     block.add(fire="trig_CONFIG", token=routine_token, project="context", name="claude-context", agent="claude", actor="owner")
@@ -229,6 +231,8 @@ def test_agent_inventory_has_discovered_targets_and_only_credential_metadata(mak
 
 def test_captain_avatars_are_same_origin_on_console_reads(make):
     core, client = make()
+    core.routes.set(destination="capy", agent=None, project=None, target={"captain": CAPTAIN}, defaults=None,
+                    allow_override=False, note="", by="owner")
     captain = f"capy:captain:{CAPTAIN}"
     thread = f"capy:thread:{CAPTAIN}"
     core.projects.create(slug="context", name="Context")
@@ -247,8 +251,8 @@ def test_captain_avatars_are_same_origin_on_console_reads(make):
     inventory = {row["id"]: row for row in get(client, "/agents")["captains"]}
     url = targets[CAPTAIN]["avatar_url"].removeprefix(PUBLIC)
     assert url.startswith("/avatars/") and "?v=" in url and inventory[CAPTAIN]["avatar_url"] == url
-    other_url = inventory[CAPTAIN2]["avatar_url"]
-    assert other_url == targets[CAPTAIN2]["avatar_url"].removeprefix(PUBLIC)
+    other_url = targets[CAPTAIN2]["avatar_url"].removeprefix(PUBLIC)
+    assert CAPTAIN2 not in inventory
     assert other_url != url and "persona" not in inventory[CAPTAIN]
     response = client.get(url)
     assert response.status_code == 200 and response.headers["content-type"] == "image/png"
@@ -283,6 +287,9 @@ def test_agent_avatar_projection_drops_untrusted_urls_and_leaves_other_targets_a
         rows.append({**rows[-1], "kind": "dot", "address": "capy:dot:test"})
         return rows
 
+    for i in range(len(wrong_values) + 1):
+        core.routes.set(destination="capy", agent=f"agent-{i}", project=None, target={"captain": str(i)}, defaults=None,
+                        allow_override=False, note="", by="owner")
     monkeypatch.setattr(core, "targets", targets)
     inventory = get(client, "/agents")
     assert all("avatar_url" not in row for row in inventory["captains"][:-1])
@@ -310,6 +317,21 @@ def test_inbox_and_thread_use_configured_connector_kind_for_renamed_blocks(make)
     [row] = get(client, "/inbox")["conversations"]
     assert row["destination"] == "release-bot"
     assert row["destination_kind"] == get(client, f"/conversations/{handle}")["conversation"]["destination_kind"] == "discord"
+
+
+def test_matrix_conversation_includes_room_provenance(make):
+    core, client = make(base_config(version=2, blocks={
+        "ops-bot": {"use": "matrix", "homeserver": "https://matrix.example.test", "connect": False,
+                    "spaces": {"ops": {"project": "operations"}}},
+    }))
+    room = "!example:matrix.example.test"
+    handle = core.inbox.open_handle(owner="chatgpt", destination="ops-bot", ref=f"ops:{room}",
+                                   project=None, title=None, meta={"space": "ops", "channel": room})
+    [row] = get(client, "/inbox")["conversations"]
+    for item in (row, get(client, f"/conversations/{handle}")["conversation"]):
+        assert item["source_block"] == "ops-bot"
+        assert item["source_kind"] == item["destination_kind"] == "matrix"
+        assert item["space"] == "ops" and item["channel"] == room and item["project"] == "operations"
 
 
 def test_project_and_inbox_reads_keep_safe_cross_system_and_conversation_data(make):

@@ -15,7 +15,7 @@ A **space** is a place where messages arrive. Spaces include Slack channels, Dis
 
 On Slack, Discord and Telegram, your mentions and direct messages use `work` in every mode. Visibility settings still control access to channels and targets.
 
-For GitHub `work` mode, add your account number to the space's [owner list](/docs/blocks/github#owner-accounts).
+For GitHub `work` mode, add your account number to the space's [owner list](/docs/setup/github#owner-accounts).
 
 ## Set a mode
 
@@ -73,7 +73,7 @@ Set the interval with `modes.digest_minutes`. The default is 60 minutes. SwB put
 
 The receiving agent reads the digest with `inbox` or `wait`. SwB adds new events to the latest unread digest for the same space and target. It keeps the total count and the newest 200 events. Each event lists the author, excerpt and available link. The digest trust level is `external`.
 
-Watch keeps agents asleep. Use the inbox to read a digest. [GitHub event destinations](/docs/blocks/github) still get individual event copies.
+Watch keeps agents asleep. Use the inbox to read a digest. [GitHub event destinations](/docs/setup/github) still get individual event copies.
 
 ## Triage actions
 

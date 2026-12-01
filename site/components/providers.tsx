@@ -8,7 +8,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { docsVersionAtPath, latestDocsVersion } from '@/lib/docs-version';
+import { docsVersionAtPath, latestDocsKey } from '@/lib/docs-version';
 import { isLocale, localeCookie, locales, localize } from '@/lib/i18n';
 import { SwbAddressProvider } from './swb-address-provider';
 
@@ -40,7 +40,7 @@ export function Providers({ i18n, children }: { i18n: I18nProviderProps; childre
     <FrameworkProvider Image={Image as Framework['Image']} Link={Link as Framework['Link']}
       useParams={useParams} usePathname={useCanonicalPathname} useRouter={useRouter}>
       <RootProvider i18n={{ ...i18n, onLocaleChange }}
-        search={docsVersion === latestDocsVersion ? search : { ...search, options: { api: `/api/search?version=${docsVersion}` } }}>
+        search={docsVersion === latestDocsKey ? search : { ...search, options: { api: `/api/search?version=${docsVersion}` } }}>
         <SwbAddressProvider>{children}</SwbAddressProvider>
       </RootProvider>
     </FrameworkProvider>

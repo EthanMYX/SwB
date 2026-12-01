@@ -34,11 +34,13 @@ class Service(SystemService):
         config = str(self.config.parent)
         argv = [str(executable), "-E", "-P", "-u", "-m", "switchboard.companion.service", config]
         app_changed = False
+        bundle_id = None
         self.check_login()
         if self.platform == "darwin" and (installed := macos_app.install_app()):
             helper, app_changed = installed
             argv = [str(helper), str(executable), config]
-        super().install(argv, restart=app_changed)
+            bundle_id = macos_app.BUNDLE_ID
+        super().install(argv, restart=app_changed, bundle_id=bundle_id)
 
     def start(self, state: CompanionState) -> None:
         self._require_available(state)

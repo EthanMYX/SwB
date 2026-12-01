@@ -1,0 +1,14 @@
+{
+  "title": "Chatplattformen & Ereignisse",
+  "pages": [
+    "../../setup/slack",
+    "../../setup/discord",
+    "../../setup/telegram",
+    "../../setup/lark",
+    "../../setup/matrix",
+    "../../setup/wechat",
+    "../../setup/imessage",
+    "../../setup/github",
+    "../../setup/webhooks"
+  ]
+}

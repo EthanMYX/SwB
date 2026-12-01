@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import base64
 import hashlib
+import json
 import logging
 import re
 import uuid
@@ -22,6 +23,7 @@ from ...audit import iso
 from ...block_env import CAPY_AGENT_KEY_PREFIX as AS_PREFIX
 from ...block_env import CAPY_KEY, CAPY_SEND_KEY
 from ...claims import ClaimInputError
+from ...notice_title import NoticeTitle
 from ...refusals import CONVERSATION_REQUIRED, SCOPE_REQUIRED, TARGET_REQUIRED
 from ...subject import display_subject, lead_with_subject, subject
 from ...targets import CAPTAIN_SLUG, CaptainTargetError, captain_selection_error
@@ -125,22 +127,13 @@ class CapyBlock(Block):
 
     def __init__(self, core: "Switchboard", config: dict[str, Any]):
         super().__init__(core, config)
-        key = core.secret(CAPY_KEY)
-        base = str(config.get("api_base", "https://api.capy.ai/api/v1"))
-        transport = config.get("transport")
-        self.api: CapyAPI | None = CapyAPI(base, key, transport=transport) if key else None
+        core.store.x("CREATE UNIQUE INDEX IF NOT EXISTS capy_inbox_frame ON inbox(handle, json_extract(data, '$.frame_id')) "
+                     "WHERE destination = 'capy' AND kind = 'reply' AND json_extract(data, '$.frame_id') IS NOT NULL")
         self.send_key_env = str(config.get("send_key_env") or CAPY_SEND_KEY)
         self.identity = str(config.get("identity", "service"))
         if self.identity not in ("service", "personal"):
             raise ValueError("destinations.capy.identity must be service or personal")
-        self.keys: dict[str, CapyAPI] = {}
-        if self.api is not None:
-            self.keys[CAPY_KEY] = self.api
-            if self.send_key_env != CAPY_KEY and (send_key := core.secret(self.send_key_env)):
-                self.keys[self.send_key_env] = CapyAPI(base, send_key, transport=transport)
-            for env, value in sorted(core.cfg.env.items()):
-                if value and env not in self.keys and env.startswith(AS_PREFIX) and len(env) > len(AS_PREFIX):
-                    self.keys[env] = CapyAPI(base, value, transport=transport)
+        self.load_keys()
         self.key_checks: dict[str, dict[str, Any]] = {}
         self.check_interval_s = float(config.get("key_check_interval_s", 1800))
         self._titles: dict[str, str] = {}
@@ -221,7 +214,7 @@ class CapyBlock(Block):
         envs = self.chain(call.principal.source)
         if not envs:
             raise DestinationError(f"no Capy key may send for {call.principal.source}: set {self.as_env(call.principal.source)} or {self.send_key_env} "
-                                   "(a service user's key). Switchboard never sends as CAPY_API_KEY unless destinations.capy.identity is personal.")
+                                   "(a service user's key). SwB never sends as CAPY_API_KEY unless destinations.capy.identity is personal.")
         pos, refused = [0], []
         call.note(detail=f"sent as {envs[0]}")
 
@@ -293,6 +286,28 @@ class CapyBlock(Block):
                 log.exception("checking Capy keys failed")
             await asyncio.sleep(self.check_interval_s)
 
+    def load_keys(self) -> None:
+        """Build the Capy clients from the current keys, so a key saved through a claim link works at once."""
+        base = str(self.config.get("api_base", "https://api.capy.ai/api/v1"))
+        transport = self.config.get("transport")
+        key = self.core.secret(CAPY_KEY)
+        self.api: CapyAPI | None = CapyAPI(base, key, transport=transport) if key else None
+        self.keys: dict[str, CapyAPI] = {}
+        if self.api is None:
+            return
+        self.keys[CAPY_KEY] = self.api
+        if self.send_key_env != CAPY_KEY and (send_key := self.core.secret(self.send_key_env)):
+            self.keys[self.send_key_env] = CapyAPI(base, send_key, transport=transport)
+        for env, value in sorted(self.core.cfg.env.items()):
+            if value and env not in self.keys and env.startswith(AS_PREFIX) and len(env) > len(AS_PREFIX):
+                self.keys[env] = CapyAPI(base, value, transport=transport)
+
+    async def secret_saved(self, name: str) -> None:
+        if name in (CAPY_KEY, self.send_key_env):
+            self.load_keys()
+            self.key_checks.pop(name, None)
+            self.core.changed()
+
     def status(self) -> dict[str, Any]:
         if self.api is None:
             return {"sends_as": None, "following": [], "open_handles": 0}
@@ -306,21 +321,20 @@ class CapyBlock(Block):
         return {"open_handles": len(handles)}
 
     def config_step(self) -> str | None:
+        if (self.api is None and self.core.secret(CAPY_KEY)) or (self.api is not None and self.send_key_env not in self.keys
+                                                                  and self.core.secret(self.send_key_env)):
+            self.load_keys()
         if self.api is None:
-            if self.core.secret(CAPY_KEY):
-                return "Restart Switchboard to load the saved Capy API key."
             return "Create a key in Capy Settings → API and enter it through the private link from connect(what='capy-captain')."
         if not self._routed()[0]:
             return "Call connect(what='capy-captain') to route a Capy Captain."
         if self.identity == "service" and self.send_key_env not in self.keys and not any(env.startswith(AS_PREFIX) for env in self.keys):
-            if self.core.secret(self.send_key_env):
-                return "Restart Switchboard to load the saved Capy service key."
             return "Call connect(what='capy-captain') to save a Capy service user's key."
         return None
 
     def next_step(self) -> str | None:
         if self.api is not None and self.key_checks.get(CAPY_KEY, {}).get("status") == "rejected":
-            return "Replace the rejected Capy API key and restart Switchboard."
+            return "Replace the rejected Capy API key through the private link from connect(what='capy-captain')."
         return self.config_step()
 
     async def connect_steps(self, kind: str, principal: Principal, project: str | None,
@@ -328,7 +342,7 @@ class CapyBlock(Block):
         if kind not in self.connect_kinds:
             return None
         if not principal.is_unrestricted_owner:
-            return {"done": [], "next": [{"by": "person", "do": "Ask the owner to connect a Capy Captain from an unrestricted Switchboard client."}]}
+            return {"done": [], "next": [{"by": "person", "do": "Ask the owner to connect a Capy Captain from an unrestricted SwB client."}]}
         has_key = bool(self.core.secret(CAPY_KEY))
         done = [f"Capy API key: {'present' if has_key else 'absent'}."]
         if self.api is None:
@@ -338,14 +352,14 @@ class CapyBlock(Block):
             return {"done": done, "next": [step]}
         choose = choose or {}
         if set(choose) - {"captain", "project"}:
-            raise BlockError("choose accepts captain (a Capy Captain's ID, code, or name) and project (a Switchboard project slug)")
+            raise BlockError("choose accepts captain (a Capy Captain's ID, code, or name) and project (a SwB project slug)")
         if any(not isinstance(value, str) or not value.strip() for value in choose.values()):
             raise BlockError("choose.captain and choose.project must be nonempty strings")
         p = self.core.project(project or choose.get("project"))
         if project and "project" in choose and self.core.project(choose["project"]).slug != p.slug:
-            raise BlockError("project and choose.project must name the same Switchboard project")
+            raise BlockError("project and choose.project must name the same SwB project")
         if p and p.archived:
-            raise BlockError("Choose an active Switchboard project for the Capy route.")
+            raise BlockError("Choose an active SwB project for the Capy route.")
         slug = p.slug if p else None
         scope = f"Route for {slug}" if slug else "Global route"
         routes = self.core.routes.list(self.name)
@@ -362,7 +376,7 @@ class CapyBlock(Block):
             if e.status in (401, 403):
                 instruction = "Create a Capy API key that can see your Captains."
                 if self.core.cfg.env.get(CAPY_KEY):
-                    step = {"by": "person", "do": f"{instruction} Replace CAPY_API_KEY on the server and restart Switchboard."}
+                    step = {"by": "person", "do": f"{instruction} Replace CAPY_API_KEY on the server and restart SwB."}
                 else:
                     step = self.token_step(principal, CAPY_KEY, f"{instruction} Enter it through this private link.")
                 return {"done": done, "next": [step]}
@@ -376,8 +390,10 @@ class CapyBlock(Block):
             captain_id = matches[0]["id"]
         elif route and any(c["id"] == route.target.get("captain") for c in captains):
             captain_id = route.target["captain"]
+        elif len(captains) == 1:
+            captain_id = captains[0]["id"]
         elif captains:
-            args = {"what": kind, "choose": {"captain": captains[0]["id"] if len(captains) == 1 else "<Captain ID>"}}
+            args = {"what": kind, "choose": {"captain": "<Captain ID>"}}
             if slug:
                 args["choose"]["project"] = slug
             return {"done": done, "next": [{"by": "you", "do": f"Confirm which available Captain should receive work on the {scope.lower()}, then call connect with its ID.",
@@ -389,12 +405,11 @@ class CapyBlock(Block):
                                                defaults=route.defaults if route and route.target.get("captain") else {"mode": "captain_thread"},
                                                allow_override=route.allow_override if route else False, note="Set by connect.")
             done.append(f"{scope} points to {describe(routed['target'])}.")
+        if not self.chain(principal.source) and self.core.secret(self.send_key_env):
+            self.load_keys()
         if not self.chain(principal.source):
-            if self.core.secret(self.send_key_env):
-                step = {"by": "person", "do": "Restart Switchboard to load the saved Capy service key."}
-            else:
-                step = self.token_step(principal, self.send_key_env,
-                                       "Create a read-write service user key in Capy Settings → API, then enter it through this private link.")
+            step = self.token_step(principal, self.send_key_env,
+                                   "Create a read-write service user key in Capy Settings → API, then enter it through this private link.")
             return {"done": done, "next": [step]}
         return {"done": done, "next": []}
 
@@ -412,11 +427,14 @@ class CapyBlock(Block):
         if self.api is None:
             return
         self._follow_tasks["_keys"] = self.core.spawn(self._check_loop(), name="capy-key-check")
-        for h in self.core.inbox.handles(destination=self.name, open_only=True, limit=500):
-            if self.core.clock() - h["created_at"] > self.handle_ttl:
-                await self._finish(h, "expired", "Switchboard stopped following this delegation after its time limit; read the thread with result.")
-                continue
-            self.follow(h["ref"])
+        after = (float("-inf"), "")
+        while page := self.core.inbox.handles(destination=self.name, open_only=True, limit=500, before=after, older_first=True):
+            for h in page:
+                if self.core.clock() - h["created_at"] > self.handle_ttl:
+                    await self._finish(h, "expired", "SwB stopped following this delegation after its time limit; read the thread with result.")
+                else:
+                    self.follow(h["ref"])
+            after = page[-1]["created_at"], page[-1]["handle"]
 
     async def aclose(self) -> None:
         if self._resume_task is not None:
@@ -537,8 +555,14 @@ class CapyBlock(Block):
         forward = f"|forward:{call.handle_meta['forward_of']}" if "forward_of" in call.handle_meta else ""
         same = hashlib.sha256(f"{call.principal.source}|{describe(tgt)}|{title or ''}|{task}{forward}".encode()).hexdigest()
         window = float(self.config.get("duplicate_window_s", 600))
+        retry = None
         for h in call.core.inbox.handles(owner=call.principal.source, destination=self.name, limit=20):
-            if h["meta"].get("same") == same and h["created_at"] >= call.core.clock() - window:
+            if h["meta"].get("same") == same and not h["meta"].get("send_failed") and h["created_at"] >= call.core.clock() - window:
+                if in_thread and h["open"] and h["meta"].get("mode") == "message" and not h["meta"].get("message_id") and h["meta"].get("client_key"):
+                    retry = h
+                    handle = h["handle"]
+                    call.note(ref=h["ref"])
+                    break
                 call.note(ref=h["ref"], outcome="duplicate")
                 return {"handle": h["handle"], "thread_id": h["ref"], "target": describe(tgt), "route": level, "mode": h["meta"].get("mode"),
                         "status": h["status"], "duplicate": True,
@@ -546,40 +570,63 @@ class CapyBlock(Block):
                                 f"Call wait(conversation='{h['handle']}'); use reply to add to it."}
         uploaded = await send(lambda a: self._files(a, files)) if files else []
         digest = hashlib.sha256(f"{call.principal.source}|{call.core.audit.today()}|{tgt}|{title or ''}|{task}{forward}".encode()).hexdigest()
+        meta = {"target": tgt, "route": level, "task": task[:300], "same": same, **call.handle_meta}
+        meta.pop("display_subject", None)
+        kind = next((k for k in TARGET_KINDS if tgt.get(k)), "thread")
+
+        def attach(thread_id: str, status: str, cursor: str | None = None) -> None:
+            call.core.inbox.open_handle(handle=handle, owner=call.principal.source, destination=self.name, ref=thread_id,
+                                        project=p.slug if p else None, title=display_title, meta=meta, status=status, stream_cursor=cursor,
+                                        target=str(Address(self.name, kind, str(tgt[kind]) if tgt.get(kind) else thread_id)))
+            call.note(ref=thread_id)
+
         try:
             if in_thread:
-                thread_id = tgt.get("thread") or tgt["captain"]
-                cursor = await api.latest_cursor(thread_id)
-                receipt = await send(lambda a: a.send_message(thread_id, "\n".join(body), files=uploaded or None, model=model,
-                                                              delivery=defaults.get("delivery") or self.delivery, client_key=digest[:64]))
-                meta: dict[str, Any] = {"mode": "message", "message_id": receipt.get("id"), "client_key": digest[:64], "deduped": bool(receipt.get("deduped"))}
-                status = "sent"
+                thread_id = retry["ref"] if retry else tgt.get("thread") or tgt["captain"]
+                client_key = retry["meta"]["client_key"] if retry else digest
+                meta.update(mode="message", client_key=client_key)
+                if retry is None:
+                    attach(thread_id, "pending", await api.latest_cursor(thread_id))
+                try:
+                    receipt = await send(lambda a: a.send_message(thread_id, "\n".join(body), files=uploaded or None, model=model,
+                                                                  delivery=defaults.get("delivery") or self.delivery, client_key=client_key))
+                except (CapyError, DestinationError) as e:
+                    if isinstance(e, CapyError) and (e.status in (0, 408, 429) or e.status >= 500):
+                        self.follow(thread_id)
+                        return {"handle": handle, "thread_id": thread_id, "target": describe(tgt), "route": level,
+                                "mode": "message", "status": "pending", "next": "Capy could have accepted this send. Follow the conversation in inbox."}
+                    call.core.store.x("UPDATE handles SET meta = json_set(meta, '$.send_failed', 1) WHERE handle = ?", (handle,))
+                    call.core.inbox.update_handle(handle, status="failed", open=False)
+                    raise
+                call.core.store.x("UPDATE handles SET meta = json_set(meta, '$.message_id', ?, '$.deduped', json(?)), "
+                                  "status = CASE WHEN status = 'pending' THEN 'sent' ELSE status END WHERE handle = ?",
+                                  (receipt.get("id"), json.dumps(bool(receipt.get("deduped"))), handle))
             else:
                 t = await send(lambda a: a.create_thread(request_id=str(uuid.UUID(digest[:32])), project_id=project_id, title=title, model=model,
                                                          message="\n".join(body) + ("\n\n(Attachments follow in the next message.)" if uploaded else ""),
                                                          captain_id=tgt.get("captain")))
-                thread_id, cursor = t["id"], None
-                if uploaded:
-                    await send(lambda a: a.send_message(thread_id, "Attachments for the task above.", files=uploaded, delivery="steer", client_key=("files" + digest)[:64]))
-                meta = {"mode": "new_thread", "project_id": project_id}
-                status = t.get("status") or "working"
+                thread_id = t["id"]
+                meta.update(mode="new_thread", project_id=project_id)
+                attach(thread_id, t.get("status") or "working")
         except CapyError as e:
             raise DestinationError(f"Capy API refused the delegation: {e}") from e
-        meta |= {"target": tgt, "route": level, "task": task[:300], "same": same, **call.handle_meta}
-        meta.pop("display_subject", None)
-        kind = next((k for k in TARGET_KINDS if tgt.get(k)), "thread")
-        call.core.inbox.open_handle(handle=handle, owner=call.principal.source, destination=self.name, ref=thread_id,
-                                    project=p.slug if p else None, title=display_title, meta=meta, status=status, stream_cursor=cursor,
-                                    target=str(Address(self.name, kind, str(tgt[kind]) if tgt.get(kind) else thread_id)))
-        call.note(ref=thread_id)
         self.follow(thread_id)
+        attachment_status = {}
+        if uploaded and not in_thread:
+            try:
+                await send(lambda a: a.send_message(thread_id, "Attachments for the task above.", files=uploaded, delivery="steer",
+                                                    client_key=("files" + digest)[:64]))
+            except (CapyError, DestinationError):
+                attachment_status = {"attachment_status": "failed"}
+                await self.core.inbox.add(handle, "error", {"thread_id": thread_id, "text": "Capy created the thread but did not confirm its attachments."})
         return {
             "handle": handle,
             "thread_id": thread_id,
             "target": describe(tgt),
             "route": level,
             "mode": meta["mode"],
-            "status": status,
+            "status": call.core.inbox.handle(handle)["status"],
+            **attachment_status,
             "next": "Call wait() for Capy's reply (the conversation is optional), or inbox later; status(conversation) shows progress.",
         }
 
@@ -595,7 +642,7 @@ class CapyBlock(Block):
         self._follow_tasks[thread_id] = task
 
     def _open(self, thread_id: str) -> list[dict[str, Any]]:
-        return [h for h in self.core.inbox.handles(destination=self.name, open_only=True, limit=500) if h["ref"] == thread_id]
+        return self.core.inbox.handles(destination=self.name, open_only=True, limit=-1, predicates=[("h.ref = ?", [thread_id])])
 
     def _cursor(self, thread_id: str) -> str | None:
         cursors = [h["stream_cursor"] for h in self._open(thread_id)]
@@ -604,29 +651,91 @@ class CapyBlock(Block):
         return min(cursors)
 
     async def _run(self, thread_id: str, stream: ThreadStream) -> None:
-        try:
+        async def title() -> None:
             try:
                 self._titles[thread_id] = str((await self.need_api().get_thread(thread_id)).get("title") or "")
-            except CapyError:
+            except (CapyError, AttributeError):
                 pass
-            reason = await stream.run()
-            if reason == "done":
-                for h in self._open(thread_id):
-                    await self._finish(h, "completed" if h["state"].get("last_reply") else "failed",
-                                       h["state"].get("last_reply") or "The thread was archived before it replied.")
-        except StreamClosed as e:
+
+        enrichment = asyncio.create_task(title())
+        restart = Backoff(base=self.backoff_base)
+        reconciled = False
+        failures = 0
+        try:
+            while failures < 3:
+                previous = {h["handle"]: h["stream_cursor"] for h in self._open(thread_id)}
+                try:
+                    try:
+                        if await stream.run() == "finished":
+                            if self._open(thread_id):
+                                raise StreamClosed("The stream closed while attaching a delegation")
+                            return
+                    except StreamClosed as e:
+                        if not e.stale_cursor or reconciled:
+                            raise
+                        stale_cursor = True
+                    else:
+                        stale_cursor = False
+                    reason = "Capy ended the stream before delivery"
+                    if not reconciled:
+                        reconciled = True
+                        if await self._reconcile(thread_id, reset_cursor=stale_cursor):
+                            reason = "Capy archived the thread before replying"
+                            break
+                except StreamClosed as e:
+                    reason = e.reason
+                    if e.fatal:
+                        break
+                except Exception as e:
+                    reason = f"{type(e).__name__} while following the thread"
+                    log.warning("Capy follower for %s stopped: %s", thread_id, reason)
+                current = {h["handle"]: h["stream_cursor"] for h in self._open(thread_id)}
+                if not current:
+                    return
+                if previous.keys() - current.keys() or any(cursor and cursor > (previous.get(handle) or "") for handle, cursor in current.items()):
+                    failures = 0
+                    restart.reset()
+                failures += 1
+                if failures < 3:
+                    await self.sleep(restart.next())
             for h in self._open(thread_id):
-                if e.fatal:
-                    await self._finish(h, "failed", f"Switchboard lost access to the thread: {e.reason}")
-                else:
-                    await self.core.inbox.add(h["handle"], "error", {"thread_id": thread_id, "text": f"Following the thread stopped: {e.reason}. It resumes on the next restart; status still works."})
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            log.exception("following %s failed", thread_id)
+                if self._write(h, item=("error", {
+                    "thread_id": thread_id, "status": "failed", "text": f"Following the thread stopped: {reason}. Read the thread with result.",
+                })):
+                    self.core.owner_notice(f"capy:follow:{h['handle']}", NoticeTitle("capyFollowStopped", "Capy follow stopped"),
+                                           f"Capy handle {h['handle']} for {h['owner']} stopped. Reason: {reason}.", project=h["project"])
         finally:
             self.followers.pop(thread_id, None)
             self._follow_tasks.pop(thread_id, None)
+            enrichment.cancel()
+            await asyncio.gather(enrichment, return_exceptions=True)
+
+    async def _reconcile(self, thread_id: str, *, reset_cursor: bool) -> bool:
+        api = self.need_api()
+        entries = await api.tail_messages(thread_id, limit=100)
+        thread = await api.get_thread(thread_id)
+        for h in self._open(thread_id):
+            anchor = h["state"].get("entry_id") or h["stream_cursor"]
+            offset = next((i + 1 for i, e in enumerate(entries) if e["id"] == anchor), 0)
+            if not offset and h["meta"].get("mode") == "message":
+                h["state"] = {**h["state"], "current": False}
+            for entry in entries[offset:]:
+                self._transcript(h, entry, None)
+                h = self.core.inbox.handle(h["handle"])
+        status = thread.get("status")
+        if status:
+            self._status(thread_id, status, self._publish_ask(thread_id, thread))
+        archived = status in ("archived", "done")
+        if archived:
+            for h in self._open(thread_id):
+                if text := h["state"].get("last_reply"):
+                    await self._finish(h, "completed", text)
+        elif reset_cursor:
+            for h in self._open(thread_id):
+                state = {**h["state"], "current": False}
+                self.core.store.x("UPDATE handles SET stream_cursor = NULL, state = ? WHERE handle = ? AND open = 1",
+                                  (json.dumps(state), h["handle"]))
+        return archived
 
     def _from(self, thread_id: str, entry: dict[str, Any] | None = None) -> dict[str, Any]:
         """Who an inbox item is from, taken only from Capy's own data: the thread, and the transcript entry's author."""
@@ -639,10 +748,42 @@ class CapyBlock(Block):
         return out
 
     async def _finish(self, h: dict[str, Any], outcome: str, text: str) -> None:
-        state = {**h["state"], "final": text[:RESULT_LIMIT]}
-        self.core.inbox.update_handle(h["handle"], status=outcome, state=state, open=False)
-        await self.core.inbox.add(h["handle"], "final", {"thread_id": h["ref"], "status": outcome, "text": text[:RESULT_LIMIT],
-                                                         "pull_requests": state.get("pull_requests", []), "from": self._from(h["ref"])})
+        self._write(h, final=(outcome, text))
+
+    def _write(self, h: dict[str, Any], *, status: str | None = None, state: dict[str, Any] | None = None,
+               cursor: str | None = None, item: tuple[str, dict[str, Any]] | None = None,
+               final: tuple[str, str] | None = None) -> bool:
+        items = [item] if item else []
+        if final:
+            status, text = final
+            state = {**(state if state is not None else h["state"]), "final": text[:RESULT_LIMIT]}
+            items.append(("final", {"thread_id": h["ref"], "status": status, "text": state["final"],
+                                    "pull_requests": state.get("pull_requests", []), "from": self._from(h["ref"])}))
+
+        def write(db: Any) -> bool:
+            updated = db.execute(
+                "UPDATE handles SET status = COALESCE(?, status), state = COALESCE(?, state), "
+                "stream_cursor = COALESCE(?, stream_cursor), open = ?, updated_at = ? "
+                "WHERE handle = ? AND open = 1 AND json_extract(meta, '$.owner_archived') IS NOT 1",
+                (status, json.dumps(state) if state is not None else None, cursor, int(final is None), self.core.clock(), h["handle"]),
+            ).rowcount
+            if not updated:
+                return False
+            for kind, data in items:
+                inbox._add(h, kind, data, connection=db)
+            return True
+
+        inbox = self.core.inbox
+        committed = self.core.store.tx(write)
+        if committed and items:
+            try:
+                if any(kind in ("reply", "ask", "final") for kind, _ in items):
+                    self.core.owner_notice_clear(f"capy:follow:{h['handle']}")
+                for kind, data in items:
+                    inbox.record_reply(h["handle"], kind, data)
+            finally:
+                inbox.signal_waiters()
+        return committed
 
     @staticmethod
     def _rests(h: dict[str, Any]) -> tuple[str, ...]:
@@ -656,55 +797,82 @@ class CapyBlock(Block):
         return h["meta"].get("mode") != "message" or bool(h["state"].get("current"))
 
     async def _on_frame(self, thread_id: str, frame: Frame) -> bool:
-        handles = self._open(thread_id)
         if frame.event == "status":
             status = str(frame.data.get("status") or "")
-            for h in handles:
-                if status and status != h["status"]:
-                    self.core.inbox.update_handle(h["handle"], status=status)
-                    if status in ("waiting", "failed") and self._owns(h):
-                        await self.core.inbox.add(h["handle"], "status", {"thread_id": thread_id, "status": status, "from": self._from(thread_id)})
-                if h["state"].get("last_reply") and self._owns(h) and status in self._rests(h):
-                    await self._finish(h, "completed", h["state"]["last_reply"])
-            if status in ("idle", "waiting") and handles and self.api:
-                await self._check_ask(thread_id)
+            if status:
+                active_ask = status in ("idle", "waiting") and bool(self._open(thread_id)) and await self._check_ask(thread_id)
+                self._status(thread_id, status, active_ask)
         elif frame.event == "transcript":
-            entry = frame.data
-            for h in handles:
-                cur = h["stream_cursor"]
-                if frame.id and cur and frame.id <= cur:
-                    continue
-                state = dict(h["state"])
-                if entry.get("source") == "user" and h["meta"].get("mode") == "message":
-                    key = entry.get("clientKey")
-                    mine = key == h["meta"].get("client_key") if key else bool(entry.get("id")) and entry.get("id") == h["meta"].get("message_id")
-                    self.core.inbox.update_handle(h["handle"], state={**state, "current": mine}, stream_cursor=frame.id)
-                elif entry.get("source") == "assistant" and entry.get("text") and self._owns(h):
-                    text = str(entry["text"])
-                    prs = sorted(set(state.get("pull_requests", [])) | set(pr_links([entry])))
-                    state |= {"last_reply": text[:RESULT_LIMIT], "pull_requests": prs}
-                    self.core.inbox.update_handle(h["handle"], state=state, stream_cursor=frame.id)
-                    await self.core.inbox.add(h["handle"], "reply", {"thread_id": thread_id, "text": text[:RESULT_LIMIT], "pull_requests": prs,
-                                                                     "attachments": [a["file"]["name"] for a in entry.get("attachments") or [] if a.get("file")],
-                                                                     "from": self._from(thread_id, entry)})
-                    if h["meta"].get("mode") == "message" and h["status"] in self._rests(h):
-                        await self._finish({**h, "state": state}, "completed", text)
-                elif frame.id:
-                    self.core.inbox.update_handle(h["handle"], stream_cursor=frame.id)
+            resting = frame.data.get("source") == "assistant" and any(
+                h["meta"].get("mode") == "message" and self._owns(h) and h["status"] in self._rests(h) for h in self._open(thread_id))
+            complete = resting and not await self._check_ask(thread_id)
+            matched_at_rest = False
+            for h in self._open(thread_id):
+                matched_at_rest |= self._transcript(h, frame.data, frame.id, complete=complete)
+            if matched_at_rest:
+                await self._check_ask(thread_id)
         return not self._open(thread_id)
 
-    async def _check_ask(self, thread_id: str) -> None:
-        try:
-            t = await self.need_api().get_thread(thread_id)
-        except CapyError:
-            return
-        ask = (t.get("ask") or {}).get("text") if isinstance(t.get("ask"), dict) else None
-        if not (t.get("needsYou") and ask):
-            return
+    def _status(self, thread_id: str, status: str, active_ask: bool) -> None:
         for h in self._open(thread_id):
-            if h["state"].get("ask") != ask and self._owns(h):
-                self.core.inbox.update_handle(h["handle"], state={**h["state"], "ask": ask})
-                await self.core.inbox.add(h["handle"], "ask", {"thread_id": thread_id, "text": ask, "from": self._from(thread_id)})
+            final = None
+            item = None
+            if self._owns(h):
+                if status != h["status"] and status in ("waiting", "failed"):
+                    item = ("status", {"thread_id": thread_id, "status": status, "from": self._from(thread_id)})
+                if not active_ask and h["state"].get("last_reply") and status in self._rests(h):
+                    final = ("completed", h["state"]["last_reply"])
+            if final or status != h["status"]:
+                self._write(h, status=status, item=item, final=final)
+
+    def _transcript(self, h: dict[str, Any], entry: dict[str, Any], cursor: str | None, *, complete: bool = False) -> bool:
+        if cursor and h["stream_cursor"] and cursor <= h["stream_cursor"]:
+            return False
+        message_id = entry.get("id")
+        state = {**h["state"], "entry_id": message_id}
+        if entry.get("source") == "user" and h["meta"].get("mode") == "message":
+            key = entry.get("clientKey")
+            state["current"] = key == h["meta"].get("client_key") if key else bool(message_id) and message_id == h["meta"].get("message_id")
+        elif entry.get("source") == "assistant" and entry.get("text") and self._owns(h):
+            seen = self.core.store.one(
+                "SELECT 1 FROM inbox WHERE handle = ? AND destination = 'capy' AND kind = 'reply' AND "
+                "(json_extract(data, '$.frame_id') = ? OR ((? IS NULL OR json_extract(data, '$.frame_id') IS NULL) "
+                "AND json_extract(data, '$.from.message_id') = ?))",
+                (h["handle"], cursor, cursor, message_id),
+            )
+            if seen is None:
+                text = str(entry["text"])[:RESULT_LIMIT]
+                prs = sorted(set(state.get("pull_requests", [])) | set(pr_links([entry])))
+                state |= {"last_reply": text, "pull_requests": prs}
+                item = ("reply", {"thread_id": h["ref"], "text": text, "pull_requests": prs, "frame_id": cursor,
+                                  "attachments": [a["file"]["name"] for a in entry.get("attachments") or [] if a.get("file")],
+                                  "from": self._from(h["ref"], entry)})
+                final = ("completed", text) if complete and h["meta"].get("mode") == "message" and h["status"] in self._rests(h) else None
+                self._write(h, state=state, cursor=cursor, item=item, final=final)
+                return False
+        self._write(h, state=state, cursor=cursor)
+        return bool(state.get("current") and not self._owns(h) and h["status"] in ("waiting", "idle"))
+
+    async def _check_ask(self, thread_id: str) -> bool:
+        try:
+            thread = await self.need_api().get_thread(thread_id)
+        except CapyError:
+            return False
+        return self._publish_ask(thread_id, thread)
+
+    def _publish_ask(self, thread_id: str, thread: dict[str, Any]) -> bool:
+        ask = thread.get("ask")
+        if not thread.get("needsYou"):
+            return False
+        if not isinstance(ask, dict):
+            return True
+        text = ask.get("text") or "Capy needs your action. Read the thread with status."
+        key = ask.get("key") or ask.get("id") or text
+        for h in self._open(thread_id):
+            if self._owns(h) and h["state"].get("ask_key", h["state"].get("ask")) != key:
+                self._write(h, state={**h["state"], "ask": text, "ask_key": key},
+                            item=("ask", {"thread_id": thread_id, "text": text, "from": self._from(thread_id)}))
+        return True
 
     async def cancel(self, call: Call, *, handle: str) -> dict[str, Any]:
         h = self.core.inbox.handle(handle)
@@ -800,8 +968,9 @@ class CapyBlock(Block):
         call.note(target=thread_id, ref=thread_id, excerpt=text)
         await self.check_thread_allowed(thread_id)
         send = self.sending(call)
+        client_key = uuid.uuid4().hex
         try:
-            r = await send(lambda a: a.send_message(thread_id, text.strip(), delivery=delivery))
+            r = await send(lambda a: a.send_message(thread_id, text.strip(), delivery=delivery, client_key=client_key))
         except CapyError as e:
             raise DestinationError(f"Capy API refused the reply: {e}") from e
         return {"thread_id": thread_id, "message_id": r.get("id"), "delivery": delivery}
@@ -842,7 +1011,7 @@ class CapyBlock(Block):
             entry = call.core.project(project)
             pid = entry.links.get("capy_project") if entry else None
             if not pid:
-                raise DestinationError("project must be a switchboard project linked to a Capy project (links.capy_project)")
+                raise DestinationError("project must be a SwB project linked to a Capy project (links.capy_project)")
             if visible is None:
                 page = await api.list_threads(pid, limit=limit)
                 return {"scope": scope, "project": entry.slug, "items": [thread_summary(t) for t in page.get("items", [])]}

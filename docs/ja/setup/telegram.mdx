@@ -3,7 +3,11 @@ title: Telegram
 description: ボットを使って、Telegram のチャットとグループを SwB に接続します。
 ---
 
+Telegram は、メッセージをやり取りするためのチャットサービスです。
+
 SwB は、BotFather で作成したボットを通じて Telegram とやり取りします。SwB が新しいメッセージを Telegram に問い合わせるので、SwB サーバーは非公開のアドレスでも使えます。
+
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
 
 ## 始める前に
 
@@ -20,6 +24,7 @@ Telegram のアカウントを使ってください。グループを接続す�
 ### BotFather を開く
 
 Telegram で https://t.me/BotFather を開いてください。BotFather と初めてチャットする場合は、**Start** をタップしてください。
+
 ### ボットを作成する
 
 `/newbot` を送ってください。表示名を返信してください。
@@ -27,34 +32,50 @@ Telegram で https://t.me/BotFather を開いてください。BotFather と初�
 ### ユーザー名を選ぶ
 
 `bot` で終わるユーザー名を返信してください。BotFather がトークンを返信します。
+
 ### トークンを保存する
 
-エージェントから届いた SwB の受け取りリンクを開いてください。欄にトークンを貼り付けてください。
+エージェントから届いた SwB の受け取りリンクを開いてください。欄にトークンを貼り付けてください。 リンク先でトークンを安全に保存できます。
+
 ### 個人チャットを始める
 
 ボットとの個人チャットで **Start** をタップしてください。SwB がユーザー ID を確認できるように、メッセージを 1 つ送ってください。
+
 ### ボットをグループに追加する
 
-エージェントから届いたグループ用のリンクを開いてください。グループを選んでください。
+エージェントから届いたグループ用のリンクを開いてください。エージェントに返信してほしいグループを選んでください。
 
 ### セットアップ用のコマンドを送る
 
 グループで `/swb@<bot username>` を送ってください。これで、SwB がグループの ID を把握します。
+
 ### グループのすべてのメッセージを読む
 
 ボットにすべてのメッセージを読ませたいグループがある場合は、BotFather に `/setprivacy` を送ってください。作成したボットを選んでください。**Disable** を選択してください。
 
 ### ボットをもう一度追加する
 
-各グループからボットを削除してください。そのグループに、もう一度ボットを追加してください。
+各グループからボットを削除してください。そのグループに、もう一度ボットを追加してください。 追加し直すと、Telegram が新しいプライバシー設定を適用します。
 
 ## エージェントの動作
 
-エージェントは `connect(what="telegram")` を呼び出します。必要に応じて `telegram` ブロックを有効にします。ブロックが有効になると、`connect` か `telegram_provision` がボットトークン用の受け取りリンクを返します。
+エージェントは `connect(what="telegram")` を呼び出します。必要に応じて Telegram を有効にします。接続が有効になると、`connect` か `telegram_provision` がボットトークン用の受け取りリンクを返します。
 
 トークンを保存すると、エージェントは `telegram_status` を呼び出します。ボットとプライバシーモードを確認します。グループへの招待は `setup.add_to_group_url` にあります。最近のチャット ID は `setup.seen_chats` にあります。
 
-エージェントは、`config/switchboard.yaml` の `blocks.telegram.spaces` でスペースを設定します。スペースは、チャットのまとまりを SwB のプロジェクトに結び付けます。グループの ID を `chats` に設定してください。自分のユーザー ID を `owner_ids` に設定してください。ファイルを編集したら、SwB を再起動してください。
+エージェントは、グループの承認リンクを渡します。リンクを開いて、**Approve** を選択してください。SwB はグループをスペースとして追加し、あなたをオーナーにして、エージェントにアクセスを与えます。スペースは、チャットのまとまりを SwB のプロジェクトに結び付けます。SwB はそのスペースをすぐに使います。
+
+```yaml
+blocks:
+  telegram:
+    use: telegram
+    agents: {claude: [home]}
+    spaces:
+      home:
+        chats: [-100111222]
+        owner_ids: [222222]
+        default_target: claude
+```
 
 ## 認証情報
 
@@ -72,4 +93,56 @@ Telegram で https://t.me/BotFather を開いてください。BotFather と初�
 
 グループでボットがコマンドだけを読む場合は、BotFather でプライバシーモードをオフにしてください。そのあと、ボットを削除して、もう一度追加してください。
 
+1 つの Telegram ボットトークンにつき、有効な接続は 1 つにしてください。
+
 各 Telegram ボットは、1 つのプログラムにメッセージを送ります。別のプログラムでボットを使用中の場合は、BotFather で SwB 用のボットを新しく作成してください。
+
+## リファレンス
+
+### Telegram から送る [#send-from-telegram]
+
+ボットに個別メッセージを送ります。グループではボットをメンションします。応答に返信すると、元のエージェントに届きます。`persona_prefix` を有効にすると、返信にエージェント名を太字で表示できます。
+
+### 応答するエージェントを選ぶ [#choose-who-answers]
+
+`/use name` でチャットのメインエージェントを選びます。グループでボットを指定するには、`/use@botname name` を使います。別のアプリが Telegram ボットを使用中なら、SwB 用に別のボットを使います。
+
+[チャットで応答するエージェントを選ぶ](/ja/docs/chat-answers)
+
+### 設定 [#block-settings]
+
+ボットの名前と画像を変えるときは、Settings で Telegram を開いてください。Telegram は、すべてのチャットでこのプロフィールを使います。
+
+| キー | 用途 |
+| - | - |
+| `blocks.telegram` | Telegram のボットとそのスペースの設定 |
+| `blocks.telegram.use` | Telegramを読み込みます |
+| `blocks.telegram.enabled` | `true` で接続を読み込み、`false` で止めます |
+| `blocks.telegram.token_env` | ボットトークンの環境変数の名前 |
+| `blocks.telegram.dm_space` | 個人チャットにルーティングとオーナーの設定を適用するスペース。既定値は、最初に設定したスペースです |
+| `blocks.telegram.dm_mode` | ほかの人からの個人メッセージのモード。ダイジェストにまとめるときは `watch`、破棄するときは `off` を使います |
+| `blocks.telegram.ack_reaction` | ボット宛てのメッセージの受信を示す絵文字。このリアクションを止めるときは `null` を設定します |
+| `blocks.telegram.persona_prefix` | `true` にすると、エージェントが使う名前を 1 行目に太字で入れます |
+| `blocks.telegram.refresh_minutes` | 送信先の一覧を更新する間隔（分）。既定値は `30` です |
+| `blocks.telegram.target_aliases` | 追加の送信先の名前を、既存の送信先に対応付けます |
+| `blocks.telegram.agents` | 各エージェントが投稿とイベントの受信をできるスペース。すべてのスペースには `*` を使います |
+
+プロジェクトのルートを通じてエージェントを起こすときは、[チャンネルモード](/ja/docs/channel-modes)を使ってください。
+
+### スペースとグループ [#spaces-and-groups]
+
+| キー | 用途 |
+| - | - |
+| `blocks.telegram.spaces` | SwB で使う名前を、Telegram のグループのまとまりの設定に対応付けます |
+| `blocks.telegram.spaces.*.chats` | このスペースのグループチャットの ID。負の整数を使います。各グループは 1 つのスペースにだけ入れてください |
+| `blocks.telegram.spaces.*.owner_ids` | オーナーとして扱う Telegram のユーザー ID |
+| `blocks.telegram.spaces.*.known` | 既知の Telegram のユーザー ID を表示名に対応付けます |
+| `blocks.telegram.spaces.*.default_target` | 送信先の名前を省略して SwB 宛てに送った新しいメッセージの送信先 |
+| `blocks.telegram.spaces.*.project` | このスペースの既定の SwB プロジェクト |
+| `blocks.telegram.spaces.*.channel_projects` | グループチャットの ID ごとに SwB のプロジェクトを設定します |
+| `blocks.telegram.spaces.*.mode` | スペースのモード。グループのモードで上書きできます |
+| `blocks.telegram.spaces.*.channels` | グループチャットの ID ごとに、モードや詳しい設定を指定します |
+| `blocks.telegram.spaces.*.channels.*.mode` | 1 つのグループのモード |
+| `blocks.telegram.spaces.*.channels.*.project` | 1 つのグループの SwB プロジェクト。スペースのプロジェクトより優先されます |
+| `blocks.telegram.spaces.*.listen` | `assist` モードを使うグループチャットの ID を指定する、以前の設定 |
+| `blocks.telegram.spaces.*.bot_posts_per_hour` | 1 時間に 1 つの会話スレッドでボットが投稿できる最大の数。既定値は `20` です |

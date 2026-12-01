@@ -5,14 +5,17 @@ workspace_projects and channel_projects for the intake."""
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING, Any
 
 from .. import Manifest, TargetKind
 from ...bot_identity import DEFAULT_ICON, DEFAULT_NAME
+from ...i18n import owner_locale
 from ...slack.config import parse_config
 from ...slack.engine import SlackEngine
+from ...slack.push import notice_label
 from ...slack.slack import BotPostIdentity
 from .actions import SlackActions
 from .credentials import TOKEN_LABELS, TOKEN_PREFIXES, check_slack_auth, slack_workspace, validate_token
@@ -26,6 +29,16 @@ INSTRUCTIONS = """Use slack_* tools to read and write in the Slack workspaces yo
 The bot posts with a persona. Posts as the owner wait for their approval.
 Messages that mention @swb reach your inbox when addressed to you."""
 
+
+def create_app_link() -> str:
+    """The Slack create-app link with the SwB manifest filled in."""
+    from importlib.resources import files
+    from urllib.parse import quote
+
+    import yaml
+
+    manifest = yaml.safe_load(files("switchboard.slack").joinpath("manifest.yaml").read_text(encoding="utf-8"))
+    return f"https://api.slack.com/apps?new_app=1&manifest_json={quote(json.dumps(manifest, separators=(',', ':')))}"
 
 class SlackBlock(SlackIntake, SlackActions):
     connect_kinds = ("slack",)
@@ -65,8 +78,12 @@ class SlackBlock(SlackIntake, SlackActions):
                 for name in names:
                     if value := core.secret(name):
                         env[name] = value
+            name = str(config.get("_name") or self.manifest.id)
+            namespace = "slack" if name == "slack" else f"slack:{notice_label(name)}"
             self.engine = SlackEngine(parsed, core.data_dir, env=env, bot_identity=self._bot_identity,
-                                      credential_observer=self._observe_credential, **core.slack_options)
+                                      credential_observer=self._observe_credential, locale_for_owner=partial(owner_locale, core),
+                                      owner_notice=core.owner_notice, owner_notice_clear=core.owner_notice_clear,
+                                      notice_namespace=namespace, **core.slack_options)
         super().__init__(core, config)
 
     def _observe_credential(self, name: str, token: str, kind: str) -> Callable[[bool], None] | None:
@@ -81,6 +98,18 @@ class SlackBlock(SlackIntake, SlackActions):
                 self.core.credential_rejected(self, name, tag, kind=f"slack_{kind}", label=TOKEN_LABELS[kind])
 
         return result
+
+    async def secret_saved(self, name: str) -> None:
+        labels = [label for label, names in self.token_names.items() if name in names
+                  and all(self.core.secret(n) for n in names)]
+        if self.engine is None or not labels:
+            return
+        async with self._credential_lock:
+            for label in labels:
+                for n in self.token_names[label]:
+                    self.engine.env[n] = self.core.secret(n)
+            await self.engine.reload_credentials(labels)
+        self.core.changed()
 
     async def credential_replaced(self, name: str) -> None:
         labels = [label for label, names in self.token_names.items() if name in names]
@@ -144,7 +173,7 @@ class SlackBlock(SlackIntake, SlackActions):
 
     def config_step(self) -> str | None:
         if self.engine is None or not self.token_names:
-            return "Configure a Slack workspace and its token names in config/switchboard.yaml."
+            return "Configure a Slack workspace and its token names in config/swb.yaml."
         if missing := self.missing_token():
             label, name = missing
             return f"Save the Slack token for {name} in workspace {label}."
@@ -154,7 +183,7 @@ class SlackBlock(SlackIntake, SlackActions):
         if step := self.config_step():
             return step
         if any(not self.engine.env.get(name) for names in self.token_names.values() for name in names):
-            return "Restart SwB to apply the saved Slack tokens."
+            return "Save the Slack tokens again through the private links from connect(what='slack')."
         for label, ws in self.engine.config.workspaces.items():
             rt = self.engine.runtimes.get(label)
             if ws.intake == "socket" and (rt is None or not rt.connected):
@@ -173,9 +202,9 @@ class SlackBlock(SlackIntake, SlackActions):
             if len(fields) > 1:
                 names = [f"{field.label} ({field.name})" for field in fields]
                 instruction = f"Save {', '.join(names[:-1])} and {names[-1]} for Slack workspace {label}."
-                return {"done": done, "next": [self.group_step(principal, group, instruction)]}
+                return {"done": done, "next": [{**self.group_step(principal, group, instruction), "create_app": create_app_link()}]}
             field, = fields
-            return {"done": done, "next": [self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label)]}
+            return {"done": done, "next": [{**self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label), "create_app": create_app_link()}]}
         step = self.next_step()
         return {"done": done, "next": [{"by": "person", "do": step}] if step else
                 await main_setup_step(self.core, principal, self, project, choose)}
@@ -186,6 +215,8 @@ class SlackBlock(SlackIntake, SlackActions):
     def status(self) -> dict[str, Any]:
         status = super().status()
         status["modes"] = self.core.modes.status(block=self.name)
+        status["poll_health"] = self.poll_health()
+        status["refresh_health"] = self._refresh_health.status()
         status.update(self.core.modes.chat_drop_status(self.name))
         return status
 

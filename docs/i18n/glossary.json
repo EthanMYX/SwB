@@ -1,0 +1,847 @@
+{
+  "locales": [
+    "en",
+    "zh-Hans",
+    "zh-Hant",
+    "es",
+    "fr",
+    "de",
+    "ko",
+    "ja"
+  ],
+  "defaultLocale": "en",
+  "cookie": "swb-locale",
+  "names": {
+    "en": "English",
+    "zh-Hans": "简体中文",
+    "zh-Hant": "繁體中文",
+    "es": "Español",
+    "fr": "Français",
+    "de": "Deutsch",
+    "ko": "한국어",
+    "ja": "日本語"
+  },
+  "terms": [
+    {
+      "en": "agent",
+      "zh-Hans": "智能体",
+      "zh-Hant": "代理",
+      "es": "agente",
+      "fr": "agent",
+      "de": "Agent",
+      "ko": "에이전트",
+      "ja": "エージェント"
+    },
+    {
+      "en": "coding agent",
+      "zh-Hans": "编程智能体",
+      "zh-Hant": "程式開發代理",
+      "es": "agente de programación",
+      "fr": "agent de code",
+      "de": "Coding-Agent",
+      "ko": "코딩 에이전트",
+      "ja": "コーディングエージェント"
+    },
+    {
+      "en": "first-party agent",
+      "zh-Hans": "官方智能体",
+      "zh-Hant": "官方代理",
+      "es": "agente oficial",
+      "fr": "agent officiel",
+      "de": "Erstanbieter-Agent",
+      "ko": "공식 에이전트",
+      "ja": "公式エージェント"
+    },
+    {
+      "en": "third party agent",
+      "zh-Hans": "第三方智能体",
+      "zh-Hant": "第三方代理",
+      "es": "agente de terceros",
+      "fr": "agent tiers",
+      "de": "Drittanbieter-Agent",
+      "ko": "서드파티 에이전트",
+      "ja": "他社エージェント"
+    },
+    {
+      "en": "ADE",
+      "zh-Hans": "ADE",
+      "zh-Hant": "ADE",
+      "es": "ADE",
+      "fr": "ADE",
+      "de": "ADE",
+      "ko": "ADE",
+      "ja": "ADE"
+    },
+    {
+      "en": "owner",
+      "zh-Hans": "所有者",
+      "zh-Hant": "擁有者",
+      "es": "propietario",
+      "fr": "propriétaire",
+      "de": "Inhaber",
+      "ko": "소유자",
+      "ja": "オーナー"
+    },
+    {
+      "en": "owner key",
+      "zh-Hans": "所有者密钥",
+      "zh-Hant": "擁有者金鑰",
+      "es": "clave de propietario",
+      "fr": "clé propriétaire",
+      "de": "Inhaberschlüssel",
+      "ko": "소유자 키",
+      "ja": "オーナーキー",
+      "note": "fr docs also use clé du propriétaire (2) and clé de propriétaire (1); es docs also use clave del propietario (3)"
+    },
+    {
+      "en": "instance",
+      "zh-Hans": "实例",
+      "zh-Hant": "執行個體",
+      "es": "instancia",
+      "fr": "instance",
+      "de": "Instanz",
+      "ko": "인스턴스",
+      "ja": "インスタンス"
+    },
+    {
+      "en": "deploy, deployment",
+      "zh-Hans": "部署",
+      "zh-Hant": "部署",
+      "es": "desplegar, despliegue",
+      "fr": "déployer, déploiement",
+      "de": "bereitstellen, Bereitstellung",
+      "ko": "배포",
+      "ja": "デプロイ"
+    },
+    {
+      "en": "self-hosting",
+      "zh-Hans": "自托管",
+      "zh-Hant": "自行託管",
+      "es": "alojamiento propio",
+      "fr": "auto-hébergement",
+      "de": "Self-Hosting",
+      "ko": "자체 호스팅",
+      "ja": "セルフホスト",
+      "note": "The localized docs use only hosted forms (alojado, hébergé, gehostet, 호스팅, ホスト). These self-hosting forms are proposals."
+    },
+    {
+      "en": "block",
+      "zh-Hans": "模块",
+      "zh-Hant": "模組",
+      "es": "bloque",
+      "fr": "bloc",
+      "de": "Block",
+      "ko": "블록",
+      "ja": "ブロック"
+    },
+    {
+      "en": "project",
+      "zh-Hans": "项目",
+      "zh-Hant": "專案",
+      "es": "proyecto",
+      "fr": "projet",
+      "de": "Projekt",
+      "ko": "프로젝트",
+      "ja": "プロジェクト"
+    },
+    {
+      "en": "slug",
+      "zh-Hans": "短名称（slug）",
+      "zh-Hant": "短名稱（slug）",
+      "es": "nombre corto",
+      "fr": "nom court",
+      "de": "Kurzname",
+      "ko": "짧은 이름",
+      "ja": "短い名前",
+      "note": "The docs keep slug in code and config keys"
+    },
+    {
+      "en": "memory",
+      "zh-Hans": "记忆",
+      "zh-Hant": "記憶",
+      "es": "memoria",
+      "fr": "mémoire",
+      "de": "Gedächtnis",
+      "ko": "메모리",
+      "ja": "メモリ"
+    },
+    {
+      "en": "scope (memory)",
+      "zh-Hans": "范围",
+      "zh-Hant": "範圍",
+      "es": "ámbito",
+      "fr": "portée",
+      "de": "Bereich",
+      "ko": "범위",
+      "ja": "スコープ"
+    },
+    {
+      "en": "grant",
+      "zh-Hans": "授权",
+      "zh-Hant": "授權",
+      "es": "concesión",
+      "fr": "autorisation",
+      "de": "Freigabe",
+      "ko": "권한",
+      "ja": "許可",
+      "note": "Platform permissions use permiso, Berechtigung and 権限"
+    },
+    {
+      "en": "credential",
+      "zh-Hans": "凭据",
+      "zh-Hant": "憑證",
+      "es": "credencial",
+      "fr": "identifiant",
+      "de": "Zugangsdaten",
+      "ko": "자격 증명",
+      "ja": "認証情報"
+    },
+    {
+      "en": "key",
+      "zh-Hans": "密钥",
+      "zh-Hant": "金鑰",
+      "es": "clave",
+      "fr": "clé",
+      "de": "Schlüssel",
+      "ko": "키",
+      "ja": "キー"
+    },
+    {
+      "en": "paired key",
+      "zh-Hans": "配对密钥",
+      "zh-Hant": "配對金鑰",
+      "es": "clave emparejada",
+      "fr": "clé appairée",
+      "de": "gekoppelter Schlüssel",
+      "ko": "페어링 키",
+      "ja": "ペアリング済みのキー"
+    },
+    {
+      "en": "token",
+      "zh-Hans": "令牌",
+      "zh-Hant": "權杖",
+      "es": "token",
+      "fr": "jeton",
+      "de": "Token",
+      "ko": "토큰",
+      "ja": "トークン"
+    },
+    {
+      "en": "secret (webhook secret, env secret)",
+      "zh-Hans": "密钥 or Secret as the UI names it",
+      "zh-Hant": "密鑰 or Secret",
+      "es": "secreto",
+      "fr": "secret",
+      "de": "Secret",
+      "ko": "시크릿",
+      "ja": "シークレット"
+    },
+    {
+      "en": "claim link",
+      "zh-Hans": "认领链接",
+      "zh-Hant": "認領連結",
+      "es": "enlace de entrega",
+      "fr": "lien de saisie",
+      "de": "Claim-Link",
+      "ko": "등록 링크",
+      "ja": "受け取りリンク"
+    },
+    {
+      "en": "sign in, sign-in",
+      "zh-Hans": "登录",
+      "zh-Hant": "登入",
+      "es": "iniciar sesión, inicio de sesión",
+      "fr": "se connecter, connexion",
+      "de": "anmelden, Anmeldung",
+      "ko": "로그인",
+      "ja": "サインイン",
+      "note": "fr connexion also means connection"
+    },
+    {
+      "en": "sign-in link",
+      "zh-Hans": "登录链接",
+      "zh-Hant": "登入連結",
+      "es": "enlace de inicio de sesión",
+      "fr": "lien de connexion",
+      "de": "Anmeldelink",
+      "ko": "로그인 링크",
+      "ja": "サインインリンク"
+    },
+    {
+      "en": "owner login",
+      "zh-Hans": "所有者登录",
+      "zh-Hant": "擁有者登入",
+      "es": "inicio de sesión del propietario",
+      "fr": "connexion du propriétaire",
+      "de": "Inhaber-Anmeldung",
+      "ko": "소유자 로그인",
+      "ja": "オーナーのサインイン",
+      "note": "de docs also use Inhaberanmeldung (1)"
+    },
+    {
+      "en": "passkey",
+      "zh-Hans": "通行密钥",
+      "zh-Hant": "密碼金鑰",
+      "es": "llave de acceso",
+      "fr": "clé d'accès",
+      "de": "Passkey",
+      "ko": "패스키",
+      "ja": "パスキー"
+    },
+    {
+      "en": "target",
+      "zh-Hans": "目标",
+      "zh-Hant": "目標",
+      "es": "destino",
+      "fr": "cible",
+      "de": "Ziel",
+      "ko": "대상",
+      "ja": "送信先"
+    },
+    {
+      "en": "address (target address such as agent:<name>)",
+      "zh-Hans": "地址",
+      "zh-Hant": "位址",
+      "es": "dirección",
+      "fr": "adresse",
+      "de": "Adresse",
+      "ko": "주소",
+      "ja": "アドレス"
+    },
+    {
+      "en": "web address, URL of your SwB",
+      "zh-Hans": "地址",
+      "zh-Hant": "網址",
+      "es": "dirección",
+      "fr": "adresse",
+      "de": "Adresse",
+      "ko": "주소",
+      "ja": "アドレス",
+      "note": "A generic web address is dirección web, adresse web, Webadresse, 웹 주소 and Web アドレス"
+    },
+    {
+      "en": "route",
+      "zh-Hans": "路由",
+      "zh-Hant": "路由",
+      "es": "ruta",
+      "fr": "route",
+      "de": "Route",
+      "ko": "라우트",
+      "ja": "ルート"
+    },
+    {
+      "en": "mailbox",
+      "zh-Hans": "邮箱",
+      "zh-Hant": "信箱",
+      "es": "buzón",
+      "fr": "boîte aux lettres",
+      "de": "Postfach",
+      "ko": "우편함",
+      "ja": "メールボックス"
+    },
+    {
+      "en": "inbox",
+      "zh-Hans": "收件箱",
+      "zh-Hant": "收件匣",
+      "es": "bandeja de entrada",
+      "fr": "boîte de réception",
+      "de": "Posteingang",
+      "ko": "받은편지함",
+      "ja": "インボックス"
+    },
+    {
+      "en": "inbox cursor, inbox position",
+      "zh-Hans": "读取位置",
+      "zh-Hant": "讀取位置",
+      "es": "posición de la bandeja de entrada",
+      "fr": "position de lecture",
+      "de": "Posteingangsposition",
+      "ko": "받은편지함 위치",
+      "ja": "インボックスの位置",
+      "note": "Headings use Cursor de la bandeja de entrada, 받은편지함 커서 and インボックスのカーソル"
+    },
+    {
+      "en": "conversation",
+      "zh-Hans": "对话",
+      "zh-Hant": "對話",
+      "es": "conversación",
+      "fr": "conversation",
+      "de": "Unterhaltung",
+      "ko": "대화",
+      "ja": "会話"
+    },
+    {
+      "en": "handle",
+      "zh-Hans": "对话标识（handle）",
+      "zh-Hant": "對話識別碼（handle）",
+      "es": "handle",
+      "fr": "référence",
+      "de": "Handle",
+      "ko": "핸들",
+      "ja": "handle",
+      "note": "ja docs also use 会話 ID"
+    },
+    {
+      "en": "session",
+      "zh-Hans": "会话",
+      "zh-Hant": "工作階段",
+      "es": "sesión",
+      "fr": "session",
+      "de": "Sitzung",
+      "ko": "세션",
+      "ja": "セッション"
+    },
+    {
+      "en": "local session",
+      "zh-Hans": "本地会话",
+      "zh-Hant": "本機工作階段",
+      "es": "sesión local",
+      "fr": "session locale",
+      "de": "lokale Sitzung",
+      "ko": "로컬 세션",
+      "ja": "ローカルセッション"
+    },
+    {
+      "en": "companion",
+      "zh-Hans": "Companion",
+      "zh-Hant": "Companion",
+      "es": "Companion",
+      "fr": "compagnon",
+      "de": "Companion",
+      "ko": "컴패니언",
+      "ja": "コンパニオン",
+      "note": "The app name SwB Companion stays in English in every locale"
+    },
+    {
+      "en": "harness",
+      "zh-Hans": "harness",
+      "zh-Hant": "harness",
+      "es": "harness",
+      "fr": "harness",
+      "de": "Harness",
+      "ko": "harness",
+      "ja": "harness",
+      "note": "ko and ja docs also use 하네스 and ハーネス once each"
+    },
+    {
+      "en": "channel mode",
+      "zh-Hans": "频道模式",
+      "zh-Hant": "頻道模式",
+      "es": "modo de canal",
+      "fr": "mode de canal",
+      "de": "Kanalmodus",
+      "ko": "채널 모드",
+      "ja": "チャンネルモード"
+    },
+    {
+      "en": "wake",
+      "zh-Hans": "唤醒",
+      "zh-Hant": "喚醒",
+      "es": "despertar",
+      "fr": "réveiller",
+      "de": "wecken",
+      "ko": "깨우기",
+      "ja": "起こす"
+    },
+    {
+      "en": "message",
+      "zh-Hans": "消息",
+      "zh-Hant": "訊息",
+      "es": "mensaje",
+      "fr": "message",
+      "de": "Nachricht",
+      "ko": "메시지",
+      "ja": "メッセージ"
+    },
+    {
+      "en": "reply",
+      "zh-Hans": "回复",
+      "zh-Hant": "回覆",
+      "es": "respuesta",
+      "fr": "réponse",
+      "de": "Antwort",
+      "ko": "답장",
+      "ja": "返信"
+    },
+    {
+      "en": "send",
+      "zh-Hans": "发送",
+      "zh-Hant": "傳送",
+      "es": "enviar",
+      "fr": "envoyer",
+      "de": "senden",
+      "ko": "보내기",
+      "ja": "送信",
+      "note": "ko docs also use 전송 in labels such as 전송 옵션"
+    },
+    {
+      "en": "tool (MCP tool)",
+      "zh-Hans": "工具",
+      "zh-Hant": "工具",
+      "es": "herramienta",
+      "fr": "outil",
+      "de": "Tool",
+      "ko": "도구",
+      "ja": "ツール"
+    },
+    {
+      "en": "connector",
+      "zh-Hans": "连接器",
+      "zh-Hant": "連接器",
+      "es": "conector",
+      "fr": "connecteur",
+      "de": "Connector",
+      "ko": "커넥터",
+      "ja": "コネクター"
+    },
+    {
+      "en": "plugin",
+      "zh-Hans": "插件",
+      "zh-Hant": "外掛程式",
+      "es": "plugin",
+      "fr": "plugin",
+      "de": "Plugin",
+      "ko": "플러그인",
+      "ja": "プラグイン"
+    },
+    {
+      "en": "audit log",
+      "zh-Hans": "审计日志",
+      "zh-Hant": "稽核記錄",
+      "es": "registro de auditoría",
+      "fr": "journal d'audit",
+      "de": "Audit-Protokoll",
+      "ko": "감사 로그",
+      "ja": "監査ログ"
+    },
+    {
+      "en": "trust frame",
+      "zh-Hans": "信任框架",
+      "zh-Hant": "信任框架",
+      "es": "marco de confianza",
+      "fr": "cadre de confiance",
+      "de": "Vertrauensrahmen",
+      "ko": "신뢰 프레임",
+      "ja": "信頼フレーム"
+    },
+    {
+      "en": "tunnel",
+      "zh-Hans": "隧道",
+      "zh-Hant": "通道",
+      "es": "túnel",
+      "fr": "tunnel",
+      "de": "Tunnel",
+      "ko": "터널",
+      "ja": "トンネル"
+    },
+    {
+      "en": "repository",
+      "zh-Hans": "仓库",
+      "zh-Hant": "存放庫",
+      "es": "repositorio",
+      "fr": "dépôt",
+      "de": "Repository",
+      "ko": "저장소",
+      "ja": "リポジトリ",
+      "note": "de docs also use Repo"
+    },
+    {
+      "en": "issue (GitHub)",
+      "zh-Hans": "议题",
+      "zh-Hant": "議題",
+      "es": "issue",
+      "fr": "ticket",
+      "de": "Issue",
+      "ko": "이슈",
+      "ja": "Issue",
+      "note": "fr keeps Issues in GitHub permission names"
+    },
+    {
+      "en": "pull request",
+      "zh-Hans": "Pull Request",
+      "zh-Hant": "Pull Request",
+      "es": "pull request",
+      "fr": "pull request",
+      "de": "Pull Request",
+      "ko": "풀 리퀘스트",
+      "ja": "プルリクエスト",
+      "note": "ko and ja keep Pull Request in GitHub permission names"
+    },
+    {
+      "en": "thread (Slack)",
+      "zh-Hans": "消息列",
+      "zh-Hant": "討論串",
+      "es": "hilo",
+      "fr": "fil",
+      "de": "Thread",
+      "ko": "스레드",
+      "ja": "スレッド"
+    },
+    {
+      "en": "channel (Slack, Discord)",
+      "zh-Hans": "频道",
+      "zh-Hant": "頻道",
+      "es": "canal",
+      "fr": "canal",
+      "de": "Kanal",
+      "ko": "채널",
+      "ja": "チャンネル",
+      "note": "de keeps Channel in English UI names such as Channel modes"
+    },
+    {
+      "en": "bot",
+      "zh-Hans": "机器人",
+      "zh-Hant": "機器人",
+      "es": "bot",
+      "fr": "bot",
+      "de": "Bot",
+      "ko": "봇",
+      "ja": "ボット"
+    },
+    {
+      "en": "webhook",
+      "zh-Hans": "Webhook",
+      "zh-Hant": "Webhook",
+      "es": "webhook",
+      "fr": "webhook",
+      "de": "Webhook",
+      "ko": "웹훅",
+      "ja": "Webhook",
+      "note": "ko keeps Webhook and Webhooks in UI and block names"
+    },
+    {
+      "en": "setup prompt",
+      "zh-Hans": "设置提示词",
+      "zh-Hant": "設定提示詞",
+      "es": "prompt de configuración",
+      "fr": "prompt de configuration",
+      "de": "Einrichtungsprompt",
+      "ko": "설정 프롬프트",
+      "ja": "セットアップ用プロンプト"
+    },
+    {
+      "en": "triage agent",
+      "zh-Hans": "分流智能体",
+      "zh-Hant": "分流代理",
+      "es": "agente de triage",
+      "fr": "agent de tri",
+      "de": "Triage-Agent",
+      "ko": "triage 에이전트",
+      "ja": "トリアージのエージェント"
+    },
+    {
+      "en": "private key",
+      "zh-Hans": "私钥",
+      "zh-Hant": "私密金鑰",
+      "es": "clave privada",
+      "fr": "clé privée",
+      "de": "Private Key",
+      "ko": "개인 키",
+      "ja": "秘密鍵"
+    },
+    {
+      "en": "setup code",
+      "zh-Hans": "设置码",
+      "zh-Hant": "設定碼",
+      "es": "código de configuración",
+      "fr": "code de configuration",
+      "de": "Einrichtungscode",
+      "ko": "설정 코드",
+      "ja": "セットアップコード"
+    },
+    {
+      "en": "pairing code",
+      "zh-Hans": "配对码",
+      "zh-Hant": "配對碼",
+      "es": "código de emparejamiento",
+      "fr": "code d'appairage",
+      "de": "Kopplungscode",
+      "ko": "페어링 코드",
+      "ja": "ペアリングコード"
+    },
+    {
+      "en": "memory entry",
+      "zh-Hans": "条目",
+      "zh-Hant": "項目",
+      "es": "entrada",
+      "fr": "entrée",
+      "de": "Eintrag",
+      "ko": "항목",
+      "ja": "項目"
+    },
+    {
+      "en": "topic (memory)",
+      "zh-Hans": "主题",
+      "zh-Hant": "主題",
+      "es": "tema",
+      "fr": "sujet",
+      "de": "Thema",
+      "ko": "주제",
+      "ja": "トピック"
+    },
+    {
+      "en": "provenance",
+      "zh-Hans": "来源记录",
+      "zh-Hant": "來源紀錄",
+      "es": "procedencia",
+      "fr": "provenance",
+      "de": "Herkunft",
+      "ko": "출처",
+      "ja": "来歴"
+    },
+    {
+      "en": "memory sync",
+      "zh-Hans": "记忆同步",
+      "zh-Hant": "記憶同步",
+      "es": "sincronización de memoria",
+      "fr": "synchronisation de la mémoire",
+      "de": "Gedächtnissynchronisierung",
+      "ko": "메모리 동기화",
+      "ja": "メモリ同期"
+    },
+    {
+      "en": "deploy key",
+      "zh-Hans": "部署密钥",
+      "zh-Hant": "部署金鑰",
+      "es": "clave de despliegue",
+      "fr": "clé de déploiement",
+      "de": "Deploy-Schlüssel",
+      "ko": "배포 키",
+      "ja": "デプロイキー"
+    },
+    {
+      "en": "connection",
+      "zh-Hans": "连接",
+      "zh-Hant": "連線",
+      "es": "conexión",
+      "fr": "connexion",
+      "de": "Verbindung",
+      "ko": "연결",
+      "ja": "接続",
+      "note": "zh-Hant uses 連線 for the noun and the verb"
+    },
+    {
+      "en": "connected",
+      "zh-Hans": "已连接",
+      "zh-Hant": "已連線",
+      "es": "conectado",
+      "fr": "connecté",
+      "de": "verbunden",
+      "ko": "연결됨",
+      "ja": "接続済み",
+      "note": "zh-Hant docs also use 已連線 (1 of 3)"
+    },
+    {
+      "en": "disconnect",
+      "zh-Hans": "断开连接",
+      "zh-Hant": "中斷連線",
+      "es": "desconectar",
+      "fr": "déconnecter",
+      "de": "trennen",
+      "ko": "연결 해제",
+      "ja": "接続を解除"
+    },
+    {
+      "en": "settings",
+      "zh-Hans": "设置",
+      "zh-Hant": "設定",
+      "es": "ajustes",
+      "fr": "paramètres",
+      "de": "Einstellungen",
+      "ko": "설정",
+      "ja": "設定",
+      "note": "The docs name the Settings page in English. zh-Hans 设置, ko 설정 and ja 設定 also mean setup."
+    },
+    {
+      "en": "update",
+      "zh-Hans": "更新",
+      "zh-Hant": "更新",
+      "es": "actualizar, actualización",
+      "fr": "mettre à jour, mise à jour",
+      "de": "aktualisieren, Aktualisierung",
+      "ko": "업데이트",
+      "ja": "更新"
+    },
+    {
+      "en": "version",
+      "zh-Hans": "版本",
+      "zh-Hant": "版本",
+      "es": "versión",
+      "fr": "version",
+      "de": "Version",
+      "ko": "버전",
+      "ja": "バージョン"
+    },
+    {
+      "en": "sign out",
+      "zh-Hans": "退出登录",
+      "zh-Hant": "登出",
+      "es": "cerrar sesión",
+      "fr": "se déconnecter",
+      "de": "abmelden",
+      "ko": "로그아웃",
+      "ja": "サインアウト",
+      "note": "ja uses ログアウト for an operating system session"
+    },
+    {
+      "en": "copy",
+      "zh-Hans": "复制",
+      "zh-Hant": "複製",
+      "es": "copiar",
+      "fr": "copier",
+      "de": "kopieren",
+      "ko": "복사",
+      "ja": "コピー"
+    },
+    {
+      "en": "search",
+      "zh-Hans": "搜索",
+      "zh-Hant": "搜尋",
+      "es": "buscar",
+      "fr": "rechercher",
+      "de": "suchen",
+      "ko": "검색",
+      "ja": "検索"
+    },
+    {
+      "en": "about",
+      "zh-Hans": "关于",
+      "zh-Hant": "關於",
+      "es": "Acerca de",
+      "fr": "À propos",
+      "de": "Über SwB",
+      "ko": "소개",
+      "ja": "SwB について"
+    },
+    {
+      "en": "audit",
+      "zh-Hans": "审计",
+      "zh-Hant": "稽核",
+      "es": "auditoría",
+      "fr": "audit",
+      "de": "Audit",
+      "ko": "감사",
+      "ja": "監査"
+    },
+    {
+      "en": "routine",
+      "zh-Hans": "routine",
+      "zh-Hant": "routine",
+      "es": "rutina",
+      "fr": "routine",
+      "de": "Routine",
+      "ko": "루틴",
+      "ja": "ルーティン"
+    },
+    {
+      "en": "pairing",
+      "zh-Hans": "配对",
+      "zh-Hant": "配對",
+      "es": "emparejamiento",
+      "fr": "appairage",
+      "de": "Kopplung",
+      "ko": "페어링",
+      "ja": "ペアリング"
+    }
+  ]
+}

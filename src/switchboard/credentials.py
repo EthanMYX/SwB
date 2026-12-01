@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import html
 import math
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from starlette.responses import HTMLResponse, Response
 
 from . import pages
 from .claims import FILE_KINDS, MAX_FILE_BYTES, Field, GroupFieldError
+from .i18n import format_number, t
 from .slack.avatar_files import BUNDLED_AVATARS, agent_avatar
 
 MARKS = Path(__file__).parent / "marks"
@@ -41,6 +43,82 @@ PROVIDERS = {p.key: p for p in (
     Provider("gemini", "Gemini", "gemini", "#8e75b2", "#8e75b2"),
 )}
 
+_LABEL_KEYS = {
+    "App ID": ("pages.claim.appId", {"term": "ID"}),
+    "Private key": ("pages.claim.privateKey", {}),
+    "Webhook secret": ("pages.claim.webhookSecret", {}),
+    "Webhook URL": ("pages.claim.webhookUrl", {"term": "URL"}),
+    "Signing secret": ("pages.claim.signingSecret", {}),
+    "Bot token": ("pages.claim.botToken", {}),
+    "User token": ("pages.claim.userToken", {}),
+    "App-level token": ("pages.claim.appToken", {}),
+    "Git SSH private key": ("pages.claim.gitSshKey", {"product": "Git", "protocol": "SSH"}),
+    "Git access token": ("pages.claim.gitToken", {"product": "Git"}),
+    "GitHub App": ("pages.claim.githubApp", {"product": "GitHub"}),
+}
+_VALIDATION_KEYS = {
+    "Check the value": ("pages.claim.checkValue", {}),
+    "Request a new link": ("pages.claim.newLink", {}),
+    "Link expired": ("pages.claim.linkExpired", {}),
+    "Use the latest link": ("pages.claim.latestLink", {}),
+    "Link already used": ("pages.claim.linkUsed", {}),
+    "Use a bot token": ("pages.claim.useBotToken", {}),
+    "This bot already sends messages to another program. Create a new bot for SwB in BotFather.": (
+        "pages.claim.telegramReceiverConflict", {"product": "SwB", "provider": "BotFather"},
+    ),
+    "Try the token link again when Telegram is available.": ("pages.claim.telegramUnavailable", {"provider": "Telegram"}),
+    "Use the SwB owner key": ("pages.claim.useOwnerKey", {"product": "SwB"}),
+    "Use a Claude routine token": ("pages.routine.useToken", {"product": "Claude"}),
+    "Paste the full private key or upload the .pem file": ("pages.claim.pasteKey", {"extension": ".pem"}),
+    "Use a valid .pem file": ("pages.claim.validKey", {"extension": ".pem"}),
+    "Enter a continuous webhook secret": ("pages.claim.continuousSecret", {}),
+    "Use a text file up to 64 KiB": ("pages.claim.textLimit", {"size": 64, "unit": "KiB"}),
+    "Use a JSON object": ("pages.claim.jsonObject", {"format": "JSON"}),
+    "Enter a single-line value up to 8 KiB": ("pages.claim.singleLineLimit", {"size": 8, "unit": "KiB"}),
+    "Enter a numeric ID": ("pages.claim.numericId", {"term": "ID"}),
+    "Use a webhook secret with at least 16 characters": ("pages.claim.secretLength", {"count": 16}),
+    "Use a webhook key with at least 16 characters": ("pages.claim.keyLength", {"count": 16}),
+    "Enter a public HTTPS webhook URL": ("pages.claim.publicWebhook", {"protocol": "HTTPS", "term": "URL"}),
+    "Enter an HTTPS webhook URL.": ("pages.claim.httpsWebhook", {"protocol": "HTTPS", "term": "URL"}),
+    "Use an unencrypted SSH private key.": ("pages.claim.unencryptedKey", {"protocol": "SSH"}),
+    "Use an HTTPS access token.": ("pages.claim.httpsToken", {"protocol": "HTTPS"}),
+    "Set an HTTPS or SSH remote for the credential.": ("pages.claim.backupRemote", {"https": "HTTPS", "ssh": "SSH"}),
+    "Enter a numeric App ID": ("pages.claim.numericAppId", {"term": "ID"}),
+    "Use the .pem file that GitHub downloads.": ("pages.claim.githubPem", {"extension": ".pem", "product": "GitHub"}),
+    "Enter capy_ followed by 43 characters": ("pages.claim.capyKey", {"prefix": "capy_", "count": 43}),
+    "Enter the whsec_ secret exactly as the sender shows it": ("pages.claim.webhookPrefix", {"prefix": "whsec_"}),
+    "Use a random secret with at least 32 characters and 10 distinct characters.":
+        ("pages.claim.randomSecret", {"length": 32, "distinct": 10}),
+    "Use a token accepted by Slack": ("pages.claim.slackToken", {"product": "Slack"}),
+    "Restore the original block-secrets-key file and restart SwB.":
+        ("pages.claim.restoreKeyFile", {"file": "block-secrets-key", "product": "SwB"}),
+}
+
+
+def claim_label(label: str) -> str:
+    if label in _LABEL_KEYS:
+        key, values = _LABEL_KEYS[label]
+        return t(key, **values)
+    for prefix, key in (
+        ("Webhook secret for ", "pages.claim.webhookSecretFor"),
+        ("Webhook ", "pages.claim.namedWebhook"),
+        ("Slack workspace ", "pages.claim.slackWorkspace"),
+    ):
+        if label.startswith(prefix):
+            return t(key, name=label.removeprefix(prefix), product="Slack")
+    if re.fullmatch(r"(?:Discord|Telegram|WeChat) bot token", label):
+        return t("pages.claim.providerBotToken", provider=label.removesuffix(" bot token"))
+    return label
+
+
+def validation_message(message: str) -> str:
+    if message in _VALIDATION_KEYS:
+        key, values = _VALIDATION_KEYS[message]
+        return t(key, **{name: format_number(value) if isinstance(value, int) else value for name, value in values.items()})
+    if match := re.fullmatch(r"Use a Slack token that starts with (xoxb-|xoxp-|xapp-)", message):
+        return t("pages.claim.slackTokenPrefix", product="Slack", prefix=match[1])
+    return message
+
 
 def mark(provider: str) -> str:
     p = PROVIDERS.get(provider)
@@ -57,24 +135,29 @@ def mark(provider: str) -> str:
 
 def claim_field(f: Field, *, error: GroupFieldError | None = None) -> str:
     fid = f"f-{f.name}"
-    get = (f'<a class="get" href="{html.escape(f.link)}" target="_blank" rel="noreferrer">Provider settings'
+    get = (f'<a class="get" href="{html.escape(f.link)}" target="_blank" rel="noreferrer">{html.escape(t("pages.claim.providerSettings"))}'
            '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6m0-6-9 9m6-1v6H5V8h6"/></svg></a>') if f.link else ""
-    label = html.escape(f.label) + (' <span class="optional">optional</span>' if f.optional else "")
+    label = html.escape(claim_label(f.label)) + (f' <span class="optional">{html.escape(t("pages.claim.optional"))}</span>' if f.optional else "")
     required = "" if f.optional else " required"
     note = ""
     if error is not None:
         required += ' aria-invalid="true"'
         if error.guidance:
             required += f' aria-describedby="{fid}-error"'
-            note = f'<p id="{fid}-error" role="alert">{html.escape(error.guidance)}</p>'
+            note = f'<p id="{fid}-error" role="alert">{html.escape(validation_message(error.guidance))}</p>'
     if f.kind in FILE_KINDS:
         accept = ".pem,.key,.txt" if f.kind == "pem" else ".json,.txt"
         placeholder = "-----BEGIN PRIVATE KEY-----" if f.kind == "pem" else "{ ... }"
+        loaded = html.escape(t("pages.claim.fileLoaded", filename="{filename}", count="{count}", unit="KB"))
+        size_warning = html.escape(t("pages.claim.fileTooLarge", size=format_number(MAX_FILE_BYTES // 1024), unit="KB"))
+        failed = html.escape(t("pages.claim.fileFailed"))
+        upload = html.escape(t("pages.claim.upload", extension=".pem" if f.kind == "pem" else ".json"))
         control = (f'<textarea id="{fid}" name="{f.name}" rows="4" spellcheck="false" autocomplete="off" autocapitalize="none"'
                    f' placeholder="{placeholder}"{required}></textarea>'
-                   f'<div class="upload"><label class="file"><input type="file" accept="{accept}" data-target="{fid}" data-max="{MAX_FILE_BYTES}">'
+                   f'<div class="upload"><label class="file"><input type="file" accept="{accept}" data-target="{fid}" data-max="{MAX_FILE_BYTES}" '
+                   f'data-loaded="{loaded}" data-too-large="{size_warning}" data-failed="{failed}">'
                    '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0-5 5m5-5 5 5M5 20h14"/></svg>'
-                   f'Upload {".pem" if f.kind == "pem" else ".json"} file</label><span class="file-name" data-for="{fid}"></span></div>')
+                   f'{upload}</label><span class="file-name" data-for="{fid}"></span></div>')
     else:
         kind = ' inputmode="numeric" type="text"' if f.kind == "id" else ' type="password"'
         control = f'<input id="{fid}" name="{f.name}"{kind} autocomplete="off" autocapitalize="none" spellcheck="false"{required}>'
@@ -84,17 +167,20 @@ def claim_field(f: Field, *, error: GroupFieldError | None = None) -> str:
 def page(group: dict, csrf: str, *, owner_key: bool = False, host: str = "", now: float | None = None,
          error: GroupFieldError | None = None) -> HTMLResponse:
     fields = group["fields"]
-    key = ('<div class="field"><label for="owner-key">SwB owner key</label><input id="owner-key" name="owner_key" type="password" required '
+    key = (f'<div class="field"><label for="owner-key">{html.escape(t("pages.claim.ownerKey", product="SwB"))}</label>'
+           '<input id="owner-key" name="owner_key" type="password" required '
            'autocomplete="new-password" autocapitalize="none" spellcheck="false"></div>') if owner_key else ""
-    expiry = f"Expires in {max(1, math.ceil((group['expires_at'] - now) / 60))} min" if now is not None else ""
+    expiry = (html.escape(t("pages.claim.expiry", count=format_number(max(1, math.ceil((group["expires_at"] - now) / 60)))))
+              if now is not None else "")
     footer = f'<footer><span>{html.escape(host)}</span><span>{expiry}</span></footer>' if host or expiry else ""
-    title = str(error) if error else "Save credentials"
+    title = t("pages.claim.checkLabel", label=claim_label(error.field.label)) if error else t("pages.claim.credentialsTitle")
     body = f"""<form method="post" autocomplete="off">
 <input type="hidden" name="csrf" value="{html.escape(csrf)}">
 {key}{"".join(claim_field(f, error=error if error and error.field == f else None) for f in fields)}
-<div class="actions"><button type="submit" class="button primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>Save</button></div>
+<div class="actions"><button type="submit" class="button primary"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4 4L19 6"/></svg>{html.escape(t("pages.claim.save"))}</button></div>
 </form>{footer}"""
-    return pages.page(title, body, 400 if error else 200, secondary=f'For {html.escape(group["title"])}.',
+    return pages.page(title, body, 400 if error else 200,
+                      secondary=html.escape(t("pages.claim.forName", name=claim_label(group["title"]))),
                       mark=mark(group["provider"]), field_assets=True, csp=pages.CLAIM_CSP)
 
 
@@ -132,14 +218,16 @@ JS = """document.querySelectorAll('input[type=file][data-target]').forEach(funct
     if (!file) return;
     note.classList.remove('error');
     if (file.size > Number(input.dataset.max)) {
-      note.textContent = 'Use a file up to 64 KB.'; note.classList.add('error'); input.value = ''; return;
+      note.textContent = input.dataset.tooLarge; note.classList.add('error'); input.value = ''; return;
     }
     var reader = new FileReader();
     reader.onload = function () {
       area.value = String(reader.result); area.classList.add('loaded'); input.value = '';
-      note.textContent = file.name + ' loaded (' + Math.max(1, Math.round(file.size / 1024)) + ' KB)';
+      var count = new Intl.NumberFormat(document.documentElement.lang).format(Math.max(1, Math.round(file.size / 1024)));
+      note.textContent = input.dataset.loaded.replace(/\\{(filename|count)\\}/g,
+        function (_, name) { return name === 'filename' ? file.name : count; });
     };
-    reader.onerror = function () { note.textContent = 'File read failed.'; note.classList.add('error'); };
+    reader.onerror = function () { note.textContent = input.dataset.failed; note.classList.add('error'); };
     reader.readAsText(file);
   });
 });

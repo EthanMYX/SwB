@@ -1,13 +1,18 @@
 import { docs, versions } from 'fumadocs-mdx:collections/server';
 import { loader, type InferPageType } from 'fumadocs-core/source';
 import { docsLoader } from './docs-loader';
-import { isDocsVersion, latestDocsVersion, previewDocsVersion, splitDocsSlug } from './docs-version';
+import { docsRoot, isDocsVersion, latestDocsKey, splitDocsSlug } from './docs-version';
+import { localize, type Locale } from './i18n';
 import { siteUrl } from './urls';
 
 export { repository, siteUrl } from './urls';
 
 const docsSource = docs.toFumadocsSource();
-export const source = loader(docsSource, docsLoader());
+const latestSource = loader(docsSource, docsLoader());
+export const source: typeof latestSource = {
+  ...latestSource,
+  getPage: (slugs, language) => latestSource.getPage(slugs?.length ? slugs : ['get-started'], language),
+};
 
 type VersionFiles = typeof docsSource.files;
 const archived = new Map<string, VersionFiles>();
@@ -15,14 +20,14 @@ for (const file of versions.toFumadocsSource().files) {
   const match = /^(?:docs\/versions|site\/tests\/fixtures\/docs-versions)\/([^/]+)\/(.+)$/.exec(file.path);
   if (!match) throw new Error(`Invalid docs snapshot path ${file.path}`);
   const [, version, path] = match;
-  if (!isDocsVersion(version) || version === latestDocsVersion) throw new Error(`Invalid docs snapshot version ${version}`);
+  if (!isDocsVersion(version)) throw new Error(`Invalid docs snapshot version ${version}`);
   const files = archived.get(version) ?? [];
   if (files.length === 0) archived.set(version, files);
   files.push({ ...file, path });
 }
 
-export const docsSources = new Map([[latestDocsVersion, docsSource]]);
-export const docsLoaders = new Map([[latestDocsVersion, source]]);
+export const docsSources = new Map([[latestDocsKey, docsSource]]);
+export const docsLoaders = new Map([[latestDocsKey, source]]);
 for (const [version, files] of [...archived].sort(([left], [right]) => right.localeCompare(left, 'en', { numeric: true }))) {
   const snapshot = { files };
   const versionLoader = loader(snapshot, docsLoader(version));
@@ -37,19 +42,21 @@ for (const [version, files] of [...archived].sort(([left], [right]) => right.loc
 
 export type DocsPage = InferPageType<typeof source>;
 
-export function docsVersionPages(lang: string) {
-  return [...docsLoaders].filter(([version, versionLoader]) => version !== previewDocsVersion && versionLoader.getPage([], lang)).map(([version, versionLoader]) => ({
+export function docsVersionPages(lang: Locale) {
+  return [...docsLoaders].filter(([, versionLoader]) => versionLoader.getPage([], lang)).map(([version, versionLoader]) => ({
     version,
-    pages: Object.fromEntries(versionLoader.getPages(lang).map((page) => [page.slugs.join('/'), page.url])),
+    pages: {
+      ...Object.fromEntries(versionLoader.getPages(lang).map((page) => [page.slugs.join('/'), page.url])),
+      '': localize(lang, docsRoot(version)),
+    },
   }));
 }
 
 export function docsPage(slugs: string[] | undefined, lang: string) {
   const { version, slug } = splitDocsSlug(slugs);
-  if (slugs?.[0] === `v${latestDocsVersion}`) return;
   const versionLoader = docsLoaders.get(version);
   const page = versionLoader?.getPage(slug, lang);
-  if (!page || !versionLoader || (version === latestDocsVersion && page.slugs.join('/') === 'about')) return;
+  if (!page || !versionLoader || (version === latestDocsKey && page.slugs.join('/') === 'about')) return;
   return { version, page, versionLoader };
 }
 

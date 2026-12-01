@@ -3,6 +3,16 @@ title: SwB 운영
 description: SwB을 백업하고 업그레이드하거나 메모리를 내보냅니다.
 ---
 
+## 루틴 깨우기 재시도
+
+SwB 호스트에서 SwB을 실행하는 계정으로 `swb routine wake HANDLE`을 실행하세요. `HANDLE`에는 우편함에 전달된 메시지의 ID를 넣으세요. SwB은 메시지를 보관합니다. 이미 성공한 깨우기는 건너뜁니다.
+
+전달이 멈춘 메시지가 있는지 확인하려면 `swb status`를 실행하세요. 해당 메시지의 핸들은 SwB 호스트에서 `swb routine stuck`으로 확인하세요.
+
+`swb trace HANDLE`로 깨우기 결과와 푸시 기록을 확인하세요. 푸시 기록에는 스트림 전송, 폴링 응답 또는 성공한 웹훅 응답이 남습니다.
+
+SwB 호스트에서 `swb routine wake --stuck`을 실행해 재시도할 수 있는 루틴을 깨우세요. 중복 실행을 막기 위해 SwB은 결과가 불확실한 깨우기를 건너뜁니다.
+
 <span id="백업과-업그레이드" />
 
 ## 백업과 업그레이드 [#backups-and-upgrades]
