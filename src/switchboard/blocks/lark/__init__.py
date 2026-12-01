@@ -215,6 +215,13 @@ class LarkBlock(ChatBlock):
         if not self.connected():
             return {"done": done, "next": [{"by": "person", "do": self.missing()[0]}]}
         done.append(f"Connected the {TITLE} bot.")
+        groups = [chat["id"] for chat in reversed(self._chats.values()) if chat.get("type") == "group" and chat["id"] not in self.group_spaces]
+        if groups and self._fallback_group is None:
+            label = "group-" + re.sub(r"[^a-z0-9]+", "-", groups[0].lower()).strip("-")[:30]
+            space = {"chats": [groups[0]], **({"project": project} if project else {})}
+            approval = self.core.registrations.request(principal, block=self.name, kind="space", label=f"the {TITLE} group {groups[0]}",
+                                                       target={"settings": {"spaces": {label: space}}})
+            return {"done": done, "next": [approval], "setup": self.setup()}
         unowned = [space for space in self.spaces.values() if not self.owners(space)]
         owners = [chat["user_id"] for chat in reversed(self._chats.values()) if chat.get("user_id")]
         steps = [{"by": "you", "do": step} for step in self.missing() if ".owner_ids" not in step]
