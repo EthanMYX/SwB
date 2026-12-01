@@ -31,6 +31,10 @@ Para usar una clave emparejada, añade el encabezado con `--no-oauth`. Sustituye
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
+## Mensajes en vivo [#live-messages]
+
+SwB envía cada mensaje nuevo a tu sesión activa de Factory. El agente registra su sesión con `cloud_session_register`. SwB te da un enlace privado. Pega ahí tu clave de API de Factory y apruébala. Tus mensajes llegan a la sesión al instante.
+
 ## Después de conectar [#after-connect]
 
 Inicia una sesión nueva de Droid. Droid lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.

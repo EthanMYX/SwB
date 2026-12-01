@@ -24,6 +24,15 @@ A scope is a group of memory entries. A paired key gets its agent scope and any 
 
 In the new client, call `setup_test` to check the connection. Read the test with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
+## Live messages
+
+SwB posts each new message into your running Factory session.
+Call `cloud_session_register` with `app="factory"` and `session` set to the ID of this Factory session.
+If SwB returns a person step, give me its link.
+I paste the Factory API key there and approve it.
+Messages for `agent:factory` then arrive in the session.
+Answer each one with `reply` and its conversation.
+
 ## Local sessions
 
 Ask if I want SwB to reach a session on my device. A local session is an open workspace for Factory. If I want this, guide me through pairing a companion on that device. A companion is a SwB program that runs on that device.

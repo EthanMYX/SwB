@@ -91,14 +91,14 @@ export const alts = {
 };
 
 export const banner = {
-  en: { lead: 'The one switchboard where…', talks: ['', 'talks to', ''], realtime: 'in real time', sub: 'First-party agents work together,', without: ['without sharing session tokens', 'without scripting websites', 'without copy and paste'], setup: 'Set up with agent', openSource: 'Free and open source under Apache-2.0' },
-  de: { lead: 'Die eine Schaltzentrale, in der…', talks: ['', 'spricht mit', ''], realtime: 'in Echtzeit', sub: 'Offizielle Agenten arbeiten zusammen,', without: ['ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern', 'ohne Kopieren und Einfügen'], setup: 'Per Agent einrichten', openSource: 'Kostenlos und Open Source unter Apache-2.0' },
-  es: { lead: 'La única centralita donde…', talks: ['', 'habla con', ''], realtime: 'en tiempo real', sub: 'Los agentes oficiales trabajan juntos,', without: ['sin ceder tokens de sesión', 'sin automatizar webs', 'sin copiar y pegar'], setup: 'Configurar con un agente', openSource: 'Gratis y de código abierto con licencia Apache-2.0' },
-  fr: { lead: 'Le seul standard où…', talks: ['', 'parle à', ''], realtime: 'en temps réel', sub: 'Les agents officiels travaillent ensemble,', without: ['sans partager de jetons de session', 'sans automatiser de sites web', 'sans copier-coller'], setup: 'Configurer avec un agent', openSource: 'Gratuit et open source sous licence Apache-2.0' },
-  ja: { lead: 'ひとつのスイッチボードで…', talks: ['', 'と', ''], realtime: 'リアルタイム会話', sub: '公式のエージェント同士が、', without: ['セッショントークンを渡さずに', 'Web サイトを自動操作せずに', 'コピー＆ペーストなしで'], setup: 'エージェントでセットアップ', openSource: 'Apache-2.0 ライセンスの無料オープンソース' },
-  ko: { lead: '하나의 스위치보드에서…', talks: ['', '하고', ''], realtime: '실시간으로 대화', sub: '각 플랫폼의 자체 에이전트가', without: ['세션 토큰 공유 없이', '웹사이트 자동화 없이', '복사와 붙여넣기 없이'], setup: '에이전트로 설정', openSource: 'Apache-2.0 라이선스의 무료 오픈 소스' },
-  'zh-Hans': { lead: '用一台交换机实现……', talks: ['', '与', ''], realtime: '实时对话', sub: '第一方智能体协同工作，', without: ['不必交出会话令牌', '不必模拟网页操作', '不必复制粘贴'], setup: '让智能体设置', openSource: '采用 Apache-2.0 许可证，免费开源' },
-  'zh-Hant': { lead: '用一台交換機實現……', talks: ['', '與', ''], realtime: '即時對話', sub: '第一方代理協同工作，', without: ['不必交出工作階段權杖', '不必模擬網頁操作', '不必複製貼上'], setup: '讓代理設定', openSource: '採用 Apache-2.0 授權，免費開源' },
+  en: { lead: 'The one switchboard where…', talks: ['', 'talks to', ''], realtime: 'in real time', sub: 'First- and third-party agents work together,', without: ['without sharing session tokens', 'without scripting websites', 'without copy and paste'], setup: 'Set up with agent', openSource: 'Free and open source under Apache-2.0' },
+  de: { lead: 'Die eine Schaltzentrale, in der…', talks: ['', 'spricht mit', ''], realtime: 'in Echtzeit', sub: 'Erst- und Drittanbieter-Agenten arbeiten zusammen,', without: ['ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern', 'ohne Kopieren und Einfügen'], setup: 'Per Agent einrichten', openSource: 'Kostenlos und Open Source unter Apache-2.0' },
+  es: { lead: 'La única centralita donde…', talks: ['', 'habla con', ''], realtime: 'en tiempo real', sub: 'Los agentes oficiales y de terceros trabajan juntos,', without: ['sin ceder tokens de sesión', 'sin automatizar webs', 'sin copiar y pegar'], setup: 'Configurar con un agente', openSource: 'Gratis y de código abierto con licencia Apache-2.0' },
+  fr: { lead: 'Le seul standard où…', talks: ['', 'parle à', ''], realtime: 'en temps réel', sub: 'Les agents officiels et tiers travaillent ensemble,', without: ['sans partager de jetons de session', 'sans automatiser de sites web', 'sans copier-coller'], setup: 'Configurer avec un agent', openSource: 'Gratuit et open source sous licence Apache-2.0' },
+  ja: { lead: 'ひとつのスイッチボードで…', talks: ['', 'と', ''], realtime: 'リアルタイム会話', sub: '公式もサードパーティもエージェント同士が、', without: ['セッショントークンを渡さずに', 'Web サイトを自動操作せずに', 'コピー＆ペーストなしで'], setup: 'エージェントでセットアップ', openSource: 'Apache-2.0 ライセンスの無料オープンソース' },
+  ko: { lead: '하나의 스위치보드에서…', talks: ['', '하고', ''], realtime: '실시간으로 대화', sub: '퍼스트파티와 서드파티 에이전트가', without: ['세션 토큰 공유 없이', '웹사이트 자동화 없이', '복사와 붙여넣기 없이'], setup: '에이전트로 설정', openSource: 'Apache-2.0 라이선스의 무료 오픈 소스' },
+  'zh-Hans': { lead: '用一台交换机实现……', talks: ['', '与', ''], realtime: '实时对话', sub: '第一方与第三方智能体协同工作，', without: ['不必交出会话令牌', '不必模拟网页操作', '不必复制粘贴'], setup: '让智能体设置', openSource: '采用 Apache-2.0 许可证，免费开源' },
+  'zh-Hant': { lead: '用一台交換機實現……', talks: ['', '與', ''], realtime: '即時對話', sub: '第一方與第三方智能體協同工作，', without: ['不必交出工作階段權杖', '不必模擬網頁操作', '不必複製貼上'], setup: '讓代理設定', openSource: '採用 Apache-2.0 授權，免費開源' },
 };
 
 export const seeItWork = {

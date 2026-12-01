@@ -19,6 +19,10 @@ Hoplite は、ターミナルエージェントをクラウドで動かすサー
 
 Hoplite で **Settings** → **Project** → **MCP** を開いてください。**Add server** を選択してください。サーバーの URL に SwB の MCP アドレスを入力してください。**Advanced** → **Custom headers** を選択してください。ヘッダー `Authorization` を値 `Bearer <key>` で追加してください。`<key>` はエージェントキーに置き換えてください。
 
+## リアルタイムのメッセージ [#live-messages]
+
+SwB は新しいメッセージを、実行中の Hoplite セッションに直接届けます。エージェントは `cloud_session_register` でセッションを登録します。SwB から非公開のリンクが届きます。そのリンクに Hoplite の API キーを貼り付けて、承認してください。以後、メッセージはすぐにセッションに届きます。
+
 ## 接続したあと [#after-connect]
 
 Hoplite で新しいセッションを開いてください。エージェントは SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。

@@ -100,6 +100,8 @@ swb up
 
 Die [Compose-Einrichtung](/de/docs/deploy#docker-compose) erstellt das Image `swb:local` aus dem Quellcode des Repositorys. Ein Image enthält SwB und alle Dateien für den Start. Aktualisieren Sie den Quellcode in Ihrer lokalen Kopie des Repositorys. Bauen Sie den SwB-Dienst neu.
 
+Eine Kopie, die Sie für SwB 1.0 oder 1.1 geklont haben, folgt einem älteren Branch. Führen Sie in dieser Kopie einmal `git switch main` aus. Aktualisieren Sie danach mit `git pull`.
+
 ```sh
 git pull
 docker compose up -d --build --no-deps switchboard

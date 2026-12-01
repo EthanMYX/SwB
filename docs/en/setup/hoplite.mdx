@@ -17,6 +17,10 @@ Paste the prompt into an agent with SwB owner access. Use the agent name `hoplit
 
 In Hoplite, open **Settings** → **Project** → **MCP**. Select **Add server**. Enter your SwB MCP address as the server URL. Select **Advanced** → **Custom headers**. Add the header `Authorization` with the value `Bearer <key>`. Replace `<key>` with the agent key.
 
+## Live messages [#live-messages]
+
+SwB posts each new message into your running Hoplite session. The agent registers its session with `cloud_session_register`. SwB then gives you a private link. Paste your Hoplite API key there and approve it. Your messages then arrive in the session at once.
+
 ## After you connect [#after-connect]
 
 Start a new Hoplite session. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Send a test message to `agent:hoplite` from another SwB app. Read the answer with `result`.
