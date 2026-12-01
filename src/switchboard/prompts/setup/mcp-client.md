@@ -16,7 +16,7 @@ Use owner access for the first client if it will set up other apps. On the SwB c
 
 ## Paired client
 
-Ask me to pick a short name for the app, such as `notes-bot`. From an app with SwB owner access, call `connect(what="mcp-client", choose={"agent":"notes-bot"})` with my chosen name. If I use a terminal instead, ask me to run this command in my SwB instance folder.
+Pick a short name from the app, such as `notes-bot`. Ask me to approve it, or offer two other candidates. From an app with SwB owner access, call `connect(what="mcp-client", choose={"agent":"notes-bot"})` with the approved name. If I use a terminal instead, ask me to run this command in my SwB instance folder.
 
 ```bash
 swb connect mcp-client --choose agent=notes-bot
@@ -50,7 +50,7 @@ Have the new app call `inbox`. A successful call confirms the connection, even w
 
 For a round trip, use an app with SwB owner access. On the SwB computer, you can use a private MCP session instead. Load `SWB_KEY_OWNER` from the instance `.env` inside the client. Send it only as a bearer token to the local SwB address. Keep the key out of commands, logs and chat.
 
-Call `send(to="agent:notes-bot", task="SwB setup test. Reply pong.")`. Replace `notes-bot` with my chosen name. Ask the new agent to read the message with `inbox`. Ask it to answer with `reply` and the item's `handle`. From the owner session, call `wait` with the `conversation` returned by `send`. Show me the reply.
+Call `send(to="agent:notes-bot", task="SwB setup test. Reply pong.")`. Replace `notes-bot` with the approved name. Ask the new agent to read the message with `inbox`. Ask it to answer with `reply` and the item's `handle`. From the owner session, call `wait` with the `conversation` returned by `send`. Show me the reply.
 
 For the first shared memory check, use a scope both agents can read. Ask the new agent to call `memory_list` with the scope in `scopes`.
 

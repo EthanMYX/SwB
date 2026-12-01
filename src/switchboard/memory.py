@@ -829,7 +829,7 @@ class Memory:
 
     @staticmethod
     def index_markdown(rows: list[sqlite3.Row]) -> str:
-        lines = ["# Shared memory (switchboard export)", "", "Generated file: edits here are not read back. Write through the memory_* tools.", ""]
+        lines = ["# Shared memory (SwB export)", "", "Generated file: edits here are not read back. Write through the memory_* tools.", ""]
         current = None
         for r in rows:
             head = f"{r['scope']} / {r['namespace']}"

@@ -224,10 +224,9 @@ def test_connect_checks_the_chosen_dot_in_an_enabled_mailbox_block(make):
     assert connect(client, "dots", choose={"dot": "First Dot"})["state"] == "connected"
     [step] = connect(client, "dots", choose={"dot": "Second Dot"})["next"]
     assert step["by"] == "person" and "dot mailbox" in step["do"]
-    add, restart = connect(client, "dots", choose={"dot": "Third Dot"})["next"]
-    assert "blocks.dots.dots" in add["do"]
-    assert yaml.safe_load(add["snippet"]) == {"third-dot": {"name": "Third Dot", "mailbox": "chatgpt"}}
-    assert restart == {"by": "you", "do": "Restart SwB."}
+    third = connect(client, "dots", choose={"dot": "Third Dot"})
+    assert third["state"] == "connected" and third["target"] == "dots:dot:third-dot" and third["server"] == PUBLIC
+    assert core.store.one("SELECT mailbox FROM dot_targets WHERE slug = 'third-dot'")["mailbox"] == "chatgpt"
 
 
 def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):
@@ -391,7 +390,8 @@ def test_block_status_and_token_setup(make, monkeypatch):
         saved = client.post(step["link"], headers=OWNER, data={"csrf": csrf, "token": token})
         assert saved.status_code == 200 and token not in saved.text
         out = connect(client, kind)
-        assert "Restart SwB" in out["next"][0]["do"]
+        if kind == "slack":
+            assert "Restart SwB" in out["next"][0]["do"]
         assert "present" in out["done"][0] and token not in json.dumps(out)
     assert "Slack workspace" in connect(client, "dots")["next"][0]["do"]
     assert "dots" in connect(client, "unrecognized")["kinds"]
@@ -451,7 +451,7 @@ async def test_saved_slack_and_github_tokens_loaded_on_restart(tmp_path):
             url = core.claims.mint(name, PUBLIC)
             core.claims.consume(url.rsplit("/", 1)[-1], token)
         assert "Restart SwB" in core.status()["blocks"]["slack"]["next_step"]
-        assert "Restart SwB" in core.status()["blocks"]["github"]["next_step"]
+        assert "Restart" not in (core.status()["blocks"]["github"]["next_step"] or "")
     finally:
         await core.aclose()
 

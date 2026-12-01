@@ -1,8 +1,10 @@
 {
   "pagesIndex": "../get-started",
   "pages": [
+    "---SwB 배포하기---",
     "../install",
     "../first-run",
+    "---앱 연결하기---",
     "../connect"
   ]
 }

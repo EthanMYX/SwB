@@ -14,7 +14,7 @@ For a new pairing, get a pairing code. If you can create a private file on my de
 
 Otherwise, ask me to sign in to the console with a passkey. Ask me to select **Pair a device** under **Settings** and **Connections**. The pairing code works once within ten minutes.
 
-For SwB on this device, use its local address, such as `http://127.0.0.1:8870`. Use this command for a new foreground pairing. Include my SwB address and selected options. Before release, use `swb companion connect` from a source install.
+For SwB on this device, use its local address, such as `http://127.0.0.1:8870`. Use this command for a new foreground pairing. Include the public SwB address from `connect` and the selected options. Before release, use `swb companion connect` from a source install.
 
 ```sh
 uvx swb.one companion connect https://swb.example.com

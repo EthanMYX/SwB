@@ -611,7 +611,7 @@ class MCPBlock(Block):
             return {"projects": [project.as_dict() for project in core.projects.list(include_archived) if visible(project)],
                     "pending_projects": pending}
 
-        @mcp.tool(title="Create a project", description="Create a project, a memory scope 'project:<slug>'. Do this only when the owner starts a genuinely new project. Pass its repos: switchboard then links it to its counterpart in each block (a Capy project, say) and routes it (result.auto); ambiguous matches come back as candidates to ask the owner about.", annotations=WRITE)
+        @mcp.tool(title="Create a project", description="Create a project, a memory scope 'project:<slug>'. Do this only when the owner starts a genuinely new project. Pass its repos: SwB then links it to its counterpart in each block (a Capy project, say) and routes it (result.auto); ambiguous matches come back as candidates to ask the owner about.", annotations=WRITE)
         async def project_create(ctx: Context, slug: Annotated[str, Field(description="lowercase-dashed, e.g. switchboard")], name: str,
                                  description: str = "", links: Links | None = None,
                                  private: Annotated[bool, Field(description="Require a named project grant for non-owner reads")] = False) -> dict[str, Any]:

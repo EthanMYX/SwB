@@ -184,7 +184,6 @@ class GitHubBlock(Block):
         if not isinstance(secret_env, str):
             raise ConfigError(f"{self.name}.secret_env must name an environment variable")
         self.secret_env = secret_env
-        self.secret = (core.secret(secret_env) or "").encode()
         sinks, routes = config.get("sinks") or {}, config.get("routes") or {}
         if not isinstance(sinks, dict) or any(not isinstance(s, dict) for s in sinks.values()):
             raise ConfigError(f"{self.name}.sinks must map names to settings")
@@ -450,12 +449,13 @@ class GitHubBlock(Block):
         self.core.audit.record(origin=self.name, source="github", client=ip, destination=self.name, action="webhook",
                                outcome="dropped", target=repo, ref=delivery, detail=reason)
 
+    @property
+    def secret(self) -> bytes:
+        return (self.core.secret(self.secret_env) or "").encode()
+
     def config_step(self) -> str | None:
-        secret = self.core.secret(self.secret_env)
-        if not secret:
+        if not self.secret:
             return "Save the GitHub webhook secret."
-        if not hmac.compare_digest(self.secret, secret.encode()):
-            return "Restart SwB to apply the saved GitHub webhook secret."
         if not self.registered_repositories() and not any(self.repo_routes.values()):
             return "Add a GitHub repository route or space in config/switchboard.yaml and restart SwB."
         return None
@@ -497,7 +497,7 @@ class GitHubBlock(Block):
 
     def _replacement_steps(self, principal: Principal, replacement: str, credential: Any) -> list[dict[str, str]]:
         fields = [(self.secret_env, "webhook_secret", "Webhook secret",
-                   "Save the new GitHub webhook secret. Restart SwB after saving.")]
+                   "Save the new GitHub webhook secret.")]
         if replacement == "all":
             auth = self.api.auth_type()
             if auth != "app" and (credential == "pat" or (auth == "pat" and credential != "app")):

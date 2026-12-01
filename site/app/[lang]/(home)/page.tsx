@@ -111,6 +111,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 <DeployProviders lang={lang} landing />
               </DeployOption>
             </div>
+            <Link className="swb-text-link mt-6 inline-block text-sm" href={`${localize(lang, '/docs/get-started')}#deploy-swb`} prefetch={false} data-deploy-start>{deploy.start}</Link>
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-usage">
             <h2 id="landing-usage" className={sectionTitle}>{copy.usage.title}</h2>

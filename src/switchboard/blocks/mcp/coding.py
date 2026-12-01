@@ -131,7 +131,7 @@ def coding_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
                 return {"done": done, "next": [{"by": "person",
                         "do": f'To set up another machine or replace it, revoke it with connect_revoke(key_id="{key["id"]}"), then call connect again.'}]}
             code = kit.mint_pairing(principal, agent, project, None, local_tool=local_tool)["code"]
-            steps.append({"by": "person", "do": f'POST {core.base_url}/connect with {{"code":"{code}"}} from the client to obtain its bearer key.'})
+            steps.append({"by": "you", "do": f'POST {core.base_url}/connect with {{"code":"{code}"}} from the client to obtain its bearer key.'})
     steps.append(setup)
     if kind == "openclaw":
         return {"done": done, "next": steps}
