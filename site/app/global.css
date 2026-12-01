@@ -219,6 +219,68 @@
   mask-image: none;
 }
 .swb-docs #nd-sidebar[data-collapsed='true']:not([data-hovered='true']) { visibility: hidden; }
+.swb-docs #nd-sidebar[data-collapsed='true'] {
+  inset-block: 0;
+  border-width: 0;
+  border-radius: 0;
+  box-shadow: 1px 0 0 var(--color-fd-border);
+  background-color: var(--color-fd-background);
+}
+.swb-docs #nd-sidebar[data-hovered='true'] { translate: none; }
+.swb-docs #nd-sidebar[data-collapsed='true']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 100%;
+  inline-size: 100vw;
+  background-color: var(--color-fd-background);
+}
+:is(.swb-docs #nd-sidebar, #nd-sidebar-mobile) [data-radix-scroll-area-viewport] {
+  padding-block-end: calc(1.5rem + env(safe-area-inset-bottom));
+}
+:is(.swb-docs #nd-sidebar, #nd-sidebar-mobile) a[data-active='true'] {
+  color: var(--color-fd-foreground);
+  font-weight: 500;
+}
+:is(.swb-docs #nd-sidebar, #nd-sidebar-mobile) a[data-active='true']:not(:hover) { background-color: transparent; }
+#nd-sidebar-mobile {
+  inset-block: 3.5rem 0;
+  inset-inline: 0;
+  inline-size: auto;
+  max-inline-size: none;
+  border-width: 0;
+  box-shadow: none;
+  background-color: var(--color-fd-background);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  --swb-drawer-inline: 1.25rem;
+}
+#nd-sidebar-mobile > div:first-child { display: none; }
+#nd-sidebar-mobile [data-radix-scroll-area-viewport] {
+  padding-block-start: var(--swb-docs-top);
+  padding-inline: var(--swb-drawer-inline);
+}
+:root { --swb-scrim: color-mix(in oklab, var(--color-fd-background) 55%, transparent); --swb-scrim-filter: blur(4px); }
+div[data-state]:has(+ #nd-sidebar-mobile) {
+  inset-block-start: 3.5rem;
+  background-color: var(--swb-scrim);
+  -webkit-backdrop-filter: var(--swb-scrim-filter);
+  backdrop-filter: var(--swb-scrim-filter);
+}
+.swb-docs #nd-sidebar[data-collapsed='true']::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(100% + 1px);
+  inline-size: 100vw;
+  background-color: var(--swb-scrim);
+  -webkit-backdrop-filter: var(--swb-scrim-filter);
+  backdrop-filter: var(--swb-scrim-filter);
+  pointer-events: none;
+}
+@media (min-width: 640px) {
+  #nd-sidebar-mobile { --swb-drawer-inline: 2rem; }
+}
 .swb-docs #nd-toc {
   block-size: 100%;
   max-block-size: calc(var(--fd-docs-height) - var(--fd-docs-row-3));
