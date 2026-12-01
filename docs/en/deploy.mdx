@@ -24,7 +24,7 @@ Paste this prompt into a terminal agent such as Claude Code or Codex. The agent 
 Install Docker Compose 2.24 or later. It runs SwB in a container. Run these commands as the user who owns the data folder.
 
 ```bash
-git clone --branch v1.1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -71,7 +71,7 @@ See the [current rates](https://fly.io/docs/about/pricing/) for billing details.
 
 ### Render [#render]
 
-Open the [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/v1.1.0). The Blueprint creates a paid web service and a 1 GB disk. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
+Open the [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB). The Blueprint creates a paid web service and a 1 GB disk. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
 
 ### Railway [#railway]
 

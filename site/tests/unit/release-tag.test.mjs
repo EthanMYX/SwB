@@ -16,19 +16,11 @@ test('the site release tag is a published tag', () => {
   assert.match(refs, new RegExp('\\trefs/tags/' + tag.replaceAll('.', '\\.') + '$', 'm'));
 });
 
-test('the docs deploy commands use the site release tag', () => {
-  for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'es', 'fr', 'de', 'ko', 'ja']) {
-    const deploy = read('docs/' + locale + '/deploy.mdx');
-    assert.ok(deploy.includes('git clone --branch ' + tag + ' https://github.com/ZhehanZhang/SwB.git'), locale);
-    assert.ok(deploy.includes('render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/' + tag + ')'), locale);
-  }
-});
-
-test('the install guides pin the site release version', () => {
-  const version = tag.slice(1);
-  for (const locale of ['en', 'zh-Hans', 'zh-Hant', 'es', 'fr', 'de', 'ko', 'ja']) {
-    const install = read('docs/' + locale + '/install.mdx');
-    assert.ok(install.includes('pipx install swb-one==' + version), locale);
-    assert.ok(install.includes('ghcr.io/zhehanzhang/swb:' + version), locale);
-  }
+test('public commands follow the default branch and the latest release', () => {
+  const files = execFileSync('git', ['ls-files', 'README*.md', 'deploy/README.md', 'docs', 'site/app', 'site/components', 'site/lib', 'src/switchboard/prompts', ':!docs/versions', ':!docs/release-notes'], { cwd: root, encoding: 'utf8' })
+    .split('\n').filter((path) => /\.(md|mdx|ts|tsx)$/.test(path));
+  const pinned = [/--branch v/, /--branch \$\{/, /==1\./, /ghcr\.io\/zhehanzhang\/swb:1\./, /:1\.\d+\.\d+(?![\w.-])/, /release\/1\.0/, /\/tree\/(v\d|\$\{)/, /git fetch origin tag/];
+  const found = files.flatMap((path) => read(path).split('\n').flatMap((line, index) =>
+    pinned.some((pattern) => pattern.test(line)) && !/img\.shields\.io/.test(line) ? [path + ':' + (index + 1) + ' ' + line.trim()] : []));
+  assert.deepEqual(found, []);
 });
