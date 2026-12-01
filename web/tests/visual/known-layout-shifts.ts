@@ -3,7 +3,8 @@ const inboxList: Readonly<Record<number, number>> = { 375: 0.37, 768: 0.22, 1024
 
 const layoutPassB: Readonly<Record<string, Readonly<Record<number, number>>>> = {
   "busy/about": { 375: 0.43, 768: 0.35 },
-  "busy/agents": { 375: 0.15, 768: 0.15, 1024: 0.16, 1440: 0.095, 1920: 0.075 },
+  "busy/agents": { 375: 0.54, 768: 0.51, 1024: 0.48, 1440: 0.36, 1920: 0.28 },
+  "empty/agents": { 375: 0.06 },
   "busy/agent-routine": agentSheet,
   "busy/agent-grok-routine": agentSheet,
   "busy/agent-captain": agentSheet,
