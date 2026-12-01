@@ -87,7 +87,7 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
             </section>
           </HeroMotion>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">
-            <h2 id="landing-demos" className={`${sectionTitle} text-balance [word-break:keep-all]`}>
+            <h2 id="landing-demos" className={`${sectionTitle} text-balance [word-break:keep-all] ${copy.positioning.title.includes('・') ? 'max-sm:text-[min(var(--text-3xl),8.5vw)]' : ''}`}>
               {copy.positioning.title.includes('・')
                 ? copy.positioning.title.split(/(?<=・)/).map((part) => <span key={part} className="whitespace-nowrap">{part}</span>)
                 : copy.positioning.title}
