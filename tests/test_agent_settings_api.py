@@ -1,0 +1,87 @@
+import httpx
+from conftest import CAPTAIN, OWNER, STATIC_KEY, base_config, call, default_env, payload
+from test_project_routines import TOKEN
+
+FIRE = "https://api.anthropic.com/v1/claude_code/routines/{}/fire"
+
+
+def setup(make):
+    core, client = make(base_config(version=2, blocks={"mcp": {}, "capy": {}, "claude-routine": {}}), env=default_env())
+    core.projects.create(slug="demo", name="Demo")
+    csrf = client.get("/auth/session", headers=OWNER).json()["csrf"]
+    return core, client, {**OWNER, "X-CSRF-Token": csrf}
+
+
+def add(client, rid, name):
+    args = {"fire_url": FIRE.format(rid), "token": TOKEN, "project": "demo", "name": name}
+    assert payload(call(client, STATIC_KEY, "routine_add", args))["name"] == name
+
+
+def agents(client):
+    return client.get("/api/agents", headers=OWNER).json()
+
+
+def routine(client, name):
+    return next((r for r in agents(client)["routines"] if r["name"] == name), None)
+
+
+def test_visibility_round_trip(make):
+    core, client, headers = setup(make)
+    add(client, "trig_ONE", "claude-one")
+    assert routine(client, "claude-one")["visibility"] != "shared"
+    response = client.post("/api/visibility", headers=headers, json={"resource": "target:claude-one", "visibility": "shared"})
+    assert response.status_code == 200
+    assert routine(client, "claude-one")["visibility"] == "shared"
+
+
+def test_routine_primary_round_trip(make):
+    core, client, headers = setup(make)
+    add(client, "trig_ONE", "claude-one")
+    add(client, "trig_TWO", "claude-two")
+    assert routine(client, "claude-one")["primary"] and not routine(client, "claude-two")["primary"]
+    response = client.post("/api/routines/claude-two/primary", headers=headers)
+    assert response.status_code == 200 and response.json() == {"name": "claude-two", "primary": True}
+    assert routine(client, "claude-two")["primary"] and not routine(client, "claude-one")["primary"]
+    assert client.post("/api/routines/nope/primary", headers=headers).json() == {"error": "routine_not_found"}
+    assert client.post("/api/routines/claude-two/primary", headers=OWNER).status_code == 403
+
+
+def test_routine_remove_round_trip(make):
+    core, client, headers = setup(make)
+    add(client, "trig_ONE", "claude-one")
+    assert client.post("/api/routines/claude-one/remove", headers=headers).status_code == 200
+    assert routine(client, "claude-one") is None
+
+
+def test_key_revoke_round_trip(make):
+    core, client, headers = setup(make)
+    key = core.connections.redeem(core.connections.mint(agent="claude-code", project="demo", client="Laptop", by="owner")["code"])
+    assert key["key_id"] in {k["id"] for k in agents(client)["keys"]}
+    assert client.post(f"/api/pairing/keys/{key['key_id']}/revoke", headers=headers).status_code == 200
+    assert key["key_id"] not in {k["id"] for k in agents(client)["keys"]}
+
+
+def test_captain_route_set_and_remove_round_trip(make):
+    core, client, headers = setup(make)
+    body = {"destination": "capy", "target": {"captain": CAPTAIN}, "project": "demo"}
+    response = client.post("/api/routes", headers=headers, json=body)
+    assert response.status_code == 200
+    rid = response.json()["id"]
+    found = [c for c in agents(client)["captains"] if c["id"] == CAPTAIN]
+    assert found and "demo" in found[0]["projects"]
+    assert client.delete(f"/api/routes/{rid}", headers=headers).status_code == 200
+    found = [c for c in agents(client)["captains"] if c["id"] == CAPTAIN]
+    assert not found or "demo" not in found[0]["projects"]
+
+
+def test_memory_scope_remove_round_trip(make):
+    core, client, headers = setup(make)
+    key = core.connections.redeem(core.connections.mint(agent="alpha", project="demo", client=None, by="owner")["code"])
+
+    def scopes():
+        return {r["id"]: r for r in client.get("/api/tokens", headers=OWNER).json()["stored"]}[key["key_id"]]["memory_scopes"]
+
+    assert "project:demo" in scopes()
+    response = client.post(f"/api/pairing/keys/{key['key_id']}/memory/remove", headers=headers, json={"scope": "project:demo"})
+    assert response.status_code == 200 and response.json()["removed"] is True
+    assert "project:demo" not in scopes()

@@ -376,6 +376,8 @@ async def _agents(core: Any) -> dict[str, Any]:
                        "claim_url": f"/routines/claim/owner/{row['registration']}",
                        "created_at": iso(row["created_at"]), "expires_at": iso(row["expires_at"]),
                        "new_project": _scalars(new_project, "name", "description") if isinstance(new_project, dict) else None})
+    for row in routines:
+        row["visibility_resource"] = f"target:{row['name']}"
     for row in [*routines, *claims]:
         row["registrant"] = registrant(core, row.get("created_by"))
     keys = [{**_fields(k, "id", "agent", "project", "client", "created_by"), "created_at": iso(k["created_at"]),
@@ -414,6 +416,7 @@ async def _agents(core: Any) -> dict[str, Any]:
                 "last_seen_at": target.get("last_seen_at"),
                 "online": core.blocks[target["block"]].online,
                 "visibility": show(core.visibility.rule(*(f"target:{s}" for s in slugs))) if slugs else show(core.visibility.defaults["target"]),
+                **({"visibility_resource": f"target:{slugs[0]}"} if slugs else {}),
             })
     return {"routines": routines, "keys": keys, "pending_claims": claims, "captains": discovered["captain"], "dots": discovered["dot"],
             "static_keys": [k.name for k in core.cfg.static_keys]}

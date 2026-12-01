@@ -129,12 +129,9 @@ const scenarios: Scenario[] = [
   })),
   ...agentSheets.map(([kind, id]) => ({
     name: `agent-${kind}`, path: `/agents/${id}`, ready: async (page: Page) => {
-      await expect(page.getByRole("tab", { name: "Overview", exact: true })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("heading", { name: "Details", exact: true }).first()).toBeVisible()
     },
   })),
-  { name: "agent-tab-routines", path: "/agents/release-captain", selectedTab: "Routines" },
-  { name: "agent-tab-tokens", path: "/agents/ak_000000000009", selectedTab: "Tokens" },
-  { name: "agent-tab-activity", path: "/agents/jam_EXAMPLEMERIDIAN", selectedTab: "Activity" },
   ...["Routes", "Tokens", "Memory", "Messages"].map((name) => ({
     name: `audit-${name.toLowerCase()}`, path: "/audit", selectedTab: name,
   })),

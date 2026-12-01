@@ -23,6 +23,10 @@ type Routine = Registration & {
   block: string
   project: string | null
   claude_project?: string | null
+  routine_id?: string | null
+  slugs?: string[]
+  visibility?: Visibility
+  visibility_resource?: string
   primary: boolean
   status: string
   source?: string
@@ -30,8 +34,14 @@ type Routine = Registration & {
   last_seen_at: string | null
 }
 
+export type Visibility = string | string[]
+
 type Target = Registration & {
   id: string
+  address?: string
+  slugs?: string[]
+  visibility?: Visibility
+  visibility_resource?: string
   name: string
   block: string
   project?: string | null
@@ -67,6 +77,14 @@ export type Agent = {
   last_seen: string | null
   state: "on" | "off" | "fault"
   claim_url?: string | null
+  address?: string
+  slugs?: string[]
+  visibility?: Visibility
+  primary?: boolean
+  stored?: boolean
+  visibility_resource?: string
+  routine_id?: string | null
+  claude_project?: string | null
 }
 
 export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[] }
@@ -134,6 +152,8 @@ function routineAgent(row: Routine): Agent {
     logo: routineMark(row.agent), projects: row.project ? [row.project] : [],
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.status.startsWith("tested") ? "on" : row.status === "untested" ? "off" : "fault",
+    slugs: row.slugs, visibility: row.visibility, visibility_resource: row.visibility_resource, primary: row.primary,
+    stored: row.source === "stored" && row.agent !== "grok", routine_id: row.routine_id, claude_project: row.claude_project,
   }
 }
 
@@ -145,6 +165,7 @@ function targetAgent(kind: "captain" | "dot", row: Target): Agent {
     avatar_url: kind === "captain" ? undefined : row.avatar_url,
     registered_by: registrant(row), registered_at: row.created_at ?? null,
     last_seen: row.last_seen_at ?? null, state: row.online ? "on" : "off",
+    address: row.address, slugs: row.slugs, visibility: row.visibility, visibility_resource: row.visibility_resource,
   }
 }
 

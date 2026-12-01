@@ -200,6 +200,24 @@ async def routine_remove(request: Request) -> JSONResponse:
     return JSONResponse({"name": name, "removed": True})
 
 
+async def routine_primary(request: Request) -> JSONResponse:
+    core = request.app.state.core
+    name = request.path_params["name"]
+    selected = request.query_params.get("block")
+    block = next((b for b in core.blocks.values() if b.manifest.id == "claude-routine"
+                  and (selected is None or b.name == selected)), None)
+    try:
+        marked = block.set_primary(name) if block else False
+    except BlockError:
+        return _error("routine_not_saved")
+    owner = _owner(request)
+    core.audit.record(origin=owner.origin, source=owner.source, client=owner.client_id, destination="claude-routine",
+                      action="routine_primary", outcome="ok" if marked else "refused", target=name if marked else None)
+    if not marked:
+        return _error("routine_not_found", 404)
+    return JSONResponse({"name": name, "primary": True})
+
+
 async def slack_decide(request: Request) -> JSONResponse:
     slack = request.app.state.core.slack
     verb = request.path_params["verb"]
@@ -291,6 +309,7 @@ WRITE_ROUTES = [
     Route("/pairing/keys/{kid}/revoke", pairing_revoke, methods=["POST"]),
     Route("/pairing/keys/{kid}/memory/remove", pairing_memory_remove, methods=["POST"]),
     Route("/routines/{name}/remove", routine_remove, methods=["POST"]),
+    Route("/routines/{name}/primary", routine_primary, methods=["POST"]),
     Route("/slack/requests/{rid}/{verb}", slack_decide, methods=["POST"]),
     Route("/send", send, methods=["POST"]),
     Route("/inbox/actions", inbox_action, methods=["POST"]),
