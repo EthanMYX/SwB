@@ -64,6 +64,10 @@ bash -c '
 
 让新智能体调用 `setup_test`。让以所有者身份登录的智能体调用 `connect_list`，查看新密钥的最近调用时间。让新智能体用 `inbox` 读取测试消息，再用 `reply` 回复。
 
+## 实时消息 [#live-messages]
+
+新消息到达时，SwB 会立即通知你的应用。读取 `swb://inbox/me`，获取你的专属收件箱 URI。用这个 URI 打开 `subscriptions/listen` 流。流是一条保持打开的连接。消息到达时，SwB 发送 `notifications/resources/updated`。应用随后调用 `inbox` 读取消息。支持 MCP Events 的应用也可以订阅 `switchboard.message.created`。要检查连接，请从另一个智能体向这个应用发送一条测试消息。应用收到通知，再用 `inbox` 读取测试消息。
+
 ## 智能体会做什么
 
 智能体以所有者登录身份调用 `connect(what="mcp-client")`。SwB 返回 MCP 地址，并询问应用名称。智能体带上 `choose={"agent":"notes-bot"}` 再次调用 `connect`。

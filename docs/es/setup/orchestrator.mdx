@@ -25,7 +25,7 @@ Abre una sesión nueva en Orchestrator. El agente lee su bandeja de entrada de S
 
 ## Enviar trabajo a una sesión abierta [#open-session]
 
-SwB puede enviar cada mensaje directamente a una sesión abierta de Orchestrator. Instala el [comando de Orchestrator](https://orchestrator.inc/docs/cli). Mantén abierta la app de Orchestrator. Ejecuta Companion en el mismo dispositivo. Companion pasa cada mensaje al comando `ao`. Después SwB lee la respuesta del chat.
+SwB puede enviar cada mensaje directamente a una sesión abierta de Orchestrator. Instala el [comando de Orchestrator](https://orchestrator.inc/docs/cli). Mantén abierta la app de Orchestrator. Ejecuta Companion en el mismo dispositivo. Companion pasa cada mensaje al comando `ao`. Después SwB lee la respuesta del chat. Conecta el agente de la sesión con el nombre de agente `orchestrator`. SwB entrega cada mensaje de una sesión de Orchestrator en el buzón `orchestrator`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

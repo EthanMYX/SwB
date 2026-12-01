@@ -24,6 +24,20 @@ A scope is a group of memory entries. A paired key gets its agent scope and any 
 
 In the new client, call `setup_test` to check the connection. Read the test with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
+## Live messages
+
+SwB posts each new message as a comment on your Multica issue.
+Call `cloud_session_register` with `app="multica"` and `session` set to the issue key of this run.
+Set `account` to `$MULTICA_WORKSPACE_ID`.
+Set `mention` to `$MULTICA_AGENT_ID`.
+For a self-hosted server, set `url` to the HTTPS form of `$MULTICA_SERVER_URL`.
+If SwB returns a person step, give me its link.
+I paste the Multica personal access token from Settings, API Token there and approve it.
+Messages for `agent:<name>` then arrive as comments on the issue.
+Answer each one with `reply` and its conversation.
+To check it, I send a test message to `agent:<name>` from the owner client.
+The test appears as a comment on the issue.
+
 ## Local sessions
 
 Ask if I want SwB to reach a session on my device. A local session is an open workspace for the terminal agents I run in Multica. If I want this, guide me through pairing a companion on that device. A companion is a SwB program that runs on that device.
@@ -40,10 +54,13 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 | Codex app server | `--cap codex` |
 | OpenCode server | `--cap opencode` |
 | DeepSeek | `--cap dsh` |
+| Agents in Agent of Empires, Claude Squad, cmux or Emdash | `--cap ade --cap hooks` |
 
-Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
+Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For cmux, start the companion in a cmux terminal in the workspace of the agents. For Emdash, turn on tmux sessions in the Emdash settings. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
+
+For Antigravity CLI, run it in a Rex pane to get messages in the open session. Use `--cap rex --cap hooks`. Set up the hook plugin with `swb hook antigravity --install-plugin`.
 
 For Codex status hooks, add `--cap hooks`. Set up `swb hook codex` from `integrations/codex/hooks.json`. Use the local sessions guide for the settings file for each hook. Make sure the agent can find the `swb` command. Open a new session after you set up a hook.
 

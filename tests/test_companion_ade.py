@@ -515,3 +515,28 @@ async def test_idle_session_releases_an_unanswered_wake(isolated, monkeypatch, p
                 await asyncio.sleep(0)
         assert [event["text"] for kind, event in events if kind == "ade.reply"] == ["Second answer."]
         assert monitor.pending(key) is None
+
+
+async def test_driver_installed_after_start_is_found_on_the_next_list(isolated):
+    root, _ = isolated
+    write_manifest(root, sample())
+    running = sample()
+    running["name"] = "running-ade"
+    for section in ("available", "list", "send"):
+        running[section]["argv"][0] = "running-cli"
+    write_manifest(root, running, "running.json")
+    executable(root, "running-cli", """
+import sys
+if sys.argv[1:] != ["--version"]:
+    print('{"threads":[]}')
+""")
+    async with connected(cap := AdeCapability()):
+        assert "sample-ade" in (await cap.invoke("list", {}, None)).get("unavailable", {})
+        executable(root, "sample-cli", '''
+import sys
+if sys.argv[1:] != ["--version"]:
+    print('{"threads":[{"id":"late","status":"open"}]}')
+''')
+        listed = await cap.invoke("list", {}, None)
+        assert [row["session"] for row in listed["sessions"]] == ["late"]
+        assert "sample-ade" not in listed.get("unavailable", {})

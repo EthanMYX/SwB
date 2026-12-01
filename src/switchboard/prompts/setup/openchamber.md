@@ -41,12 +41,15 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 | Codex app server | `--cap codex` |
 | OpenCode server | `--cap opencode` |
 | DeepSeek | `--cap dsh` |
+| Agents in Agent of Empires, Claude Squad, cmux or Emdash | `--cap ade --cap hooks` |
 
-Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
+Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For cmux, start the companion in a cmux terminal in the workspace of the agents. For Emdash, turn on tmux sessions in the Emdash settings. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
 
 For OpenChamber, start one OpenCode server and start OpenChamber with `OPENCODE_HOST` and `OPENCODE_SKIP_START=true`. Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session. To check it, send a test message from an owner session and see it in the open session.
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
+
+For Antigravity CLI, run it in a Rex pane to get messages in the open session. Use `--cap rex --cap hooks`. Set up the hook plugin with `swb hook antigravity --install-plugin`.
 
 For Codex status hooks, add `--cap hooks`. Set up `swb hook codex` from `integrations/codex/hooks.json`. Use the local sessions guide for the settings file for each hook. Make sure the agent can find the `swb` command. Open a new session after you set up a hook.
 

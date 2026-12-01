@@ -23,7 +23,7 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Arbeit an eine offene Sitzung senden [#open-session]
 
-SwB kann jede Nachricht direkt in eine offene bb-Sitzung senden. Installieren Sie den [bb-Befehl](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Öffnen Sie ein Terminal in einem bb-Thread. Starten Sie den Companion in diesem Terminal. Der Companion übergibt jede Nachricht an den Befehl `bb`. Eine Nachricht für eine beschäftigte Sitzung wartet in der Warteschlange.
+SwB kann jede Nachricht direkt in eine offene bb-Sitzung senden. Installieren Sie den [bb-Befehl](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path). Öffnen Sie ein Terminal in einem bb-Thread. Starten Sie den Companion in diesem Terminal. Der Companion übergibt jede Nachricht an den Befehl `bb`. Eine Nachricht für eine beschäftigte Sitzung wartet in der Warteschlange. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `bb`. SwB stellt jede Nachricht für eine Sitzung von bb im Postfach `bb` zu.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

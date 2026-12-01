@@ -25,7 +25,7 @@ Abre una sesión nueva en Maestro. El agente lee su bandeja de entrada de SwB y 
 
 ## Enviar trabajo a una sesión abierta [#open-session]
 
-SwB puede enviar cada mensaje directamente a una sesión abierta de Maestro. Instala el [comando de Maestro](https://docs.runmaestro.ai/cli). Mantén abierta la app de Maestro. Ejecuta Companion en el mismo dispositivo. Companion pasa cada mensaje al comando `maestro-cli`. Un mensaje para una sesión ocupada espera en la cola.
+SwB puede enviar cada mensaje directamente a una sesión abierta de Maestro. Instala el [comando de Maestro](https://docs.runmaestro.ai/cli). Mantén abierta la app de Maestro. Ejecuta Companion en el mismo dispositivo. Companion pasa cada mensaje al comando `maestro-cli`. Un mensaje para una sesión ocupada espera en la cola. Conecta el agente de la sesión con el nombre de agente `maestro`. SwB entrega cada mensaje de una sesión de Maestro en el buzón `maestro`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

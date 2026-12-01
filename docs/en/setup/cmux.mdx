@@ -17,9 +17,19 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 <CodingAgentSteps app="cmux" lang="en" />
 
+## Send messages to an open session [#open-session]
+
+SwB can send a message straight into an open cmux session. Run the companion in a cmux terminal. Open the agents in the same cmux workspace. The companion pastes each message into the cmux terminal of the agent and submits it. Connect the agent in the session with the agent name `cmux`. SwB delivers each cmux session message to the `cmux` mailbox.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
+
 ## After you connect [#after-connect]
 
-Open a new session in cmux. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+Open a new session in cmux. Ask a SwB owner agent to call `targets(block="local")`. Send a short test message to the `local:session:<companion>:cmux:<session>` target. The message appears in the session. The agent answers with `reply`. Read the answer with `result`. The agent can also use the memory that you share with it.
 
 ## Reference [#reference]
 

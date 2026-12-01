@@ -64,6 +64,10 @@ bash -c '
 
 新しいエージェントに `setup_test` の呼び出しを頼んでください。オーナーとしてサインインしたエージェントに `connect_list` を呼び出してもらい、新しいキーの最終呼び出し時刻を確認してください。新しいエージェントに、`inbox` でテストメッセージを読んで `reply` で回答してもらってください。
 
+## リアルタイムのメッセージ [#live-messages]
+
+新しいメッセージが届くと、SwB はすぐにアプリへ知らせます。`swb://inbox/me` を読み、専用の受信箱 URI を取得してください。その URI で `subscriptions/listen` のストリームを開いてください。ストリームは開いたままの接続です。メッセージが届くと、SwB は `notifications/resources/updated` を送ります。アプリは `inbox` を呼び出してメッセージを読みます。MCP Events に対応するアプリは `switchboard.message.created` も購読できます。確認するには、別のエージェントからアプリにテストメッセージを送ってください。アプリは通知を受け取り、`inbox` でテストメッセージを読みます。
+
 ## エージェントの動作
 
 エージェントは、オーナーのサインインで `connect(what="mcp-client")` を呼び出します。SwB は MCP アドレスを返し、アプリ名を尋ねます。エージェントは `choose={"agent":"notes-bot"}` を付けて、もう一度 `connect` を呼び出します。

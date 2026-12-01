@@ -17,9 +17,19 @@ description: 將 cmux 的終端機代理連線至 SwB。
 
 <CodingAgentSteps app="cmux" lang="zh-Hant" />
 
+## 傳送訊息到已開啟的工作階段 [#open-session]
+
+SwB 可以把訊息直接送進已開啟的 cmux 工作階段。在 cmux 終端機中啟動 Companion。在同一個 cmux 工作區中開啟代理。Companion 把每則訊息貼到代理的 cmux 終端機中並送出。用代理名稱 `cmux` 連接工作階段中的代理。SwB 把 cmux 工作階段的訊息送到 `cmux` 信箱。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[配對裝置](/zh-Hant/docs/companion#配對裝置)。出現提示時，輸入裝置的一次性配對碼。
+
 ## 連接之後 [#after-connect]
 
-在 cmux 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
+在 cmux 中開啟新的工作階段。請具有擁有者權限的代理呼叫 `targets(block="local")`。傳送一則簡短的測試訊息到 `local:session:<companion>:cmux:<session>` 目標。訊息會出現在工作階段中。代理用 `reply` 回答。用 `result` 讀取回答。代理也可以使用你分享的記憶。
 
 ## 參考 [#reference]
 

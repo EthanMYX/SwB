@@ -23,7 +23,7 @@ description: 將 Maestro 的終端機代理連線至 SwB。
 
 ## 將工作送到已開啟的工作階段 [#open-session]
 
-SwB 可以把每則訊息直接送進已開啟的 Maestro 工作階段。安裝 [Maestro 指令](https://docs.runmaestro.ai/cli)。讓 Maestro 應用程式保持開啟。在同一台裝置上啟動 Companion。Companion 把每則訊息交給 `maestro-cli` 指令。工作階段忙碌時，訊息會在佇列中等候。
+SwB 可以把每則訊息直接送進已開啟的 Maestro 工作階段。安裝 [Maestro 指令](https://docs.runmaestro.ai/cli)。讓 Maestro 應用程式保持開啟。在同一台裝置上啟動 Companion。Companion 把每則訊息交給 `maestro-cli` 指令。工作階段忙碌時，訊息會在佇列中等候。用代理名稱 `maestro` 連接工作階段中的代理。SwB 把 Maestro 工作階段的訊息送到 `maestro` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

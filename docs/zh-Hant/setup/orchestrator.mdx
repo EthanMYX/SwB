@@ -23,7 +23,7 @@ description: 將 Orchestrator 的終端機代理連線至 SwB。
 
 ## 將工作送到已開啟的工作階段 [#open-session]
 
-SwB 可以把每則訊息直接送進已開啟的 Orchestrator 工作階段。安裝 [Orchestrator 指令](https://orchestrator.inc/docs/cli)。讓 Orchestrator 應用程式保持開啟。在同一台裝置上啟動 Companion。Companion 把每則訊息交給 `ao` 指令。SwB 隨後讀取 Chat 中的回覆。
+SwB 可以把每則訊息直接送進已開啟的 Orchestrator 工作階段。安裝 [Orchestrator 指令](https://orchestrator.inc/docs/cli)。讓 Orchestrator 應用程式保持開啟。在同一台裝置上啟動 Companion。Companion 把每則訊息交給 `ao` 指令。SwB 隨後讀取 Chat 中的回覆。用代理名稱 `orchestrator` 連接工作階段中的代理。SwB 把 Orchestrator 工作階段的訊息送到 `orchestrator` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

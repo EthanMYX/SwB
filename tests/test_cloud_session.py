@@ -1,22 +1,25 @@
 import json
+from urllib.parse import urlparse
 
 import httpx
 import pytest
 
-from conftest import STATIC_KEY, base_config, call, default_env, error_text, payload
-from switchboard.blocks.cloud_session import PRESETS
+from conftest import OWNER, STATIC_KEY, base_config, call, default_env, error_text, payload
+from switchboard.blocks.cloud_session import PRESETS, CloudSessionBlock
 from switchboard.registrations import PREFIX
 
 KEY = "fixture-cloud-key"
 RUN_URL = "https://api.boxes.dev/v1/automations/auto_1/run"
+MULTICA_MENTION = "[@multica](mention://agent/agent-1) "
 EXPECTED = {
     "devin": ("https://api.devin.ai/v3/organizations/org-1/sessions/ses-1/messages", lambda text: {"message": text}),
     "tembo": ("https://api.tembo.io/v1/messages", lambda text: {"sessionId": "ses-1", "content": text}),
     "factory": ("https://api.factory.ai/api/v0/sessions/ses-1/messages", lambda text: {"text": text}),
     "hoplite": ("https://api.hoplite.sh/api/threads/ses-1/messages", lambda text: {"content": text}),
+    "multica": ("https://api.multica.ai/api/issues/ses-1/comments", lambda text: {"content": MULTICA_MENTION + text, "steer": True}),
     "boxes": (RUN_URL, lambda text: {"prompt": text, "target": {"kind": "existing_thread", "threadId": "ses-1"}}),
 }
-EXTRA = {"devin": {"account": "org-1"}, "boxes": {"url": RUN_URL}}
+EXTRA = {"devin": {"account": "org-1"}, "boxes": {"url": RUN_URL}, "multica": {"account": "ws-1", "mention": "agent-1"}}
 
 
 class FakeAPI:
@@ -58,12 +61,48 @@ def test_mailbox_message_posts_into_the_cloud_session(make, app):
     assert request.headers["authorization"] == f"Bearer {KEY}"
     assert request.headers["idempotency-key"] == sent["conversation"]
     text = json.loads(request.content)
+    if app == "multica":
+        assert request.headers["x-workspace-id"] == "ws-1"
+        assert text["content"].startswith(MULTICA_MENTION) and text["steer"] is True
     assert text == body(text_of(text))
     assert f'reply(conversation="{sent["conversation"]}"' in text_of(text) and "Ship the fix." in text_of(text)
 
 
 def text_of(body):
-    return body.get("message") or body.get("content") or body.get("text") or body.get("prompt")
+    return (body.get("message") or body.get("content") or body.get("text") or body.get("prompt")).removeprefix(MULTICA_MENTION)
+
+
+def test_multica_self_hosted_uses_a_token_approved_for_that_host(make):
+    core, client, api, key = setup(make, "multica", {"MULTICA_TOKEN": KEY})
+    url = "https://multica.example.com/"
+    args = {"app": "multica", "session": "MUL-7", "url": url, **EXTRA["multica"]}
+    step, = payload(call(client, key, "cloud_session_register", args))["next"]
+    assert "multica.example.com" in step["do"]
+    assert "multica" not in core.destination("cloud-session").sessions()
+
+    path = urlparse(step["link"]).path
+    page = client.get(path, headers=OWNER)
+    assert page.status_code == 200 and "multica.example.com" in page.text
+    csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
+    token = "fixture-self-hosted-key"
+    assert client.post(path, data={"csrf": csrf, "token": token}, headers=OWNER).status_code < 400
+    assert core.registrations.status(step["pending"]) == "approved" and core.secret("MULTICA_TOKEN") == KEY
+
+    replacement = payload(call(client, key, "cloud_session_register", {**args, "url": "https://other.example.com"}))
+    assert replacement["next"] and replacement["done"] == []
+    assert payload(call(client, STATIC_KEY, "send", {"to": "agent:multica", "task": "Hello."}))["fired"] is True
+    request, = api.requests
+    assert str(request.url) == "https://multica.example.com/api/issues/MUL-7/comments"
+    assert request.headers["authorization"] == f"Bearer {token}"
+
+
+def test_cloud_session_schema_preserves_existing_sessions(make):
+    core, client, _, key = setup(make, "tembo", {"TEMBO_API_KEY": KEY})
+    payload(call(client, key, "cloud_session_register", {"app": "tembo", "session": "ses-1"}))
+    core.store.x("ALTER TABLE cloud_sessions DROP COLUMN mention")
+
+    row = CloudSessionBlock(core, {}).sessions()["tembo"]
+    assert row["session"] == "ses-1" and row["mention"] is None
 
 
 def test_missing_key_returns_an_approval_link_and_approval_saves_it(make):
@@ -94,6 +133,10 @@ def test_rejected_key_keeps_the_message_in_the_mailbox(make):
     ({"app": "devin", "session": "ses-1"}, "organization ID"),
     ({"app": "boxes", "session": "ses-1", "url": "http://insecure.test/run"}, "run endpoint"),
     ({"app": "factory", "session": "../x"}, "session ID"),
+    ({"app": "multica", "session": "MUL-7", "account": "ws-1"}, "agent ID"),
+    ({"app": "multica", "session": "MUL-7", "account": "ws-1", "mention": "../agent"}, "agent ID"),
+    *[({"app": "multica", "session": "MUL-7", "url": url, **EXTRA["multica"]}, "run endpoint")
+      for url in ("https://192.168.1.7", "http://multica.example.com")],
 ])
 def test_register_checks_its_fields(make, args, message):
     _, client, _, key = setup(make, "devin")

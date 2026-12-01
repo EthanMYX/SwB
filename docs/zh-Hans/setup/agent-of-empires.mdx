@@ -17,9 +17,19 @@ description: 把 Agent of Empires 中的智能体连接到 SwB。
 
 <CodingAgentSteps app="agent-of-empires" lang="zh-Hans" />
 
+## 向已打开的会话发送消息 [#open-session]
+
+SwB 可以把消息直接送入已打开的 Agent of Empires 会话。在同一台电脑上安装 `aoe` 命令。在这台电脑上启动 Companion。Companion 把每条消息交给 `aoe send` 命令。用智能体名称 `agent-of-empires` 连接会话中的智能体。SwB 把 Agent of Empires 会话的消息送到 `agent-of-empires` 邮箱。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[配对设备](/zh-Hans/docs/companion#配对设备)。出现提示时，输入设备的一次性配对码。
+
 ## 连接之后 [#after-connect]
 
-在 Agent of Empires 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
+在 Agent of Empires 中打开新会话。请具有所有者权限的智能体调用 `targets(block="local")`。向 `local:session:<companion>:agent-of-empires:<session>` 目标发送一条简短的测试消息。消息会出现在会话中。智能体用 `reply` 回答。用 `result` 读取回答。智能体也可以使用你共享的记忆。
 
 ## 参考 [#reference]
 

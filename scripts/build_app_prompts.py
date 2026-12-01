@@ -56,11 +56,16 @@ OPEN_SESSIONS = {
         "Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session.",
     ),
 }
+SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "maestro", "orchestrator", "paradev", "traycer")
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
     "tembo": ("Tembo API key", ""),
     "factory": ("Factory API key", ""),
     "hoplite": ("Hoplite API key", ""),
+    "multica": ("Multica personal access token from Settings, API Token",
+                "Set `account` to `$MULTICA_WORKSPACE_ID`.\n"
+                "Set `mention` to `$MULTICA_AGENT_ID`.\n"
+                "For a self-hosted server, set `url` to the HTTPS form of `$MULTICA_SERVER_URL`.\n"),
     "boxes": ("boxes.dev automation secret", "Create an API automation in boxes.dev with the Configurable request mode.\n"
               "Set `url` to its run endpoint.\n"),
 }
@@ -69,11 +74,20 @@ LIVE_BEFORE = ("## Check the connection", "## Local sessions")
 
 def live_messages(text: str, app: str, name: str) -> str:
     key, extra = LIVE[app]
-    section = (f"## Live messages\n\nSwB posts each new message into your running {name} session.\n"
-               f"Call `cloud_session_register` with `app=\"{app}\"` and `session` set to the ID of this {name} session.\n"
+    intro = f"SwB posts each new message into your running {name} session."
+    session = f"the ID of this {name} session"
+    delivery = f"Messages for `agent:{app}` then arrive in the session."
+    target, seen = f"agent:{app}", "The test appears in this session."
+    if app == "multica":
+        intro = "SwB posts each new message as a comment on your Multica issue."
+        session = "the issue key of this run"
+        delivery = "Messages for `agent:<name>` then arrive as comments on the issue."
+        target, seen = "agent:<name>", "The test appears as a comment on the issue."
+    section = (f"## Live messages\n\n{intro}\n"
+               f"Call `cloud_session_register` with `app=\"{app}\"` and `session` set to {session}.\n"
                f"{extra}If SwB returns a person step, give me its link.\nI paste the {key} there and approve it.\n"
-               f"Messages for `agent:{app}` then arrive in the session.\nAnswer each one with `reply` and its conversation.\n"
-               f"To check it, I send a test message to `agent:{app}` from the owner client.\nThe test appears in this session.\n\n")
+               f"{delivery}\nAnswer each one with `reply` and its conversation.\n"
+               f"To check it, I send a test message to `{target}` from the owner client.\n{seen}\n\n")
     at = min(i for heading in LIVE_BEFORE if (i := text.find(heading)) >= 0)
     return text[:at] + section + text[at:]
 
@@ -102,6 +116,10 @@ def coding_agent(base: str, app: str, name: str) -> str:
         label, option, note = OPEN_SESSIONS[app]
         text = text.replace("| --- | --- |\n", f"| --- | --- |\n| {label} | `{option}` |\n", 1)
         text = text.replace("\nA status hook runs a command", f"\n{note} To check it, send a test message from an owner session and see it in the open session.\n\nA status hook runs a command", 1)
+    if app in SESSION_AGENTS:
+        text = text.replace("\nA status hook runs a command", f"\nSwB delivers {name} session messages to the `{app}` mailbox. "
+                            f"Call `connect(what=\"agent-tool\", choose={{\"agent\":\"{app}\"}})` for the agent in the session. "
+                            "Use that key in its MCP settings.\n\nA status hook runs a command", 1)
     return text
 
 

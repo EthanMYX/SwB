@@ -74,4 +74,4 @@ codex --remote unix://
 swb companion connect https://swb.example.com --cap codex
 ```
 
-컴패니언은 앱 서버에서 세션 이벤트를 읽습니다. `local:session:<companion>:codex:<session>` 대상이 있는지 확인하세요. 그 대상에 짧은 테스트 메시지를 보내세요. `result`로 답장을 확인하세요.
+컴패니언은 앱 서버에서 세션 이벤트를 읽습니다. `local:session:<companion>:codex:<session>` 대상이 있는지 확인하세요. 그 대상에 짧은 테스트 메시지를 보내세요. `result`로 답장을 확인하세요. 컴패니언이 앱 서버를 통해 각 메시지를 열린 세션으로 보냅니다. 테스트 메시지가 열린 Codex 세션에 나타납니다.

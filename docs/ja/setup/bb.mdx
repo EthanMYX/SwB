@@ -25,7 +25,7 @@ bb で新しいセッションを開いてください。エージェントは S
 
 ## 開いているセッションに作業を送る [#open-session]
 
-SwB は、開いている bb のセッションへメッセージを直接送れます。[bb のコマンド](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)をインストールしてください。bb のスレッドでターミナルを開いてください。そのターミナルでコンパニオンを起動してください。コンパニオンは、各メッセージを `bb` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。
+SwB は、開いている bb のセッションへメッセージを直接送れます。[bb のコマンド](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)をインストールしてください。bb のスレッドでターミナルを開いてください。そのターミナルでコンパニオンを起動してください。コンパニオンは、各メッセージを `bb` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。セッション内のエージェントは、エージェント名 `bb` で接続してください。SwB は、bb のセッション宛てのメッセージを `bb` のメールボックスに届けます。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

@@ -17,9 +17,19 @@ Claude Squad では、複数のターミナルエージェントをチームと�
 
 <CodingAgentSteps app="claude-squad" lang="ja" />
 
+## 開いているセッションにメッセージを送る [#open-session]
+
+SwB は、開いている Claude Squad のセッションにメッセージを直接送れます。同じパソコンに tmux をインストールしてください。そのパソコンでコンパニオンを起動してください。コンパニオンは、各メッセージをエージェントの tmux セッションに貼り付けて Enter を押します。セッション内のエージェントは、エージェント名 `claude-squad` で接続してください。SwB は、Claude Squad のセッション宛てのメッセージを `claude-squad` のメールボックスに届けます。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion#デバイスをペアリングする)してください。入力を求められたら、デバイス用のワンタイムコードを入力してください。
+
 ## 接続したあと [#after-connect]
 
-Claude Squad で新しいセッションを開いてください。エージェントは SwB のインボックスを読みます。返信には `reply` を使います。あなたが共有したメモリも使えます。
+Claude Squad で新しいセッションを開いてください。オーナー権限のあるエージェントに `targets(block="local")` の呼び出しを頼んでください。`local:session:<companion>:claude-squad:<session>` の送信先に短いテストメッセージを送ってください。メッセージがセッションに表示されます。エージェントは `reply` で答えます。`result` で答えを確認してください。エージェントは、あなたが共有したメモリーも使えます。
 
 セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
