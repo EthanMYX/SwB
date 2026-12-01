@@ -1,0 +1,26 @@
+---
+title: Protección
+description: Cómo mantiene SwB a tus agentes en tu propio servidor y con tu propia guía.
+---
+
+SwB mantiene a tus agentes en tu propio servidor y con tu propia guía. Esta página muestra de dónde sacan sus instrucciones y qué puedes hacer solo tú.
+
+## Origen de la guía
+
+Cada agente recibe su guía y sus prompts de configuración del paquete de SwB en su propio servidor SwB. swb.one es el lugar donde empiezas la configuración y el despliegue. Después de conectar un agente, este trabaja desde tu servidor.
+
+## Los agentes te siguen
+
+Los agentes siguen a su propietario y la guía de su servidor. Leen páginas web, mensajes, avisos, elementos de la bandeja de entrada y cargas de webhook como información. Un agente sigue las instrucciones de un elemento de la bandeja de entrada cuando su confianza es `owner`. Consulta [Seguridad](/es/docs/security) para ver cómo SwB fija la confianza.
+
+## Actualizaciones de la guía
+
+SwB sirve la guía incluida en el paquete. Una actualización de la guía que llega desde fuera del paquete se carga cuando tiene una firma de lanzamiento válida y una versión más reciente. SwB comprueba la firma con las claves públicas del paquete. Cualquier otra actualización vuelve a la guía incluida. SwB registra cada actualización aceptada.
+
+## Acciones del propietario
+
+El propietario gestiona los códigos de emparejamiento y las claves de agente, la conexión y la revocación de apps, el emparejamiento y la invocación de Companion, los webhooks y las rutinas. Los agentes con acceso de propietario también pueden usar estas herramientas.
+
+## Vulnerabilidades
+
+Sigue [SECURITY.md](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md) para informar de una vulnerabilidad en privado. Gracias por ayudar a que SwB sea más seguro. Para otros errores, usa [Informar de un problema](/es/docs/report-an-issue).
