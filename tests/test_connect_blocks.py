@@ -151,7 +151,8 @@ def test_capy_lists_choices_and_routes_once(make, capy):
 def test_claude_dedupes_resumes_and_completes(make):
     core, client = make(config())
     core.projects.create(slug="demo", name="Demo", links={"capy_project": OTHER_PROJECT})
-    assert connect(client, "claude-project")["next"][0]["call"]["tool"] == "project_list"
+    first = connect(client, "claude-project")["next"]
+    assert first[-1]["call"]["arguments"]["choose"]["project"] == "demo"
     assert "register" in core.health()["blocks"]["claude-routine"]["next_step"]
     detail = {"claude_project": "Demo Web", "fire_url": "trig_01EXAMPLE"}
     instructions = connect(client, "claude-project", project="demo", choose={"claude_project": "Demo Web"})
