@@ -74,4 +74,4 @@ codex --remote unix://
 swb companion connect https://swb.example.com --cap codex
 ```
 
-Companion 从应用服务器读取会话事件。确认有 `local:session:<companion>:codex:<session>` 目标。向这个目标发送一条简短的测试消息，再用 `result` 查看回复。
+Companion 从应用服务器读取会话事件。确认有 `local:session:<companion>:codex:<session>` 目标。向这个目标发送一条简短的测试消息，再用 `result` 查看回复。Companion 通过 App Server 把每条消息送入已打开的会话。测试消息会出现在已打开的 Codex 会话中。

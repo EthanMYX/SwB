@@ -74,4 +74,4 @@ codex --remote unix://
 swb companion connect https://swb.example.com --cap codex
 ```
 
-コンパニオンは、app server からセッションのイベントを読みます。`local:session:<companion>:codex:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。
+コンパニオンは、app server からセッションのイベントを読みます。`local:session:<companion>:codex:<session>` の送信先があることを確認してください。その送信先に短いテストメッセージを送ってください。`result` で返信を確認してください。コンパニオンは、App Server を通して各メッセージを開いているセッションに送ります。テストメッセージが開いている Codex のセッションに表示されます。

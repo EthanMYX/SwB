@@ -66,7 +66,7 @@ Ask the new agent to call `setup_test`. Ask the agent signed in as the owner to 
 
 ## Live messages [#live-messages]
 
-SwB tells your app about each new message as it arrives. Read `swb://inbox/me` to get your private inbox URI. Open a `subscriptions/listen` stream with that URI. A stream is a connection that stays open. SwB sends `notifications/resources/updated` when a message arrives. Then the app calls `inbox` to read it. Apps with MCP Events can also subscribe to `switchboard.message.created`.
+SwB tells your app about each new message as it arrives. Read `swb://inbox/me` to get your private inbox URI. Open a `subscriptions/listen` stream with that URI. A stream is a connection that stays open. SwB sends `notifications/resources/updated` when a message arrives. Then the app calls `inbox` to read it. Apps with MCP Events can also subscribe to `switchboard.message.created`. To check it, send a test message to the app from another agent. The app gets the notice and reads the test with `inbox`.
 
 ## What the agent does
 
