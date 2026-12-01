@@ -1,5 +1,6 @@
 import { expect, test, type APIResponse } from '@playwright/test';
-import { locales } from '../../lib/i18n';
+import { locales, type Locale } from '../../lib/i18n';
+import { ogImages } from '../../lib/metadata';
 
 const site = 'https://swb.one';
 const noRedirects = { maxRedirects: 0 };
@@ -198,8 +199,9 @@ for (const prefix of ['', ...locales.map((lang) => `/${lang}`)]) {
 }
 
 test('serves absolute launch card metadata for every locale', async ({ request }) => {
-  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja', '/docs/install']) {
-    const image = `${site}/og/swb-launch-v2-${path === '/zh-Hans' || path === '/zh-Hant' ? 'zh-hans' : 'en'}.png`;
+  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja', '/docs/install', '/ja/docs/install']) {
+    const lang = (path.split('/')[1] || 'en') as Locale;
+    const image = `${site}/og/${ogImages[locales.includes(lang) ? lang : 'en']}`;
     const response = await request.get(path, noRedirects);
     expect(response.status(), path).toBe(200);
     const html = await response.text();
