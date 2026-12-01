@@ -22,7 +22,7 @@ If `connect` gives a pairing code, redeem that code as described at https://swb.
 
 A scope is a group of memory entries. A paired key gets its agent scope and any scope I grant. A project named in the pairing adds its scope. Read `general` if the key has access to it.
 
-In the new client, call `inbox` to check the connection. Send a test message to the new address with `send` from the owner client. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
+In the new client, call `setup_test` to check the connection. Read the test with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
 ## Local sessions
 
@@ -34,6 +34,7 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 
 | Local session | Companion option |
 | --- | --- |
+| Maestro tab | `--cap ade --cap hooks` |
 | Claude Code in Herdr | `--cap herdr --cap hooks` |
 | Claude Code in Rex | `--cap rex --cap hooks` |
 | Claude Code with status hooks | `--cap hooks` |
@@ -42,6 +43,8 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 | DeepSeek | `--cap dsh` |
 
 Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
+
+For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. SwB then sends each message into an open Maestro tab and queues it behind a busy turn. To check it, send a test message from an owner session and see it in the open session.
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 

@@ -10,7 +10,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 from starlette.routing import Route
 
-from .api_read import _agents, _audit_item, setup_prompt_files
+from .api_read import _agents, _audit_item, route_items, setup_prompt_files
 from .api_write import _Body, _body, _error, _owner
 from .blocks.mcp.coding import GUIDES, coding_snippet
 from .blocks.mcp.setup import CHATGPT_PLUGINS_URL, hosted_client_instruction
@@ -69,7 +69,16 @@ async def agent_detail(request: Request) -> JSONResponse:
     entries = core.audit.related(targets={name: sorted(values) for name, values in identities.items()},
                                  keys=[key["id"] for key in keys])
     captains = {row["address"]: row for row in inventory["captains"]}
+    if kind in ("key", "mailbox"):
+        related = [r for r in core.routes.list() if r.agent == agent["agent"]]
+    elif kind == "captain":
+        related = [r for r in core.routes.list() if r.destination == agent["block"] and r.target.get("captain") == agent["id"]]
+    elif kind == "routine":
+        related = [r for r in core.routes.list() if r.target.get("routine") == agent["name"]]
+    else:
+        related = []
     return JSONResponse({"kind": kind, "agent": agent, "routines": routines, "keys": keys,
+                         "routes": await route_items(core, related),
                          "audit": [_audit_item(core, row, captains) for row in entries]})
 
 

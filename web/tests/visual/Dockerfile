@@ -15,7 +15,7 @@ COPY src ./src
 COPY web/index.html web/vite.config.ts web/tsconfig.json ./web/
 COPY web/src ./web/src
 COPY web/licenses ./web/licenses
-COPY site/lib/setup-picker.ts site/lib/urls.ts ./site/lib/
+COPY site/lib/setup-picker.ts site/lib/urls.ts site/lib/app-groups.ts site/lib/app-facts.ts site/lib/mark-margins.json site/lib/mark-tones.json ./site/lib/
 COPY site/public/marks/captain.webp ./site/public/marks/captain.webp
 COPY docs/i18n/glossary.json ./docs/i18n/glossary.json
 RUN npm run build --prefix web && uv sync --locked --no-dev --python /usr/bin/python3

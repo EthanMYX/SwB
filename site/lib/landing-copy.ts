@@ -26,21 +26,21 @@ type Copy = {
 type HeroCopy = { lead: string; talks: string; realtime: string; sub: string; without: string[]; fit: number };
 
 export const heroCopy: Record<Locale, HeroCopy> = {
-  en: { lead: 'The one switchboard where…', talks: 'talks to', realtime: 'in real time', sub: 'First-party agents work together, each in its own app',
+  en: { lead: 'The one switchboard where…', talks: 'talks to', realtime: 'in real time', sub: 'First- and third-party agents work together, each in its own app',
     without: ['without copy and paste', 'without sharing session tokens', 'without scripting websites'], fit: 5.98 },
-  de: { lead: 'Die eine Schaltzentrale, in der…', talks: 'spricht mit', realtime: 'in Echtzeit', sub: 'Offizielle Agenten arbeiten zusammen, jeder in seiner eigenen App',
+  de: { lead: 'Die eine Schaltzentrale, in der…', talks: 'spricht mit', realtime: 'in Echtzeit', sub: 'Erst- und Drittanbieter-Agenten arbeiten zusammen, jeder in seiner eigenen App',
     without: ['ohne Kopieren und Einfügen', 'ohne Sitzungstokens zu teilen', 'ohne Websites fernzusteuern'], fit: 7.64 },
-  es: { lead: 'La única centralita donde…', talks: 'habla con', realtime: 'en tiempo real', sub: 'Agentes oficiales que trabajan juntos, cada uno en su propia app',
+  es: { lead: 'La única centralita donde…', talks: 'habla con', realtime: 'en tiempo real', sub: 'Agentes oficiales y de terceros que trabajan juntos, cada uno en su propia app',
     without: ['sin copiar y pegar', 'sin ceder tokens de sesión', 'sin automatizar webs'], fit: 7.17 },
-  fr: { lead: 'Le seul standard où…', talks: 'parle à', realtime: 'en temps réel', sub: 'Des agents officiels qui collaborent, chacun dans son application',
+  fr: { lead: 'Le seul standard où…', talks: 'parle à', realtime: 'en temps réel', sub: 'Des agents officiels et tiers qui collaborent, chacun dans son application',
     without: ['sans copier-coller', 'sans partager de jetons', 'sans automatiser le navigateur'], fit: 6.4 },
-  ja: { lead: 'ひとつのスイッチボードで…', talks: 'と', realtime: 'リアルタイムで会話', sub: '公式のエージェント同士が連携する。それぞれ自分のアプリで',
-    without: ['コピー＆ペーストは不要', 'セッションの共有は不要', 'Web の自動操作は不要'], fit: 9.6 },
-  ko: { lead: '하나의 스위치보드에서…', talks: '하고', realtime: '실시간으로 대화', sub: '각 플랫폼의 자체 에이전트가 협업하며, 각자의 앱에서 그대로',
+  ja: { lead: 'ひとつのスイッチボードで…', talks: 'と', realtime: 'リアルタイム会話', sub: '公式もサードパーティも、エージェント同士が連携する。それぞれ自分のアプリで',
+    without: ['コピー＆ペーストは不要', 'セッションの共有は不要', 'Web の自動操作は不要'], fit: 7.39 },
+  ko: { lead: '하나의 스위치보드에서…', talks: '하고', realtime: '실시간으로 대화', sub: '퍼스트파티와 서드파티 에이전트가 협업하며, 각자의 앱에서 그대로',
     without: ['복사 붙여넣기 없이', '세션 토큰 공유 없이', '웹사이트 자동화 없이'], fit: 7.2 },
-  'zh-Hans': { lead: '用一台交换机实现……', talks: '与', realtime: '实时对话', sub: '第一方智能体协同工作，各自留在自己的应用里',
+  'zh-Hans': { lead: '用一台交换机实现……', talks: '与', realtime: '实时对话', sub: '第一方与第三方智能体协同工作，各自留在自己的应用里',
     without: ['不必复制粘贴', '不必交出会话令牌', '不必模拟网页操作'], fit: 4.4 },
-  'zh-Hant': { lead: '用一台交換機實現……', talks: '與', realtime: '即時對話', sub: '第一方代理協同工作，各自留在自己的應用程式裡',
+  'zh-Hant': { lead: '用一台交換機實現……', talks: '與', realtime: '即時對話', sub: '第一方與第三方智能體協同工作，各自留在自己的應用程式裡',
     without: ['不必複製貼上', '不必交出工作階段權杖', '不必模擬網頁操作'], fit: 4.4 },
 };
 
@@ -87,7 +87,7 @@ export const landingCopy: Record<Locale, Copy> = {
     boardHint: '选择一个应用，开始设置。',
     positioning: {
       title: "智能体瞬息全宇宙",
-      intro: [["不是又一个 ADE。","保留你的 ADE、编排器或 CLI。SwB 以官方支持的方式，把它们实时连接到 Claude、ChatGPT、Grok Bot、Muse 等更多应用。我们喜欢 MCP、定时触发器和 Webhook。你自己的工具可以按你喜欢的方式连接 SwB。"],["零锁定。","你的对话和项目都留在原处。每个部分都能彼此配合。"],["全都可以选。","不用自己凭感觉写界面，也能搭建你的工作流。汇集出色实验室和开发者的精华，闭源开源都行。"]],
+      intro: [["不做又一个ADE。","你的 ADE、编排器和 CLI 照用不误。SwB 用官方支持的方式，把它们实时接入 Claude、ChatGPT、Grok Bot、Muse 等。我们爱用 MCP、定时触发和 Webhook。你的工具，想怎么接就怎么接。"],["零绑定。","对话和项目都留在原地，各个部分互联互通。"],["我全都要。","不用自己凭感觉搓界面，也能搭出你的工作流。闭源开源，顶尖实验室和开发者的好东西都归你。"]],
       lead: 'SwB 在你常用的应用之间传递消息和回复。',
     },
     deployment: {
@@ -115,7 +115,7 @@ export const landingCopy: Record<Locale, Copy> = {
     boardHint: '選取一個應用程式，開始設定。',
     positioning: {
       title: "你的多重智能體",
-      intro: [["不是另一個 ADE。","保留你的 ADE、編排工具或 CLI。SwB 以官方支援的方式，把它們即時連到 Claude、ChatGPT、Grok Bot、Muse 等更多應用程式。我們喜歡 MCP、排程觸發器和 Webhook。你自己的工具可以用你喜歡的方式連接 SwB。"],["零綁定。","你的對話和專案都留在原處。每個部分都能互相搭配。"],["全部都能選。","不用自己憑感覺寫介面，也能打造你的工作流程。集結出色實驗室和開發者的精華，閉源開源都行。"]],
+      intro: [["不做又一個ADE。","你的 ADE、編排工具和 CLI 照用不誤。SwB 用官方支援的方式，把它們即時接上 Claude、ChatGPT、Grok Bot、Muse 等。我們愛用 MCP、排程觸發和 Webhook。你的工具，想怎麼接就怎麼接。"],["零綁定。","對話和專案都留在原處，各個部分互通無礙。"],["我全都要。","不必自己憑感覺刻介面，也能搭出你的工作流程。閉源開源，頂尖實驗室和開發者的好東西都歸你。"]],
       lead: 'SwB 在你慣用的應用程式之間傳遞訊息和回覆。',
     },
     deployment: {
@@ -227,7 +227,7 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardHint": "설정할 앱을 선택하세요.",
     "positioning": {
       "title": "에브리 에이전트 에브리웨어 올 앳 원스",
-      intro: [["또 하나의 ADE가 아닙니다.","지금 쓰는 ADE, 오케스트레이터, CLI를 그대로 쓰세요. SwB는 공식 지원 방식으로 이들을 Claude, ChatGPT, Grok Bot, Muse 등에 실시간으로 연결합니다. 저희는 MCP, 예약 트리거, 웹훅을 좋아합니다. 직접 만든 도구도 원하는 방식으로 SwB에 연결할 수 있습니다."],["종속 제로.","채팅과 프로젝트는 지금 있는 곳에 그대로 남습니다. 모든 부분이 서로 함께 작동합니다."],["모두 고르세요.","인터페이스를 직접 바이브 코딩하지 않고도 나만의 워크플로를 꾸리세요. 클로즈드 소스든 오픈 소스든, 멋진 연구소와 개발자의 장점을 모두 누리세요."]],
+      intro: [["또 하나의 ADE가 아닙니다.","쓰던 ADE, 오케스트레이터, CLI는 그대로 쓰세요. SwB가 공식 방식으로 Claude, ChatGPT, Grok Bot, Muse 등과 실시간으로 이어 줍니다. MCP, 예약 트리거, 웹훅을 사랑합니다. 내 도구도 원하는 방식으로 연결하세요."],["종속은 제로.","채팅도 프로젝트도 지금 그 자리에. 모든 부분이 서로 통합니다."],["전부 다 고르세요.","인터페이스를 직접 만들지 않아도 나만의 워크플로를 꾸릴 수 있습니다. 클로즈드든 오픈 소스든, 최고의 연구소와 개발자가 만든 장점만 골라 쓰세요."]],
       "lead": "SwB이 내가 쓰는 앱들 사이에서 메시지와 답장을 전달합니다."
     },
     "deployment": {
@@ -255,7 +255,7 @@ export const landingCopy: Record<Locale, Copy> = {
     "boardHint": "アプリを選択してセットアップしてください。",
     "positioning": {
       "title": "エブリエージェント・エブリウェア・オール・アット・ワンス",
-      intro: [["次の ADE ではありません。","今の ADE、オーケストレーター、CLI はそのまま使えます。SwB は公式にサポートされた方法で、それらを Claude、ChatGPT、Grok Bot、Muse などにリアルタイムでつなぎます。MCP、定期トリガー、Webhook が大好きです。自分のツールも好きな方法で SwB に接続できます。"],["ロックインはゼロ。","チャットもプロジェクトも今の場所に残ります。すべての部分が互いに連携します。"],["全部選べます。","自分でインターフェースをノリで作らなくても、自分のワークフローを組み立てられます。クローズドソースでもオープンソースでも、素晴らしいラボや開発者の最良のものを活かせます。"]],
+      intro: [["次の ADE ではありません。","いつもの ADE、オーケストレーター、CLI はそのままで。SwB が公式の方法で、Claude、ChatGPT、Grok Bot、Muse などとリアルタイムにつなぎます。MCP も定期トリガーも Webhook も大好きです。自分のツールも、好きな方法でつなげます。"],["ロックインはゼロ。","チャットもプロジェクトも、今の場所のまま。すべてがつながって動きます。"],["ぜんぶ選べる。","インターフェースを自作しなくても、自分だけのワークフローが組めます。クローズドもオープンソースも、一流のラボと開発者のいいとこ取り。"]],
       "lead": "SwB は、普段使うアプリの間でメッセージと返信を受け渡します。"
     },
     "deployment": {

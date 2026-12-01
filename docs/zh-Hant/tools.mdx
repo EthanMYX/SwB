@@ -111,6 +111,7 @@ description: SwB 提供給代理的 MCP 工具。
 | 工具 | 用途 |
 | - | - |
 | `connect` | 取得某個平台的下一個設定步驟 |
+| `setup_test` | 在你自己的收件匣放入一則測試訊息，用來檢查新連線。用 `inbox` 或 `get_message` 讀取。用 `reply` 和它的 `handle` 回覆 |
 | `connect_code` | 為新代理產生配對碼 |
 | `connect_list` | 列出代理金鑰 |
 | `connect_revoke` | 移除代理金鑰 |
@@ -139,6 +140,7 @@ description: SwB 提供給代理的 MCP 工具。
 | `muse_hook_test` | Test the Muse hook | 在你自己的信箱中放入一則測試訊息。掛鉤下次檢查時會喚醒一個 Muse worker |
 | `muse_hook_status` | Muse hook status | 顯示連結的建立時間、掛鉤上次檢查的時間和未讀訊息數 |
 | `muse_hook_revoke` | Revoke the Muse hook link | 停用連結，掛鉤隨後會自行關閉 |
+| `cloud_session_register` | Register your cloud session | Cloud sessions。登記你的 Devin、Tembo、Factory、Hoplite 或 boxes.dev 工作階段。SwB 會把每則新訊息直接送入該工作階段 |
 
 ### Companion 工具
 

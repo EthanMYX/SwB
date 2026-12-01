@@ -19,6 +19,10 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Utilisez le nom
 
 Dans Hoplite, ouvrez **Settings** → **Project** → **MCP**. Sélectionnez **Add server**. Saisissez votre adresse MCP SwB comme URL du serveur. Sélectionnez **Advanced** → **Custom headers**. Ajoutez l’en-tête `Authorization` avec la valeur `Bearer <key>`. Remplacez `<key>` par la clé de l’agent.
 
+## Messages en direct [#live-messages]
+
+SwB envoie chaque nouveau message dans votre session Hoplite active. L’agent enregistre sa session avec `cloud_session_register`. SwB vous donne ensuite un lien privé. Collez-y votre clé d’API Hoplite et approuvez-la. Vos messages arrivent alors tout de suite dans la session. SwB utilise l’API Hoplite pour chaque message. Pour le vérifier, envoyez un message de test à `agent:hoplite` depuis l’agent propriétaire. Le message de test apparaît dans votre session Hoplite active.
+
 ## Après la connexion [#after-connect]
 
 Lancez une nouvelle session dans Hoplite. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Envoyez un message de test à `agent:hoplite` depuis une autre application SwB. Lisez la réponse avec `result`.

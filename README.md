@@ -24,10 +24,12 @@ Zero lock-in. Your chats and projects stay where they are. Every part works with
 
 Pick them all. Build your own workflow without vibing your own interface. Keep the best of everything from awesome labs and developers, closed or open source.
 
-Apps use the Model Context Protocol (MCP) to call SwB tools. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion.
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-first-party-dark.png"><img src="./docs/assets/readme/en/apps-first-party-light.png" alt="First-Party Agents" width="100%"></picture>
+</p>
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-third-party-dark.png"><img src="./docs/assets/readme/en/apps-third-party-light.png" alt="Third Party Agents &amp; ADEs" width="100%"></picture>
 </p>
 
 <p align="center">

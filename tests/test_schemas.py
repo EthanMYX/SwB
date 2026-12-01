@@ -12,12 +12,13 @@ CORE = {"memory_write", "memory_search", "memory_read", "memory_list", "memory_d
         "memory_history", "memory_restore", "memory_summary", "memory_sync", "memory_settings",
         "memory_export", "memory_import", "memory_backup_status", "memory_backup_configure",
         "memory_backup_now", "memory_backup_restore", "swb_guide", "report_issue"}
-GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect",
+GENERIC = {"send", "reply", "wait", "inbox", "get_message", "message_trace", "status", "result", "cancel", "targets", "connect", "setup_test",
            "connect_code", "connect_list", "connect_revoke", "agent_rename", "visibility_list", "visibility_set", "login_link"}
 COMPANION = {"companion_code", "companion_list", "companion_grant", "companion_invoke", "companion_revoke"}
 CAPY = {"capy_delegate", "capy_wait", "capy_inbox", "capy_status", "capy_list", "capy_reply", "capy_result", "capy_captain_digest", "capy_captains", "capy_cancel"}
 WEBHOOK = {"webhook_create", "webhook_list", "webhook_rotate", "webhook_revoke", "webhook_test"}
 HOOK = {"inbox_ack", "muse_hook_setup", "muse_hook_status", "muse_hook_test", "muse_hook_revoke"}
+CLOUD = {"cloud_session_register"}
 
 
 def tools(c):
@@ -27,7 +28,7 @@ def tools(c):
 def test_tool_set_and_schemas(make):
     _, c = make()
     t = tools(c)
-    assert set(t) == CORE | GENERIC | COMPANION | CAPY | WEBHOOK | HOOK
+    assert set(t) == CORE | GENERIC | COMPANION | CAPY | WEBHOOK | HOOK | CLOUD
     assert t["switchboard_status"]["title"] == "SwB status"
     for name, tool in t.items():
         assert 40 <= len(tool["description"]) <= 700, name
@@ -45,7 +46,7 @@ def test_tool_set_and_schemas(make):
 
 def test_capy_tools_only_with_the_capy_destination(make):
     _, c = make(config={"public_url": "https://switchboard.example.test", "auth": {"owner_emails": ["o@example.test"]}})
-    assert set(tools(c)) == CORE | GENERIC | COMPANION | WEBHOOK | HOOK
+    assert set(tools(c)) == CORE | GENERIC | COMPANION | WEBHOOK | HOOK | CLOUD
 
 
 def test_annotations_mark_reads_and_writes(make):

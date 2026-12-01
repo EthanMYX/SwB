@@ -41,13 +41,14 @@ BLOCKS = {
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
     "conductor": "switchboard.blocks.conductor:ConductorBlock",
+    "cloud-session": "switchboard.blocks.cloud_session:CloudSessionBlock",
     "claude-routine": "switchboard.blocks.claude_routine:ClaudeRoutineBlock",
     "grok-routine": "switchboard.blocks.grok_routine:GrokRoutineBlock",
     "dots": "switchboard.blocks.dots:DotsBlock",
     "local": "switchboard.blocks.local:LocalBlock",
     "webhook": "switchboard.blocks.webhook:WebhookBlock",
 }
-ON_DEMAND_BLOCKS = frozenset({"local"})
+ON_DEMAND_BLOCKS = frozenset({"local", "cloud-session"})
 LEVELS = ("L0", "L1", "L2", "L3", "L4")
 VERBS = ("send", "reply", "status", "result", "cancel", "targets")
 
@@ -398,6 +399,11 @@ class Block:
     @property
     def supports_routes(self) -> bool:
         return type(self).validate_route_target is not Block.validate_route_target
+
+    async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str | None = None) -> None:
+        """Save approved settings for this block and rebuild it, so they work at once."""
+        self.core.save_block_settings(self.name, target["settings"])
+        await self.core.reload_block(self.name)
 
     async def start(self) -> None:
         """Begin background work (resume streams) once the event loop runs."""

@@ -23,6 +23,16 @@ Traycer で新しいセッションを開いてください。エージェント
 
 セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
+## 開いているセッションに作業を送る [#open-session]
+
+SwB は、開いている Traycer のセッションへメッセージを直接送れます。[Traycer のコマンド](https://docs.traycer.ai/cli/commands)をインストールしてください。Traycer エージェントのターミナルでコンパニオンを起動してください。SwB は同じ Task のほかのエージェントへ作業を送ります。コンパニオンは、各メッセージを `traycer` コマンドに渡します。Traycer は、空いているエージェントにメッセージを届けます。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。テストメッセージが開いているセッションに表示されることを確認してください。
+
 ## リファレンス [#reference]
 
 Traycer の詳細は [traycer.ai](https://traycer.ai) をご覧ください。

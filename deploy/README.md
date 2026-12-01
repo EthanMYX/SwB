@@ -4,7 +4,7 @@ See [Deploy](https://swb.one/docs/deploy) to choose where to run SwB.
 
 Use one instance with a volume at `/data`. A volume keeps your data when the instance restarts. [Back up the volume](https://swb.one/docs/operate#backups-and-upgrades) before an update.
 
-These deployments build the repository Dockerfile. Use `ghcr.io/zhehanzhang/swb:1.1.1` with a volume UID 10001 can write to.
+These deployments build the repository Dockerfile. Use `ghcr.io/zhehanzhang/swb:latest` with a volume UID 10001 can write to.
 
 ## Sign in
 
@@ -16,7 +16,7 @@ Use `/healthz` to check service health.
 
 ## Render
 
-[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/v1.1.1)
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB)
 
 The [Blueprint](../render.yaml) creates one web service and one 1 GB disk. Use a Hobby workspace. The [512 MB service](https://render.com/docs/compute-plans) costs $7 per month. The [disk](https://render.com/pricing) adds $0.25 per month. Open **Environment** in the service. Copy `SWB_SETUP_CODE`.
 

@@ -5,7 +5,7 @@ Connect to my SwB server first. Then call `swb_guide` and follow it. Follow my i
 Help me connect OpenClaw to SwB.
 Run `openclaw channels status` to check the existing chat channels.
 When setup runs on another device, ask me to run the command there.
-Ask me to confirm which chat apps already reach OpenClaw.
+Run `openclaw channels status` to see which chat apps reach OpenClaw. Show me the list.
 Tell me that my existing chat connections stay the same.
 Keep the existing Telegram bot settings.
 Keep the existing WeChat ClawBot settings and binding.

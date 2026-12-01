@@ -522,6 +522,22 @@ class ClaudeRoutineBlock(Block):
             self.core.changed()
         return bool(n)
 
+    def set_primary(self, name: str) -> bool:
+        name = (name or "").strip().lower()
+        if name in self.configured:
+            raise BlockError(f"{name} is set in the config file; change it there")
+        row = self.core.store.one("SELECT agent, project FROM routines WHERE name = ?", (name,))
+        if row is None:
+            return False
+
+        def run(db: Any) -> None:
+            db.execute("UPDATE routines SET is_primary = 0 WHERE agent = ? AND project IS ?", (row["agent"], row["project"]))
+            db.execute("UPDATE routines SET is_primary = 1 WHERE name = ?", (name,))
+
+        self.core.store.tx(run)
+        self.core.changed()
+        return True
+
     # Block -----------------------------------------------------------------------------------
 
     def problems(self) -> list[str]:

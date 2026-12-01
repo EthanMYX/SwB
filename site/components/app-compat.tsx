@@ -23,7 +23,7 @@ export function AppCompat({ lang }: { lang: Locale }) {
         {Object.entries(appGroups).map(([group, entries], index) => [group, entries, groupLabels[lang][index]] as const).map(([group, entries, label]) => (
           <tbody key={group} className="max-md:block" data-app-group={group}>
             <tr className="max-md:block">
-              <th scope="colgroup" colSpan={4} className="bg-fd-muted/50 px-3 py-1.5 text-start text-xs font-semibold uppercase tracking-wide text-fd-muted-foreground max-md:block max-md:px-0 max-md:pt-5 max-md:pb-1 max-md:bg-transparent">{label}</th>
+              <th scope="colgroup" colSpan={4} className="px-3 pt-5 pb-2 text-start text-base leading-7 font-semibold max-md:block max-md:px-0">{label}</th>
             </tr>
             {entries.map(([name, id, mark]) => {
               const facts = appFacts[id];

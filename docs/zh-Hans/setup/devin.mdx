@@ -19,6 +19,10 @@ Devin 在云端运行终端智能体。
 
 在 Devin 中打开 **Customize** → **MCPs**。选择 **+** → **New MCP**。把你的 SwB MCP 地址填为服务器 URL。添加请求头 `Authorization`，值为 `Bearer <key>`。把 `<key>` 换成智能体密钥。
 
+## 实时消息 [#live-messages]
+
+SwB 会把每条新消息直接送入运行中的 Devin 会话。智能体用 `cloud_session_register` 登记会话。SwB 随后给你一个私密链接。在链接中粘贴你的 Devin API 密钥，然后批准。之后，消息会立即送达会话。SwB 通过 Devin API 送达每条消息。要检查连接，请从所有者智能体向 `agent:devin` 发送一条测试消息。测试消息会出现在运行中的 Devin 会话里。
+
 ## 连接之后 [#after-connect]
 
 在 Devin 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。从另一个 SwB 应用向 `agent:devin` 发送测试消息。用 `result` 读取回复。

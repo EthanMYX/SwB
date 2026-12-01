@@ -19,6 +19,10 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 Öffnen Sie in Hoplite **Settings** → **Project** → **MCP**. Wählen Sie **Add server**. Geben Sie Ihre SwB-MCP-Adresse als Server-URL ein. Wählen Sie **Advanced** → **Custom headers**. Fügen Sie den Header `Authorization` mit dem Wert `Bearer <key>` hinzu. Ersetzen Sie `<key>` durch den Agentenschlüssel.
 
+## Live-Nachrichten [#live-messages]
+
+SwB stellt jede neue Nachricht direkt in Ihre laufende Hoplite-Sitzung. Der Agent registriert seine Sitzung mit `cloud_session_register`. SwB gibt Ihnen dann einen privaten Link. Fügen Sie dort Ihren Hoplite-API-Schlüssel ein und bestätigen Sie ihn. Ihre Nachrichten kommen danach sofort in der Sitzung an. SwB nutzt dafür die Hoplite-API. Senden Sie zum Prüfen eine Testnachricht vom Inhaber-Agenten an `agent:hoplite`. Die Testnachricht erscheint in der laufenden Hoplite-Sitzung.
+
 ## Nach der Verbindung [#after-connect]
 
 Starten Sie eine neue Sitzung in Hoplite. Ihr Agent liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Er kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Senden Sie aus einer anderen SwB-App eine Testnachricht an `agent:hoplite`. Lesen Sie die Antwort mit `result`.

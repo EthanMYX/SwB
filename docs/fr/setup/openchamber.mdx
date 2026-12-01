@@ -23,6 +23,21 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 Ouvrez une nouvelle session dans OpenChamber. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
 
+## Envoyer du travail vers une session ouverte [#open-session]
+
+SwB peut envoyer chaque message directement dans une session OpenChamber ouverte. OpenChamber fonctionne avec OpenCode. Démarrez un serveur OpenCode sur l'appareil. Démarrez OpenChamber avec ce serveur, comme le montre le [guide du serveur OpenChamber](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx). Le compagnon envoie chaque message par ce serveur OpenCode.
+
+```sh
+opencode serve --hostname 127.0.0.1 --port 4096
+OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
+```
+
+Lancez le compagnon avec la même adresse de serveur. Vérifiez ensuite la session avec les [étapes OpenCode](/fr/docs/local-sessions#opencode). Envoyez un message de test depuis un agent propriétaire SwB. Vérifiez qu’il apparaît dans la session OpenChamber ouverte.
+
+```sh
+SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
+```
+
 ## Référence [#reference]
 
 Visitez [openchamber.dev](https://openchamber.dev) pour en savoir plus sur OpenChamber.

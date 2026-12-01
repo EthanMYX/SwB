@@ -36,7 +36,8 @@ export type ModesStatus = {
 }
 export type ModeTarget = {
   address: string; kind: string; id: string; name: string; slugs: string[]; console_avatar_url?: string | null
-  block?: string; agent?: string | null; harness?: string | null; detail?: string | null; persona?: { id?: string | null } | null
+  block?: string; agent?: string | null; harness?: string | null; detail?: string | null; claude_project?: string | null
+  persona?: { id?: string | null } | null
 }
 export type ModeChanges = { mode: Mode | "inherit"; target?: string; actions?: TriageAction[] }
 
@@ -99,7 +100,7 @@ function isTargets(value: unknown): value is { targets: ModeTarget[] } {
     && typeof target.address === "string" && typeof target.kind === "string" && typeof target.id === "string"
     && typeof target.name === "string" && Array.isArray(target.slugs) && target.slugs.every(slug => typeof slug === "string")
     && (target.block === undefined || typeof target.block === "string")
-    && [target.console_avatar_url, target.agent, target.harness, target.detail].every(field => field === undefined || stringOrNull(field))
+    && [target.console_avatar_url, target.agent, target.harness, target.detail, target.claude_project].every(field => field === undefined || stringOrNull(field))
     && (target.persona == null || isObject(target.persona) && (target.persona.id === undefined || stringOrNull(target.persona.id))))
 }
 

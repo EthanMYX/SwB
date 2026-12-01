@@ -7,7 +7,7 @@ import {
   DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem,
   DropdownMenuSeparator, DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { agentLogo, agentToolLabel, sessionIdentity } from "@/lib/agent-identity"
+import { targetIdentity } from "@/lib/target-identity"
 import { cn } from "@/lib/utils"
 import type { Mode, ModeChanges, ModeRow, ModesStatus, ModeTarget, TriageAction } from "@/lib/channel-modes"
 import { useFormat, useT } from "../../i18n"
@@ -59,18 +59,6 @@ export function ModeMenu({ label, value, options, reset, disabled, onChange }: {
       </DropdownMenuContent>
     </DropdownMenu>
   )
-}
-
-function targetIdentity(target: ModeTarget) {
-  if (target.kind === "session") return sessionIdentity({
-    name: target.name, kind: target.agent || target.persona?.id || target.block || target.kind,
-    harness: target.harness, detail: target.detail, avatarUrl: target.console_avatar_url,
-  })
-  return {
-    label: target.kind === "agent" ? agentToolLabel(target.name) : target.name,
-    kind: target.kind === "agent" ? agentLogo(target.id) : target.kind,
-    avatarUrl: target.console_avatar_url,
-  }
 }
 
 function TargetIdentity({ identity }: { identity: ReturnType<typeof targetIdentity> }) {

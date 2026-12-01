@@ -23,6 +23,16 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 Ouvrez une nouvelle session dans Traycer. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
 
+## Envoyer du travail vers une session ouverte [#open-session]
+
+SwB peut envoyer chaque message directement dans une session Traycer ouverte. Installez la [commande Traycer](https://docs.traycer.ai/cli/commands). Lancez le compagnon dans le terminal d'un agent Traycer. SwB envoie du travail aux autres agents de la même Task. Le compagnon transmet chaque message à la commande `traycer`. Traycer le remet à un agent libre.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Appairez l'appareil](/fr/docs/companion). Demandez à un agent SwB avec un accès propriétaire d'appeler `targets(block="local")`. Envoyez un message de test à une session du résultat. Vérifiez que le message de test apparaît dans la session ouverte.
+
 ## Référence [#reference]
 
 Visitez [traycer.ai](https://traycer.ai) pour en savoir plus sur Traycer.

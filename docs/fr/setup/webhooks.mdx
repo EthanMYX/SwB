@@ -17,7 +17,7 @@ Pour recevoir des événements, indiquez à l’agent leur émetteur et leur cib
 
 Pour envoyer des messages, indiquez à l’agent l’adresse HTTPS du destinataire. L’agent crée un webhook sortant. SwB signe les messages pour que le destinataire puisse les vérifier.
 
-Connectez-vous en tant que propriétaire. Ouvrez le lien de saisie fourni par l’agent. Enregistrez le secret. Pour recevoir des événements, collez l’URL de SwB dans les paramètres de l’émetteur. Pour envoyer des messages, enregistrez l’URL du destinataire depuis le lien.
+Connectez-vous en tant que propriétaire. Ouvrez le lien de saisie fourni par l’agent. Pour `bearer` et `path`, le lien affiche le secret créé par SwB. Il l’affiche une seule fois. Copiez ce secret dans l’émetteur. Pour les autres méthodes, enregistrez le secret de l’émetteur. Pour recevoir des événements, collez l’URL de SwB dans les paramètres de l’émetteur. Pour envoyer des messages, enregistrez l’URL du destinataire depuis le lien.
 
 Demandez à votre agent d’appeler `webhook_test`. Un événement ou un message de test vous permet de vérifier la livraison.
 
@@ -38,7 +38,7 @@ Le propriétaire gère les webhooks. Appelez `webhook_create` avec un nom, une m
 }
 ```
 
-Pour `bearer`, `path`, `hmac-sha256` et `hmac-sha1`, utilisez un secret aléatoire d'au moins 32 caractères. Utilisez au moins 10 caractères distincts.
+Pour `bearer` et `path`, SwB crée un secret aléatoire de 64 caractères. Pour `hmac-sha256` et `hmac-sha1`, utilisez un secret aléatoire d'au moins 32 caractères. Utilisez au moins 10 caractères distincts.
 
 Si votre adresse SwB utilise Cloudflare Access, définissez la [stratégie Cloudflare Access](/fr/docs/cloudflare#cloudflare-access) de `/hooks/*` sur **Bypass**.
 
@@ -60,7 +60,7 @@ Définissez `fields` pour garder uniquement les parties de l'événement utiles 
 
 Appelez `webhook_list` pour voir l'adresse, les compteurs et l'état du secret. Définissez `include_revoked` sur `true` pour inclure les webhooks révoqués.
 
-Appelez `webhook_rotate` avec le nom du webhook pour obtenir un lien de saisie pour un nouveau secret. Enregistrez le nouveau secret par ce lien. Mettez à jour le fournisseur ou le destinataire avec le nouveau secret. Pour un secret de chemin, mettez à jour l'URL chez le fournisseur.
+Appelez `webhook_rotate` avec le nom du webhook pour obtenir un lien de saisie pour un nouveau secret. Pour `bearer` et `path`, le lien affiche le nouveau secret créé par SwB. Pour les autres méthodes, enregistrez le nouveau secret par ce lien. Mettez à jour le fournisseur ou le destinataire avec le nouveau secret. Pour un secret de chemin, mettez à jour l'URL chez le fournisseur.
 
 Définissez `grace_s` pour garder l'ancien secret valide après l'enregistrement de son remplaçant. La période de grâce commence à l'appel de l'outil et dure jusqu'à sept jours. Pour les webhooks sortants, SwB signe avec les deux secrets après le changement et pendant cette période. Si le destinataire change d'URL, enregistrez la nouvelle URL par le même lien de saisie.
 
@@ -183,9 +183,9 @@ Définissez `header` sur `x-vercel-signature`. Définissez `"encoding": "hex"`. 
 
 | `verify` | En-tête | Origine du secret |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | Un secret aléatoire que vous générez pour ce webhook |
+| `bearer` | `Authorization: Bearer <secret>` | Un secret aléatoire que SwB crée pour ce webhook |
 
-Ajoutez une [commande RESTful](https://www.home-assistant.io/integrations/rest_command/) à `configuration.yaml`. Indiquez l'adresse fournie par SwB comme URL. Enregistrez la valeur complète de l'en-tête `Bearer <secret>` sous `swb_webhook_auth` dans [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). Par le lien de saisie SwB, enregistrez uniquement le secret lui-même.
+Ajoutez une [commande RESTful](https://www.home-assistant.io/integrations/rest_command/) à `configuration.yaml`. Indiquez l'adresse fournie par SwB comme URL. Enregistrez la valeur complète de l'en-tête `Bearer <secret>` sous `swb_webhook_auth` dans [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). Le lien de saisie SwB affiche uniquement le secret lui-même.
 
 ```yaml
 rest_command:
@@ -202,7 +202,7 @@ rest_command:
 
 | `verify` | En-tête | Origine du secret |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | Un secret aléatoire que vous générez pour ce webhook |
+| `bearer` | `Authorization: Bearer <secret>` | Un secret aléatoire que SwB crée pour ce webhook |
 
 Dans [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-Send-webhooks-in-Zap-workflows), choisissez **Custom Request**. Définissez la méthode sur `POST`. Ajoutez l'en-tête `Authorization` sous **Headers**.
 
@@ -210,15 +210,11 @@ Dans [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/849632644698
 
 | `verify` | Emplacement du secret | Origine du secret |
 | - | - | - |
-| `path` | `/hooks/<id>/<secret>` | Un secret aléatoire que vous générez pour ce webhook |
+| `path` | `/hooks/<id>/<secret>` | Un secret aléatoire que SwB crée pour ce webhook |
 
-Utilisez la vérification par chemin pour les expéditeurs qui se limitent à appeler une URL. Générez un secret de chemin aléatoire avec OpenSSL.
+Utilisez la vérification par chemin pour les expéditeurs qui se limitent à appeler une URL. SwB crée un secret de chemin aléatoire. Le lien de saisie l'affiche une seule fois.
 
-```sh
-openssl rand -hex 32
-```
-
-Enregistrez-le par le lien de saisie. À la fin de l'URL, remplacez `<secret>` par le secret enregistré. Traitez l'URL entière comme un secret. SwB exclut les secrets de chemin de son journal d'accès.
+À la fin de l'URL, remplacez `<secret>` par ce secret. Traitez l'URL entière comme un secret. SwB exclut les secrets de chemin de son journal d'accès.
 
 Dans IFTTT, choisissez [**Make a web request**](https://ifttt.com/maker_webhooks/actions/make_web_request). Définissez la méthode sur `POST`. Saisissez l'URL complète.
 

@@ -27,16 +27,17 @@ dot に SwB を追加したあと、このプロンプトを貼り付けてく�
 
 ### dots ブロックを有効にする
 
-`config/swb.yaml` にこのブロックを追加してください。そのあと、SwB を再起動してください。
+`config/swb.yaml` にこのブロックを追加してください。そのあと、SwB を再起動してください。この作業は 1 回だけです。
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### dot を承認する
+
+エージェントが dot を見つけ、承認リンクを渡します。リンクを開いて、**Approve** を選択してください。SwB はすぐに dot を追加します。
 
 ### Plugins を開く
 
@@ -82,8 +83,6 @@ dot が MCP Events に対応している場合は、`chatgpt` のメールボッ
 ## 問題を解決する
 
 `connect` が `dots` ブロックを有効にするよう案内したら、ブロックを追加してください。SwB を再起動してください。
-
-`connect` が Slack のワークスペースを求めた場合、ブロックは Slack での配信を使っています。`delivery: mailbox` を設定し、SwB を再起動してください。
 
 ## リファレンス [#reference]
 

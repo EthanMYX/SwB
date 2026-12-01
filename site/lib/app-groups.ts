@@ -1,8 +1,7 @@
 import { appFacts } from './app-facts';
-import type { Locale } from './i18n';
-import type { Mark } from '@/components/app-mark';
+import type { Locale } from './locales';
 
-type Entry = readonly [name: string, slug: string, mark: Mark, prompt: string];
+type Entry = readonly [name: string, slug: string, mark: string, prompt: string];
 
 export const appGroups = {
   firstParty: [

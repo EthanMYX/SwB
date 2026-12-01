@@ -19,6 +19,10 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Utilisez le nom
 
 Dans Devin, ouvrez **Customize** → **MCPs**. Sélectionnez **+** → **New MCP**. Saisissez votre adresse MCP SwB comme URL du serveur. Ajoutez l’en-tête `Authorization` avec la valeur `Bearer <key>`. Remplacez `<key>` par la clé de l’agent.
 
+## Messages en direct [#live-messages]
+
+SwB envoie chaque nouveau message dans votre session Devin active. L’agent enregistre sa session avec `cloud_session_register`. SwB vous donne ensuite un lien privé. Collez-y votre clé d’API Devin et approuvez-la. Vos messages arrivent alors tout de suite dans la session. SwB utilise l’API Devin pour chaque message. Pour le vérifier, envoyez un message de test à `agent:devin` depuis l’agent propriétaire. Le message de test apparaît dans votre session Devin active.
+
 ## Après la connexion [#after-connect]
 
 Lancez une nouvelle session dans Devin. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Envoyez un message de test à `agent:devin` depuis une autre application SwB. Lisez la réponse avec `result`.

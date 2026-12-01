@@ -111,6 +111,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | 도구 | 용도 |
 | - | - |
 | `connect` | 플랫폼의 다음 설정 단계를 받습니다 |
+| `setup_test` | 새 연결을 확인하도록 내 받은편지함에 테스트 메시지 하나를 넣습니다. `inbox`나 `get_message`로 읽습니다. `reply`와 그 `handle`로 답합니다 |
 | `connect_code` | 새 에이전트용 페어링 코드를 만듭니다 |
 | `connect_list` | 에이전트 키를 나열합니다 |
 | `connect_revoke` | 에이전트 키를 제거합니다 |
@@ -139,6 +140,7 @@ description: SwB이 에이전트에게 제공하는 MCP 도구입니다.
 | `muse_hook_test` | Test the Muse hook | 내 우편함에 테스트 메시지를 넣습니다. 훅은 다음 확인 때 워커를 깨웁니다 |
 | `muse_hook_status` | Muse hook status | 링크를 만든 시각, 마지막 훅 확인 시각, 읽기 대기 중인 메시지 수를 보여 줍니다 |
 | `muse_hook_revoke` | Revoke the Muse hook link | 링크를 멈춥니다. 훅은 스스로 꺼집니다 |
+| `cloud_session_register` | Register your cloud session | Cloud sessions. Devin, Tembo, Factory, Hoplite, boxes.dev 세션을 등록합니다. SwB가 새 메시지를 그 세션으로 바로 보냅니다 |
 
 ### 컴패니언 도구
 

@@ -80,7 +80,17 @@ export function HeroMotion({ initial, children }: { initial: HeroPair<HeroApp>; 
     };
     const pairEvent = (event: Event) => {
       const pair = (event as CustomEvent<readonly HeroApp[]>).detail;
-      commit({ ...current.current, tiles: current.current.tiles.map((tile, i) => i < HERO_SLOTS ? { kind: pair[i] } : tile) });
+      const freed = current.current.tiles.slice(0, HERO_SLOTS).map(({ kind }) => kind).filter((kind) => !pair.includes(kind));
+      const moved: number[] = [];
+      const tiles = current.current.tiles.map((tile, i) => {
+        if (i < HERO_SLOTS) return { kind: pair[i] };
+        if (!pair.includes(tile.kind) || !freed.length) return tile;
+        moved.push(i);
+        started[i] = performance.now();
+        return { kind: freed.shift()!, prev: tile.kind };
+      });
+      commit({ ...current.current, tiles });
+      moved.forEach((index) => wait(settles, FLIP_MS, () => commit(settleTile(current.current, index))));
     };
     window.addEventListener('swb-hero-pair', pairEvent);
     showMarks('hero', current.current.tiles.slice(HERO_SLOTS).map(({ kind }) => kind));

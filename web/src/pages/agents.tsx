@@ -1,30 +1,21 @@
 import { useEffect, useState } from "react"
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useQuery } from "@tanstack/react-query"
 import { ArrowLeft } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
-import { toast } from "sonner"
 import { Actor } from "@/components/console/actor"
-import { ConfirmAction } from "@/components/console/confirm-action"
 import { AvatarTile } from "@/components/avatar-tile"
 import { Time } from "@/components/time"
-import { Lamp } from "@/components/console/lamp"
 import { DataState, type DataStateProps } from "@/components/data-state"
 import { LoadingSkeleton, Skeleton } from "@/components/loading-skeleton"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/tabs"
 import { Button } from "@/components/ui/button"
 import { Sheet } from "@/components/ui/sheet"
-import { isObject, requestJson, sessionQuery } from "@/lib/api"
 import { consoleIdentity, hasIndependentRegistrant, type ConsoleIdentity } from "@/lib/console-identity"
 import { useFormat, useT } from "../i18n"
+import { AgentSettings } from "./agents/settings"
 import { AgentSetup } from "./agents/setup"
-import { auditText } from "./audit/events"
 import { agentDetailKey, agentKindLabels, agentListKey, getAgentDetail, listAgents, type Agent, type AgentDetail } from "./agents/data"
 
 const detailPath = (id: string) => `/agents/${encodeURIComponent(id)}`
-function AgentLamp({ state }: { state: Agent["state"] }) {
-  const t = useT()
-  return <Lamp state={state} label={t(state === "on" ? "agents.status.active" : state === "fault" ? "agents.status.needsAttention" : "agents.status.inactive")} />
-}
 
 function Registration({ agent, identity }: { agent: Agent; identity: ConsoleIdentity | null }) {
   const at = agent.registered_at && Number.isFinite(Date.parse(agent.registered_at)) ? agent.registered_at : null
@@ -90,7 +81,6 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
                 <th scope="col" className="w-167/1000 py-2 font-medium">{t("agents.field.projects")}</th>
                 {showRegistrants && <th scope="col" className="py-2 font-medium">{t("agents.field.registeredBy")}</th>}
                 <th scope="col" className="w-1/10 py-2 font-medium">{t("agents.field.lastSeen")}</th>
-                <th scope="col" className="w-8"><span className="sr-only">{t("agents.field.status")}</span></th>
               </tr>
             </thead>
             <tbody>
@@ -112,8 +102,7 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
                   <td className="truncate pr-2 text-body-sm" title={projects || undefined}>{projects}</td>
                   {showRegistrants && <td className="truncate pr-2"><Registration agent={agent} identity={identity} /></td>}
                   <td className="relative">{agent.type === "pending" ? <Claim agent={agent} />
-                    : <Time value={agent.last_seen} />}</td>
-                  <td className="text-right"><AgentLamp state={agent.state} /></td>
+                    : agent.last_seen && <Time value={agent.last_seen} />}</td>
                 </tr>
               })}
             </tbody>
@@ -135,8 +124,7 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
                     : <Link to={detailPath(agent.id)} className="flex min-w-0 items-center gap-3 rounded-sm before:absolute before:inset-0">{heading}</Link>}
                   <span className="flex shrink-0 items-center gap-2 text-label-sm">
                     {agent.type === "pending" ? <span className="relative"><Claim agent={agent} /></span> : <>
-                      <Time value={agent.last_seen} />
-                      <AgentLamp state={agent.state} />
+                      {agent.last_seen && <Time value={agent.last_seen} />}
                     </>}
                   </span>
                 </li>
@@ -146,106 +134,6 @@ function AgentList({ agents, state }: { agents: Agent[]; state?: DataStateProps 
         </>
       )}
     </section>
-  )
-}
-
-function Overview({ agent }: { agent: Agent }) {
-  const t = useT()
-  const format = useFormat()
-  const identity = consoleIdentity(agent.registered_by, t)
-  return (
-    <dl className="grid grid-cols-auto-main gap-x-5 gap-y-3 py-4 text-body-sm">
-      <dt className="text-muted-foreground">{t("agents.field.kind")}</dt><dd>{t(agentKindLabels[agent.type], { protocol: "MCP" })}</dd>
-      <dt className="text-muted-foreground">{t("agents.field.projects")}</dt><dd>{format.list(agent.projects, { type: "unit" })}</dd>
-      {(identity || agent.registered_at) && <>
-        <dt className="text-muted-foreground">{t("agents.field.registeredBy")}</dt><dd><Registration agent={agent} identity={identity} /></dd>
-      </>}
-      <dt className="text-muted-foreground">{t("agents.field.lastSeen")}</dt><dd className="flex items-center gap-2"><AgentLamp state={agent.state} /><Time value={agent.last_seen} /></dd>
-    </dl>
-  )
-}
-
-function AgentPanel({ agent, detail }: { agent: Agent; detail: AgentDetail }) {
-  const t = useT()
-  const format = useFormat()
-  const tabs = [
-    ["overview", "agents.tabs.overview"],
-    ["routines", "agents.tabs.routines"],
-    ["tokens", "agents.tabs.tokens"],
-    ["activity", "agents.tabs.activity"],
-  ] as const
-  const [confirmKey, setConfirmKey] = useState<string>()
-  const session = useQuery(sessionQuery)
-  const client = useQueryClient()
-  const navigate = useNavigate()
-  const revoke = useMutation({
-    mutationFn: (id: string) => requestJson(`/api/pairing/keys/${encodeURIComponent(id)}/revoke`, (data): data is { revoked: true } =>
-      !!data && typeof data === "object" && "revoked" in data && data.revoked === true, { method: "POST", csrf: session.data?.csrf }),
-    onSuccess: (_, id) => {
-      setConfirmKey(undefined)
-      toast.success(t("agents.tokens.revoked"))
-      if (agent.type === "key" && agent.reference === id) void navigate("/agents", { replace: true })
-      void client.invalidateQueries({ queryKey: agentListKey })
-      void client.invalidateQueries({ queryKey: agentDetailKey })
-    },
-    onError: () => toast.error(t("agents.tokens.revokeFailed")),
-  })
-  const removeRoutine = useMutation({
-    mutationFn: ({ name, block }: { name: string; block: string }) =>
-      requestJson(`/api/routines/${encodeURIComponent(name)}/remove?${new URLSearchParams({ block })}`,
-        (value): value is { removed: true } => isObject(value) && value.removed === true,
-        { method: "POST", csrf: session.data?.csrf }),
-    onSuccess: (_, routine) => {
-      if (agent.type === "routine" && agent.reference === routine.name && agent.block === routine.block) {
-        void navigate("/agents", { replace: true })
-      }
-      void client.invalidateQueries({ queryKey: agentListKey })
-      void client.invalidateQueries({ queryKey: agentDetailKey })
-      void client.invalidateQueries({ queryKey: ["tokens"] })
-    },
-  })
-
-  return (
-    <Tabs defaultValue="overview">
-      <TabsList aria-label={t("agents.details.label")} className="gap-0.5">
-        {tabs.map(([value, label]) => <TabsTrigger key={value} value={value}>{t(label)}</TabsTrigger>)}
-      </TabsList>
-      <TabsContent value="overview"><Overview agent={agent} /></TabsContent>
-      <TabsContent value="routines">
-        {detail.routines.length ? <ul className="text-body-sm">
-          {detail.routines.map((routine) => <li key={`${routine.block}:${routine.name}`} className="flex flex-wrap items-center gap-2 border-b py-3">
-            <span className="me-auto font-medium">{routine.name}</span>
-            <span className="text-muted-foreground">{routine.primary ? routine.project
-              ? t("agents.routines.projectPrimary", { project: routine.project }) : t("agents.routines.primary") : routine.project}</span>
-            {routine.source === "stored" && routine.agent !== "grok" && (
-              <ConfirmAction title={t("agents.routines.confirmRemove", { name: routine.name })} action={t("agents.routines.remove")} onConfirm={() => removeRoutine.mutate(routine)}>
-                <Button variant="ghost" size="sm" aria-label={t("agents.routines.removeNamed", { name: routine.name })}
-                  disabled={!session.data?.csrf || removeRoutine.isPending}>{t("agents.routines.remove")}</Button>
-              </ConfirmAction>
-            )}
-          </li>)}
-        </ul> : <DataState kind="empty" message={t("agents.routines.empty", { amount: format.number(0) })} />}
-        {removeRoutine.isError && <p role="alert" className="mt-2 text-body-sm text-destructive">{t("agents.routines.removeFailed")}</p>}
-      </TabsContent>
-      <TabsContent value="tokens">{detail.keys.length ? <ul className="text-body-sm">
-        {detail.keys.map((key) => <li key={key.id} className="flex flex-wrap items-center justify-between gap-2 border-b py-3">
-          <div>
-            <p className="font-mono text-mono-sm">{key.id}</p>
-            <p className="text-muted-foreground">{key.project || t("agents.tokens.allProjects")}{key.created_at && <>{t("agents.tokens.added")}<Time value={key.created_at} /></>}</p>
-          </div>
-          {confirmKey === key.id ? <div className="flex items-center gap-2">
-            <Button size="sm" variant="ghost" onClick={() => setConfirmKey(undefined)} disabled={revoke.isPending}>{t("agents.tokens.cancel")}</Button>
-            <Button size="sm" variant="destructive" disabled={revoke.isPending || !session.data?.csrf} onClick={() => revoke.mutate(key.id)}>{t("agents.tokens.revokeToken")}</Button>
-          </div> : <Button size="sm" variant="outline" onClick={() => setConfirmKey(key.id)} disabled={revoke.isPending}>{t("agents.tokens.revoke")}</Button>}
-        </li>)}
-      </ul> : <DataState kind="empty" message={t("agents.tokens.empty", { amount: format.number(0) })} />}</TabsContent>
-      <TabsContent value="activity">{detail.audit.length ? <ul className="text-body-sm">
-        {detail.audit.map((entry) => <li key={entry.id} className="flex items-center justify-between gap-3 border-b py-3">
-          <span>{auditText(entry)}</span>
-          <Time value={entry.at} className="shrink-0" />
-        </li>)}
-      </ul> : <DataState kind="empty" message={t("agents.activity.empty", { amount: format.number(0) })} />}</TabsContent>
-    </Tabs>
   )
 }
 
@@ -287,7 +175,7 @@ function AgentInspector({ detail }: { detail: AgentDetail }) {
   const t = useT()
   const { agent } = detail
   const navigate = useNavigate()
-  const panel = <AgentPanel key={agent.id} agent={agent} detail={detail} />
+  const panel = <AgentSettings key={agent.id} agent={agent} detail={detail} />
   const title = <><AvatarTile kind={agent.logo} avatarUrl={agent.avatar_url} /><span className="min-w-0 wrap-anywhere">{agent.name}</span></>
 
   const [desktop, setDesktop] = useState(() => matchMedia("(min-width: 48rem)").matches)
@@ -323,8 +211,8 @@ export function AgentsPage() {
   return (
     <>
       <div className={detail.data || (id && detail.isPending) ? "hidden pt-2 md:block" : "pt-2"}>
-        <AgentSetup agents={query.data ?? []} />
         <AgentList agents={query.data ?? []} state={state} />
+        <AgentSetup agents={query.data ?? []} />
       </div>
       {id && detail.isPending && (
         <section aria-label={t("agents.details.label")}>

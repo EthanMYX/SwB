@@ -18,16 +18,18 @@
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
-또 하나의 ADE가 아닙니다. 지금 쓰는 ADE, 오케스트레이터, CLI를 그대로 쓰세요. SwB는 공식 지원 방식으로 이들을 Claude, ChatGPT, Grok Bot, Muse 등에 실시간으로 연결합니다. 저희는 MCP, 예약 트리거, 웹훅을 좋아합니다. 에이전트끼리 메시지를 주고받고, 프로젝트 메모리를 함께 쓰며, Slack, Telegram, GitHub에서 작업을 받아 처리합니다. SwB는 내 컴퓨터에서도, 내 서버에서도 실행됩니다. 직접 만든 도구도 원하는 방식으로 SwB에 연결할 수 있습니다.
+또 하나의 ADE가 아닙니다. 쓰던 ADE, 오케스트레이터, CLI는 그대로 쓰세요. SwB가 공식 방식으로 Claude, ChatGPT, Grok Bot, Muse 등과 실시간으로 이어 줍니다. MCP, 예약 트리거, 웹훅을 사랑합니다. 에이전트끼리 메시지를 주고받고, 프로젝트 메모리를 함께 쓰며, Slack, Telegram, GitHub에서 작업을 받아 처리합니다. SwB는 내 컴퓨터에서도, 내 서버에서도 실행됩니다. 내 도구도 원하는 방식으로 연결하세요.
 
-종속 제로. 채팅과 프로젝트는 지금 있는 곳에 그대로 남습니다. 모든 부분이 서로 함께 작동합니다.
+종속은 제로. 채팅도 프로젝트도 지금 그 자리에. 모든 부분이 서로 통합니다.
 
-모두 고르세요. 인터페이스를 직접 바이브 코딩하지 않고도 나만의 워크플로를 꾸리세요. 클로즈드 소스든 오픈 소스든, 멋진 연구소와 개발자의 장점을 모두 누리세요.
-
-앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다.
+전부 다 고르세요. 인터페이스를 직접 만들지 않아도 나만의 워크플로를 꾸릴 수 있습니다. 클로즈드든 오픈 소스든, 최고의 연구소와 개발자가 만든 장점만 골라 쓰세요.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-first-party-dark.png"><img src="./docs/assets/readme/ko/apps-first-party-light.png" alt="공식 에이전트" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-third-party-dark.png"><img src="./docs/assets/readme/ko/apps-third-party-light.png" alt="서드파티 에이전트 및 ADE" width="100%"></picture>
 </p>
 
 <p align="center">

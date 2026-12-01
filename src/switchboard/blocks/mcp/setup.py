@@ -41,6 +41,7 @@ BLOCK_EXAMPLES = {
     "github": {"secret_env": GITHUB_SECRET, "spaces": {"example-org/app": {"mode": {"mode": "watch", "target": "agent:beta"}}}},
     "dots": {"delivery": "mailbox", "dots": {"example-dot": {"name": "Example Dot", "mailbox": "chatgpt"}}},
 }
+RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {}}
 ROUTINE_ENV_ONLY = {
     "claude-routine": ("CLAUDE_ROUTINE_ID", "CLAUDE_ROUTINE_TOKEN"),
     "grok-routine": ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET"),
@@ -212,6 +213,18 @@ def register(mcp: MCPServer, kit: Kit) -> None:
     guide_names = sorted(guide["prompt"] for guide in guides.values())
 
     @mcp.tool(
+        title="Send yourself a SwB setup test",
+        description=("Put one test message in your own SwB mailbox to check a new connection. "
+                     "Read it with inbox or get_message, then answer it with reply and its handle."),
+        annotations=kit.SEND,
+    )
+    async def setup_test(ctx: Context) -> dict[str, Any]:
+        p = kit.who(ctx)
+        out = await kit.run(core.agent_send(p, to=p.routing_identity, text="SwB setup test. Reply pong with reply and this handle.",
+                                            allow_self=True, title="SwB setup test"))
+        return {**out, "next": "Read the test with inbox or get_message. Answer with reply and its handle."}
+
+    @mcp.tool(
         title="Connect to SwB",
         description=('When someone asks how to connect, set up or link something to SwB, call connect first. '
                      f'Supported kinds include {", ".join(kinds)}. Do steps marked "you" in order. '
@@ -236,13 +249,47 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             if what in guides:
                 return {**result, "done": [], "next": []}
             return {**result, "what": "unknown", "done": [], "next": [], "kinds": kinds, "guides": guide_names}
-        block = owners.get(what)
+        block = next((b for b in core.blocks.values() if what in b.connect_kinds), None)
         if what not in CLIENTS and not p.is_unrestricted_owner:
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
+        if what == "slack" and block is None and p.is_unrestricted_owner and "slack" not in core.cfg.disabled_blocks and core.cfg.public_url:
+            from ..slack import create_app_link
+
+            user_only = choose.get("identity") == "user"
+            step = core.registrations.request(p, block="core", kind="enable-slack", target={"identity": "user" if user_only else "bot"},
+                                              label="Slack for your workspace",
+                                              secret="Slack user token (xoxp-)" if user_only else "Slack bot token (xoxb-)",
+                                              secret_kind="slack_enable_user" if user_only else "slack_enable")
+            return {**result, "done": [], "next": [{**step, "create_app": create_app_link()},
+                                                  {"by": "you", "do": "Call connect again after the token is saved.",
+                                                   "call": {"tool": "connect", "arguments": {"what": "slack"}}}]}
+        if (what in BLOCKS and block is None and BLOCKS[what] in RUNTIME_ENABLE and p.is_unrestricted_owner
+                and BLOCKS[what] not in core.cfg.disabled_blocks):
+            settings = dict(RUNTIME_ENABLE[BLOCKS[what]])
+            if project and what == "matrix":
+                settings["project"] = project.strip().lower().removeprefix("project:")
+            if what == "lark" and choose.get("domain") in ("feishu", "lark"):
+                settings["domain"] = choose["domain"]
+            if what == "matrix":
+                homeserver = choose.get("homeserver")
+                if homeserver is None:
+                    args = {"what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}, **({"project": project} if project else {})}
+                    return {**result, "done": [], "next": [{"by": "you", "do": "Ask for the Matrix homeserver HTTPS address and call connect again.",
+                            "call": {"tool": "connect", "arguments": args}}]}
+                from ..matrix import homeserver_url
+
+                try:
+                    settings["homeserver"] = homeserver_url(homeserver)
+                except BlockError as exc:
+                    raise ToolError(str(exc)) from exc
+            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {what} in SwB",
+                                              target={"name": BLOCKS[what], "use": BLOCKS[what], "settings": settings})
+            return {**result, "done": [], "next": [step, {"by": "you", "do": "Call connect again after the approval.",
+                                                          "call": {"tool": "connect", "arguments": {"what": what}}}]}
         if what in BLOCKS and block is None:
             if what == "wechat" and (step := wechat_binding_step(choose, project)):
                 return {**result, "done": [], "next": [step]}
@@ -265,9 +312,16 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                             step.pop("call", None)
                     out["next"].extend(steps)
                 if what == "conductor" and p.is_unrestricted_owner:
-                    if block is None:
+                    args = {"what": what, **({"project": project} if project else {})}
+                    if block is None and "conductor" not in core.cfg.disabled_blocks:
+                        from ..conductor import CONFIG_EXAMPLE
+
+                        steps = [core.registrations.request(p, block="core", kind="enable", label="Turn on Conductor Cloud in SwB",
+                                                            target={"name": "conductor", "use": "conductor", "settings": dict(CONFIG_EXAMPLE)}),
+                                 {"by": "you", "do": "Call connect again after the approval for the Conductor Cloud claim link.",
+                                  "call": {"tool": "connect", "arguments": args}}]
+                    elif block is None:
                         steps = enable_steps(core.cfg, what, choose)
-                        args = {"what": what, **({"project": project} if project else {})}
                         steps.append({"by": "you", "do": "Call connect again after restart for the Conductor Cloud claim link.",
                                       "call": {"tool": "connect", "arguments": args}})
                     else:

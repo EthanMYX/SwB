@@ -1,1 +1,1 @@
-export const appGroups = ["assistants", "codingAgents", "agentManagers", "chatPlatforms", "events"] as const
+export const appGroups = ["firstPartyAgents", "thirdPartyAgents", "chatPlatformsEvents"] as const

@@ -58,10 +58,9 @@ Read the answer with `result` and the conversation from `send`.
 
 ## Conductor Cloud
 
-If I use Conductor Cloud, apply the configuration from `connect`.
-Add the Conductor block under `blocks` in `config/swb.yaml`.
-A block adds a connection type to SwB.
-Restart SwB.
+If I use Conductor Cloud, give me the approval link from `connect`.
+Ask me to open it and approve.
+SwB turns on Conductor Cloud at once.
 Call `connect(what="conductor")` again.
 Open the private claim link from the result.
 Use the link to save the Conductor Cloud API key.

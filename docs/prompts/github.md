@@ -6,7 +6,7 @@ Help me connect GitHub to SwB. SwB carries messages between my agents and channe
 
 If the SwB tools are missing, ask me to add SwB as a custom MCP server. Follow https://swb.one/docs/connect to add the client.
 
-For Claude, give me the path `Customize > Connectors > Add > Custom > Web`. For ChatGPT, ask me to open `https://chatgpt.com/plugins`. Give me the path `+ > Add custom MCP server`. For Grok, give me the path `grok.com > Connectors > New Connector > Custom`. For other apps, ask me to open the MCP server settings. Wait for me to confirm.
+For Claude, give me the path `Customize > Connectors > Add > Custom > Web`. For ChatGPT, ask me to open `https://chatgpt.com/plugins`. Give me the path `+ > Add custom MCP server`. For Grok, give me the path `grok.com > Connectors > New Connector > Custom`. For other apps, ask me to open the MCP server settings. Check your tools again after I add SwB.
 
 Use a SwB client with owner access.
 
@@ -22,7 +22,7 @@ Ask me to save the secret in my password manager. Ask me to enter it in GitHub. 
 
 Ask me to set the repository permissions from the setup guide. Ask me to subscribe to the events listed there. Ask me to generate the app's private key. Ask me to install the app on the repositories I choose.
 
-Add my repositories under `blocks.github.spaces` in `config/swb.yaml`. Replace `acme/app` with my repository. Replace `demo` with my SwB project. Call `targets` to find the address that replaces `agent:beta`.
+Ask me to send a test delivery from the GitHub webhook settings. Call `connect` again. Give me the approval link for the repository that SwB found. SwB adds it at once. Use `project_list` to find my SwB project. Call `targets` to find the address that replaces `agent:beta`.
 
 ```yaml
 blocks:

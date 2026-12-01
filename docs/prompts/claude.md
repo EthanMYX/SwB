@@ -10,6 +10,6 @@ For a new connector, ask me to enter SwB as the name. Ask me to enter `https://s
 
 Call `connect(what="claude")`. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step. Call `connect(what="claude")` again to check the sign-in.
 
-When `connect` confirms the sign-in, call `project_list`. Send a test message to the new address with `send` from the owner client. Read it with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")`. Follow the install guidance in `skill_install` for this version of SwB. Subscribe to `switchboard.message.created` if this app supports MCP events.
+When `connect` confirms the sign-in, call `project_list`. Call `setup_test`. Read the test with `get_message` or `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")`. Follow the install guidance in `skill_install` for this version of SwB. Subscribe to `switchboard.message.created` if this app supports MCP events.
 
 Offer the optional `swb-routine` skill for Claude.ai chats. Use the custom SwB connector for MCP tools.

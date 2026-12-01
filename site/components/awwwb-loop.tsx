@@ -55,6 +55,8 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
     let mid = 1, midTo = 1;
     let frame = 0, last = 0, visible = false, current: string[] = first.current;
     let queue: { at: number; run: () => void }[] = [];
+    const openers = (new URLSearchParams(location.search).get('pairs') ?? '').split(',').map((pair) => pair.split('.') as Pair)
+      .filter((pair) => pair.length === 2 && pair.every((kind) => heroAgents.includes(kind)));
     const now = () => performance.now() / 1000;
     const at = (delay: number, run: () => void) => queue.push({ at: now() + delay * slowFactor(), run });
     const due = () => {
@@ -143,7 +145,7 @@ export function AwwwbLoop({ a, b, talks, prefix }: { a: HeroApp; b: HeroApp; tal
         grow(1);
       },
       pick: () => {
-        const next = nextPair(current);
+        const next = openers.shift() ?? nextPair(current);
         current = next;
         showMarks('loop', next);
         setPair(next);

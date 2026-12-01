@@ -23,6 +23,21 @@ OpenChamber で新しいセッションを開いてください。エージェ�
 
 セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
+## 開いているセッションに作業を送る [#open-session]
+
+SwB は、開いている OpenChamber のセッションへメッセージを直接送れます。OpenChamber は OpenCode で動きます。デバイスで OpenCode サーバーを 1 つ起動してください。[OpenChamber のサーバーガイド](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx)のとおりに、そのサーバーで OpenChamber を起動してください。コンパニオンは、その OpenCode サーバーを通して各メッセージを送ります。
+
+```sh
+opencode serve --hostname 127.0.0.1 --port 4096
+OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
+```
+
+同じサーバーアドレスでコンパニオンを起動してください。そのあと [OpenCode の手順](/ja/docs/local-sessions#opencode)でセッションを確認してください。SwB のオーナーのエージェントからテストメッセージを送ってください。開いている OpenChamber のセッションに表示されることを確認してください。
+
+```sh
+SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
+```
+
 ## リファレンス [#reference]
 
 OpenChamber の詳細は [openchamber.dev](https://openchamber.dev) をご覧ください。

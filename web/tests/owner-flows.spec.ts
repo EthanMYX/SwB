@@ -85,7 +85,7 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
   await expect(page.locator('input[type="file"]')).toHaveCount(0)
   await expect(page.getByRole("button", { name: "Copy Slack setup prompt" })).toBeEnabled()
   await page.getByRole("region", { name: "Connect", exact: true }).screenshot({ path: testInfo.outputPath("agent-setup.png"), animations: "disabled" })
-  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"]]) {
+  for (const [id, app] of [["slack", "Slack"], ["wechat", "WeChat ClawBot"], ["openclaw", "OpenClaw"], ["claude-code", "Claude Code"], ["factory", "Factory"], ["mcp-client", "MCP client"]]) {
     const docs = `https://swb.one/docs/v${setup.docs_version}/setup/${id}`
     const guide = page.getByRole("link", { name: `${app} setup guide` })
     await expect(guide).toHaveAttribute("href", `${docs}#swb=${encodeURIComponent(setup.public_origin)}`)
@@ -97,13 +97,6 @@ test("Agents offers one server-pinned setup prompt per app and no avatar uploads
     await expect(page.locator("html")).toHaveAttribute("data-test-clipboard", prompt)
     await expect(page.getByText("Prompt copied", { exact: true }).last()).toBeVisible()
   }
-  await page.getByRole("button", { name: "Copy Claude Code setup prompt" }).click()
-  const copied = await page.locator("html").getAttribute("data-test-clipboard")
-  expect(copied).toContain("Help me connect Claude Code to SwB.")
-  expect(copied).toContain("Use the name of each selected terminal agent in turn.")
-  expect(copied).toContain("For Claude Code, run")
-  expect(copied).not.toContain("For Codex, run")
-  expect(copied).not.toContain("For Antigravity CLI, ")
 })
 
 test("Settings shows the SwB commands and connection groups", async ({ page }, testInfo) => {
@@ -112,10 +105,8 @@ test("Settings shows the SwB commands and connection groups", async ({ page }, t
   await expect(commands.locator("code")).toHaveText(["swb up", "swb status", "swb log"])
   await expect(commands.getByRole("button", { name: "Copy swb log" })).toBeVisible()
   const connections = page.getByRole("region", { name: "Connections", exact: true })
-  const chat = connections.getByRole("region", { name: "Chat platforms", exact: true })
-  const events = connections.getByRole("region", { name: "Events", exact: true })
-  await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^Matrix/, /^WeChat ClawBot/, /^iMessage/])
-  await expect(events.getByRole("link")).toHaveText([/^GitHub/, /^Webhooks/])
+  const chat = connections.getByRole("region", { name: "Chat Platforms & Events", exact: true })
+  await expect(chat.getByRole("link")).toHaveText([/^Slack/, /^Discord/, /^Telegram/, /^Feishu \/ Lark/, /^Matrix/, /^WeChat ClawBot/, /^iMessage/, /^GitHub/, /^Webhooks/])
   await connections.screenshot({ path: testInfo.outputPath("connection-groups.png"), animations: "disabled" })
 })
 

@@ -33,6 +33,10 @@ Tembo 在云端运行终端智能体。
 }
 ```
 
+## 实时消息 [#live-messages]
+
+SwB 会把每条新消息直接送入运行中的 Tembo 会话。智能体用 `cloud_session_register` 登记会话。SwB 随后给你一个私密链接。在链接中粘贴你的 Tembo API 密钥，然后批准。之后，消息会立即送达会话。SwB 通过 Tembo API 送达每条消息。要检查连接，请从所有者智能体向 `agent:tembo` 发送一条测试消息。测试消息会出现在运行中的 Tembo 会话里。
+
 ## 连接之后 [#after-connect]
 
 在 Tembo 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。从另一个 SwB 应用向 `agent:tembo` 发送测试消息。用 `result` 读取回复。

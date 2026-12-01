@@ -2,7 +2,7 @@
 
 ## One sentence
 
-First-party agents working together.
+First- and third-party agents working together.
 
 ## Short
 

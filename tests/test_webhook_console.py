@@ -1,8 +1,11 @@
+import json
+import logging
+import re
 from urllib.parse import urlsplit
 
 import pytest
-from conftest import OWNER, STATIC_KEY, call, payload
-from test_claims import form_csrf
+from conftest import OWNER, PUBLIC, STATIC_KEY, base_config, call, default_env, payload
+from test_claims import OWNER_KEY, form_csrf
 
 from switchboard.blocks.webhook import _secret_names
 
@@ -53,14 +56,65 @@ def test_revoking_a_webhook_invalidates_open_claim_forms(make, direction):
     path = urlsplit(hook["next"][0]["link"]).path
     other_path = urlsplit(other["next"][0]["link"]).path
     current, _, url = _secret_names(hook["id"])
-    page = client.get(path, headers=OWNER)
-    assert page.status_code == 200
-    fields = {"token": "fixture-credential-value"} if direction == "in" else {
-        current: "fixture-credential-value", url: "https://example.com/receiver",
-    }
-    form = {"csrf": form_csrf(page), **fields}
+    generated = core.secret(current)
+    if direction == "out":
+        page = client.get(path, headers=OWNER)
+        assert page.status_code == 200
+        form = {"csrf": form_csrf(page), current: "fixture-credential-value", url: "https://example.com/receiver"}
 
     assert payload(call(client, STATIC_KEY, "webhook_revoke", {"name": "alerts"}))["revoked"]
-    assert client.post(path, headers=OWNER, data=form).status_code == 410
+    if direction == "in":
+        closed = client.get(path, headers=OWNER)
+        assert closed.status_code == 410 and generated not in closed.text
+    else:
+        assert client.post(path, headers=OWNER, data=form).status_code == 410
     assert client.get(other_path, headers=OWNER).status_code == 200
     assert all(core.secret(name) is None for name in _secret_names(hook["id"]))
+
+
+def test_reveal_link_shows_the_generated_secret_once_to_the_signed_in_owner(make, caplog):
+    core, client = make()
+    hook = payload(call(client, STATIC_KEY, "webhook_create", {"name": "alerts", "verify": "bearer", "to": "agent:claude"}))
+    path = urlsplit(hook["next"][0]["link"]).path
+    secret = core.secret(_secret_names(hook["id"])[0])
+    assert re.fullmatch(r"[0-9a-f]{64}", secret) and secret not in json.dumps(hook)
+
+    signed_out = client.get(path)
+    assert signed_out.status_code in (302, 303, 307) and secret not in signed_out.text
+    assert client.post(path, data={}).status_code == 401
+    assert core.audit.recent(action="secret_reveal") == []
+
+    with caplog.at_level(logging.DEBUG):
+        shown = client.get(path, headers=OWNER)
+        again = client.get(path, headers=OWNER)
+    assert shown.status_code == 200 and f"<pre><code>{secret}</code></pre>" in shown.text
+    assert shown.headers["cache-control"] == "no-store" and "form-action 'self'" in shown.headers["content-security-policy"]
+    assert again.status_code == 410 and secret not in again.text
+    assert secret not in caplog.text
+    [row] = core.audit.recent(action="secret_reveal")
+    assert (row["outcome"], row["target"], row["source"]) == ("ok", _secret_names(hook["id"])[0], "admin:owner@example.test")
+    assert secret not in str(row)
+
+
+def test_reveal_link_needs_the_owner_key_without_owner_sign_in(make):
+    config = base_config(auth={})
+    config.pop("public_url")
+    core, client = make(config=config, env={**default_env(), "SWITCHBOARD_KEY_OWNER": OWNER_KEY})
+    current = "WEBHOOK_FIXTURE_SECRET"
+    core.claims.save_secret(current, "fixture-generated-webhook-secret-value")
+    path = urlsplit(core.claims.mint(current, PUBLIC, kind="reveal", label="Webhook secret for alerts")).path
+
+    page = client.get(path)
+    assert page.status_code == 200 and "fixture-generated-webhook-secret-value" not in page.text
+    assert 'name="owner_key"' in page.text and 'name="token"' not in page.text
+    csrf = form_csrf(page)
+    assert client.post(path, data={"owner_key": STATIC_KEY, "csrf": csrf}).status_code == 403
+    assert client.post(path, data={"owner_key": OWNER_KEY}).status_code == 403
+    assert core.audit.recent(action="secret_reveal") == []
+
+    shown = client.post(path, data={"owner_key": OWNER_KEY, "csrf": csrf})
+    assert shown.status_code == 200 and "fixture-generated-webhook-secret-value" in shown.text and OWNER_KEY not in shown.text
+    spent = client.post(path, data={"owner_key": OWNER_KEY, "csrf": form_csrf(client.get(path))})
+    assert spent.status_code == 410 and "fixture-generated-webhook-secret-value" not in spent.text
+    [row] = core.audit.recent(action="secret_reveal")
+    assert (row["target"], row["source"]) == (current, "key:owner")

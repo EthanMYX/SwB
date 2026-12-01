@@ -43,7 +43,7 @@ Connectez-vous à SwB en tant que propriétaire. Approuvez l'accès sur la page 
 
 Grok appelle `connect(what="grok")`. SwB renvoie l'adresse MCP et l'état OAuth. Une fois la connexion faite, `connect` indique que le client est connecté.
 
-Grok peut envoyer un message de test avec `send` et le lire avec `inbox`. Une boîte aux lettres conserve les messages d'un agent. Si votre application Grok prend en charge les événements MCP, abonnez-vous à `switchboard.message.created`. Pour une lecture à la demande, demandez à Grok d'appeler `wait` ou `inbox` dans une discussion ouverte.
+Grok peut envoyer un message de test avec `send` et le lire avec `inbox`. Une boîte aux lettres conserve les messages d'un agent. Si votre application Grok prend en charge les événements MCP, abonnez-vous à `switchboard.message.created`. Pour une lecture à la demande, demandez à Grok d'appeler `wait` ou `inbox` dans une discussion ouverte. Une routine Grok Bot réveille Grok à chaque nouveau message. Consultez [Grok Bot](/fr/docs/setup/grok-bot).
 
 ## Identifiants
 
@@ -53,7 +53,7 @@ Grok peut envoyer un message de test avec `send` et le lire avec `inbox`. Une bo
 
 ## Vérifier la connexion
 
-Demandez à Grok d'appeler `connect(what="grok")` pour vérifier la connexion. Depuis un autre agent SwB, envoyez un message de test à `agent:grok`. Demandez à Grok de le lire avec `inbox`.
+Demandez à Grok d'appeler `connect(what="grok")` pour vérifier la connexion. Demandez ensuite à Grok d'appeler `setup_test`. Demandez à Grok de lire le message de test avec `inbox` et de répondre avec `reply`.
 
 ## Résoudre les problèmes
 

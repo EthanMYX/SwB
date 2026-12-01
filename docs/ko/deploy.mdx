@@ -26,7 +26,7 @@ Claude Code나 Codex 같은 터미널 에이전트에 이 프롬프트를 붙여
 Docker Compose 2.24 이상을 설치하세요. Docker Compose는 컨테이너 안에서 SwB을 실행합니다. 데이터 폴더를 소유한 사용자로 이 명령을 실행하세요.
 
 ```bash
-git clone --branch v1.1.1 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -75,7 +75,7 @@ SwB 폴더에서 `sh deploy/fly.sh my-swb`를 실행하세요. `my-swb`는 고�
 
 ### Render [#render]
 
-[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/v1.1.1)를 여세요. Blueprint는 유료 웹 서비스와 1 GB 디스크를 만듭니다. 서비스에서 **Environment**를 여세요. `SWB_SETUP_CODE`를 복사하세요.
+[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB)를 여세요. Blueprint는 유료 웹 서비스와 1 GB 디스크를 만듭니다. 서비스에서 **Environment**를 여세요. `SWB_SETUP_CODE`를 복사하세요.
 
 ### Railway [#railway]
 

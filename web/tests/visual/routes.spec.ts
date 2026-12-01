@@ -129,12 +129,9 @@ const scenarios: Scenario[] = [
   })),
   ...agentSheets.map(([kind, id]) => ({
     name: `agent-${kind}`, path: `/agents/${id}`, ready: async (page: Page) => {
-      await expect(page.getByRole("tab", { name: "Overview", exact: true })).toHaveAttribute("aria-selected", "true")
+      await expect(page.getByRole("heading", { name: "Details", exact: true }).first()).toBeVisible()
     },
   })),
-  { name: "agent-tab-routines", path: "/agents/release-captain", selectedTab: "Routines" },
-  { name: "agent-tab-tokens", path: "/agents/ak_000000000009", selectedTab: "Tokens" },
-  { name: "agent-tab-activity", path: "/agents/jam_EXAMPLEMERIDIAN", selectedTab: "Activity" },
   ...["Routes", "Tokens", "Memory", "Messages"].map((name) => ({
     name: `audit-${name.toLowerCase()}`, path: "/audit", selectedTab: name,
   })),
@@ -160,11 +157,9 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "agent-revoke-inline", path: "/agents/northwind-procurement-assistant-staging", interact: async (page) => {
-      await page.getByRole("tab", { name: "Tokens", exact: true }).press("Space")
-      await expectActiveTab(page, "Tokens")
-      await button(page, "Revoke").first().click()
-      await expect(button(page, "Revoke token")).toBeVisible()
+    name: "agent-revoke-confirm", path: "/agents/northwind-procurement-assistant-staging", interact: async (page) => {
+      await button(page, /^Revoke ak_/).first().click()
+      await expect(page.getByRole("alertdialog", { name: /^Revoke ak_.+\?$/ })).toBeVisible()
     },
   },
   {

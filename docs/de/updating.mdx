@@ -87,12 +87,6 @@ uvx swb-one@latest up
 uvx --refresh swb-one up
 ```
 
-Um zu Version 1.0.0 zurückzukehren, beenden Sie SwB. Starten Sie diese Version mit dem folgenden Befehl.
-
-```sh
-uvx swb-one==1.0.0 up
-```
-
 ## pipx [#pipx]
 
 Beenden Sie SwB. Aktualisieren Sie das Paket `swb-one`. Starten Sie SwB im selben Instanzordner.
@@ -102,28 +96,14 @@ pipx upgrade swb-one
 swb up
 ```
 
-Um zu Version 1.0.0 zurückzukehren, beenden Sie SwB. Installieren Sie diese Version. Starten Sie SwB.
-
-```sh
-pipx install --force swb-one==1.0.0
-swb up
-```
-
 ## Docker Compose und GHCR [#docker-compose]
 
 Die [Compose-Einrichtung](/de/docs/deploy#docker-compose) erstellt das Image `swb:local` aus dem Quellcode des Repositorys. Ein Image enthält SwB und alle Dateien für den Start. Aktualisieren Sie den Quellcode in Ihrer lokalen Kopie des Repositorys. Bauen Sie den SwB-Dienst neu.
 
-```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
-docker compose up -d --build --no-deps switchboard
-```
-
-Rufen Sie für Version 1.0.0 den passenden Git-Tag ab. Ein Git-Tag markiert den Quellcode einer Version. Wechseln Sie zu diesem Tag. Bauen Sie SwB neu.
+Eine Kopie, die Sie für SwB 1.0 oder 1.1 geklont haben, folgt einem älteren Branch. Führen Sie in dieser Kopie einmal `git switch main` aus. Aktualisieren Sie danach mit `git pull`.
 
 ```sh
-git fetch origin tag v1.0.0
-git switch --detach v1.0.0
+git pull
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -135,7 +115,7 @@ Wenn Sie das veröffentlichte Image mit der Compose-Datei des Repositorys verwen
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.1
+    image: ghcr.io/zhehanzhang/swb:latest
 ```
 
 Laden Sie das Image herunter. Starten Sie SwB mit diesem Image.
@@ -145,51 +125,29 @@ docker compose pull switchboard
 docker compose up -d --no-deps switchboard
 ```
 
-Setzen Sie für Version 1.0.0 `image` auf `ghcr.io/zhehanzhang/swb:1.0.0`. Führen Sie dieselben Befehle erneut aus.
-
 Wenn Sie SwB mit dem [Docker-Befehl aus der Installationsanleitung](/de/docs/install) eingerichtet haben, ersetzen Sie den Container. Führen Sie die folgenden Befehle im Ordner mit der zugehörigen Datei `.env` aus. Verwenden Sie dasselbe Volume `swb-data`. Ein Volume ist Speicherplatz, den Docker für SwB verwaltet.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.1
+docker pull ghcr.io/zhehanzhang/swb:latest
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.1
+  ghcr.io/zhehanzhang/swb:latest
 ```
-
-Um zu Version 1.0.0 zurückzukehren, verwenden Sie `ghcr.io/zhehanzhang/swb:1.0.0` in beiden Befehlen mit Image-Angabe.
 
 ## Fly.io [#fly]
 
 Aktualisieren Sie Ihre lokale Kopie des Quellcodes. Ersetzen Sie `my-swb` durch den Namen Ihrer bestehenden App. Führen Sie das Bereitstellungsskript für diese App aus.
 
 ```sh
-git fetch origin tag v1.1.1
-git switch --detach v1.1.1
-sh deploy/fly.sh my-swb --existing
-```
-
-Wechseln Sie für Version 1.0.0 zum passenden Git-Tag. Führen Sie dasselbe Skript erneut aus.
-
-```sh
-git fetch origin tag v1.0.0
-git switch --detach v1.0.0
+git pull
 sh deploy/fly.sh my-swb --existing
 ```
 
 ## Render [#render]
 
 Mit der SwB-Vorlage stellt Render SwB auf Anforderung bereit. Öffnen Sie im SwB-Dienst **Deploys**. Öffnen Sie **Manual Deploy**. Wählen Sie **Deploy latest commit**.
-
-Verwenden Sie für Version 1.0.0 den Git-Commit des Git-Tags. Ein Git-Commit bezeichnet einen bestimmten Stand des Quellcodes.
-
-```sh
-git fetch origin tag v1.0.0
-git rev-parse v1.0.0^{commit}
-```
-
-Wählen Sie unter **Manual Deploy** die Option **Deploy a specific commit**. Fügen Sie die Commit-ID ein. Wählen Sie **Deploy Commit**.
 
 ## Railway [#railway]
 
@@ -213,12 +171,6 @@ Wenn der Companion im Terminal läuft, beenden Sie ihn. Starten Sie mit dem folg
 uvx swb-one@latest companion run
 ```
 
-Um zu Version 1.0.0 zurückzukehren, beenden Sie den Companion. Starten Sie dann diese Version.
-
-```sh
-uvx swb-one==1.0.0 companion run
-```
-
 Wenn Sie den Hintergrunddienst mit `uv tool install` eingerichtet haben, aktualisieren Sie das Paket. Führen Sie den Befehl zur Dienstinstallation in Ihrer macOS-Desktop-Sitzung aus.
 
 ```sh
@@ -227,10 +179,3 @@ swb companion service install
 ```
 
 Wenn sich die Version ändert, prüft und ersetzt der Installationsbefehl die App in `~/Applications`. Der Befehl startet den Dienst neu. Die Kopplung in `~/.config/swb/companion.json` bleibt erhalten.
-
-Installieren Sie für die Rückkehr zu Version 1.0.0 die entsprechende Paketversion. Führen Sie den Befehl zur Dienstinstallation erneut aus.
-
-```sh
-uv tool install --force swb-one==1.0.0
-swb companion service install
-```
