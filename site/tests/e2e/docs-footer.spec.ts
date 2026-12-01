@@ -41,7 +41,7 @@ for (const [path, cardCount, edge] of [
 
 test('a short docs page accounts for the header in its minimum height', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 3200 });
-  await page.goto('/docs/overview');
+  await page.goto('/docs/report-an-issue');
   await page.evaluate(() => document.fonts.ready);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(3200);
   await expect(page.locator('[data-site-footer] [data-theme-toggle]')).toBeInViewport();
