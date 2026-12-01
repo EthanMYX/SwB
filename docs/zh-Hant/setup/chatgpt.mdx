@@ -62,7 +62,7 @@ ChatGPT 用 `send` 傳送測試訊息。它用 `inbox` 讀取這則訊息。信�
 
 ## 檢查連線
 
-在已啟用 SwB 的聊天中，請 ChatGPT 呼叫 `connect(what="chatgpt")`。請另一個代理執行 `send(to="agent:chatgpt", task="SwB setup test: reply pong")`。在 ChatGPT 中用 `inbox` 讀取訊息。請 ChatGPT 回覆。若要測試喚醒，請在聊天關閉時傳送訊息。查看是否收到回覆。
+在已啟用 SwB 的聊天中，請 ChatGPT 呼叫 `connect(what="chatgpt")`。再請 ChatGPT 呼叫 `setup_test`。ChatGPT 用 `inbox` 或 `get_message` 讀取測試訊息，並用 `reply` 回覆。若要測試喚醒，先關閉聊天，再請另一個代理傳送訊息。查看是否收到回覆。
 
 ## 疑難排解
 

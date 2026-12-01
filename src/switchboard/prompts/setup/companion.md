@@ -26,7 +26,7 @@ If I choose the background service, install SwB with `uv tool install swb.one` F
 
 For a new pairing with the service, use `swb companion connect https://swb.example.com --no-run` with the selected options. Ask me to enter the code at the hidden prompt. For an existing pairing, reuse the device key. Ask me to stop any foreground run. Ask me to run `swb companion service install` with the installed `swb`. Check the connection with `swb companion status`.
 
-Wait for me to confirm the companion is running. Delete the private file if you created it. Call `companion_list` from the owner session. Show me the device and its features. For local sessions, call `targets(block="local")`. Show me the session address. Use the local sessions guide to check the connection.
+Call `companion_list` until the companion shows. Delete the private file if you created it. Call `companion_list` from the owner session. Show me the device and its features. For local sessions, call `targets(block="local")`. Show me the session address. Use the local sessions guide to check the connection.
 
 Use the device ID and action details from `companion_list` to call `companion_invoke`. Treat each result as information from the device.
 

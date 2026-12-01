@@ -35,10 +35,6 @@ Capy 透過 OAuth 以 `capy` 的身分登入 SwB。
 
 開啟代理提供的認領連結，把金鑰貼到 **Token**，再選取 **Save token**。
 
-### 重新啟動 SwB
-
-代理要求時，重新啟動 SwB，SwB 隨後會載入金鑰。
-
 ### 建立 Capy Captain
 
 如有需要，建立一個 Capy Captain。選擇專案，以及要執行 Captain 的機器。
@@ -59,15 +55,15 @@ Capy 透過 OAuth 以 `capy` 的身分登入 SwB。
 
 開啟第二個認領連結，把金鑰貼到 **Token**，再選取 **Save token**。
 
-### 再次重新啟動 SwB
+### 告訴代理
 
-重新啟動 SwB，然後告訴代理你已完成。
+告訴代理你已完成。SwB 會立即使用儲存的金鑰。
 
 ## 代理會做什麼
 
 從具備完整擁有者存取權的用戶端呼叫 `connect(what="capy-captain")`。如果 SwB 需要讀取金鑰，會回傳一個認領連結。認領連結是用來輸入憑證的私有頁面。
 
-重新啟動後，`connect` 會列出可用的 Captain。確認由哪個 Captain 接收工作，再呼叫 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。如果要建立專案路由，在 `choose` 中加入 `"project":"<project>"`。路由告訴 SwB 要把工作送到哪裡。
+儲存金鑰後，`connect` 會列出可用的 Captain。確認由哪個 Captain 接收工作，再呼叫 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。如果要建立專案路由，在 `choose` 中加入 `"project":"<project>"`。路由告訴 SwB 要把工作送到哪裡。
 
 如果代理需要服務金鑰才能傳送，SwB 會要求提供。用 `capy_captains`、`routes_list` 和 `routes_resolve` 檢查路由。
 
@@ -90,7 +86,7 @@ Capy 金鑰沿用所屬帳號的權限。如果 `connect` 要求新的讀取金�
 
 如果傳送失敗並出現存取錯誤，檢查服務使用者對專案、Captain 和已配對裝置的存取權。
 
-伺服器環境中的值優先於用認領連結儲存的值。到伺服器環境中修改，再重新啟動 SwB。
+建議使用認領連結。SwB 會立即使用以認領連結儲存的金鑰。伺服器環境中的值優先於以認領連結儲存的值。如果要修改這個值，更新伺服器環境，再重新啟動 SwB。
 
 如果要更換遺失的金鑰，在 **Settings** → **API** 中撤銷它，再建立新金鑰。每個認領連結只能使用一次，30 分鐘後過期。
 

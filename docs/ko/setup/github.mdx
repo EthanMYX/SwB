@@ -102,7 +102,7 @@ blocks:
         project: demo
 ```
 
-웹훅 시크릿을 저장하고 라우트를 업데이트한 뒤 SwB을 다시 시작하세요.
+SwB은 웹훅 시크릿을 저장하는 즉시 사용합니다. 라우트를 업데이트한 뒤 SwB을 다시 시작하세요.
 
 남은 App ID나 개인 키 링크가 있으면 에이전트가 `connect(what="github")`를 다시 호출합니다. 기존 개인 액세스 토큰에서 App으로 바꾸려면 `choose={"credential":"app"}`를 선택합니다.
 
@@ -128,7 +128,7 @@ GitHub에서 앱 설정 → **Advanced** → **Recent deliveries**를 여세요.
 
 ## 문제 해결
 
-서명 오류가 나면 [웹훅 시크릿 설정](#웹훅-시크릿-설정)을 따라 새 시크릿을 만드세요. GitHub App 설정에 새 시크릿을 입력하세요. 에이전트에게 `connect(what="github", choose={"replace":"secret"})` 호출을 요청하세요. 같은 시크릿을 등록 링크로 저장하세요. SwB을 다시 시작하세요. **Recent deliveries**에서 이벤트를 다시 보내세요.
+서명 오류가 나면 [웹훅 시크릿 설정](#웹훅-시크릿-설정)을 따라 새 시크릿을 만드세요. GitHub App 설정에 새 시크릿을 입력하세요. 에이전트에게 `connect(what="github", choose={"replace":"secret"})` 호출을 요청하세요. 같은 시크릿을 등록 링크로 저장하세요. **Recent deliveries**에서 이벤트를 다시 보내세요.
 
 `connect`가 **Issues** 쓰기 권한을 요청하면 앱 설정 → **Permissions & events**를 여세요. **Issues**를 **Read & write**로 설정하고 설치 화면에서 변경을 수락하세요.
 

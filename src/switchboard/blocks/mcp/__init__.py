@@ -740,6 +740,7 @@ class MCPBlock(Block):
         register(mcp, kit)
         for b in core.blocks.values():
             b.mcp_tools(mcp, kit)
+        core.block_added.append(lambda b: b.mcp_tools(mcp, kit))
         return mcp
 
 

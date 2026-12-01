@@ -106,6 +106,7 @@ FIELD_RE = re.compile(r"[A-Za-z0-9_-]{1,64}(?:\.[A-Za-z0-9_-]{1,64}){0,7}")
 EVENT_RE = re.compile(r"[A-Za-z0-9_.:/-]{1,100}")
 PLACEHOLDER_RE = re.compile(r"\{([A-Za-z0-9_.-]{1,120})\}")
 DIRECTIONS = ("in", "out")
+GENERATED = ("bearer", "path")
 MAX_FIELDS = 20
 TEMPLATE_LIMIT = 300
 VALUE_LIMIT = 500
@@ -249,7 +250,7 @@ class WebhookBlock(Block):
     def _check_secret(self, row: dict[str, Any]) -> None:
         if row["direction"] == "out" or row["verify"] == "standard":
             self.core.claims.register_name(_secret_names(row["id"])[0], _standard_secret)
-        elif row["verify"] in ("bearer", "path", "hmac-sha256", "hmac-sha1"):
+        elif row["verify"] in ("hmac-sha256", "hmac-sha1"):
             self.core.claims.register_name(_secret_names(row["id"])[0], _strong_secret)
 
     # Storage ------------------------------------------------------------------------------------
@@ -465,7 +466,7 @@ class WebhookBlock(Block):
         channel = f"channel:{self.name}/{name}"
         if self.core.visibility.explicit(channel) is None:
             self.core.visibility.set(channel, "shared", actor, now)
-        link = self.core.claims.mint(current, self.core.base_url, kind="webhook_secret", label=f"Webhook secret for {name}")
+        link = self._secret_link(current, verify, name)
         call.note(target=name, ref=hook_id)
         view = self._view(self._active(name))
         steps = [{"by": "person", "do": self._secret_step(verify), "link": link},
@@ -489,12 +490,23 @@ class WebhookBlock(Block):
                          WHERE json_extract(field.value, '$.name') IN ({marks})
                       )""", names)
 
+    def _secret_link(self, current: str, verify: str, name: str) -> str:
+        label = f"Webhook secret for {name}"
+        if verify not in GENERATED:
+            return self.core.claims.mint(current, self.core.base_url, kind="webhook_secret", label=label)
+        self.core.claims.save_secret(current, secrets.token_hex(32))
+        return self.core.claims.mint(current, self.core.base_url, kind="reveal", label=label)
+
     @staticmethod
-    def _secret_step(verify: str) -> str:
+    def _secret_step(verify: str, *, rotated: bool = False) -> str:
+        if verify == "path":
+            return "Open this link one time to see the secret SwB made. Add it to the end of the URL."
+        if verify in GENERATED:
+            return "Open this link one time to see the secret SwB made. Set the same secret in the sender."
+        if rotated:
+            return "Save the new secret here, then set it in the sender."
         if verify in v.PRESETS:
             return "Copy the signing secret from the provider and save it here."
-        if verify == "path":
-            return "Save a long random secret here, then add it to the end of the URL."
         return "Save a long random secret here, and set the same secret in the sender."
 
     async def _target_step(self, name: str, to: str, addr: Address) -> dict[str, Any] | None:
@@ -533,8 +545,8 @@ class WebhookBlock(Block):
         call.note(target=row["name"], ref=row["id"])
         self.core.store.tx(lambda db: self._close_links(db, (current, url_name)))
         if row["direction"] == "in":
-            link = self.core.claims.mint(current, self.core.base_url, kind="webhook_secret", label=f"Webhook secret for {row['name']}")
-            step = "Save the new secret here, then set it in the sender."
+            link = self._secret_link(current, row["verify"], row["name"])
+            step = self._secret_step(row["verify"], rotated=True)
         else:
             url_kind = "webhook_private_url" if opts.get("allow_private") else "url"
             link = self.core.claims.mint_group(f"Webhook {row['name']}", [Field(url_name, "Webhook URL", url_kind, optional=True),

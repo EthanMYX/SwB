@@ -65,7 +65,7 @@ The agent calls `connect(what="telegram")`. If needed, it enables Telegram. When
 
 After you save the token, the agent calls `telegram_status`. It checks the bot and privacy mode. The group invite is in `setup.add_to_group_url`. Recent chat IDs are in `setup.seen_chats`.
 
-The agent configures a space under `blocks.telegram.spaces` in `config/switchboard.yaml`. A space points a set of chats to a SwB project. Set the group IDs in `chats`. Set your user ID in `owner_ids`. Restart SwB after editing the file.
+The agent gives you an approval link for your group. Open the link and select **Approve**. SwB adds the group as a space, makes you its owner and gives the agent access. A space points a set of chats to a SwB project. SwB uses the space at once.
 
 ```yaml
 blocks:

@@ -59,7 +59,7 @@ SwB 以機器人身分登入 Discord，並經由 Discord Gateway 接收新訊息
 
 你儲存權杖後，代理呼叫 `discord_status`，檢查機器人、Gateway 連線和伺服器，再把 `setup.invite_url` 中的邀請連結交給你。
 
-代理在 `config/switchboard.yaml` 的 `blocks.discord.spaces` 下設定伺服器。空間（space）把一個伺服器對應到一個 SwB 專案。代理會設定 `guild_id` 和 `owner_ids`。如果要讓某個代理呼叫 `discord_post`，在 `blocks.discord.agents` 下授予它存取權。編輯檔案後，重新啟動 SwB。
+代理會給你一個伺服器的核准連結。開啟連結，選取 **Approve**。SwB 會把伺服器加入為空間（space），把你設為擁有者，並授予代理存取權。空間把一個伺服器對應到一個 SwB 專案。SwB 會立即使用這個空間。
 
 在 `discord_status` 的 `discovered.guilds` 中找出伺服器 ID，加入設定檔中的一個空間。一個空間（space）存放一個 Discord 伺服器的設定。
 

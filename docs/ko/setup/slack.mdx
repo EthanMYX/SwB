@@ -59,15 +59,11 @@ Slack이 승인을 요청하면 워크스페이스 관리자나 조직 관리자
 
 ### 토큰 저장
 
-워크스페이스용 등록 링크를 여세요. 각 Slack 토큰을 해당 필드에 붙여 넣으세요. 링크에서 토큰을 안전하게 저장합니다.
+에이전트가 준 승인 링크를 여세요. 그곳에 봇 토큰을 붙여 넣으세요. 내 계정 전용 앱이면 사용자 토큰을 붙여 넣으세요. SwB가 토큰에서 워크스페이스를 읽고 Slack을 바로 켭니다. 그다음 앱 수준 토큰의 등록 링크를 열어 저장하세요.
 
 ### 봇 초대
 
 봇을 쓴다면 SwB을 쓸 Slack 채널마다 `/invite @<bot name>`을 보내세요. 초대하면 봇이 채널에 접근할 수 있습니다.
-
-### 워크스페이스 ID 찾기
-
-브라우저에서 Slack을 여세요. 주소에 있는 워크스페이스 ID를 에이전트에게 알려 주세요. ID는 `T`로 시작합니다. 에이전트는 이 ID로 워크스페이스 설정을 찾습니다.
 
 ## 앱 매니페스트
 
@@ -181,33 +177,9 @@ settings:
 
 에이전트가 `connect(what="slack")`를 호출합니다. SwB는 어떤 토큰이 빠졌는지 확인합니다. 토큰이 필요한 워크스페이스의 등록 링크를 돌려줍니다. `swb connect slack`으로도 연결할 수 있습니다.
 
-에이전트는 `config/switchboard.yaml`의 `blocks.slack.workspaces` 아래에 워크스페이스를 추가합니다. 워크스페이스 ID와 토큰 이름을 설정합니다. `blocks.slack.agents` 아래에서 접근 권한을 줍니다.
+SwB가 Slack의 `auth.test`로 토큰에서 워크스페이스 ID와 이름을 읽습니다. SwB가 워크스페이스를 저장하고 에이전트에게 접근 권한을 줍니다. 워크스페이스는 바로 작동합니다.
 
-이 예제는 봇과 내 계정으로 워크스페이스 하나를 연결합니다. `T0DEMO0001`을 내 워크스페이스 ID로 바꾸세요.
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-`switchboard_status`에 나온 에이전트 이름을 사용하세요. 에이전트마다 권한을 하나씩 추가하세요. 워크스페이스 항목과 권한에는 같은 워크스페이스 라벨을 사용하세요. 내 계정 전용 매니페스트를 쓴다면 `team_id` 옆에 `user_only: true`를 추가하세요. `identities`에서 `bot`을 제거하세요. 권한은 `[user]`로 설정하세요.
-
-`connect`가 요청하면 SwB을 다시 시작하세요. 에이전트는 `slack_workspaces`로 각 Slack 계정을 확인할 수 있습니다. 여기서 계정은 봇 계정이나 내 계정을 말합니다.
+SwB은 저장한 토큰을 바로 사용합니다. 에이전트는 `slack_workspaces`로 각 Slack 계정을 확인할 수 있습니다. 여기서 계정은 봇 계정이나 내 계정을 말합니다.
 
 ## 자격 증명
 

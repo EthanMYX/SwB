@@ -17,7 +17,7 @@ To receive events, tell the agent the sender and the target that should receive 
 
 To send messages, tell the agent the receiver’s HTTPS address. The agent creates an outbound webhook. SwB then signs messages so the receiver can verify them.
 
-Sign in as the owner and open the claim link from the agent. Save the secret there. For incoming events, paste the SwB URL into the sender’s settings. For outgoing messages, save the receiver’s URL through the claim link.
+Sign in as the owner and open the claim link from the agent. For `bearer` and `path`, the link shows the secret that SwB made. It shows the secret one time. Copy the secret into the sender. For other methods, save the sender’s secret there. For incoming events, paste the SwB URL into the sender’s settings. For outgoing messages, save the receiver’s URL through the claim link.
 
 Ask your agent to run `webhook_test`. This sends a sample event or message so you can check delivery.
 
@@ -38,7 +38,7 @@ The owner manages webhooks. Call `webhook_create` with a name, a verification me
 }
 ```
 
-For `bearer`, `path`, `hmac-sha256` and `hmac-sha1`, use a random secret with at least 32 characters. Use at least 10 distinct characters.
+For `bearer` and `path`, SwB makes a random secret with 64 characters. For `hmac-sha256` and `hmac-sha1`, use a random secret with at least 32 characters. Use at least 10 distinct characters.
 
 Set the [Cloudflare Access policy](/docs/cloudflare#cloudflare-access) for `/hooks/*` to **Bypass** if your SwB address uses Cloudflare Access.
 
@@ -60,7 +60,7 @@ Set `fields` to keep only the parts of the event that the target needs. Use dots
 
 Call `webhook_list` to see the address, counts and secret status. Set `include_revoked` to `true` to include revoked webhooks.
 
-Call `webhook_rotate` with the webhook name to get a claim link for a new secret. Sign in to SwB as the owner. Then open the claim link. Save the new secret there. Update the provider or receiver with the new secret. For a path secret, update the provider’s URL.
+Call `webhook_rotate` with the webhook name to get a claim link for a new secret. Sign in to SwB as the owner. Then open the claim link. For `bearer` and `path`, the link shows the new secret that SwB made. For other methods, save the new secret there. Update the provider or receiver with the new secret. For a path secret, update the provider’s URL.
 
 Set `grace_s` to keep the old secret valid after you save its replacement. The grace period starts at the tool call and lasts up to seven days. For outbound webhooks, SwB signs with both secrets after the change and during that period. If the receiver changes its URL, save the new URL through the same claim link.
 
@@ -183,9 +183,9 @@ Set `header` to `x-vercel-signature`. Set `"encoding": "hex"`. Set `"prefix": ""
 
 | `verify` | Header | Secret source |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | A random secret you generate for this webhook |
+| `bearer` | `Authorization: Bearer <secret>` | A random secret that SwB makes for this webhook |
 
-Add a [RESTful command](https://www.home-assistant.io/integrations/rest_command/) to `configuration.yaml`. Set the URL to the address from SwB. Save the full header value `Bearer <secret>` under `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). Save only the secret itself in the SwB claim link.
+Add a [RESTful command](https://www.home-assistant.io/integrations/rest_command/) to `configuration.yaml`. Set the URL to the address from SwB. Save the full header value `Bearer <secret>` under `swb_webhook_auth` in [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/). The SwB claim link shows the secret itself.
 
 ```yaml
 rest_command:
@@ -202,7 +202,7 @@ rest_command:
 
 | `verify` | Header | Secret source |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | A random secret you generate for this webhook |
+| `bearer` | `Authorization: Bearer <secret>` | A random secret that SwB makes for this webhook |
 
 In [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-Send-webhooks-in-Zap-workflows), choose **Custom Request**. Set the method to `POST`. Add the `Authorization` header under **Headers**.
 
@@ -210,15 +210,11 @@ In [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-
 
 | `verify` | Secret location | Secret source |
 | - | - | - |
-| `path` | `/hooks/<id>/<secret>` | A random secret you generate for this webhook |
+| `path` | `/hooks/<id>/<secret>` | A random secret that SwB makes for this webhook |
 
-Use path verification for senders that can only call a URL. Generate a random path secret with OpenSSL.
+Use path verification for senders that can only call a URL. SwB makes a random path secret. The claim link shows it one time.
 
-```sh
-openssl rand -hex 32
-```
-
-Save it through the claim link. Replace `<secret>` at the end of the URL with the saved secret. Treat the whole URL as a secret. SwB keeps path secrets out of its access log.
+Replace `<secret>` at the end of the URL with that secret. Treat the whole URL as a secret. SwB keeps path secrets out of its access log.
 
 In IFTTT, choose [**Make a web request**](https://ifttt.com/maker_webhooks/actions/make_web_request). Set the method to `POST`. Enter the full URL.
 

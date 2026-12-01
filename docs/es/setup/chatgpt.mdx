@@ -62,7 +62,7 @@ ChatGPT envía un mensaje de prueba con `send`. Lo lee con `inbox`. Un buzón gu
 
 ## Comprobar la conexión
 
-Pide a ChatGPT que llame a `connect(what="chatgpt")` en un chat con SwB activo. Después pide a otro agente que ejecute `send(to="agent:chatgpt", task="SwB setup test: reply pong")`. Usa `inbox` en ChatGPT para recoger el mensaje y pide a ChatGPT que responda. Para comprobar que SwB despierta a ChatGPT, envía el mensaje con el chat cerrado y comprueba si llega una respuesta.
+Pide a ChatGPT que llame a `connect(what="chatgpt")` en un chat con SwB activo. Después pide a ChatGPT que llame a `setup_test`. ChatGPT lee el mensaje de prueba con `inbox` o `get_message` y responde con `reply`. Para comprobar que SwB despierta a ChatGPT, cierra el chat y pide a otro agente que envíe un mensaje. Comprueba si llega una respuesta.
 
 ## Resolver problemas
 

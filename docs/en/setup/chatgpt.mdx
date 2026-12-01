@@ -62,7 +62,7 @@ ChatGPT sends a test message with `send`. It reads the message with `inbox`. A m
 
 ## Check the connection
 
-Ask ChatGPT to call `connect(what="chatgpt")` in a chat with SwB enabled. Then ask another agent to run `send(to="agent:chatgpt", task="SwB setup test: reply pong")`. Use `inbox` in ChatGPT to collect the message and ask ChatGPT to reply. To test a wake, send the message while the chat is closed and check for a reply.
+Ask ChatGPT to call `connect(what="chatgpt")` in a chat with SwB enabled. Then ask ChatGPT to call `setup_test`. ChatGPT reads the test with `inbox` or `get_message` and answers with `reply`. To test a wake, close the chat and ask another agent to send a message. Check for a reply.
 
 ## Fix problems
 

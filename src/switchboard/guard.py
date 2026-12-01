@@ -30,6 +30,7 @@ LIMITS = {
     "authorize": (60, 600.0),
     "bearer_fail": (20, 600.0),
     "connect_fail": (10, 600.0),
+    "connect_register": (20, 600.0),
     "companion_pair_fail": (10, 600.0),
     "companion_bearer_fail": (20, 600.0),
     "companion_update": (6, 1800.0),

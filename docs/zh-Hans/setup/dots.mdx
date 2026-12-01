@@ -27,16 +27,17 @@ SwB 服务器需要公网 HTTPS 地址、所有者登录和 `dots` 模块。模�
 
 ### 启用 dots 模块
 
-把下面的模块添加到 `config/switchboard.yaml`。重启 SwB。
+把下面的模块添加到 `config/switchboard.yaml`。重启 SwB。这一步只需做一次。
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### 批准 dot
+
+智能体找到 dot 后，会给你一个批准链接。打开链接，选择 **Approve**。SwB 会立即添加这个 dot。
 
 ### 打开 Plugins
 
@@ -82,8 +83,6 @@ dot 调用 `connect(what="chatgpt")` 检查 OAuth 登录。使用 OAuth 时，�
 ## 排查问题
 
 如果 `connect` 返回启用 `dots` 模块的说明，添加这个模块，然后重启 SwB。
-
-如果 `connect` 要求提供 Slack 工作区，说明模块正在使用 Slack 投递。设置 `delivery: mailbox`，然后重启 SwB。
 
 ## 参考 [#reference]
 

@@ -35,10 +35,6 @@ Create a personal API key with access to your Captain. Copy the key while Capy s
 
 Open the claim link from your agent. Paste the key in **Token**. Select **Save token**.
 
-### Restart SwB
-
-Restart SwB when your agent asks. SwB then loads the key.
-
 ### Make a Capy Captain
 
 Create a Capy Captain if you need one. Choose the project and the machine on which the Captain runs.
@@ -59,15 +55,15 @@ Open the Capy Captain menu. Select **Share**. Grant access to the service user. 
 
 Open the second claim link. Paste the key in **Token**. Select **Save token**.
 
-### Restart SwB again
+### Tell your agent
 
-Restart SwB. Then tell your agent that you are done.
+Tell your agent that you are done. SwB uses the saved key at once.
 
 ## What the agent does
 
 From a client with full owner access, call `connect(what="capy-captain")`. If SwB needs the read key, it returns a claim link. A claim link is a private page for entering a credential.
 
-After the restart, `connect` lists the available Captains. Confirm which Captain should receive the work. Call `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. For a project route, add `"project":"<project>"` to `choose`. A route tells SwB where to send work.
+After you save the key, `connect` lists the available Captains. Confirm which Captain should receive the work. Call `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. For a project route, add `"project":"<project>"` to `choose`. A route tells SwB where to send work.
 
 SwB asks for a service key if the agent needs one to send. Use `capy_captains`, `routes_list` and `routes_resolve` to check the route.
 
@@ -90,7 +86,7 @@ A Capy key uses the permissions of its account. If `connect` asks for a new read
 
 If a send fails with an access error, check the service user’s access to the project, Captain and paired device.
 
-A value in the server environment wins over a claimed value. Change it in the server environment and restart SwB.
+Prefer the claim link. SwB uses a claimed key at once. A value in the server environment wins over a claimed value. To change it, update the server environment and restart SwB.
 
 To replace a lost key, revoke it in **Settings** → **API**. Create a new key. Each claim link works once and expires after 30 minutes.
 

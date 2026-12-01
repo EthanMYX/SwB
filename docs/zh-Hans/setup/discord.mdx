@@ -59,7 +59,7 @@ SwB 以机器人身份登录 Discord，并通过 Discord Gateway 接收新消息
 
 你保存令牌后，智能体调用 `discord_status`，检查机器人、Gateway 连接和服务器，并把 `setup.invite_url` 中的邀请链接交给你。
 
-智能体在 `config/switchboard.yaml` 的 `blocks.discord.spaces` 下配置服务器。空间把一个服务器指向一个 SwB 项目。智能体设置 `guild_id` 和 `owner_ids`。要让某个智能体调用 `discord_post`，在 `blocks.discord.agents` 下向它授予访问权限。编辑文件后重启 SwB。
+智能体会给你一个服务器的批准链接。打开链接，选择 **Approve**。SwB 把服务器添加为空间，把你设为所有者，并向智能体授予访问权限。空间把一个服务器指向一个 SwB 项目。SwB 会立即使用这个空间。
 
 在 `discord_status` 的 `discovered.guilds` 中找到服务器 ID，把它添加到配置中的一个空间。一个空间保存一个 Discord 服务器的设置。
 

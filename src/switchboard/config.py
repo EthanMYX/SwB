@@ -203,6 +203,7 @@ class Config:
     backup_max_delay_s: float = 300.0
     blocks: dict[str, dict[str, Any]] = field(default_factory=default_blocks)
     blocks_from_file: bool = False
+    disabled_blocks: frozenset[str] = frozenset()
     block_env: dict[str, tuple[str, ...]] = field(default_factory=dict)
     retired_blocks: tuple[str, ...] = ()
     agents: dict[str, Any] | None = None
@@ -530,6 +531,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         v2 = raw
     discovered, block_env = env_blocks(env)
     blocks_from_file = "blocks" in v2
+    disabled: set[str] = set()
     if blocks_from_file:
         sections = _sections(v2["blocks"], "blocks")
         defaults = default_blocks()
@@ -539,6 +541,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
                 defaults.pop(use, None)
         sections = _merge(defaults, sections)
         blocks = {name: {"use": name, **sec} for name, sec in sections.items() if sec.get("enabled") is not False}
+        disabled = {name for name, sec in sections.items() if sec.get("enabled") is False}
         for name in sections:
             block_env[name] = configured_env(name, blocks[name]) if name in blocks else block_env.get(name, ())
     else:
@@ -582,6 +585,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         backup_max_delay_s=float(max_delay),
         blocks=blocks,
         blocks_from_file=blocks_from_file,
+        disabled_blocks=frozenset(disabled),
         modes=parse_modes(v2.get("modes"), blocks),
         updates=_updates(raw.get("updates")),
         block_env=block_env,

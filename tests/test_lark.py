@@ -217,3 +217,17 @@ def test_lark_uses_shared_main_setup_and_commands(run):
         client.portal.call(block._events.join)
         (answer,) = [json.loads(body["content"])["text"] for request, body in requests if request.url.path.endswith("/reply")]
         assert "answers here" in answer and "alpha" in answer.casefold()
+
+
+def test_lark_offers_a_new_group_as_a_space(run):
+    start, _ = run
+    core, block, client = start(default_target=None)
+    owner = Principal("owner", "fixture-owner", "key")
+    challenge = {"type": "url_verification", "token": CREDENTIALS["verification_token"], "challenge": "test-echo"}
+    with client:
+        assert callback(client, core.clock, challenge, signed=False).status_code == 200
+        block._chats["oc_newgroup0001"] = {"id": "oc_newgroup0001", "type": "group"}
+        [step] = client.portal.call(partial(block.connect_steps, "lark", owner, "demo", None))["next"]
+        assert step["by"] == "person" and step["link"] and "oc_newgroup0001" in step["do"]
+        client.portal.call(core.registrations.approved, "SWB_REGISTER_" + step["pending"])
+        assert core.blocks["lark"] is block and block.group_spaces["oc_newgroup0001"].startswith("group-")
