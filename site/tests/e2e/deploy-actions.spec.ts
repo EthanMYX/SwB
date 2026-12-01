@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { localize, type Locale } from '../../lib/i18n';
+import { locales, localize, type Locale } from '../../lib/i18n';
 
 test.use({ reducedMotion: 'reduce' });
 
@@ -45,15 +45,25 @@ test('landing deploy guides sit in matching rows under each column', async ({ pa
   await page.goto('/');
   const deploy = page.locator('section[aria-labelledby="landing-deploy"]');
   await expect(deploy.locator('[data-block-header]')).toHaveCount(0);
-  await expect(deploy.getByRole('link', { name: 'Compose guide' })).toHaveAttribute('href', '/docs/deploy#docker-compose');
-  await expect(deploy.getByRole('link', { name: 'Install guide' })).toHaveAttribute('href', '/docs/install');
+  await expect(deploy.getByRole('link', { name: 'Docker Compose Guide', exact: true })).toHaveAttribute('href', '/docs/deploy#docker-compose');
+  await expect(deploy.getByRole('link', { name: 'Local Install Guide', exact: true })).toHaveAttribute('href', '/docs/install');
   await expect(deploy.locator('[data-deploy-tunnel] [data-provider-arrow]')).toBeVisible();
 });
 
-test('the landing Deploy guide row links to the current page in every locale', async ({ page }) => {
+test('the landing run section ends with its three columns in every locale', async ({ page }) => {
+  for (const locale of locales) {
+    await page.goto(localize(locale, '/'));
+    const deploy = page.locator('section[aria-labelledby="landing-deploy"]');
+    await expect(deploy.locator('[data-deploy-grid]')).toBeVisible();
+    await expect(deploy.locator('[data-deploy-grid] ~ *')).toHaveCount(0);
+    await expect(deploy.locator('a[href$="/docs/get-started#deploy-swb"]')).toHaveCount(0);
+  }
+});
+
+test('the landing Cloud Deploy Guide row links to the current page in every locale', async ({ page }) => {
   const labels = [
-    ['en', 'Deploy guide'], ['zh-Hans', '部署指南'], ['zh-Hant', '部署指南'], ['es', 'Guía de despliegue'],
-    ['fr', 'Guide de déploiement'], ['de', 'Anleitung zur Bereitstellung'], ['ko', '배포 가이드'], ['ja', 'デプロイガイド'],
+    ['en', 'Cloud Deploy Guide'], ['zh-Hans', '云端部署指南'], ['zh-Hant', '雲端部署指南'], ['es', 'Guía de despliegue en la nube'],
+    ['fr', 'Guide de déploiement cloud'], ['de', 'Cloud-Bereitstellungsanleitung'], ['ko', '클라우드 배포 가이드'], ['ja', 'クラウドデプロイガイド'],
   ] as const satisfies ReadonlyArray<readonly [Locale, string]>;
   for (const [locale, label] of labels) {
     await page.goto(localize(locale, '/'));

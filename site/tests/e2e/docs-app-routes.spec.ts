@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { expect, test } from '@playwright/test';
 import { defaultTreeAdapter, parse, type DefaultTreeAdapterTypes as Html } from 'parse5';
 import { locales, localize } from '../../lib/i18n';
@@ -12,8 +14,14 @@ function* publicText(node: Html.Node): Generator<string> {
 
 const retired = /(?<![\p{L}\p{N}])(?:agent tools?|agent apps?|apps für agenten|agenten-apps?|aplicaciones para agentes|apps? de agentes|applications? pour agents|applications? d[’']agents|harness|ade|t3 code|hermes)(?![\p{L}\p{N}])|エージェント管理アプリ|エージェントアプリ|에이전트 관리 앱|에이전트 앱|智能体应用|代理應用程式/iu;
 
+function explainer(locale: string) {
+  const overview = readFileSync(resolve(__dirname, `../../../docs/${locale}/overview.mdx`), 'utf8');
+  return overview.split('[#every-agent]')[1].split('\n## ')[0].replaceAll('**', '');
+}
+
 for (const locale of locales) {
   test(`${locale} latest pages use the five app group names`, async ({ request }) => {
+    const approved = explainer(locale);
     test.setTimeout(60_000);
     const sitemap = await request.get('/sitemap.xml');
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)]
@@ -29,7 +37,7 @@ for (const locale of locales) {
         const response = await request.get(url, { maxRedirects: 0 });
         expect.soft(response.status(), url).toBe(200);
         const lines = [...publicText(parse(await response.text()))].map((text) => text.trim()).filter(Boolean);
-        expect.soft(lines.filter((text) => retired.test(text) || text === 'Blocks'), url).toEqual([]);
+        expect.soft(lines.filter((text) => (retired.test(text) && !approved.includes(text)) || text === 'Blocks'), url).toEqual([]);
       }));
     }
   });

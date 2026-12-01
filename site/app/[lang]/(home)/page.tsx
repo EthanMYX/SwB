@@ -15,11 +15,11 @@ import { SiteContainer } from '@/components/site-container';
 import { HeroDither } from '@/components/hero-dither';
 import { SwitchboardHero } from '@/components/switchboard-hero';
 import { isLocale, localize } from '@/lib/i18n';
-import { heroCopy, landingCopy, usageMarks } from '@/lib/landing-copy';
+import { heroCopy, landingCopy } from '@/lib/landing-copy';
 import { pageMetadata } from '@/lib/metadata';
 import { getStartedHref } from '@/lib/setup';
 import { tagline } from '@/lib/tagline';
-import { defaultBranch, releaseBranch, repository } from '@/lib/urls';
+import { defaultBranch, releaseTag, repository } from '@/lib/urls';
 
 export const dynamicParams = false;
 
@@ -28,7 +28,7 @@ const localCommands = [
   { id: 'uvx', command: 'uvx swb.one up' },
   { id: 'pipx', command: 'pipx install swb.one && swb up' },
 ] as const;
-const compose = `git clone -b ${releaseBranch} \\
+const compose = `git clone --branch ${releaseTag} \\
 ${repository}.git
 cd SwB
 mkdir -p data
@@ -40,12 +40,12 @@ export async function generateMetadata({ params }: PageProps<'/[lang]'>) {
   return pageMetadata(lang, '/', 'SwB', tagline[lang]);
 }
 
-function DeployOption({ heading, children, secondary }: { heading: string; children: ReactNode; secondary: ReactNode }) {
+function DeployOption({ heading, children, secondary, className = '' }: { heading: string; children: ReactNode; secondary: ReactNode; className?: string }) {
   return (
-    <div className="flex min-w-0 flex-col gap-2" data-deploy-option>
+    <div className={`flex min-w-0 flex-col gap-2 ${className}`} data-deploy-option>
       <h3 className="text-base font-semibold">{heading}</h3>
-      <div className="grid min-w-0" data-deploy-primary>{children}</div>
-      <div className="mt-auto grid min-w-0 content-start gap-2" data-deploy-secondary>{secondary}</div>
+      <div className="grid min-w-0 flex-1" data-deploy-primary>{children}</div>
+      <div className="grid min-w-0 gap-2" data-deploy-secondary>{secondary}</div>
     </div>
   );
 }
@@ -88,11 +88,16 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
           </HeroMotion>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">
             <h2 id="landing-demos" className={sectionTitle}>{copy.positioning.title}</h2>
+            <div className="mt-4 grid max-w-[60ch] gap-3 text-base leading-7 text-pretty text-fd-muted-foreground" data-landing-intro>
+              {copy.positioning.intro.map(([lead, rest]) => (
+                <p key={lead}><strong className="font-semibold text-fd-foreground">{lead}</strong> {rest}</p>
+              ))}
+            </div>
             <AgentExchange lang={lang} />
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-deploy">
             <h2 id="landing-deploy" className={sectionTitle}>{deploy.title}</h2>
-            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-3 min-[900px]:gap-x-4 lg:gap-x-6" data-deploy-grid>
+            <div className="mt-6 grid gap-6 min-[900px]:grid-cols-2 min-[900px]:gap-x-4 lg:gap-x-6 min-[1200px]:grid-cols-3" data-deploy-grid>
               <DeployOption heading={deploy.local}
                 secondary={
                   <>
@@ -106,24 +111,10 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 secondary={<DeployTile href={`${deployGuide}#docker-compose`} name={deploy.serverGuide} />}>
                 <DeployCommand labels={copyLabels}>{compose}</DeployCommand>
               </DeployOption>
-              <DeployOption heading={deploy.cloud}
+              <DeployOption heading={deploy.cloud} className="min-[900px]:max-[1199px]:col-span-2"
                 secondary={<DeployTile href={deployGuide} name={deploy.cloudGuide} />}>
                 <DeployProviders lang={lang} landing />
               </DeployOption>
-            </div>
-            <Link className="swb-text-link mt-6 inline-block text-sm" href={`${localize(lang, '/docs/get-started')}#deploy-swb`} prefetch={false} data-deploy-start>{deploy.start}</Link>
-          </section>
-          <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-usage">
-            <h2 id="landing-usage" className={sectionTitle}>{copy.usage.title}</h2>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {copy.usage.examples.map((text, index) => (
-                <div className="grid content-start gap-3 rounded-lg border bg-fd-card p-4" key={text}>
-                  <div className="flex gap-1.5">
-                    {usageMarks[index].map((mark) => <MarkTile key={mark} kind={mark} className="swb-win-avatar" />)}
-                  </div>
-                  <p className="text-sm leading-6">{text}</p>
-                </div>
-              ))}
             </div>
           </section>
         </SiteContainer>
