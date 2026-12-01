@@ -28,7 +28,7 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
 
   return (
     <DocsPage toc={toc} full={full} data-swb-toc={hasToc || undefined}
-      breadcrumb={{ className: 'swb-docs-breadcrumb' }} tableOfContent={{ enabled: hasToc }}
+      breadcrumb={{ className: 'swb-docs-breadcrumb', includePage: true }} tableOfContent={{ enabled: hasToc }}
       tableOfContentPopover={{ enabled: hasToc }}
       footer={{ component: (
         <div className={footerStyles.navigation} data-docs-page-navigation>

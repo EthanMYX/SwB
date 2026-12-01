@@ -2,6 +2,7 @@
 
 import { usePathname } from 'fumadocs-core/framework';
 import type { Separator } from 'fumadocs-core/page-tree';
+import { useFolderDepth } from 'fumadocs-ui/components/sidebar/base';
 import { TreeContextProvider, useTreeContext } from 'fumadocs-ui/contexts/tree';
 import { DocsLayout, type DocsLayoutProps } from 'fumadocs-ui/layouts/notebook';
 import {
@@ -24,8 +25,12 @@ const blocksOverview = {
 } satisfies Record<Locale, string>;
 
 function DocsGroup({ item }: { item: Separator }) {
+  const depth = useFolderDepth();
   if (!item.name) return <hr className="mx-2 my-3 border-fd-border" />;
-  return <p className="mt-3 px-2 py-1 text-sm font-semibold text-fd-foreground">{item.name}</p>;
+  return (
+    <p data-sidebar-group className="mt-3 px-2 py-1 text-sm font-semibold text-fd-foreground"
+      style={{ paddingInlineStart: `calc(${2 + 3 * depth} * var(--spacing))` }}>{item.name}</p>
+  );
 }
 
 function DocsSidebar(props: SidebarProps) {
