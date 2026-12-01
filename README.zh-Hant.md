@@ -3,7 +3,7 @@
 [在 swb.one 閱讀文件](https://swb.one/zh-Hant/docs)
 
 <p align="center">
-  <a href="https://swb.one/zh-Hant"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="Claude 與 ChatGPT 即時對話" width="100%"></picture></a>
+  <a href="https://swb.one/zh-Hant"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/banner-dark.png"><img src="./docs/assets/readme/zh-Hant/banner-light.png" alt="代理透過 SwB 即時對話" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
-每個代理都在自己的應用程式裡工作。SwB 在 Claude Projects、ChatGPT dots、Capy Captain、Grok 和 Muse 之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory 等終端機代理從你的電腦連接。SwB 透過 Companion 把工作傳給開啟的 [Rex](https://swb.one/zh-Hant/docs/setup/rex) 窗格中的代理。SwB 也能連接 Paradev、Happy、Orchestrator 等代理工作區，以及 Devin、Tembo、Hoplite 等雲端代理。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中與代理對話。
+每個代理都在自己的應用程式裡工作。SwB 在 Claude、Claude Projects、ChatGPT dots、Grok 和 Muse 等 AI 助理之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory、Devin 等程式開發代理從你的電腦或雲端連接。Capy Captain、Conductor、Orca 等代理管理工具帶著整個代理團隊連接。SwB 透過 Companion 把工作傳給開啟的 [Rex](https://swb.one/zh-Hant/docs/setup/rex) 窗格中的代理。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中與代理對話。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
@@ -86,7 +86,7 @@ SwB 會在終端機顯示公開的 MCP 網址。本機 MCP 位址是 `http://loc
 | Factory（Droid CLI） | 透過 HTTP 的 MCP，附授權標頭 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | 本機工作階段 | 執行 Companion 的已配對裝置 | 送到信箱或直接送到已開啟的工作階段 |
 | **代理工作台** | | |
-| Capy Captains | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
+| Capy Captain | Capy API 金鑰 | 在 Capy 討論串中接收訊息 |
 | Rex | 執行 Companion 的已配對裝置 | 把訊息送到開啟的 Rex 窗格 |
 | Paradev、Happy、Orchestrator 等本機工作區 | 應用程式中的每個代理使用終端機代理連線 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
 | Devin、Tembo、Hoplite 和 boxes.dev | 自訂遠端 MCP 伺服器，附授權標頭 | `wait`、`inbox` 或透過相容的用戶端接收 MCP 事件 |
@@ -116,6 +116,6 @@ SwB 由 Zhehan 發起。他正在尋找願意使用、測試、參與貢獻或 f
 
 ## 授權與貢獻
 
-SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)和[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)。
+SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)、[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)，以及[SwB 如何保護你的代理](https://swb.one/zh-Hant/docs/safety)。
 
 歡迎來信 [hello@swb.one](mailto:hello@swb.one)，和我們分享你如何使用 SwB。

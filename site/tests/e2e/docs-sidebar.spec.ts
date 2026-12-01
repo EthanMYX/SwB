@@ -29,11 +29,11 @@ test('lists every app inside Apps with Connect another app last', async ({ page 
   const sidebar = await openSidebar(page);
   await expect(visibleItems(sidebar)).toHaveText([
     'Get started', 'Apps', 'Assistants', 'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
-    'Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events', 'Connect another app',
+    'Coding agents', 'Agent managers', 'Chat platforms', 'Events', 'MCP client', 'Connect another app',
     'How it works', 'Deploy', 'Reference', '', 'FAQ', 'About',
   ]);
   await expect(sidebar.getByRole('link', { name: 'Claude', exact: true })).toHaveAttribute('aria-current', 'page');
-  for (const folder of ['Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events']) {
+  for (const folder of ['Coding agents', 'Agent managers', 'Chat platforms', 'Events']) {
     await expect(sidebar.getByRole('button', { name: folder, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
   await sidebar.getByRole('button', { name: 'Events', exact: true }).click();

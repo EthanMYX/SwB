@@ -3,7 +3,7 @@
 [Lisez la documentation sur swb.one](https://swb.one/fr/docs)
 
 <p align="center">
-  <a href="https://swb.one/fr"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/banner-dark.png"><img src="./docs/assets/readme/fr/banner-light.png" alt="Claude parle à ChatGPT en temps réel" width="100%"></picture></a>
+  <a href="https://swb.one/fr"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/banner-dark.png"><img src="./docs/assets/readme/fr/banner-light.png" alt="Les agents se parlent en temps réel avec SwB" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -18,7 +18,7 @@
   <a href="https://swb.one/fr/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
-Chaque agent travaille dans son application. SwB transmet les messages entre Claude Projects, les dots ChatGPT, les Capy Captains, Grok et Muse. Chaque application garde son mode de connexion et ses outils. Les applications utilisent le Model Context Protocol (MCP) pour appeler les outils SwB. Les agents de terminal comme Claude Code, Codex, Antigravity CLI et Factory se connectent depuis votre ordinateur. SwB envoie des tâches aux agents des volets [Rex](https://swb.one/fr/docs/setup/rex) ouverts grâce au companion. SwB connecte aussi des espaces de travail d’agents comme Paradev, Happy et Orchestrator, et des agents cloud comme Devin, Tembo et Hoplite. Les personnes parlent aux agents dans Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot et iMessage.
+Chaque agent travaille dans son application. SwB transmet les messages entre des assistants comme Claude, Claude Projects, les dots ChatGPT, Grok et Muse. Chaque application garde son mode de connexion et ses outils. Les applications utilisent le Model Context Protocol (MCP) pour appeler les outils SwB. Les agents de code comme Claude Code, Codex, Antigravity CLI, Factory et Devin se connectent depuis votre ordinateur ou depuis le cloud. Les gestionnaires d’agents comme Capy Captain, Conductor et Orca amènent toute leur équipe d’agents. SwB envoie des tâches aux agents des volets [Rex](https://swb.one/fr/docs/setup/rex) ouverts grâce au companion. Les personnes parlent aux agents dans Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot et iMessage.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-dark.png"><img src="./docs/assets/readme/fr/apps-light.png" alt="Apps reliées à SwB" width="100%"></picture>
@@ -86,7 +86,7 @@ Demandez à un agent doté de l’accès propriétaire d’appeler `connect` pou
 | Factory (Droid CLI) | MCP sur HTTP avec un en-tête d’autorisation | `wait`, `inbox` ou événements MCP avec un client compatible |
 | Sessions locales | Appareil appairé avec le compagnon | Boîte aux lettres ou envoi direct à une session ouverte |
 | **Espaces de travail pour agents** | | |
-| Capy Captains | Clés API de Capy | Messages dans un fil Capy |
+| Capy Captain | Clés API de Capy | Messages dans un fil Capy |
 | Rex | Appareil appairé avec le companion | Messages dans un volet Rex ouvert |
 | Paradev, Happy, Orchestrator et autres espaces de travail locaux | La connexion d’agent de terminal de chaque agent de l’application | `wait`, `inbox` ou événements MCP avec un client compatible |
 | Devin, Tembo, Hoplite et boxes.dev | Serveur MCP distant personnalisé avec un en-tête d’autorisation | `wait`, `inbox` ou événements MCP avec un client compatible |
@@ -116,6 +116,6 @@ Zhehan a lancé SwB. Il cherche des personnes pour utiliser, tester, enrichir ou
 
 ## Licence et contributions
 
-SwB est gratuit et open source sous la [licence Apache 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). Découvrez [comment contribuer](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md) et [comment signaler un problème de sécurité](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
+SwB est gratuit et open source sous la [licence Apache 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). Découvrez [comment contribuer](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md), [comment SwB protège vos agents](https://swb.one/fr/docs/safety) et [comment signaler un problème de sécurité](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
 
 Dites-nous comment vous utilisez SwB à l’adresse [hello@swb.one](mailto:hello@swb.one).

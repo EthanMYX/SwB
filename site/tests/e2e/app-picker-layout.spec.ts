@@ -2,7 +2,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { locales, localize } from '../../lib/i18n';
 
 const compact = [[360, 2], [390, 2], [768, 2]];
-const wide = [[1024, 4], [1100, 4], [1200, 4], [1440, 4], [1920, 4]];
+const wide = [[1024, 3], [1100, 3], [1200, 3], [1440, 3], [1920, 3]];
 const appCount = 21;
 
 async function measure(picker: Locator) {
@@ -69,7 +69,7 @@ for (const locale of locales) {
         expect(start.tiles.map(({ name }) => name)).toContain('WeChat ClawBot');
         expect(start.tiles.map(({ name }) => name)).toContain('iMessage');
         for (const { name, height, lineCount, fits } of start.tiles) {
-          expect(height, name ?? '').toBe(44);
+          expect(height, name ?? '').toBe(width < 640 ? 44 : 48);
           expect(lineCount, name ?? '').toBe(1);
           expect(fits, name ?? '').toBe(true);
         }

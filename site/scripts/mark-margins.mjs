@@ -24,8 +24,8 @@ function disc(data, n, cx, cy, r, isInk) {
   return hits / 72 >= spec.discRim;
 }
 
-export async function measure(file, threshold = 48) {
-  const { data } = await sharp(file).resize(N, N, { fit: 'fill' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+export async function measure(file, threshold = 48, N = 256) {
+  const { data } = await sharp(file).resize(N, N, { fit: 'fill', kernel: 'lanczos3' }).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
   const c = N / 2;
   const at = (x, y) => (y * N + x) * 4;
   const ring = [[], [], []];
@@ -82,18 +82,29 @@ async function fix(file, m, t) {
   writeFileSync(file, await sharp(square).composite([{ input: circle, blend: 'dest-in' }]).png({ compressionLevel: 9 }).toBuffer());
 }
 
-const names = readdirSync(dir).filter((name) => /\.(png|webp)$/.test(name) && !spec.skip.includes(name)).sort();
+const files = Object.fromEntries([
+  ...readdirSync(dir).filter((name) => /\.(png|webp)$/.test(name) && !spec.skip.includes(name)).map((name) => [name, join(dir, name)]),
+  ...Object.entries(spec.files).map(([name, path]) => [name, join(site, path)]),
+]);
+const names = Object.keys(files).sort();
 const mode = process.argv[2];
 const only = process.argv.slice(3);
 let failed = 0;
 for (const name of names) {
-  const file = join(dir, name);
-  const m = await measure(file, spec.classes[name] === 'full-bleed' ? spec.fullBleed.threshold : spec.glyph.threshold);
+  const file = files[name];
+  const threshold = spec.classes[name] === 'full-bleed' ? spec.fullBleed.threshold : spec.glyph.threshold;
+  const m = await measure(file, threshold);
   const t = target(name, m);
   const inTile = t.cls === 'glyph' && m.disc;
   const off = Math.abs(m.size - t.value) > t.tolerance;
-  const row = name.padEnd(24) + t.cls.padEnd(11) + 'size ' + m.size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '') + (inTile ? '  DISC' : '');
-  if (inTile) failed++;
+  const small = [];
+  for (const px of spec.sizes) {
+    const n = px * 2;
+    const s = await measure(file, threshold, n);
+    if (Math.abs(s.size - t.value) > t.tolerance + 2 / n) small.push(px + 'px ' + s.size.toFixed(3));
+  }
+  const row = name.padEnd(24) + t.cls.padEnd(11) + 'size ' + m.size.toFixed(3) + ' target ' + t.value.toFixed(3) + (off ? '  OUT' : '') + (inTile ? '  DISC' : '') + (small.length ? '  SMALL ' + small.join(' ') : '');
+  if (inTile || small.length) failed++;
   if (mode === '--fix' && off && (!only.length || only.includes(name))) {
     await fix(file, m, t);
     console.log(row + '  fixed');

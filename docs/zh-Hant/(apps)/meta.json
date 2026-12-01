@@ -2,10 +2,11 @@
   "title": "應用程式",
   "pages": [
     "(assistants)",
-    "(terminal)",
-    "(workspaces)",
+    "(coding)",
+    "(managers)",
     "(chat)",
     "(events)",
+    "../setup/mcp-client",
     "../setup/connect-another-app"
   ]
 }
