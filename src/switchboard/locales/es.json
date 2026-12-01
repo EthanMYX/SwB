@@ -149,6 +149,8 @@
   "pages.claim.publicWebhook": "Escribe una {term} pública de webhook {protocol}",
   "pages.claim.randomSecret": "Usa un secreto aleatorio de al menos {length} caracteres y {distinct} caracteres distintos.",
   "pages.claim.restoreKeyFile": "Restaura el archivo original {file} y reinicia {product}.",
+  "pages.claim.reveal": "Mostrar secreto",
+  "pages.claim.revealTitle": "Secreto",
   "pages.claim.save": "Guardar",
   "pages.claim.saveToken": "Guardar token",
   "pages.claim.saveWebhook": "Guardar {term} del webhook",
