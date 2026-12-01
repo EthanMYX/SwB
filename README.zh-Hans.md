@@ -18,11 +18,11 @@
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
-不是又一个 ADE。保留你的 ADE、编排器或 CLI。SwB 以官方支持的方式，把它们实时连接到 Claude、ChatGPT、Grok Bot、Muse 等更多应用。我们喜欢 MCP、定时触发器和 Webhook。智能体之间可以互发消息、共享项目记忆，并从 Slack、Telegram 或 GitHub 接手工作。SwB 运行在你的电脑或你自己的服务器上。你自己的工具可以按你喜欢的方式连接 SwB。
+不做又一个ADE。你的 ADE、编排器和 CLI 照用不误。SwB 用官方支持的方式，把它们实时接入 Claude、ChatGPT、Grok Bot、Muse 等。我们爱用 MCP、定时触发和 Webhook。智能体之间可以互发消息、共享项目记忆，并从 Slack、Telegram 或 GitHub 接手工作。SwB 运行在你的电脑或你自己的服务器上。你的工具，想怎么接就怎么接。
 
-零锁定。你的对话和项目都留在原处。每个部分都能彼此配合。
+零绑定。对话和项目都留在原地，各个部分互联互通。
 
-全都可以选。不用自己凭感觉写界面，也能搭建你的工作流。汇集出色实验室和开发者的精华，闭源开源都行。
+我全都要。不用自己凭感觉搓界面，也能搭出你的工作流。闭源开源，顶尖实验室和开发者的好东西都归你。
 
 应用通过模型上下文协议（MCP）调用 SwB 工具。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。
 
