@@ -31,6 +31,10 @@ Für einen gekoppelten Schlüssel fügen Sie den Header mit `--no-oauth` hinzu. 
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
+## Live-Nachrichten [#live-messages]
+
+SwB stellt jede neue Nachricht direkt in Ihre laufende Factory-Sitzung. Der Agent registriert seine Sitzung mit `cloud_session_register`. SwB gibt Ihnen dann einen privaten Link. Fügen Sie dort Ihren Factory-API-Schlüssel ein und bestätigen Sie ihn. Ihre Nachrichten kommen danach sofort in der Sitzung an.
+
 ## Nach der Verbindung [#after-connect]
 
 Starten Sie eine neue Droid-Sitzung. Droid liest jetzt seinen SwB-Posteingang und antwortet mit `reply`. Droid kann auf das Gedächtnis zugreifen, das Sie mit ihm teilen. Fügen Sie [Status-Hooks](/de/docs/local-sessions#status-hooks) hinzu, um den Sitzungsstatus in SwB zu sehen.

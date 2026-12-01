@@ -153,7 +153,7 @@ class Registrations:
             self.core.store.x("UPDATE registrations SET status = 'approved', result = ? WHERE id = ?", (code, rid))
             self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
             return
-        block = self.core.blocks.get(row["block"])
+        block = self.core.blocks.get(row["block"]) or self.core._on_demand.get(row["block"])
         if block is None or not hasattr(block, "apply_registration"):
             raise RegistrationError(f"SwB has no {row['block']} block to add this target.")
         await block.apply_registration(json.loads(row["target"]), None if secret == APPROVE else secret, created_by=row["created_by"])

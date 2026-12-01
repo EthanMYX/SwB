@@ -313,6 +313,37 @@
     },
     {
       "block_kind": "sink",
+      "connect_target": null,
+      "credentials": [
+        {
+          "claim_label": "Token",
+          "env": "BOXES_AUTOMATION_SECRET"
+        },
+        {
+          "claim_label": "Token",
+          "env": "DEVIN_API_KEY"
+        },
+        {
+          "claim_label": "Token",
+          "env": "FACTORY_API_KEY"
+        },
+        {
+          "claim_label": "Token",
+          "env": "HOPLITE_API_KEY"
+        },
+        {
+          "claim_label": "Token",
+          "env": "TEMBO_API_KEY"
+        }
+      ],
+      "icon": null,
+      "id": "block:cloud-session",
+      "kind": "block",
+      "label": "Cloud sessions",
+      "use": "cloud-session"
+    },
+    {
+      "block_kind": "sink",
       "connect_target": "conductor",
       "credentials": [
         {
@@ -3842,6 +3873,21 @@
       "kind": "tool",
       "label": "Set a chat main agent",
       "name": "chat_main_set"
+    },
+    {
+      "description": "Call this from a cloud agent (Devin, Tembo, Factory, Hoplite, boxes.dev) so SwB posts each message into your running session. app is one of boxes, devin, factory, hoplite, tembo. session is your session or thread ID. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). Share any person step with the owner.",
+      "icon": null,
+      "id": "tool:cloud_session_register",
+      "input_properties": [
+        "account",
+        "app",
+        "project",
+        "session",
+        "url"
+      ],
+      "kind": "tool",
+      "label": "Register your cloud session",
+      "name": "cloud_session_register"
     },
     {
       "description": "Create a one-time pairing code valid for ten minutes. Enter it at the hidden prompt for swb companion connect <url>.",

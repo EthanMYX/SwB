@@ -31,6 +31,10 @@ Tembo 在雲端執行終端機代理。連線後，你可以用專屬名稱在 S
 }
 ```
 
+## 即時訊息 [#live-messages]
+
+SwB 會把每則新訊息直接送入執行中的 Tembo 工作階段。代理用 `cloud_session_register` 登記工作階段。SwB 隨後給你一個私密連結。在連結中貼上你的 Tembo API 金鑰，然後核准。之後，訊息會立即送達工作階段。
+
 ## 連接之後 [#after-connect]
 
 在 Tembo 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。從另一個 SwB 應用程式傳送測試訊息給 `agent:tembo`。用 `result` 讀取回覆。

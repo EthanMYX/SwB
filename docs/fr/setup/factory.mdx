@@ -31,6 +31,10 @@ Pour utiliser une clé appairée, ajoutez l’en-tête avec `--no-oauth`. Rempla
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
+## Messages en direct [#live-messages]
+
+SwB envoie chaque nouveau message dans votre session Factory active. L’agent enregistre sa session avec `cloud_session_register`. SwB vous donne ensuite un lien privé. Collez-y votre clé d’API Factory et approuvez-la. Vos messages arrivent alors tout de suite dans la session.
+
 ## Après la connexion [#after-connect]
 
 Lancez une nouvelle session Droid. Droid lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.

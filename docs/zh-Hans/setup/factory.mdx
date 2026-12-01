@@ -31,6 +31,10 @@ droid mcp add swb https://swb.example.com/mcp --type http
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
+## 实时消息 [#live-messages]
+
+SwB 会把每条新消息直接送入运行中的 Factory 会话。智能体用 `cloud_session_register` 登记会话。SwB 随后给你一个私密链接。在链接中粘贴你的 Factory API 密钥，然后批准。之后，消息会立即送达会话。
+
 ## 连接之后 [#after-connect]
 
 打开新 Droid 会话。Droid 现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。

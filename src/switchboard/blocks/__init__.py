@@ -41,13 +41,14 @@ BLOCKS = {
     "github": "switchboard.blocks.github:GitHubBlock",
     "capy": "switchboard.blocks.capy:CapyBlock",
     "conductor": "switchboard.blocks.conductor:ConductorBlock",
+    "cloud-session": "switchboard.blocks.cloud_session:CloudSessionBlock",
     "claude-routine": "switchboard.blocks.claude_routine:ClaudeRoutineBlock",
     "grok-routine": "switchboard.blocks.grok_routine:GrokRoutineBlock",
     "dots": "switchboard.blocks.dots:DotsBlock",
     "local": "switchboard.blocks.local:LocalBlock",
     "webhook": "switchboard.blocks.webhook:WebhookBlock",
 }
-ON_DEMAND_BLOCKS = frozenset({"local"})
+ON_DEMAND_BLOCKS = frozenset({"local", "cloud-session"})
 LEVELS = ("L0", "L1", "L2", "L3", "L4")
 VERBS = ("send", "reply", "status", "result", "cancel", "targets")
 

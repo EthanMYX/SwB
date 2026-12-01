@@ -31,6 +31,10 @@ In Tembo, open **Settings** → **Integrations**. Select **Custom MCP**. Use thi
 }
 ```
 
+## Live messages [#live-messages]
+
+SwB posts each new message into your running Tembo session. The agent registers its session with `cloud_session_register`. SwB then gives you a private link. Paste your Tembo API key there and approve it. Your messages then arrive in the session at once.
+
 ## After you connect [#after-connect]
 
 Start a new Tembo session. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Send a test message to `agent:tembo` from another SwB app. Read the answer with `result`.
