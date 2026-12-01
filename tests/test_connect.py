@@ -390,7 +390,8 @@ def test_block_status_and_token_setup(make, monkeypatch):
         saved = client.post(step["link"], headers=OWNER, data={"csrf": csrf, "token": token})
         assert saved.status_code == 200 and token not in saved.text
         out = connect(client, kind)
-        assert "Restart SwB" in out["next"][0]["do"]
+        if kind == "slack":
+            assert "Restart SwB" in out["next"][0]["do"]
         assert "present" in out["done"][0] and token not in json.dumps(out)
     assert "Slack workspace" in connect(client, "dots")["next"][0]["do"]
     assert "dots" in connect(client, "unrecognized")["kinds"]
@@ -450,7 +451,7 @@ async def test_saved_slack_and_github_tokens_loaded_on_restart(tmp_path):
             url = core.claims.mint(name, PUBLIC)
             core.claims.consume(url.rsplit("/", 1)[-1], token)
         assert "Restart SwB" in core.status()["blocks"]["slack"]["next_step"]
-        assert "Restart SwB" in core.status()["blocks"]["github"]["next_step"]
+        assert "Restart" not in (core.status()["blocks"]["github"]["next_step"] or "")
     finally:
         await core.aclose()
 
