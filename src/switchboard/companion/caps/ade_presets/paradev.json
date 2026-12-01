@@ -1,0 +1,25 @@
+{
+  "name": "paradev",
+  "caller_env": "SUPERSET_WORKSPACE_ID",
+  "caller_error": "Run the companion in a Paradev workspace terminal.",
+  "environment": ["SUPERSET_ORGANIZATION_ID"],
+  "available": {
+    "argv": ["paradev", "--version"]
+  },
+  "list": {
+    "argv": ["paradev", "sessions", "list", "--workspace", "{caller}", "--local", "--limit", "16", "--json"],
+    "sessions": "",
+    "id": "sessionId",
+    "name": "title",
+    "dir": "",
+    "state": "status",
+    "states": {"starting": "working", "running": "working", "awaiting_input": "blocked", "idle": "idle",
+               "not_loaded": "ended", "offline": "ended", "dead": "ended"},
+    "where": {"live": true}
+  },
+  "send": {
+    "argv": ["paradev", "sessions", "send", "--workspace", "{caller}", "--session", "{session}",
+             "--local", {"option": "--prompt", "value": "{text}"}, "--json"],
+    "expect": {"sessionId": "{session}"}
+  }
+}

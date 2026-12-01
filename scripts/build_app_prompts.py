@@ -25,6 +25,11 @@ TRUST = (
 )
 GUIDE = "Read the setup guide at https://swb.one/docs/setup/{id} for reference.\n\n" + TRUST + "\n\n"
 OPEN_SESSIONS = {
+    "paradev": (
+        "Paradev chat session", "--cap ade --cap hooks",
+        "For Paradev, run the companion in a terminal of the Paradev workspace. "
+        "SwB then sends each message into an open chat session of that workspace and queues it behind a busy turn.",
+    ),
     "orchestrator": (
         "Orchestrator session", "--cap ade --cap hooks",
         "For Orchestrator, make sure the `ao` command runs on the device. Keep the Orchestrator app open. "

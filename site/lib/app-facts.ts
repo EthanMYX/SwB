@@ -25,7 +25,7 @@ export const appFacts = {
   paseo: ['pairing', 'session', 'companion'],
   herdr: ['pairing', 'session', 'companion'],
   rex: ['pairing', 'session', 'companion'],
-  paradev: ['oauthOrKey', 'inbox', 'computer'],
+  paradev: ['oauthOrKey', 'session', 'computer'],
   happy: ['oauthOrKey', 'inbox', 'computer'],
   orchestrator: ['oauthOrKey', 'session', 'computer'],
   devin: ['pairing', 'inbox', 'cloud'],
