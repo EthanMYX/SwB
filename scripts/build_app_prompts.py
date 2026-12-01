@@ -56,6 +56,7 @@ OPEN_SESSIONS = {
         "Set `SWB_OPENCODE_URL` to that server address. SwB then sends each message into the open OpenChamber session.",
     ),
 }
+SESSION_AGENTS = ("agent-of-empires", "bb", "claude-squad", "cmux", "emdash", "maestro", "orchestrator", "paradev", "traycer")
 LIVE = {
     "devin": ("Devin API key", "Set `account` to the Devin organization ID from Settings, Devin API.\n"),
     "tembo": ("Tembo API key", ""),
@@ -102,6 +103,10 @@ def coding_agent(base: str, app: str, name: str) -> str:
         label, option, note = OPEN_SESSIONS[app]
         text = text.replace("| --- | --- |\n", f"| --- | --- |\n| {label} | `{option}` |\n", 1)
         text = text.replace("\nA status hook runs a command", f"\n{note} To check it, send a test message from an owner session and see it in the open session.\n\nA status hook runs a command", 1)
+    if app in SESSION_AGENTS:
+        text = text.replace("\nA status hook runs a command", f"\nSwB delivers {name} session messages to the `{app}` mailbox. "
+                            f"Call `connect(what=\"agent-tool\", choose={{\"agent\":\"{app}\"}})` for the agent in the session. "
+                            "Use that key in its MCP settings.\n\nA status hook runs a command", 1)
     return text
 
 

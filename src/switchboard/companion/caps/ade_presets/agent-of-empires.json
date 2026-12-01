@@ -37,6 +37,7 @@
       "--",
       "{text}"
     ],
-    "output": "none"
+    "output": "none",
+    "timeout": 15
   }
 }

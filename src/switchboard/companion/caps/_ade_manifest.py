@@ -157,7 +157,7 @@ class Command:
 
 
 def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> tuple[Command, dict]:
-    default, maximum = {"available": (2, 3), "list": (3, 3), "check": (2, 2), "send": (3, 3),
+    default, maximum = {"available": (2, 3), "list": (3, 3), "check": (2, 2), "send": (3, 15),
                         "wait": (3, 5), "read": (3, 5)}[operation]
     options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt output",
                "wait": "expect", "read": "expect reply"}[operation]

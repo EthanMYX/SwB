@@ -47,6 +47,8 @@ Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridg
 
 For Orchestrator, make sure the `ao` command runs on the device. Keep the Orchestrator app open. SwB then sends each message into an open Orchestrator session and reads the Chat reply. To check it, send a test message from an owner session and see it in the open session.
 
+SwB delivers Orchestrator session messages to the `orchestrator` mailbox. Call `connect(what="agent-tool", choose={"agent":"orchestrator"})` for the agent in the session. Use that key in its MCP settings.
+
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 
 For Antigravity CLI, run it in a Rex pane to get messages in the open session. Use `--cap rex --cap hooks`. Set up the hook plugin with `swb hook antigravity --install-plugin`.
