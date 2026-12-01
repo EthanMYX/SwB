@@ -44,8 +44,8 @@ function DeployOption({ heading, children, secondary }: { heading: string; child
   return (
     <div className="flex min-w-0 flex-col gap-2" data-deploy-option>
       <h3 className="text-base font-semibold">{heading}</h3>
-      <div className="grid min-w-0" data-deploy-primary>{children}</div>
-      <div className="mt-auto grid min-w-0 content-start gap-2" data-deploy-secondary>{secondary}</div>
+      <div className="grid min-w-0 flex-1" data-deploy-primary>{children}</div>
+      <div className="grid min-w-0 gap-2" data-deploy-secondary>{secondary}</div>
     </div>
   );
 }
@@ -111,7 +111,6 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
                 <DeployProviders lang={lang} landing />
               </DeployOption>
             </div>
-            <Link className="swb-text-link mt-6 inline-block text-sm" href={`${localize(lang, '/docs/get-started')}#deploy-swb`} prefetch={false} data-deploy-start>{deploy.start}</Link>
           </section>
           <section className="border-t py-12 sm:py-16" data-landing-section aria-labelledby="landing-usage">
             <h2 id="landing-usage" className={sectionTitle}>{copy.usage.title}</h2>
