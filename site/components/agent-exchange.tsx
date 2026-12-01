@@ -47,7 +47,7 @@ function ExchangeWindow({ scene: { app, apps, title, messages }, lang, shown, ty
       if (previous) body.scrollTop += previous.offsetTop - lastMessageTop.current;
     }
     lastMessageTop.current = lastMessage(transcript)?.offsetTop ?? 0;
-    if (shown === 1 && !typing) return;
+    if (shown === messages.length && !typing) return;
     const bottom = transcriptOverflow(body, transcript);
     if (bottom > body.scrollTop) body.scrollTo({ top: bottom, behavior: 'smooth' });
   }, [shown, typing, messages.length]);
@@ -95,7 +95,7 @@ function ExchangeWindow({ scene: { app, apps, title, messages }, lang, shown, ty
           <div className="swb-win-history" ref={history}>
             {Array.from({ length: shown - start }, (_, i) => {
               const entry = start + i;
-              return renderMessage(messages[entry % messages.length], entry, shown > 1 && entry === shown - 1);
+              return renderMessage(messages[entry % messages.length], entry, shown > messages.length && entry === shown - 1);
             })}
             {typing && (
               <div className="swb-win-typing flex shrink-0 items-center gap-2" data-new="">
@@ -117,7 +117,7 @@ function ExchangeWindow({ scene: { app, apps, title, messages }, lang, shown, ty
 
 export function AgentExchange({ lang }: { lang: Locale }) {
   const grid = useRef<HTMLDivElement>(null);
-  const [counts, setCounts] = useState(() => exchangeScenes.map(() => 1));
+  const [counts, setCounts] = useState<number[]>(() => exchangeScenes.map(({ messages }) => messages.length));
   const [typing, setTyping] = useState<number | null>(null);
   useEffect(() => {
     const node = grid.current;
@@ -157,14 +157,18 @@ export function AgentExchange({ lang }: { lang: Locale }) {
       timer = undefined;
       wait = Math.max(0, due - performance.now());
     };
-    const sync = () => (active() ? schedule() : pause());
+    const sync = () => {
+      node.toggleAttribute('data-playing', active());
+      if (active()) schedule();
+      else pause();
+    };
     const reset = () => {
       pause();
       turn = 0;
       phase = 'type';
       wait = FIRST_BEAT;
       setTyping(null);
-      setCounts(exchangeScenes.map(() => 1));
+      setCounts(exchangeScenes.map(({ messages }) => messages.length));
       sync();
     };
     const observer = new IntersectionObserver(([entry]) => {

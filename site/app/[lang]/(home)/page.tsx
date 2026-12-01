@@ -87,7 +87,11 @@ export default async function Landing({ params }: PageProps<'/[lang]'>) {
             </section>
           </HeroMotion>
           <section className="py-12 sm:py-16" data-landing-section aria-labelledby="landing-demos">
-            <h2 id="landing-demos" className={sectionTitle}>{copy.positioning.title}</h2>
+            <h2 id="landing-demos" className={`${sectionTitle} text-balance [word-break:keep-all]`}>
+              {copy.positioning.title.includes('・')
+                ? copy.positioning.title.split(/(?<=・)/).map((part) => <span key={part} className="whitespace-nowrap">{part}</span>)
+                : copy.positioning.title}
+            </h2>
             <div className="mt-4 grid max-w-[60ch] gap-3 text-base leading-7 text-pretty text-fd-muted-foreground" data-landing-intro>
               {copy.positioning.intro.map(([lead, rest]) => (
                 <p key={lead}><strong className="font-semibold text-fd-foreground">{lead}</strong> {rest}</p>
