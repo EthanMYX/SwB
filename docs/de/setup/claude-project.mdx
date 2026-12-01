@@ -47,7 +47,7 @@ SwB zeigt **Routine saved** oder **Routine and project saved**. Sagen Sie dem Ko
 
 Der Koordinator ruft `connect(what="claude-project")` über einen SwB-Client mit uneingeschränktem Inhaberzugriff auf. SwB prüft den Block `claude-routine` und listet seine Routinen auf. Mit `project_list` kann der Koordinator Ihr SwB-Projekt finden.
 
-Der Koordinator fügt der Routine einen API-Trigger und den SwB-Connector hinzu. Er speichert den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten) mit dem Namen der Routine und dem Kurznamen des SwB-Projekts. Bei jedem Start ruft die Routine über den Connector `swb_guide` auf.
+Der Koordinator erstellt die Routine mit dem SwB-Connector. Er speichert den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten) mit dem Namen der Routine und dem Kurznamen des SwB-Projekts. Bei jedem Start ruft die Routine über den Connector `swb_guide` auf. Den Prompt einer bestehenden Routine ändern Sie selbst in Claude.
 
 Der Koordinator ruft `connect` erneut mit `fire_url`, `claude_project` und `project` in `choose` auf. SwB gibt einen Claim-Link zurück. Ein Claim-Link ist eine private SwB-Seite für Zugangsdaten. Dieser Link gilt einmalig und läuft nach 30 Minuten ab.
 
@@ -55,9 +55,17 @@ Wenn SwB ähnliche Projekte findet, bittet Sie der Agent, eines auszuwählen. F�
 
 ## Bestehende Routine aktualisieren
 
-Ersetzen Sie den alten Prompt einmalig durch den [kurzen SwB-Prompt](/de/docs/connect#anleitung-für-agenten). Setzen Sie den Namen der Routine und den Kurznamen ihres SwB-Projekts ein.
+Aktualisieren Sie eine bestehende Routine in Claude. Öffnen Sie die Routine über die [Routines-Seite](https://claude.ai/code/routines) oder über das Projekt. Öffnen Sie das Menü neben dem Namen der Routine. Wählen Sie **Edit**.
 
-Senden Sie eine Testnachricht, um den neuen Prompt zu prüfen.
+Fügen Sie im Bearbeitungsformular den SwB-Connector hinzu. Ersetzen Sie den Prompt durch diese drei Zeilen. Setzen Sie den Namen der Routine für `<agent>` und den Kurznamen ihres SwB-Projekts für `<project>` ein.
+
+```text
+You are <agent>.
+Your SwB project is <project>.
+On every wake, call swb_guide and follow its guidance.
+```
+
+Speichern Sie die Routine. Senden Sie eine Testnachricht, um den neuen Prompt zu prüfen.
 
 ## Zugangsdaten
 
