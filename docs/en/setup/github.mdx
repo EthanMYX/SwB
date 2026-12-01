@@ -102,7 +102,7 @@ blocks:
         project: demo
 ```
 
-Restart SwB after saving the webhook secret and updating the routes.
+SwB uses the webhook secret as soon as you save it. Restart SwB after you update the routes.
 
 The agent calls `connect(what="github")` again for any remaining App ID or private key links. To switch from an existing personal access token to an App, it selects `choose={"credential":"app"}`.
 
@@ -128,7 +128,7 @@ On GitHub, open the app settings → **Advanced** → **Recent deliveries**. Ope
 
 ## Fix problems
 
-For a signature error, follow [Set the webhook secret](#set-the-webhook-secret) to generate a new secret. Enter it in the GitHub App settings. Ask your agent to call `connect(what="github", choose={"replace":"secret"})`. Save the same secret through the claim link. Restart SwB. Send the event again from **Recent deliveries**.
+For a signature error, follow [Set the webhook secret](#set-the-webhook-secret) to generate a new secret. Enter it in the GitHub App settings. Ask your agent to call `connect(what="github", choose={"replace":"secret"})`. Save the same secret through the claim link. Send the event again from **Recent deliveries**.
 
 If `connect` asks for **Issues** write access, open the app settings → **Permissions & events**. Set **Issues** to **Read & write** and accept the change on the installation.
 

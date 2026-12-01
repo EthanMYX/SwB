@@ -205,7 +205,7 @@ blocks:
 
 Use the agent name that `switchboard_status` shows. Add one grant for each agent. Use the same workspace label in the workspace entry and the grant. For the account-only manifest, add `user_only: true` next to `team_id`. Remove `bot` from `identities`. Set the grant to `[user]`.
 
-Restart SwB when `connect` asks. The agent can check each Slack identity with `slack_workspaces`. An identity is the bot or your account.
+SwB uses the saved tokens at once. The agent can check each Slack identity with `slack_workspaces`. An identity is the bot or your account.
 
 ## Credentials
 
