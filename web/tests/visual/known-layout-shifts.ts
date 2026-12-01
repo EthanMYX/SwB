@@ -3,13 +3,15 @@ const inboxList: Readonly<Record<number, number>> = { 375: 0.37, 768: 0.22, 1024
 
 const layoutPassB: Readonly<Record<string, Readonly<Record<number, number>>>> = {
   "busy/about": { 375: 0.43, 768: 0.35 },
-  "busy/agents": { 375: 0.15, 768: 0.15, 1024: 0.16, 1440: 0.095, 1920: 0.075 },
+  "busy/agents": { 375: 0.54, 768: 0.51, 1024: 0.48, 1440: 0.36, 1920: 0.28 },
+  "empty/agents": { 375: 0.06 },
   "busy/agent-routine": agentSheet,
   "busy/agent-grok-routine": agentSheet,
   "busy/agent-captain": agentSheet,
   "busy/agent-dot": agentSheet,
-  "busy/agent-key": agentSheet,
-  "busy/agent-mailbox": agentSheet,
+  "busy/agent-key": { ...agentSheet, 375: 0.07 },
+  "busy/agent-mailbox": { ...agentSheet, 375: 0.09 },
+  "busy/agent-revoke-confirm": { 375: 0.09 },
   "busy/connections-discord": { 375: 0.38, 768: 0.18, 1024: 0.17, 1440: 0.115 },
   "busy/connections-slack": { 375: 0.38, 768: 0.18, 1024: 0.17, 1440: 0.115 },
   "busy/connections-telegram": { 375: 0.23, 768: 0.10, 1024: 0.09 },

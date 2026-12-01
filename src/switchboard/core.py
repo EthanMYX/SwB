@@ -32,6 +32,7 @@ from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockRefused, Call, on_demand_blocks
 from .blocks import load as load_block
+from .access_store import AccessStore
 from .registrations import Registrations
 from .claims import ClaimError, Claims
 from .chat_routing import RoutingStore
@@ -154,6 +155,7 @@ class Switchboard:
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
         self.agents = Agents.build(self.cfg.agents, [a for t in types.values() for a in t.manifest.agents])
         self.projects.link_keys = tuple(dict.fromkeys([*self.agents.link_keys(), *(k for t in types.values() for k in t.manifest.link_keys)]))
+        self.access = AccessStore(self.store, self.cfg)
         self.connections = Connections(self.store, self.cfg.key_scopes)
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
@@ -163,6 +165,7 @@ class Switchboard:
         self.companions = Companions(self.store, self.audit, self)
         self.hook_wake = HookWake(self)
         self.store.x("CREATE TABLE IF NOT EXISTS conversation_turns (root TEXT PRIMARY KEY, turns INTEGER NOT NULL, paused_at REAL)")
+        self.store.x("CREATE TABLE IF NOT EXISTS target_aliases (alias TEXT PRIMARY KEY, target TEXT NOT NULL, set_by TEXT, set_at REAL)")
         self.visibility = Visibility(self.cfg.visibility, self.store)
         self.auth = Auth(self.cfg, self.store, http=oauth_http, access_verifier=access_verifier, secret=self._secret(), agents=self.agents,
                          connections=self.connections)
@@ -1199,7 +1202,9 @@ class Switchboard:
         return sorted(out, key=lambda t: (tgt.rank(t, prio), t["address"]))
 
     def slug_map(self, targets: list[dict[str, Any]], aliases: dict[str, str] | None = None) -> dict[str, dict[str, Any]]:
-        return dict(tgt.by_slug(targets, self.cfg.targets.get("priority") or (), {**(self.cfg.targets.get("aliases") or {}), **(aliases or {})}))
+        stored = {r["alias"]: r["target"] for r in self.store.q("SELECT alias, target FROM target_aliases ORDER BY alias")}
+        return dict(tgt.by_slug(targets, self.cfg.targets.get("priority") or (),
+                                {**stored, **(self.cfg.targets.get("aliases") or {}), **(aliases or {})}))
 
     def target_agents(self, address: Address) -> set[str]:
         if address.block == "agent":

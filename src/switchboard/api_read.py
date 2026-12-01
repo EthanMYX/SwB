@@ -160,7 +160,10 @@ async def health(request: Request) -> JSONResponse:
 
 async def routes(request: Request) -> JSONResponse:
     core = request.app.state.core
-    configured = core.routes.list()
+    return JSONResponse({"routes": await route_items(core, core.routes.list())})
+
+
+async def route_items(core: Any, configured: list[Any]) -> list[dict[str, Any]]:
     captains = await captain_targets(core, (route.destination for route in configured if route.target.get("captain")))
     items = []
     for route in configured:
@@ -178,7 +181,7 @@ async def routes(request: Request) -> JSONResponse:
             "target": {"destination": route.destination, "kind": kind, "id": ident, "name": name},
             "defaults": defaults,
         })
-    return JSONResponse({"routes": items})
+    return items
 
 
 async def visibility(request: Request) -> JSONResponse:
@@ -376,10 +379,20 @@ async def _agents(core: Any) -> dict[str, Any]:
                        "claim_url": f"/routines/claim/owner/{row['registration']}",
                        "created_at": iso(row["created_at"]), "expires_at": iso(row["expires_at"]),
                        "new_project": _scalars(new_project, "name", "description") if isinstance(new_project, dict) else None})
+    aliases: dict[str, list[str]] = {}
+    for alias in core.store.q("SELECT alias, target FROM target_aliases ORDER BY alias"):
+        aliases.setdefault(alias["target"], []).append(alias["alias"])
+    for row in routines:
+        row["visibility_resource"] = f"target:{row['name']}"
+        row["address"] = f"{row['block']}:routine:{row['name']}"
+        row["aliases"] = aliases.get(row["address"], [])
     for row in [*routines, *claims]:
         row["registrant"] = registrant(core, row.get("created_by"))
     keys = [{**_fields(k, "id", "agent", "project", "client", "created_by"), "created_at": iso(k["created_at"]),
-             "last_used_at": iso(k["last_used_at"]), "registrant": registrant(core, k["created_by"], legacy_delegate=True)}
+             "last_used_at": iso(k["last_used_at"]), "registrant": registrant(core, k["created_by"], legacy_delegate=True),
+             "aliases": aliases.get(f"agent:{k['agent']}", []),
+             "access": {kind: None if (limits := getattr(core.cfg, f"key_{kind}").get(k["agent"])) is None else list(limits)
+                        for kind in ("scopes", "tools", "targets")}}
             for k in core.connections.list()]
     discovered: dict[str, list[dict[str, Any]]] = {"captain": [], "dot": []}
     configured_routes = core.routes.list()
@@ -414,6 +427,8 @@ async def _agents(core: Any) -> dict[str, Any]:
                 "last_seen_at": target.get("last_seen_at"),
                 "online": core.blocks[target["block"]].online,
                 "visibility": show(core.visibility.rule(*(f"target:{s}" for s in slugs))) if slugs else show(core.visibility.defaults["target"]),
+                **({"visibility_resource": f"target:{slugs[0]}"} if slugs else {}),
+                "aliases": aliases.get(target["address"], []),
             })
     return {"routines": routines, "keys": keys, "pending_claims": claims, "captains": discovered["captain"], "dots": discovered["dot"],
             "static_keys": [k.name for k in core.cfg.static_keys]}
