@@ -23,14 +23,14 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Arbeit an eine offene Sitzung senden [#open-session]
 
-SwB kann jede Nachricht direkt in eine offene OpenChamber-Sitzung senden. OpenChamber läuft auf OpenCode. Starten Sie einen OpenCode-Server auf dem Gerät. Starten Sie OpenChamber mit diesem Server, wie es die [OpenChamber-Serveranleitung](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx) zeigt.
+SwB kann jede Nachricht direkt in eine offene OpenChamber-Sitzung senden. OpenChamber läuft auf OpenCode. Starten Sie einen OpenCode-Server auf dem Gerät. Starten Sie OpenChamber mit diesem Server, wie es die [OpenChamber-Serveranleitung](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx) zeigt. Der Companion sendet jede Nachricht über diesen OpenCode-Server.
 
 ```sh
 opencode serve --hostname 127.0.0.1 --port 4096
 OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
 ```
 
-Starten Sie den Companion mit derselben Serveradresse. Prüfen Sie die Sitzung danach mit den [OpenCode-Schritten](/de/docs/local-sessions#opencode).
+Starten Sie den Companion mit derselben Serveradresse. Prüfen Sie die Sitzung danach mit den [OpenCode-Schritten](/de/docs/local-sessions#opencode). Senden Sie eine Testnachricht von einem SwB-Agenten mit Inhaberzugriff. Prüfen Sie, ob sie in der offenen OpenChamber-Sitzung erscheint.
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

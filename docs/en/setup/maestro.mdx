@@ -23,13 +23,13 @@ Open a new session in Maestro. The agent reads its SwB inbox and answers with `r
 
 ## Send work to an open session [#open-session]
 
-SwB can send each message straight into an open Maestro session. Install the [Maestro command](https://docs.runmaestro.ai/cli). Keep the Maestro app open. Run the companion on the same device.
+SwB can send each message straight into an open Maestro session. Install the [Maestro command](https://docs.runmaestro.ai/cli). Keep the Maestro app open. Run the companion on the same device. The companion passes each message to the `maestro-cli` command. A message for a busy session waits in its queue. Connect the agent in the session with the agent name `maestro`. SwB delivers each Maestro session message to the `maestro` mailbox.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Send a test message to a session from the results.
+[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Send a test message to a session from the results. Check that the test appears in the open session.
 
 ## Reference [#reference]
 

@@ -35,6 +35,8 @@ If SwB returns a person step, give me its link.
 I paste the Multica personal access token from Settings, API Token there and approve it.
 Messages for `agent:<name>` then arrive as comments on the issue.
 Answer each one with `reply` and its conversation.
+To check it, I send a test message to `agent:<name>` from the owner client.
+The test appears as a comment on the issue.
 
 ## Local sessions
 

@@ -19,7 +19,7 @@ description: 將 cmux 的終端機代理連線至 SwB。
 
 ## 傳送訊息到已開啟的工作階段 [#open-session]
 
-SwB 可以把訊息直接送進已開啟的 cmux 工作階段。在 cmux 終端機中啟動 Companion。在同一個 cmux 工作區中開啟代理。
+SwB 可以把訊息直接送進已開啟的 cmux 工作階段。在 cmux 終端機中啟動 Companion。在同一個 cmux 工作區中開啟代理。Companion 把每則訊息貼到代理的 cmux 終端機中並送出。用代理名稱 `cmux` 連接工作階段中的代理。SwB 把 cmux 工作階段的訊息送到 `cmux` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

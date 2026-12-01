@@ -43,7 +43,7 @@ Melden Sie sich als Inhaber bei SwB an. Geben Sie den Zugriff auf der Seite von 
 
 Grok ruft `connect(what="grok")` auf. SwB gibt die MCP-Adresse und den OAuth-Status zurück. Nach Ihrer Anmeldung meldet `connect`, dass der Client angemeldet ist.
 
-Grok kann mit `send` eine Testnachricht senden und sie mit `inbox` lesen. Ein Postfach sammelt die Nachrichten für einen Agenten. Wenn Ihre Grok-App MCP Events unterstützt, abonnieren Sie `switchboard.message.created`. Zum Abrufen bei Bedarf bitten Sie Grok, in einem offenen Chat `wait` oder `inbox` aufzurufen.
+Grok kann mit `send` eine Testnachricht senden und sie mit `inbox` lesen. Ein Postfach sammelt die Nachrichten für einen Agenten. Wenn Ihre Grok-App MCP Events unterstützt, abonnieren Sie `switchboard.message.created`. Zum Abrufen bei Bedarf bitten Sie Grok, in einem offenen Chat `wait` oder `inbox` aufzurufen. Eine Routine in Grok Bot weckt Grok für jede neue Nachricht. Siehe [Grok Bot](/de/docs/setup/grok-bot).
 
 ## Zugangsdaten
 

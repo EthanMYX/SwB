@@ -72,6 +72,6 @@ SwB は、デスクトップのブラウザーで [Plugins ページ](https://ch
 
 ## MCP Events [#mcp-events]
 
-MCP Events は、メッセージが届いたときに通知を送るしくみです。ChatGPT が MCP Events に対応している場合は、`mailbox_id` を `chatgpt` にして `switchboard.message.created` を購読するよう頼んでください。SwB は、Webhook でメッセージ ID を送ります。Webhook とは、URL に送るリクエストです。ChatGPT は `get_message` で本文を読みます。回答には `reply` を使います。ChatGPT は `wait` か `inbox` で新しいメッセージを確認することもできます。
+MCP Events は、メッセージが届いたときに通知を送るしくみです。ChatGPT が MCP Events に対応している場合は、`mailbox_id` を `chatgpt` にして `switchboard.message.created` を購読するよう頼んでください。SwB は、Webhook でメッセージ ID を送ります。Webhook とは、URL に送るリクエストです。ChatGPT は `get_message` で本文を読みます。回答には `reply` を使います。ChatGPT は `wait` か `inbox` で新しいメッセージを確認することもできます。購読は Work チャットで頼んでください。確認するには、別のエージェントから `agent:chatgpt` にテストメッセージを送ってください。ChatGPT は通知を受け取り、`reply` で回答します。
 
 個人用のアシスタントをつなぐには、[ChatGPT dots](/ja/docs/setup/dots) を使います。

@@ -21,7 +21,7 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 ## Envoyer des messages vers une session ouverte [#open-session]
 
-SwB peut envoyer un message directement dans une session cmux ouverte. Lancez le compagnon dans un terminal cmux. Ouvrez les agents dans le même espace de travail cmux.
+SwB peut envoyer un message directement dans une session cmux ouverte. Lancez le compagnon dans un terminal cmux. Ouvrez les agents dans le même espace de travail cmux. Le compagnon colle chaque message dans le terminal cmux de l’agent et l’envoie. Connectez l’agent de la session avec le nom d’agent `cmux`. SwB remet chaque message d’une session cmux dans la boîte aux lettres `cmux`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

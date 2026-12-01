@@ -25,13 +25,13 @@ Paradev で新しいセッションを開いてください。エージェント
 
 ## 開いているセッションに作業を送る [#open-session]
 
-SwB は、開いている Paradev のセッションへメッセージを直接送れます。[Paradev のコマンド](https://docs.paradev.com/cli/getting-started)をインストールしてください。Paradev のワークスペースでターミナルを開いてください。そのターミナルでコンパニオンを起動してください。SwB はそのワークスペースのチャットセッションへ作業を送ります。
+SwB は、開いている Paradev のセッションへメッセージを直接送れます。[Paradev のコマンド](https://docs.paradev.com/cli/getting-started)をインストールしてください。Paradev のワークスペースでターミナルを開いてください。そのターミナルでコンパニオンを起動してください。SwB はそのワークスペースのチャットセッションへ作業を送ります。コンパニオンは、各メッセージを `paradev` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。セッション内のエージェントは、エージェント名 `paradev` で接続してください。SwB は、Paradev のセッション宛てのメッセージを `paradev` のメールボックスに届けます。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。
+[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。テストメッセージが開いているセッションに表示されることを確認してください。
 
 ## リファレンス [#reference]
 

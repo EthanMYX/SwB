@@ -19,7 +19,7 @@ description: 將 Claude Squad 的終端機代理連線至 SwB。
 
 ## 傳送訊息到已開啟的工作階段 [#open-session]
 
-SwB 可以把訊息直接送進已開啟的 Claude Squad 工作階段。在同一台電腦上安裝 tmux。在這台電腦上啟動 Companion。
+SwB 可以把訊息直接送進已開啟的 Claude Squad 工作階段。在同一台電腦上安裝 tmux。在這台電腦上啟動 Companion。Companion 把每則訊息貼到代理的 tmux 工作階段中，然後按 Enter。用代理名稱 `claude-squad` 連接工作階段中的代理。SwB 把 Claude Squad 工作階段的訊息送到 `claude-squad` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

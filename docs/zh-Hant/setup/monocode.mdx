@@ -21,6 +21,10 @@ description: 將 MonoCode 的終端機代理連線至 SwB。
 
 在 MonoCode 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
 
+## 新訊息 [#new-messages]
+
+SwB 把每則新訊息存入代理的信箱。信箱會為單一代理保存訊息。代理在開啟中的 MonoCode 工作階段裡用 `wait` 或 `inbox` 讀取新訊息。要檢查連線，請代理呼叫 `setup_test`。代理呼叫 `inbox` 時，測試訊息就會出現。
+
 ## 參考 [#reference]
 
 若要進一步了解 MonoCode，請造訪 [usemono.dev](https://usemono.dev)。

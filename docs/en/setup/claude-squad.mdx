@@ -19,7 +19,7 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 ## Send messages to an open session [#open-session]
 
-SwB can send a message straight into an open Claude Squad session. Install tmux on the same computer. Run the companion on that computer.
+SwB can send a message straight into an open Claude Squad session. Install tmux on the same computer. Run the companion on that computer. The companion pastes each message into the tmux session of the agent and presses Enter. Connect the agent in the session with the agent name `claude-squad`. SwB delivers each Claude Squad session message to the `claude-squad` mailbox.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

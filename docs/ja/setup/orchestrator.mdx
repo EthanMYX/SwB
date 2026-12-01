@@ -25,13 +25,13 @@ Orchestrator で新しいセッションを開いてください。エージェ�
 
 ## 開いているセッションに作業を送る [#open-session]
 
-SwB は、開いている Orchestrator のセッションへメッセージを直接送れます。[Orchestrator のコマンド](https://orchestrator.inc/docs/cli)をインストールしてください。Orchestrator アプリを開いたままにしてください。同じデバイスでコンパニオンを起動してください。
+SwB は、開いている Orchestrator のセッションへメッセージを直接送れます。[Orchestrator のコマンド](https://orchestrator.inc/docs/cli)をインストールしてください。Orchestrator アプリを開いたままにしてください。同じデバイスでコンパニオンを起動してください。コンパニオンは、各メッセージを `ao` コマンドに渡します。SwB は Chat の返信を読み取ります。セッション内のエージェントは、エージェント名 `orchestrator` で接続してください。SwB は、Orchestrator のセッション宛てのメッセージを `orchestrator` のメールボックスに届けます。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。
+[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。テストメッセージが開いているセッションに表示されることを確認してください。
 
 ## リファレンス [#reference]
 

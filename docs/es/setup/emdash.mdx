@@ -21,7 +21,7 @@ Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene 
 
 ## Enviar mensajes a una sesión abierta [#open-session]
 
-SwB puede enviar un mensaje directamente a una sesión abierta de Emdash. Activa las [sesiones de tmux](https://emdash.com/docs/tmux-sessions) en los ajustes de Emdash. Instala tmux en el mismo ordenador. Ejecuta Companion en ese ordenador.
+SwB puede enviar un mensaje directamente a una sesión abierta de Emdash. Activa las [sesiones de tmux](https://emdash.com/docs/tmux-sessions) en los ajustes de Emdash. Instala tmux en el mismo ordenador. Ejecuta Companion en ese ordenador. Companion pega cada mensaje en la sesión de tmux de Emdash y pulsa Enter. Conecta el agente de la sesión con el nombre de agente `emdash`. SwB entrega cada mensaje de una sesión de Emdash en el buzón `emdash`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

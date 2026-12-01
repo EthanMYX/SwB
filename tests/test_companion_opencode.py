@@ -85,6 +85,7 @@ class Server:
         self.wait_started = asyncio.Event()
         self.wait_finished = asyncio.Event()
         self.wait_cancelled = asyncio.Event()
+        self.html_doc = False
 
     def wrap(self, value):
         return value if self.legacy else {"data": value}
@@ -92,8 +93,10 @@ class Server:
     async def handle(self, request):
         self.requests.append(request)
         path = request.url.path
-        if path == "/doc":
+        if path == ("/openapi.json" if self.html_doc else "/doc"):
             return httpx.Response(200, json={"openapi": "3.1.0", "paths": self.paths})
+        if path == "/doc":
+            return httpx.Response(200, text="<!doctype html>", headers={"content-type": "text/html"})
         if path == self.sessions:
             if request.url.params.get("cursor"):
                 return httpx.Response(200, json={"data": [{**self.info, "id": "ses_page2"}]})
@@ -492,3 +495,10 @@ async def test_reconnect_reports_sessions_removed_while_offline(fixture, context
         assert (payload["session"], payload["state"]) == (SESSION, "ended")
         assert not monitor.pending([f"opencode:{SESSION}"])
         assert len(server.streams) == 2
+
+
+async def test_discovery_reads_openapi_json_when_doc_serves_the_web_app(fixture, context):
+    cap, server, _ = fixture()
+    server.html_doc = True
+    assert [item["session"] for item in (await cap.invoke("list", {}, context))["sessions"]] == [SESSION]
+    assert [request.url.path for request in server.requests][:2] == ["/doc", "/openapi.json"]

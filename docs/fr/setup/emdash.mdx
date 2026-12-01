@@ -21,7 +21,7 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 ## Envoyer des messages vers une session ouverte [#open-session]
 
-SwB peut envoyer un message directement dans une session Emdash ouverte. Activez les [sessions tmux](https://emdash.com/docs/tmux-sessions) dans les réglages d’Emdash. Installez tmux sur le même ordinateur. Lancez le compagnon sur cet ordinateur.
+SwB peut envoyer un message directement dans une session Emdash ouverte. Activez les [sessions tmux](https://emdash.com/docs/tmux-sessions) dans les réglages d’Emdash. Installez tmux sur le même ordinateur. Lancez le compagnon sur cet ordinateur. Le compagnon colle chaque message dans la session tmux d’Emdash et appuie sur Entrée. Connectez l’agent de la session avec le nom d’agent `emdash`. SwB remet chaque message d’une session Emdash dans la boîte aux lettres `emdash`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

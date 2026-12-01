@@ -21,7 +21,7 @@ Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene 
 
 ## Enviar mensajes a una sesión abierta [#open-session]
 
-SwB puede enviar un mensaje directamente a una sesión abierta de Agent of Empires. Instala el comando `aoe` en el mismo ordenador. Ejecuta Companion en ese ordenador.
+SwB puede enviar un mensaje directamente a una sesión abierta de Agent of Empires. Instala el comando `aoe` en el mismo ordenador. Ejecuta Companion en ese ordenador. Companion pasa cada mensaje al comando `aoe send`. Conecta el agente de la sesión con el nombre de agente `agent-of-empires`. SwB entrega cada mensaje de una sesión de Agent of Empires en el buzón `agent-of-empires`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

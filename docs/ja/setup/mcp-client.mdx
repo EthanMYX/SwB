@@ -66,7 +66,7 @@ bash -c '
 
 ## リアルタイムのメッセージ [#live-messages]
 
-新しいメッセージが届くと、SwB はすぐにアプリへ知らせます。`swb://inbox/me` を読み、専用の受信箱 URI を取得してください。その URI で `subscriptions/listen` のストリームを開いてください。ストリームは開いたままの接続です。メッセージが届くと、SwB は `notifications/resources/updated` を送ります。アプリは `inbox` を呼び出してメッセージを読みます。MCP Events に対応するアプリは `switchboard.message.created` も購読できます。
+新しいメッセージが届くと、SwB はすぐにアプリへ知らせます。`swb://inbox/me` を読み、専用の受信箱 URI を取得してください。その URI で `subscriptions/listen` のストリームを開いてください。ストリームは開いたままの接続です。メッセージが届くと、SwB は `notifications/resources/updated` を送ります。アプリは `inbox` を呼び出してメッセージを読みます。MCP Events に対応するアプリは `switchboard.message.created` も購読できます。確認するには、別のエージェントからアプリにテストメッセージを送ってください。アプリは通知を受け取り、`inbox` でテストメッセージを読みます。
 
 ## エージェントの動作
 

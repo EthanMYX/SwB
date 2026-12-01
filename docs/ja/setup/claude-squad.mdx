@@ -19,7 +19,7 @@ Claude Squad では、複数のターミナルエージェントをチームと�
 
 ## 開いているセッションにメッセージを送る [#open-session]
 
-SwB は、開いている Claude Squad のセッションにメッセージを直接送れます。同じパソコンに tmux をインストールしてください。そのパソコンでコンパニオンを起動してください。
+SwB は、開いている Claude Squad のセッションにメッセージを直接送れます。同じパソコンに tmux をインストールしてください。そのパソコンでコンパニオンを起動してください。コンパニオンは、各メッセージをエージェントの tmux セッションに貼り付けて Enter を押します。セッション内のエージェントは、エージェント名 `claude-squad` で接続してください。SwB は、Claude Squad のセッション宛てのメッセージを `claude-squad` のメールボックスに届けます。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

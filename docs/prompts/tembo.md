@@ -58,6 +58,8 @@ If SwB returns a person step, give me its link.
 I paste the Tembo API key there and approve it.
 Messages for `agent:tembo` then arrive in the session.
 Answer each one with `reply` and its conversation.
+To check it, I send a test message to `agent:tembo` from the owner client.
+The test appears in this session.
 
 ## Check the connection
 

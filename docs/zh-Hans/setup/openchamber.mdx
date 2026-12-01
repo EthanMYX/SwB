@@ -23,14 +23,14 @@ description: 把 OpenChamber 中的智能体连接到 SwB。
 
 ## 向已打开的会话发送任务 [#open-session]
 
-SwB 可以把每条消息直接送入已打开的 OpenChamber 会话。OpenChamber 基于 OpenCode 运行。在设备上启动一个 OpenCode 服务器。按 [OpenChamber 服务器指南](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx)，用这个服务器启动 OpenChamber。
+SwB 可以把每条消息直接送入已打开的 OpenChamber 会话。OpenChamber 基于 OpenCode 运行。在设备上启动一个 OpenCode 服务器。按 [OpenChamber 服务器指南](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx)，用这个服务器启动 OpenChamber。Companion 通过这台 OpenCode 服务器发送每条消息。
 
 ```sh
 opencode serve --hostname 127.0.0.1 --port 4096
 OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
 ```
 
-用同一个服务器地址启动 Companion。然后按 [OpenCode 步骤](/zh-Hans/docs/local-sessions#opencode)检查会话。
+用同一个服务器地址启动 Companion。然后按 [OpenCode 步骤](/zh-Hans/docs/local-sessions#opencode)检查会话。从 SwB 所有者智能体发送一条测试消息。确认它出现在已打开的 OpenChamber 会话中。
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
