@@ -148,6 +148,10 @@ class ClaimUnavailable(ClaimError):
     pass
 
 
+def _refuse_reveal(value: str) -> None:
+    raise ClaimInputError("Open the link to see the secret")
+
+
 def _key(store: Store) -> bytes:
     if store.path == ":memory:":
         return Fernet.generate_key()
@@ -214,6 +218,7 @@ class Claims:
             db.execute("UPDATE secrets SET code_hash = NULL, expires_at = NULL WHERE code_hash IS NOT NULL")
 
         store.tx(migrate)
+        self.register_kind("reveal", _refuse_reveal)
 
     def _encrypt(self, value: str) -> bytes:
         if self._cipher is None:
@@ -325,6 +330,18 @@ class Claims:
             return row["name"]
 
         return self.store.tx(save)
+
+    def reveal(self, code: str) -> str | None:
+        """Close a reveal link and return the secret it shows, once."""
+        digest = _digest(code)
+
+        def take(db: Any) -> str | None:
+            row = db.execute("DELETE FROM claim_links WHERE code_hash = ? AND expires_at > ? AND kind = 'reveal' RETURNING name",
+                             (digest, self.store.clock())).fetchone()
+            return None if row is None else row["name"]
+
+        name = self.store.tx(take)
+        return None if name is None else self.secret(name)
 
     def mint_group(self, title: str, fields: list[Field], public_url: str | None, provider: str = "") -> str:
         """One link whose form saves every field together, after each one is checked."""

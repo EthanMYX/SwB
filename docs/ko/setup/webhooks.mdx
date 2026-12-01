@@ -17,7 +17,7 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 
 메시지를 보내려면 수신자의 HTTPS 주소를 에이전트에게 알려 주세요. 에이전트가 발신 웹훅을 만듭니다. SwB는 수신자가 확인할 수 있도록 메시지에 서명합니다.
 
-소유자로 로그인한 다음 에이전트가 준 등록 링크를 여세요. 링크에서 시크릿을 저장하세요. 이벤트를 받으려면 발신 서비스의 설정에 SwB URL을 붙여 넣으세요. 메시지를 보내려면 등록 링크에서 수신자 URL을 저장하세요.
+소유자로 로그인한 다음 에이전트가 준 등록 링크를 여세요. `bearer`와 `path`에서는 SwB가 만든 시크릿이 링크에 한 번 표시됩니다. 그 시크릿을 발신 서비스에 복사하세요. 다른 방식에서는 링크에서 발신 서비스의 시크릿을 저장하세요. 이벤트를 받으려면 발신 서비스의 설정에 SwB URL을 붙여 넣으세요. 메시지를 보내려면 등록 링크에서 수신자 URL을 저장하세요.
 
 에이전트에게 `webhook_test`를 실행해 달라고 요청하세요. 테스트 이벤트나 메시지가 도착하는지 확인하세요.
 
@@ -38,7 +38,7 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 }
 ```
 
-`bearer`, `path`, `hmac-sha256`, `hmac-sha1`에는 32자 이상의 임의 시크릿을 사용하세요. 시크릿에는 서로 다른 문자가 10개 이상 들어가야 합니다.
+`bearer`와 `path`에서는 SwB가 64자의 임의 시크릿을 만듭니다. `hmac-sha256`, `hmac-sha1`에는 32자 이상의 임의 시크릿을 사용하세요. 시크릿에는 서로 다른 문자가 10개 이상 들어가야 합니다.
 
 SwB 주소에 Cloudflare Access를 쓴다면 `/hooks/*`의 [Cloudflare Access 정책](/ko/docs/cloudflare#cloudflare-access)을 **Bypass**로 설정하세요.
 
@@ -60,7 +60,7 @@ SwB는 내용을 `external`로 표시합니다. `external`은 SwB 외부에서 �
 
 주소, 횟수, 시크릿 상태를 보려면 `webhook_list`를 호출하세요. 폐기한 웹훅도 포함하려면 `include_revoked`를 `true`로 설정하세요.
 
-새 시크릿용 등록 링크를 받으려면 웹훅 이름으로 `webhook_rotate`를 호출하세요. 소유자로 SwB에 로그인하세요. 그다음 등록 링크를 여세요. 그곳에 새 시크릿을 저장하세요. 제공업체나 수신처에도 새 시크릿을 반영하세요. 경로 시크릿이면 제공업체의 URL을 업데이트하세요.
+새 시크릿용 등록 링크를 받으려면 웹훅 이름으로 `webhook_rotate`를 호출하세요. 소유자로 SwB에 로그인하세요. 그다음 등록 링크를 여세요. `bearer`와 `path`에서는 SwB가 만든 새 시크릿이 그곳에 표시됩니다. 다른 방식에서는 그곳에 새 시크릿을 저장하세요. 제공업체나 수신처에도 새 시크릿을 반영하세요. 경로 시크릿이면 제공업체의 URL을 업데이트하세요.
 
 새 시크릿을 저장한 뒤에도 이전 시크릿을 계속 유효하게 두려면 `grace_s`를 설정하세요. 유예 기간은 도구를 호출한 시점에 시작하고 최대 7일 동안 이어집니다. 발신 웹훅이면 시크릿을 바꾼 뒤 유예 기간 동안 SwB가 두 시크릿으로 모두 서명합니다. 수신처의 URL이 바뀌면 같은 등록 링크로 새 URL을 저장하세요.
 
@@ -183,9 +183,9 @@ SwB는 서명된 본문의 `webhookTimestamp`를 확인합니다. 기본 허용 
 
 | `verify` | 헤더 | 시크릿 출처 |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | 이 웹훅용으로 직접 만든 임의 시크릿 |
+| `bearer` | `Authorization: Bearer <secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
 
-`configuration.yaml`에 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)를 추가하세요. URL은 SwB가 준 주소로 설정하세요. 헤더 값 전체인 `Bearer <secret>`을 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/)의 `swb_webhook_auth`에 저장하세요. SwB 등록 링크에는 시크릿 값만 저장하세요.
+`configuration.yaml`에 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)를 추가하세요. URL은 SwB가 준 주소로 설정하세요. 헤더 값 전체인 `Bearer <secret>`을 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/)의 `swb_webhook_auth`에 저장하세요. SwB 등록 링크에는 시크릿 값만 표시됩니다.
 
 ```yaml
 rest_command:
@@ -202,7 +202,7 @@ rest_command:
 
 | `verify` | 헤더 | 시크릿 출처 |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | 이 웹훅용으로 직접 만든 임의 시크릿 |
+| `bearer` | `Authorization: Bearer <secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
 
 [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-Send-webhooks-in-Zap-workflows)에서 **Custom Request**를 고르세요. 메서드를 `POST`로 설정하세요. **Headers**에 `Authorization` 헤더를 추가하세요.
 
@@ -210,15 +210,11 @@ rest_command:
 
 | `verify` | 시크릿 위치 | 시크릿 출처 |
 | - | - | - |
-| `path` | `/hooks/<id>/<secret>` | 이 웹훅용으로 직접 만든 임의 시크릿 |
+| `path` | `/hooks/<id>/<secret>` | SwB가 이 웹훅용으로 만든 임의 시크릿 |
 
-URL만 호출할 수 있는 발신자에는 경로 검증을 사용하세요. OpenSSL로 임의 경로 시크릿을 만드세요.
+URL만 호출할 수 있는 발신자에는 경로 검증을 사용하세요. SwB가 임의 경로 시크릿을 만듭니다. 등록 링크에 한 번 표시됩니다.
 
-```sh
-openssl rand -hex 32
-```
-
-등록 링크로 시크릿을 저장하세요. URL 끝의 `<secret>`을 저장한 시크릿으로 바꾸세요. URL 전체를 시크릿처럼 다루세요. SwB는 접근 로그에서 경로 시크릿을 가립니다.
+URL 끝의 `<secret>`을 그 시크릿으로 바꾸세요. URL 전체를 시크릿처럼 다루세요. SwB는 접근 로그에서 경로 시크릿을 가립니다.
 
 IFTTT에서 [**Make a web request**](https://ifttt.com/maker_webhooks/actions/make_web_request)를 고르세요. 메서드를 `POST`로 설정하세요. 전체 URL을 입력하세요.
 

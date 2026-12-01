@@ -149,6 +149,8 @@
   "pages.claim.publicWebhook": "公開されている {protocol} の Webhook {term} を入力してください",
   "pages.claim.randomSecret": "{length} 文字以上で、異なる文字を {distinct} 種類以上含むランダムなシークレットを使ってください。",
   "pages.claim.restoreKeyFile": "元の {file} ファイルを復元してください。{product} を再起動してください。",
+  "pages.claim.reveal": "シークレットを表示",
+  "pages.claim.revealTitle": "シークレット",
   "pages.claim.save": "保存",
   "pages.claim.saveToken": "トークンを保存",
   "pages.claim.saveWebhook": "Webhook の {term} を保存",

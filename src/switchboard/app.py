@@ -401,6 +401,26 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
     async def claim_asset(request: Request) -> Response:
         return credentials.asset(request.path_params["name"])
 
+    async def reveal_claim(request: Request, code: str, claim: dict[str, Any], owner_key: bool) -> Response:
+        if request.method == "POST":
+            actor, _, _, refused = await claim_submission(request)
+            if refused is not None:
+                return refused
+        elif owner_key:
+            return pages.claim_page(credentials.claim_label(claim["label"]) or t("pages.claim.revealTitle"), "",
+                                    core.auth.csrf(f"claim:{code}"), owner_key=True, kind="reveal")
+        else:
+            owner, refused = await owner_page(request)
+            if refused is not None:
+                return refused
+            actor = f"admin:{owner.label}"
+        value = core.claims.reveal(code)
+        if value is None:
+            return claim_error(request, 410, "claim_unavailable", "Request a new link")
+        core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="secret_reveal",
+                          outcome="ok", target=claim["name"])
+        return pages.reveal_page(claim["label"], value)
+
     async def token_claim(request: Request) -> Response:
         from .chat import ChatBlock
 
@@ -421,6 +441,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                                           label=claim["label"], owner_key=owner_key,
                                           host=request.url.hostname or "", expires_at=claim["expires_at"],
                                           now=core.clock(), error=error, provider="matrix" if matrix else "")
+
+        if claim is not None and claim["kind"] == "reveal":
+            return await reveal_claim(request, code, claim, owner_key)
 
         if request.method != "POST":
             if group is None and claim is None and not owner_key:
