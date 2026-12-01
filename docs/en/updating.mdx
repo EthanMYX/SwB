@@ -114,8 +114,8 @@ swb up
 The [Compose setup](/docs/deploy#docker-compose) builds `swb:local` from the repository. Update the source in your local copy. Rebuild the SwB service in that folder.
 
 ```sh
-git fetch origin tag v1.1.0
-git switch --detach v1.1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -135,7 +135,7 @@ To use the published image with the repo's Compose file, add this to `compose.ov
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.1
 ```
 
 Pull the image. Start SwB with that image.
@@ -150,12 +150,12 @@ To return to 1.0.0, set `image` to `ghcr.io/zhehanzhang/swb:1.0.0`. Run the same
 If you used the [Docker install command](/docs/install), replace that container. Run these commands from the folder with its `.env` file. Use the same `swb-data` volume, which is the disk Docker keeps for SwB.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.1
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.0
+  ghcr.io/zhehanzhang/swb:1.1.1
 ```
 
 To return to 1.0.0, use `ghcr.io/zhehanzhang/swb:1.0.0` in both image commands.
@@ -165,8 +165,8 @@ To return to 1.0.0, use `ghcr.io/zhehanzhang/swb:1.0.0` in both image commands.
 Update the source checkout. Run the deploy script for your existing app. Replace `my-swb` with its name.
 
 ```sh
-git fetch origin tag v1.1.0
-git switch --detach v1.1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 sh deploy/fly.sh my-swb --existing
 ```
 

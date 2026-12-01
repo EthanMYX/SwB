@@ -20,22 +20,22 @@ Usa una carpeta vacía para tus archivos de SwB. La clave de propietario permite
     [Instala uv](https://docs.astral.sh/uv/getting-started/installation/). SwB necesita Python 3.12 o una versión posterior.
 
     ```bash
-    uvx swb-one==1.1.0 up
+    uvx swb-one==1.1.1 up
     ```
 
-    uvx descarga e inicia SwB. El enlace de inicio de sesión aparece en tu terminal. Es de un solo uso y caduca a los cinco minutos. Ábrelo para iniciar sesión. En los demás ejemplos, cambia el `swb` inicial por `uvx swb-one==1.1.0`.
+    uvx descarga e inicia SwB. El enlace de inicio de sesión aparece en tu terminal. Es de un solo uso y caduca a los cinco minutos. Ábrelo para iniciar sesión. En los demás ejemplos, cambia el `swb` inicial por `uvx swb-one==1.1.1`.
   </Tab>
   <Tab value="pipx">
     [Instala pipx](https://pipx.pypa.io/stable/how-to/install-pipx.html). SwB necesita Python 3.12 o una versión posterior.
 
     ```bash
-    pipx install swb-one==1.1.0
+    pipx install swb-one==1.1.1
     swb up
     ```
 
     pipx instala el comando `swb` para tu cuenta de usuario. El enlace de inicio de sesión aparece en tu terminal. Es de un solo uso y caduca a los cinco minutos. Ábrelo para iniciar sesión.
 
-    Si pipx usa una versión anterior de Python, usa `pipx install --python 3.12 swb-one==1.1.0`.
+    Si pipx usa una versión anterior de Python, usa `pipx install --python 3.12 swb-one==1.1.1`.
   </Tab>
   <Tab value="Docker">
     [Instala Docker](https://docs.docker.com/get-started/get-docker/).
@@ -44,7 +44,7 @@ Usa una carpeta vacía para tus archivos de SwB. La clave de propietario permite
     (umask 077; set -C; printf 'SWB_KEY_OWNER=%s\nSWB_PUBLIC_URL=http://localhost:8870\n' "$(openssl rand -hex 32)" > .env)
     docker run -d --name swb --env-file .env \
       -p 127.0.0.1:8870:8000 -v swb-data:/data \
-      ghcr.io/zhehanzhang/swb:1.1.0
+      ghcr.io/zhehanzhang/swb:1.1.1
     ```
 
     Estos comandos crean un archivo `.env` privado e inician el contenedor. La imagen guarda sus datos en `/data`. Ejecuta `docker exec swb swb login-link` para obtener un enlace de inicio de sesión. Para ejecutar otro comando de SwB dentro del contenedor, empieza el comando con `docker exec -it swb swb`.

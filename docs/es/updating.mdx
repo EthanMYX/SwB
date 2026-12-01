@@ -114,8 +114,8 @@ swb up
 La [configuración de Compose](/es/docs/deploy#docker-compose) compila la imagen `swb:local` a partir del código del repositorio. Actualiza el código desde tu copia del repositorio. Vuelve a compilar el servicio de SwB desde esa carpeta.
 
 ```sh
-git fetch origin tag v1.1.0
-git switch --detach v1.1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -135,7 +135,7 @@ Para usar la imagen publicada con el archivo de Compose del repositorio, añade 
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.0
+    image: ghcr.io/zhehanzhang/swb:1.1.1
 ```
 
 Descarga la imagen. Inicia SwB con esa imagen.
@@ -150,12 +150,12 @@ Para volver a la versión 1.0.0, cambia el valor de `image` a `ghcr.io/zhehanzha
 Si usaste el [comando de instalación con Docker](/es/docs/install), reemplaza el contenedor. Ejecuta estos comandos desde la carpeta que contiene su archivo `.env`. Reutiliza el volumen `swb-data`. Es el disco que Docker reserva para SwB.
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.0
+docker pull ghcr.io/zhehanzhang/swb:1.1.1
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.0
+  ghcr.io/zhehanzhang/swb:1.1.1
 ```
 
 Para volver a la versión 1.0.0, usa `ghcr.io/zhehanzhang/swb:1.0.0` en los dos comandos que indican una imagen.
@@ -165,8 +165,8 @@ Para volver a la versión 1.0.0, usa `ghcr.io/zhehanzhang/swb:1.0.0` en los dos 
 Actualiza tu copia del repositorio. Sustituye `my-swb` por el nombre de tu aplicación. Ejecuta el script de despliegue para esa aplicación.
 
 ```sh
-git fetch origin tag v1.1.0
-git switch --detach v1.1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 sh deploy/fly.sh my-swb --existing
 ```
 
