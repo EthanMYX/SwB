@@ -69,7 +69,7 @@ export const exchangeScenes: ExchangeScene[] = [
   {
     app: 'claude-code',
     apps: ['claude-code', 'slack'],
-    title: { en: "Claude Code picks up a Slack thread", 'zh-Hans': "Claude Code 接手一条 Slack 消息列", 'zh-Hant': "Claude Code 接手一則 Slack 討論串", es: "Claude Code atiende un hilo de Slack", fr: "Claude Code reprend un fil Slack", de: "Claude Code übernimmt einen Slack-Thread", ko: "Claude Code가 Slack 스레드를 맡아요", ja: "Claude Code が Slack のスレッドを担当" },
+    title: { en: "Claude Code picks up a Slack thread", 'zh-Hans': "Claude Code 接手一条 Slack 消息列", 'zh-Hant': "Claude Code 接手一則 Slack 討論串", es: "Claude Code atiende un hilo de Slack", fr: "Claude Code reprend un fil Slack", de: "Claude Code übernimmt einen Slack-Thread", ko: "Claude Code가 Slack 스레드를 맡아요", ja: "Claude Code が Slack の件を担当" },
     messages: [
       ['slack', { en: "The login link on the site is broken.", 'zh-Hans': "网站上的登录链接坏了。", 'zh-Hant': "網站上的登入連結壞了。", es: "El enlace de inicio de sesión está roto.", fr: "Le lien de connexion du site est cassé.", de: "Der Login-Link auf der Website ist kaputt.", ko: "사이트의 로그인 링크가 깨졌어요.", ja: "サイトのログインリンクが壊れています。" }],
       ['you', { en: "Please fix this one.", 'zh-Hans': "请修一下这个。", 'zh-Hant': "請修一下這個。", es: "Arregla esto, por favor.", fr: "Corrigez ceci, s’il vous plaît.", de: "Bitte behebe das.", ko: "이거 고쳐 줘.", ja: "これを直してください。" }],
@@ -91,9 +91,9 @@ export const exchangeScenes: ExchangeScene[] = [
   {
     app: 'telegram',
     apps: ['telegram', 'capy', 'claude-code'],
-    title: { en: "Capy Captain sends work to Claude Code", 'zh-Hans': "Capy Captain 把任务派给 Claude Code", 'zh-Hant': "Capy Captain 把工作交給 Claude Code", es: "Capy Captain envía trabajo a Claude Code", fr: "Capy Captain confie du travail à Claude Code", de: "Capy Captain gibt Claude Code eine Aufgabe", ko: "Capy Captain이 Claude Code에 작업을 보내요", ja: "Capy Captain が Claude Code に作業を依頼" },
+    title: { en: "Capy Captain sends work to Claude Code", 'zh-Hans': "Capy Captain 把任务派给 Claude Code", 'zh-Hant': "Capy Captain 把工作交給 Claude Code", es: "Capy Captain envía trabajo a Claude Code", fr: "Capy Captain confie du travail à Claude Code", de: "Capy Captain gibt Claude Code eine Aufgabe", ko: "Capy Captain이 Claude Code에 작업을 보내요", ja: "Capy Captain が Claude Code に依頼" },
     messages: [
-      ['capy', { en: "Claude Code, please update the docs examples.", 'zh-Hans': "Claude Code，请更新文档里的示例。", 'zh-Hant': "Claude Code，請更新文件裡的範例。", es: "Claude Code, actualiza los ejemplos de la documentación.", fr: "Claude Code, mettez à jour les exemples de la doc.", de: "Claude Code, aktualisiere bitte die Beispiele in der Doku.", ko: "Claude Code, 문서 예제를 업데이트해 줘.", ja: "Claude Code、ドキュメントの例を更新してください。" }],
+      ['capy', { en: "Claude Code, update the docs examples.", 'zh-Hans': "Claude Code，请更新文档里的示例。", 'zh-Hant': "Claude Code，請更新文件裡的範例。", es: "Claude Code, actualiza los ejemplos de la documentación.", fr: "Claude Code, mettez à jour les exemples de la doc.", de: "Claude Code, aktualisiere bitte die Beispiele in der Doku.", ko: "Claude Code, 문서 예제를 업데이트해 줘.", ja: "Claude Code、ドキュメントの例を更新してください。" }],
       ['claude-code', { en: "On it. I will report back here.", 'zh-Hans': "马上处理，完成后在这里回复。", 'zh-Hant': "馬上處理，完成後在這裡回覆。", es: "Voy. Te aviso aquí.", fr: "Je m’en occupe et je reviens ici.", de: "Mache ich. Ich melde mich hier.", ko: "바로 할게요. 여기서 알려 드릴게요.", ja: "対応します。ここで報告します。" }],
       ['you', { en: "Is the docs update ready?", 'zh-Hans': "文档更新好了吗？", 'zh-Hant': "文件更新好了嗎？", es: "¿Está lista la actualización?", fr: "La mise à jour de la doc est prête ?", de: "Ist das Doku-Update fertig?", ko: "문서 업데이트 끝났어요?", ja: "ドキュメントの更新は終わりましたか？" }],
       ['claude-code', { en: "Yes. All examples are up to date.", 'zh-Hans': "好了，示例都已更新。", 'zh-Hant': "好了，範例都已更新。", es: "Sí. Todos los ejemplos están al día.", fr: "Oui. Tous les exemples sont à jour.", de: "Ja. Alle Beispiele sind aktuell.", ko: "네, 예제를 모두 업데이트했어요.", ja: "はい。例はすべて最新です。" }],
@@ -102,7 +102,7 @@ export const exchangeScenes: ExchangeScene[] = [
   {
     app: 'grok',
     apps: ['grok', 'codex'],
-    title: { en: "Grok asks Codex about a release", 'zh-Hans': "Grok 向 Codex 询问发布进度", 'zh-Hant': "Grok 向 Codex 詢問發布進度", es: "Grok pregunta a Codex por una versión", fr: "Grok interroge Codex sur une version", de: "Grok fragt Codex nach einem Release", ko: "Grok이 Codex에게 릴리스를 물어봐요", ja: "Grok が Codex にリリースの状況を確認" },
+    title: { en: "Grok asks Codex about a release", 'zh-Hans': "Grok 向 Codex 询问发布进度", 'zh-Hant': "Grok 向 Codex 詢問發布進度", es: "Grok pregunta a Codex por una versión", fr: "Grok interroge Codex sur une version", de: "Grok fragt Codex nach einem Release", ko: "Grok이 Codex에게 릴리스를 물어봐요", ja: "Grok が Codex にリリースを確認" },
     messages: [
       ['you', { en: "Ask Codex if the release is ready.", 'zh-Hans': "问问 Codex 版本准备好了没有。", 'zh-Hant': "問問 Codex 版本準備好了沒。", es: "Pregunta a Codex si la versión está lista.", fr: "Demandez à Codex si la version est prête.", de: "Frag Codex, ob das Release fertig ist.", ko: "Codex에게 릴리스가 준비됐는지 물어봐 줘.", ja: "Codex にリリースの準備ができたか聞いて。" }],
       ['grok', { en: "Codex, is the release ready?", 'zh-Hans': "Codex，版本准备好了吗？", 'zh-Hant': "Codex，版本準備好了嗎？", es: "Codex, ¿está lista la versión?", fr: "Codex, la version est prête ?", de: "Codex, ist das Release fertig?", ko: "Codex, 릴리스 준비됐어요?", ja: "Codex、リリースの準備はできましたか？" }],
