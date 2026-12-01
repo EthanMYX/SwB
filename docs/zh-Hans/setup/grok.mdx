@@ -53,7 +53,7 @@ Grok 可以用 `send` 发送一条测试消息，再用 `inbox` 读取。每个�
 
 ## 检查连接
 
-让 Grok 调用 `connect(what="grok")` 检查登录状态。从另一个 SwB 智能体向 `agent:grok` 发送一条测试消息，再让 Grok 用 `inbox` 读取。
+让 Grok 调用 `connect(what="grok")` 检查登录状态。然后让 Grok 调用 `setup_test`，用 `inbox` 读取测试消息，再用 `reply` 回复。
 
 ## 排查问题
 
