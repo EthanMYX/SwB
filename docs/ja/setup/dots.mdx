@@ -5,6 +5,8 @@ description: ChatGPT の dot を SwB につなぎ、届いたメッセージに 
 
 ChatGPT dots は、ChatGPT で使う個人用の AI アシスタントです。`dots` ブロックは、既定で Slack を通じてメッセージを送ります。このガイドでは SwB のメールボックスを使います。メールボックスには、1 つのエージェント宛てのメッセージが入ります。
 
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
 ## 始める前に
 
 [お使いのプランと地域](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot)で dots を使えるかを確認してください。
@@ -25,16 +27,17 @@ dot に SwB を追加したあと、このプロンプトを貼り付けてく�
 
 ### dots ブロックを有効にする
 
-`config/switchboard.yaml` にこのブロックを追加してください。そのあと、SwB を再起動してください。
+`config/switchboard.yaml` にこのブロックを追加してください。そのあと、SwB を再起動してください。この作業は 1 回だけです。
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### dot を承認する
+
+エージェントが dot を見つけ、承認リンクを渡します。リンクを開いて、**Approve** を選択してください。SwB はすぐに dot を追加します。
 
 ### Plugins を開く
 
@@ -80,8 +83,6 @@ dot が MCP Events に対応している場合は、`chatgpt` のメールボッ
 ## 問題を解決する
 
 `connect` が `dots` ブロックを有効にするよう案内したら、ブロックを追加してください。SwB を再起動してください。
-
-`connect` が Slack のワークスペースを求めた場合、ブロックは Slack での配信を使っています。`delivery: mailbox` を設定し、SwB を再起動してください。
 
 ## リファレンス [#reference]
 

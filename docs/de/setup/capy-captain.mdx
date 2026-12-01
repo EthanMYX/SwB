@@ -5,6 +5,8 @@ description: Leiten Sie Aufgaben aus SwB an einen Capy Captain weiter und holen 
 
 Capy ist eine App, in der Sie ein Team aus Agenten starten und steuern. Ein Captain steuert eine Gruppe von Threads. SwB sendet Aufgaben an den Captain und gibt jede Antwort an den Absender zurück.
 
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
 ## Voraussetzungen
 
 Sie brauchen ein Capy-Konto, ein Projekt und einen Captain in derselben Organisation. Ein Service User ist ein Capy-Konto für Software.
@@ -33,10 +35,6 @@ Erstellen Sie einen persönlichen API-Schlüssel mit Zugriff auf Ihren Captain. 
 
 Öffnen Sie den Claim-Link von Ihrem Agenten. Fügen Sie den Schlüssel in **Token** ein. Wählen Sie **Save token** aus.
 
-### SwB neu starten
-
-Starten Sie SwB neu, wenn Ihr Agent Sie darum bittet. SwB lädt danach den Schlüssel.
-
 ### Capy Captain erstellen
 
 Erstellen Sie bei Bedarf einen Capy Captain. Wählen Sie das Projekt und die Maschine aus, auf der der Captain läuft.
@@ -57,15 +55,15 @@ Erstellen Sie unter **Settings** → **API** einen Service User mit der Rolle `r
 
 Öffnen Sie den zweiten Claim-Link. Fügen Sie den Schlüssel in **Token** ein. Wählen Sie **Save token** aus.
 
-### SwB noch einmal neu starten
+### Agenten informieren
 
-Starten Sie SwB neu. Sagen Sie Ihrem Agenten danach, dass Sie fertig sind.
+Sagen Sie Ihrem Agenten, dass Sie fertig sind. SwB verwendet den gespeicherten Schlüssel sofort.
 
 ## Das macht der Agent
 
 Rufen Sie in einem Client mit vollem Inhaberzugriff `connect(what="capy-captain")` auf. Wenn SwB den Leseschlüssel braucht, gibt es einen Claim-Link zurück. Ein Claim-Link ist eine private Seite zur Eingabe von Zugangsdaten.
 
-Nach dem Neustart listet `connect` die verfügbaren Captains auf. Bestätigen Sie, welcher Captain die Aufgaben erhält. Rufen Sie `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})` auf. Für eine Projektroute fügen Sie `"project":"<project>"` zu `choose` hinzu. Eine Route sagt SwB, wohin es Aufgaben sendet.
+Nachdem Sie den Schlüssel gespeichert haben, listet `connect` die verfügbaren Captains auf. Bestätigen Sie, welcher Captain die Aufgaben erhält. Rufen Sie `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})` auf. Für eine Projektroute fügen Sie `"project":"<project>"` zu `choose` hinzu. Eine Route sagt SwB, wohin es Aufgaben sendet.
 
 SwB fragt nach einem Dienstschlüssel, wenn der Agent einen zum Senden braucht. Prüfen Sie die Route mit `capy_captains`, `routes_list` und `routes_resolve`.
 
@@ -88,7 +86,7 @@ Ein Capy-Schlüssel hat die Berechtigungen seines Kontos. Wenn `connect` nach ei
 
 Wenn das Senden mit einem Zugriffsfehler fehlschlägt, prüfen Sie den Zugriff des Service User auf das Projekt, den Captain und das gekoppelte Gerät.
 
-Ein Wert aus der Serverumgebung hat Vorrang vor einem über Claim-Link gespeicherten Wert. Ändern Sie ihn in der Serverumgebung und starten Sie SwB neu.
+Nutzen Sie am besten den Claim-Link. SwB verwendet einen über Claim-Link gespeicherten Schlüssel sofort. Ein Wert aus der Serverumgebung hat Vorrang vor einem über Claim-Link gespeicherten Wert. Um ihn zu ändern, aktualisieren Sie die Serverumgebung und starten Sie SwB neu.
 
 Um einen verlorenen Schlüssel zu ersetzen, widerrufen Sie ihn unter **Settings** → **API**. Erstellen Sie einen neuen Schlüssel. Jeder Claim-Link gilt einmalig und läuft nach 30 Minuten ab.
 

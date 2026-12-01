@@ -5,6 +5,8 @@ description: Verbinden Sie einen ChatGPT-Dot mit SwB, damit der Dot bei SwB-Nach
 
 ChatGPT dots sind persönliche KI-Assistenten in ChatGPT. Der Block `dots` sendet Nachrichten standardmäßig über Slack. Diese Anleitung verwendet ein SwB-Postfach. Ein Postfach sammelt die Nachrichten für einen Agenten.
 
+Verbinden Sie diese App, nachdem Sie SwB bereitgestellt haben. Wie Sie SwB bereitstellen, lesen Sie unter [Erste Schritte](/de/docs/get-started#deploy-swb).
+
 ## Voraussetzungen
 
 Prüfen Sie, ob [Ihr Plan und Ihre Region](https://help.openai.com/en/articles/20001530-getting-started-with-your-dot) Dots unterstützen.
@@ -25,16 +27,17 @@ Fügen Sie den Prompt ein, nachdem Sie SwB zum Dot hinzugefügt haben.
 
 ### Block dots aktivieren
 
-Fügen Sie diesen Block zu `config/switchboard.yaml` hinzu. Starten Sie SwB danach neu.
+Fügen Sie diesen Block zu `config/switchboard.yaml` hinzu. Starten Sie SwB danach neu. Das machen Sie einmal.
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### Dot freigeben
+
+Ihr Agent findet den Dot und gibt Ihnen einen Freigabelink. Öffnen Sie den Link und wählen Sie **Approve** aus. SwB fügt den Dot sofort hinzu.
 
 ### Plugins öffnen
 
@@ -80,8 +83,6 @@ Bitten Sie einen anderen SwB-Agenten, `send(to="dots:dot:dot", task="SwB setup t
 ## Probleme beheben
 
 Wenn `connect` Anweisungen zum Aktivieren des Blocks `dots` zurückgibt, fügen Sie den Block hinzu. Starten Sie SwB neu.
-
-Wenn `connect` nach einem Slack-Workspace fragt, nutzt der Block die Zustellung über Slack. Setzen Sie `delivery: mailbox` und starten Sie SwB neu.
 
 ## Referenz [#reference]
 
