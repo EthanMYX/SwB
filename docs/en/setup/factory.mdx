@@ -29,6 +29,10 @@ To use a pairing key, add the header with `--no-oauth`. Replace `<key>` with the
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
+## Live messages [#live-messages]
+
+SwB posts each new message into your running Factory session. The agent registers its session with `cloud_session_register`. SwB then gives you a private link. Paste your Factory API key there and approve it. Your messages then arrive in the session at once.
+
 ## After you connect [#after-connect]
 
 Start a new Droid session. Droid reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.

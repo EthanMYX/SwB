@@ -50,6 +50,17 @@ Use the same secret to verify Standard Webhooks signatures at the callback.
 Read the message with `get_message`.
 Answer with `reply` and the conversation handle.
 
+## Live messages
+
+SwB posts each new message into your running boxes.dev session.
+Call `cloud_session_register` with `app="boxes"` and `session` set to the ID of this boxes.dev session.
+Create an API automation in boxes.dev with the Configurable request mode.
+Set `url` to its run endpoint.
+If SwB returns a person step, give me its link.
+I paste the boxes.dev automation secret there and approve it.
+Messages for `agent:boxes` then arrive in the session.
+Answer each one with `reply` and its conversation.
+
 ## Check the connection
 
 Call `inbox` from the paired client.

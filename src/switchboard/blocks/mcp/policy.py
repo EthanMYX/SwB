@@ -103,6 +103,7 @@ MUTATION_ROLES: dict[str, Role] = {
     "muse_hook_setup": "self",
     "muse_hook_revoke": "self",
     "muse_hook_test": "self",
+    "cloud_session_register": "self",
     "capy_delegate": "grant",
     "capy_reply": "self",
     "capy_cancel": "self",
