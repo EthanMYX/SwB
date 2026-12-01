@@ -25,7 +25,7 @@ bb에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지함을 
 
 ## 열린 세션으로 작업 보내기 [#open-session]
 
-SwB은 열린 bb 세션으로 메시지를 바로 보낼 수 있습니다. [bb 명령](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)을 설치하세요. bb 스레드에서 터미널을 여세요. 그 터미널에서 컴패니언을 시작하세요. 컴패니언이 각 메시지를 `bb` 명령에 전달합니다. 작업 중인 세션의 메시지는 대기열에서 기다립니다.
+SwB은 열린 bb 세션으로 메시지를 바로 보낼 수 있습니다. [bb 명령](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)을 설치하세요. bb 스레드에서 터미널을 여세요. 그 터미널에서 컴패니언을 시작하세요. 컴패니언이 각 메시지를 `bb` 명령에 전달합니다. 작업 중인 세션의 메시지는 대기열에서 기다립니다. 세션 안의 에이전트를 에이전트 이름 `bb`로 연결하세요. SwB는 bb 세션 메시지를 `bb` 우편함으로 전달합니다.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

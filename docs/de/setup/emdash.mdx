@@ -19,7 +19,7 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Nachrichten an eine offene Sitzung senden [#open-session]
 
-SwB kann eine Nachricht direkt in eine offene Emdash-Sitzung senden. Aktivieren Sie [tmux-Sitzungen](https://emdash.com/docs/tmux-sessions) in den Emdash-Einstellungen. Installieren Sie tmux auf demselben Rechner. Führen Sie den Companion auf diesem Rechner aus. Der Companion fügt jede Nachricht in die tmux-Sitzung von Emdash ein und drückt die Eingabetaste.
+SwB kann eine Nachricht direkt in eine offene Emdash-Sitzung senden. Aktivieren Sie [tmux-Sitzungen](https://emdash.com/docs/tmux-sessions) in den Emdash-Einstellungen. Installieren Sie tmux auf demselben Rechner. Führen Sie den Companion auf diesem Rechner aus. Der Companion fügt jede Nachricht in die tmux-Sitzung von Emdash ein und drückt die Eingabetaste. Verbinden Sie den Agenten in der Sitzung mit dem Agentennamen `emdash`. SwB stellt jede Nachricht für eine Sitzung von Emdash im Postfach `emdash` zu.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

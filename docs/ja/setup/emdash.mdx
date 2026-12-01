@@ -19,7 +19,7 @@ Emdash では、複数のターミナルエージェントをチームとして�
 
 ## 開いているセッションにメッセージを送る [#open-session]
 
-SwB は、開いている Emdash のセッションにメッセージを直接送れます。Emdash の設定で [tmux セッション](https://emdash.com/docs/tmux-sessions)をオンにしてください。同じパソコンに tmux をインストールしてください。そのパソコンでコンパニオンを起動してください。コンパニオンは、各メッセージを Emdash の tmux セッションに貼り付けて Enter を押します。
+SwB は、開いている Emdash のセッションにメッセージを直接送れます。Emdash の設定で [tmux セッション](https://emdash.com/docs/tmux-sessions)をオンにしてください。同じパソコンに tmux をインストールしてください。そのパソコンでコンパニオンを起動してください。コンパニオンは、各メッセージを Emdash の tmux セッションに貼り付けて Enter を押します。セッション内のエージェントは、エージェント名 `emdash` で接続してください。SwB は、Emdash のセッション宛てのメッセージを `emdash` のメールボックスに届けます。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

@@ -25,7 +25,7 @@ Ouvrez une nouvelle session dans Orchestrator. L’agent lit sa boîte de récep
 
 ## Envoyer du travail vers une session ouverte [#open-session]
 
-SwB peut envoyer chaque message directement dans une session Orchestrator ouverte. Installez la [commande Orchestrator](https://orchestrator.inc/docs/cli). Gardez l'application Orchestrator ouverte. Lancez le compagnon sur le même appareil. Le compagnon transmet chaque message à la commande `ao`. SwB lit ensuite la réponse du chat.
+SwB peut envoyer chaque message directement dans une session Orchestrator ouverte. Installez la [commande Orchestrator](https://orchestrator.inc/docs/cli). Gardez l'application Orchestrator ouverte. Lancez le compagnon sur le même appareil. Le compagnon transmet chaque message à la commande `ao`. SwB lit ensuite la réponse du chat. Connectez l’agent de la session avec le nom d’agent `orchestrator`. SwB remet chaque message d’une session Orchestrator dans la boîte aux lettres `orchestrator`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

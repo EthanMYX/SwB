@@ -21,7 +21,7 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 ## Envoyer des messages vers une session ouverte [#open-session]
 
-SwB peut envoyer un message directement dans une session Claude Squad ouverte. Installez tmux sur le même ordinateur. Lancez le compagnon sur cet ordinateur. Le compagnon colle chaque message dans la session tmux de l’agent et appuie sur Entrée.
+SwB peut envoyer un message directement dans une session Claude Squad ouverte. Installez tmux sur le même ordinateur. Lancez le compagnon sur cet ordinateur. Le compagnon colle chaque message dans la session tmux de l’agent et appuie sur Entrée. Connectez l’agent de la session avec le nom d’agent `claude-squad`. SwB remet chaque message d’une session Claude Squad dans la boîte aux lettres `claude-squad`.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
