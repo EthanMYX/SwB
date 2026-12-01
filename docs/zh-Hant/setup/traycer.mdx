@@ -23,7 +23,7 @@ description: 將 Traycer 的終端機代理連線至 SwB。
 
 ## 將工作送到已開啟的工作階段 [#open-session]
 
-SwB 可以把每則訊息直接送進已開啟的 Traycer 工作階段。安裝 [Traycer 指令](https://docs.traycer.ai/cli/commands)。在 Traycer 代理的終端機中啟動 Companion。SwB 會把工作送到同一個 Task 中的其他代理。Companion 把每則訊息交給 `traycer` 指令。Traycer 把它交給閒置的代理。
+SwB 可以把每則訊息直接送進已開啟的 Traycer 工作階段。安裝 [Traycer 指令](https://docs.traycer.ai/cli/commands)。在 Traycer 代理的終端機中啟動 Companion。SwB 會把工作送到同一個 Task 中的其他代理。Companion 把每則訊息交給 `traycer` 指令。Traycer 把它交給閒置的代理。用代理名稱 `traycer` 連接工作階段中的代理。SwB 把 Traycer 工作階段的訊息送到 `traycer` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

@@ -19,7 +19,7 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 ## Send messages to an open session [#open-session]
 
-SwB can send a message straight into an open cmux session. Run the companion in a cmux terminal. Open the agents in the same cmux workspace. The companion pastes each message into the cmux terminal of the agent and submits it.
+SwB can send a message straight into an open cmux session. Run the companion in a cmux terminal. Open the agents in the same cmux workspace. The companion pastes each message into the cmux terminal of the agent and submits it. Connect the agent in the session with the agent name `cmux`. SwB delivers each cmux session message to the `cmux` mailbox.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

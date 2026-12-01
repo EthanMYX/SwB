@@ -25,7 +25,7 @@ Orchestrator에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편
 
 ## 열린 세션으로 작업 보내기 [#open-session]
 
-SwB은 열린 Orchestrator 세션으로 메시지를 바로 보낼 수 있습니다. [Orchestrator 명령](https://orchestrator.inc/docs/cli)을 설치하세요. Orchestrator 앱을 연 상태로 두세요. 같은 기기에서 컴패니언을 시작하세요. 컴패니언이 각 메시지를 `ao` 명령에 전달합니다. SwB는 Chat 답장을 읽습니다.
+SwB은 열린 Orchestrator 세션으로 메시지를 바로 보낼 수 있습니다. [Orchestrator 명령](https://orchestrator.inc/docs/cli)을 설치하세요. Orchestrator 앱을 연 상태로 두세요. 같은 기기에서 컴패니언을 시작하세요. 컴패니언이 각 메시지를 `ao` 명령에 전달합니다. SwB는 Chat 답장을 읽습니다. 세션 안의 에이전트를 에이전트 이름 `orchestrator`로 연결하세요. SwB는 Orchestrator 세션 메시지를 `orchestrator` 우편함으로 전달합니다.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

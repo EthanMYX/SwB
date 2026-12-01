@@ -19,7 +19,7 @@ description: 將 Agent of Empires 的終端機代理連線至 SwB。
 
 ## 傳送訊息到已開啟的工作階段 [#open-session]
 
-SwB 可以把訊息直接送進已開啟的 Agent of Empires 工作階段。在同一台電腦上安裝 `aoe` 指令。在這台電腦上啟動 Companion。Companion 把每則訊息交給 `aoe send` 指令。
+SwB 可以把訊息直接送進已開啟的 Agent of Empires 工作階段。在同一台電腦上安裝 `aoe` 指令。在這台電腦上啟動 Companion。Companion 把每則訊息交給 `aoe send` 指令。用代理名稱 `agent-of-empires` 連接工作階段中的代理。SwB 把 Agent of Empires 工作階段的訊息送到 `agent-of-empires` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

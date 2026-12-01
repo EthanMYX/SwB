@@ -23,7 +23,7 @@ description: 將 bb 的終端機代理連線至 SwB。
 
 ## 將工作送到已開啟的工作階段 [#open-session]
 
-SwB 可以把每則訊息直接送進已開啟的 bb 工作階段。安裝 [bb 指令](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)。在 bb 執行緒中開啟終端機。在這個終端機中啟動 Companion。Companion 把每則訊息交給 `bb` 指令。工作階段忙碌時，訊息會在佇列中等候。
+SwB 可以把每則訊息直接送進已開啟的 bb 工作階段。安裝 [bb 指令](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)。在 bb 執行緒中開啟終端機。在這個終端機中啟動 Companion。Companion 把每則訊息交給 `bb` 指令。工作階段忙碌時，訊息會在佇列中等候。用代理名稱 `bb` 連接工作階段中的代理。SwB 把 bb 工作階段的訊息送到 `bb` 信箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

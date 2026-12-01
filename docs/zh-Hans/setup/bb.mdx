@@ -23,7 +23,7 @@ description: 把 bb 中的智能体连接到 SwB。
 
 ## 向已打开的会话发送任务 [#open-session]
 
-SwB 可以把每条消息直接送入已打开的 bb 会话。安装 [bb 命令](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)。在 bb 线程中打开终端。在这个终端中启动 Companion。Companion 把每条消息交给 `bb` 命令。会话忙碌时，消息会在队列中等待。
+SwB 可以把每条消息直接送入已打开的 bb 会话。安装 [bb 命令](https://github.com/get-bb/bb/blob/main/docs/configuration.md#the-bb-command-on-path)。在 bb 线程中打开终端。在这个终端中启动 Companion。Companion 把每条消息交给 `bb` 命令。会话忙碌时，消息会在队列中等待。用智能体名称 `bb` 连接会话中的智能体。SwB 把 bb 会话的消息送到 `bb` 邮箱。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

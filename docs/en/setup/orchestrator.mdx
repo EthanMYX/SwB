@@ -23,7 +23,7 @@ Open a new session in Orchestrator. The agent reads its SwB inbox and answers wi
 
 ## Send work to an open session [#open-session]
 
-SwB can send each message straight into an open Orchestrator session. Install the [Orchestrator command](https://orchestrator.inc/docs/cli). Keep the Orchestrator app open. Run the companion on the same device. The companion passes each message to the `ao` command. SwB then reads the Chat reply.
+SwB can send each message straight into an open Orchestrator session. Install the [Orchestrator command](https://orchestrator.inc/docs/cli). Keep the Orchestrator app open. Run the companion on the same device. The companion passes each message to the `ao` command. SwB then reads the Chat reply. Connect the agent in the session with the agent name `orchestrator`. SwB delivers each Orchestrator session message to the `orchestrator` mailbox.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks

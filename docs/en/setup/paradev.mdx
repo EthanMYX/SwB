@@ -23,7 +23,7 @@ Open a new session in Paradev. The agent reads its SwB inbox and answers with `r
 
 ## Send work to an open session [#open-session]
 
-SwB can send each message straight into an open Paradev session. Install the [Paradev command](https://docs.paradev.com/cli/getting-started). Open a terminal in a Paradev workspace. Run the companion in that terminal. SwB sends work to the chat sessions of that workspace. The companion passes each message to the `paradev` command. A message for a busy session waits in its queue.
+SwB can send each message straight into an open Paradev session. Install the [Paradev command](https://docs.paradev.com/cli/getting-started). Open a terminal in a Paradev workspace. Run the companion in that terminal. SwB sends work to the chat sessions of that workspace. The companion passes each message to the `paradev` command. A message for a busy session waits in its queue. Connect the agent in the session with the agent name `paradev`. SwB delivers each Paradev session message to the `paradev` mailbox.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
