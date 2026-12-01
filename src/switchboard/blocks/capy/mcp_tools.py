@@ -16,7 +16,7 @@ def register(block: "CapyBlock", mcp: MCPServer, kit: Any) -> None:
     name = block.name
     ProjectArg, FileIn = kit.ProjectArg, kit.FileIn
 
-    @mcp.tool(title="List Capy work", description="scope 'delegated' (work sent to Capy through switchboard, with live status), 'captain' (a Captain's crew; default the routed one), or 'project' (threads in a project's linked Capy project).", annotations=kit.READ_REMOTE)
+    @mcp.tool(title="List Capy work", description="scope 'delegated' (work sent to Capy through SwB, with live status), 'captain' (a Captain's crew; default the routed one), or 'project' (threads in a project's linked Capy project).", annotations=kit.READ_REMOTE)
     async def capy_list(ctx: Context, scope: Literal["delegated", "captain", "project"] = "delegated", project: str | None = None, captain: str | None = None,
                         limit: Annotated[int, Field(ge=1, le=30)] = 10) -> dict[str, Any]:
         return await kit.invoke(ctx, name, "list", scope=scope, project=project, captain=captain, limit=limit)

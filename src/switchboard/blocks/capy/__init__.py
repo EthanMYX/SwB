@@ -225,7 +225,7 @@ class CapyBlock(Block):
         envs = self.chain(call.principal.source)
         if not envs:
             raise DestinationError(f"no Capy key may send for {call.principal.source}: set {self.as_env(call.principal.source)} or {self.send_key_env} "
-                                   "(a service user's key). Switchboard never sends as CAPY_API_KEY unless destinations.capy.identity is personal.")
+                                   "(a service user's key). SwB never sends as CAPY_API_KEY unless destinations.capy.identity is personal.")
         pos, refused = [0], []
         call.note(detail=f"sent as {envs[0]}")
 
@@ -312,19 +312,19 @@ class CapyBlock(Block):
     def config_step(self) -> str | None:
         if self.api is None:
             if self.core.secret(CAPY_KEY):
-                return "Restart Switchboard to load the saved Capy API key."
+                return "Restart SwB to load the saved Capy API key."
             return "Create a key in Capy Settings → API and enter it through the private link from connect(what='capy-captain')."
         if not self._routed()[0]:
             return "Call connect(what='capy-captain') to route a Capy Captain."
         if self.identity == "service" and self.send_key_env not in self.keys and not any(env.startswith(AS_PREFIX) for env in self.keys):
             if self.core.secret(self.send_key_env):
-                return "Restart Switchboard to load the saved Capy service key."
+                return "Restart SwB to load the saved Capy service key."
             return "Call connect(what='capy-captain') to save a Capy service user's key."
         return None
 
     def next_step(self) -> str | None:
         if self.api is not None and self.key_checks.get(CAPY_KEY, {}).get("status") == "rejected":
-            return "Replace the rejected Capy API key and restart Switchboard."
+            return "Replace the rejected Capy API key and restart SwB."
         return self.config_step()
 
     async def connect_steps(self, kind: str, principal: Principal, project: str | None,
@@ -332,7 +332,7 @@ class CapyBlock(Block):
         if kind not in self.connect_kinds:
             return None
         if not principal.is_unrestricted_owner:
-            return {"done": [], "next": [{"by": "person", "do": "Ask the owner to connect a Capy Captain from an unrestricted Switchboard client."}]}
+            return {"done": [], "next": [{"by": "person", "do": "Ask the owner to connect a Capy Captain from an unrestricted SwB client."}]}
         has_key = bool(self.core.secret(CAPY_KEY))
         done = [f"Capy API key: {'present' if has_key else 'absent'}."]
         if self.api is None:
@@ -342,14 +342,14 @@ class CapyBlock(Block):
             return {"done": done, "next": [step]}
         choose = choose or {}
         if set(choose) - {"captain", "project"}:
-            raise BlockError("choose accepts captain (a Capy Captain's ID, code, or name) and project (a Switchboard project slug)")
+            raise BlockError("choose accepts captain (a Capy Captain's ID, code, or name) and project (a SwB project slug)")
         if any(not isinstance(value, str) or not value.strip() for value in choose.values()):
             raise BlockError("choose.captain and choose.project must be nonempty strings")
         p = self.core.project(project or choose.get("project"))
         if project and "project" in choose and self.core.project(choose["project"]).slug != p.slug:
-            raise BlockError("project and choose.project must name the same Switchboard project")
+            raise BlockError("project and choose.project must name the same SwB project")
         if p and p.archived:
-            raise BlockError("Choose an active Switchboard project for the Capy route.")
+            raise BlockError("Choose an active SwB project for the Capy route.")
         slug = p.slug if p else None
         scope = f"Route for {slug}" if slug else "Global route"
         routes = self.core.routes.list(self.name)
@@ -366,7 +366,7 @@ class CapyBlock(Block):
             if e.status in (401, 403):
                 instruction = "Create a Capy API key that can see your Captains."
                 if self.core.cfg.env.get(CAPY_KEY):
-                    step = {"by": "person", "do": f"{instruction} Replace CAPY_API_KEY on the server and restart Switchboard."}
+                    step = {"by": "person", "do": f"{instruction} Replace CAPY_API_KEY on the server and restart SwB."}
                 else:
                     step = self.token_step(principal, CAPY_KEY, f"{instruction} Enter it through this private link.")
                 return {"done": done, "next": [step]}
@@ -395,7 +395,7 @@ class CapyBlock(Block):
             done.append(f"{scope} points to {describe(routed['target'])}.")
         if not self.chain(principal.source):
             if self.core.secret(self.send_key_env):
-                step = {"by": "person", "do": "Restart Switchboard to load the saved Capy service key."}
+                step = {"by": "person", "do": "Restart SwB to load the saved Capy service key."}
             else:
                 step = self.token_step(principal, self.send_key_env,
                                        "Create a read-write service user key in Capy Settings → API, then enter it through this private link.")
@@ -420,7 +420,7 @@ class CapyBlock(Block):
         while page := self.core.inbox.handles(destination=self.name, open_only=True, limit=500, before=after, older_first=True):
             for h in page:
                 if self.core.clock() - h["created_at"] > self.handle_ttl:
-                    await self._finish(h, "expired", "Switchboard stopped following this delegation after its time limit; read the thread with result.")
+                    await self._finish(h, "expired", "SwB stopped following this delegation after its time limit; read the thread with result.")
                 else:
                     self.follow(h["ref"])
             after = page[-1]["created_at"], page[-1]["handle"]
@@ -1000,7 +1000,7 @@ class CapyBlock(Block):
             entry = call.core.project(project)
             pid = entry.links.get("capy_project") if entry else None
             if not pid:
-                raise DestinationError("project must be a switchboard project linked to a Capy project (links.capy_project)")
+                raise DestinationError("project must be a SwB project linked to a Capy project (links.capy_project)")
             if visible is None:
                 page = await api.list_threads(pid, limit=limit)
                 return {"scope": scope, "project": entry.slug, "items": [thread_summary(t) for t in page.get("items", [])]}

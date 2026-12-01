@@ -15,7 +15,7 @@ test('puts deploy first and orders choices independently of selection order', ()
   const prompt = combineSetupPrompts(sources, ['telegram', 'claude-project', 'slack', 'telegram']);
   assert.equal(prompt, combineSetupPrompts(sources, ['claude-project', 'slack', 'telegram']));
   const sections = [...prompt.matchAll(/^### (.+)$/gm)].map(([, name]) => name);
-  assert.deepEqual(sections, ['Claude Project', 'Slack', 'Telegram']);
+  assert.deepEqual(sections, ['Claude Projects', 'Slack', 'Telegram']);
   assert.ok(prompt.indexOf('Help me run SwB.') < prompt.indexOf('### Claude Project'));
   assert.equal(count(prompt, 'ask that app to follow the `setup-coordinator` prompt from my SwB server'), 1);
   assert.equal(combineSetupPrompts(sources, []), '');

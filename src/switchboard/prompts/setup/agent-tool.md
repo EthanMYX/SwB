@@ -14,7 +14,7 @@ Use MCP Events or a local webhook for notices about new messages.
 If I want a direct Telegram connection to SwB, use a separate bot with a new token.
 Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
 
-Ask me to choose a name for the agent.
+Pick a short name from the agent and its device. Ask me to approve it, or offer two other candidates.
 Use up to 40 lowercase letters, digits and dashes.
 Start with a letter or digit.
 Use my chosen name in place of `my-tool`.
@@ -180,7 +180,7 @@ Read the answer with `result` and the conversation from `send`.
 Call `inbox` from the paired client.
 Call `swb_guide(trigger="setup")` from the same client.
 From the owner client, use `send` to send a test message to `agent:my-tool`.
-Replace `my-tool` with my chosen name.
+Replace `my-tool` with the approved name.
 Read it with `inbox` from the paired client.
 Answer with `reply` and the item's handle.
 Read the answer from the owner client with `result` and the conversation from `send`.

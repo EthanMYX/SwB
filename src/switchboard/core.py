@@ -845,7 +845,7 @@ class Switchboard:
     async def send_routine_mailbox(self, call: Call, *, target: str, agent: str, task: str,
                                    project: str | None, title: str | None) -> dict[str, Any]:
         if project and not call.principal.allows_routing_scope(f"project:{project}"):
-            raise BlockRefused(SCOPE_REQUIRED, "This caller cannot send to that routine's Switchboard scope.")
+            raise BlockRefused(SCOPE_REQUIRED, "This caller cannot send to that routine's SwB scope.")
         out = await self.agent_send(call.principal, to=agent, text=task, project=project, allow_self=True, handle=call.handle,
                                     handle_meta=call.handle_meta, title=title, dry_run=call.dry_run, _wake=False)
         address = Address(call.destination, "routine", target)
@@ -1303,7 +1303,7 @@ class Switchboard:
             await self.check_target(principal, to, project, plan=plan)
         if plan.project and not principal.allows_routing_scope(f"project:{plan.project}"):
             refusal = BlockRefused if plan.address and plan.address.block in self.blocks and self.blocks[plan.address.block].wakes_agents else CoreRefused
-            raise refusal(SCOPE_REQUIRED, "This caller cannot send to that Switchboard scope.")
+            raise refusal(SCOPE_REQUIRED, "This caller cannot send to that SwB scope.")
         if forward is not None:
             if dry_run:
                 raise CoreError("a forwarded send cannot be previewed")
@@ -1371,13 +1371,13 @@ class Switchboard:
         if not allowed.intersection(endpoints):
             raise CoreRefused(TARGET_REQUIRED, f"the {principal.source} key may send only to {', '.join(principal.targets or ()) or 'nothing'}")
         if plan.project and not principal.allows_routing_scope(f"project:{plan.project}"):
-            raise CoreRefused(SCOPE_REQUIRED, "This caller cannot send to that Switchboard scope.")
+            raise CoreRefused(SCOPE_REQUIRED, "This caller cannot send to that SwB scope.")
 
     async def _send_plan(self, principal: Principal, to: str | None, project: str | None) -> SendPlan:
         project = (project or "").strip().lower().removeprefix("project:") or None
         if to and (shortcut := self._agent_project(to)) and tgt.parse(to, self.blocks) is None:
             if project and project != shortcut[1]:
-                raise CoreError("Choose one Switchboard project for the send.")
+                raise CoreError("Choose one SwB project for the send.")
             project = shortcut[1]
         explicit = addr = await self.resolve_to(to, reveal_captains=principal.is_memory_owner) if to else None
         trace = None
@@ -1981,7 +1981,7 @@ class Switchboard:
         scopes = [s for s in scopes if self.allows_memory(principal, s)]
         general = GENERAL in scopes
         now = self.clock()
-        out = [f"# Shared context (switchboard, {iso(now)}){f' for project {p.slug}' if p else ''}"]
+        out = [f"# Shared context (SwB, {iso(now)}){f' for project {p.slug}' if p else ''}"]
 
         def section(title: str, entries: list[dict[str, Any]]) -> None:
             if entries:

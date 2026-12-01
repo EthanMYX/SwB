@@ -10,7 +10,7 @@ async function tick(page: Page, count?: number) {
 }
 
 for (const width of [1440, 390, 320]) {
-  test(`every ticked tile keeps its tick inside the border at ${width}px`, async ({ page }) => {
+  test(`every ticked tile shows one selected border and keeps its name inside at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     for (const locale of ['en', 'de'] as const) {
       await page.goto(localize(locale, '/docs/get-started'));
@@ -18,21 +18,26 @@ for (const width of [1440, 390, 320]) {
       await tick(page);
       const tiles = await page.locator(`${picker} label`).evaluateAll((nodes) => nodes.map((node) => {
         const tile = node.getBoundingClientRect();
-        const tick = node.querySelector('svg.lucide-check')!.getBoundingClientRect();
         const name = node.querySelector('[data-app-picker-name]')!;
+        const style = getComputedStyle(node);
         return {
           title: node.getAttribute('title'), text: name.textContent, selected: node.getAttribute('data-selected'),
-          inside: tick.left >= tile.left + 1 && tick.right <= tile.right - 1 && tick.top >= tile.top && tick.bottom <= tile.bottom,
-          clear: name.getBoundingClientRect().right <= tick.left + 0.5,
-          visible: getComputedStyle(node.querySelector('svg.lucide-check')!).visibility,
+          border: style.borderTopColor === (() => {
+            const probe = document.body.appendChild(document.createElement('span'));
+            probe.style.color = 'var(--color-fd-foreground)';
+            const color = getComputedStyle(probe).color;
+            probe.remove();
+            return color;
+          })(), ticks: node.querySelectorAll('svg.lucide-check').length,
+          inside: name.getBoundingClientRect().right <= tile.right - 1,
         };
       }));
       expect(tiles.length).toBeGreaterThan(40);
       for (const tile of tiles) {
         expect(tile.selected, `${locale} ${tile.text}`).toBe('true');
-        expect(tile.visible, `${locale} ${tile.text}`).toBe('visible');
-        expect(tile.inside, `${locale} ${width}px ${tile.text} tick inside`).toBe(true);
-        expect(tile.clear, `${locale} ${width}px ${tile.text} name clear of tick`).toBe(true);
+        expect(tile.border, `${locale} ${tile.text} selected border`).toBe(true);
+        expect(tile.ticks, `${locale} ${tile.text} no tick`).toBe(0);
+        expect(tile.inside, `${locale} ${width}px ${tile.text} name inside`).toBe(true);
         expect(tile.title, `${locale} ${tile.text}`).toBe(tile.text);
       }
     }

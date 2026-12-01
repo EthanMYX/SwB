@@ -91,7 +91,7 @@ test('the hero CTA and all hub apps link to localized Get started and Connect ro
     Slack: 'slack', Amp: 'amp', Codex: 'codex', Discord: 'discord', Herdr: 'herdr', 'Antigravity CLI': 'antigravity-cli',
     Orca: 'orca', Telegram: 'telegram', 'ChatGPT dots': 'dots', GitHub: 'github', Rex: 'rex', Grok: 'grok',
     Paseo: 'paseo', 'Claude Code': 'claude-code', 'WeChat ClawBot': 'wechat', Muse: 'muse', Conductor: 'conductor',
-    'Capy Captains': 'capy-captain', Webhooks: 'webhooks', 'Grok Bot': 'grok-bot', 'MCP client': 'mcp-client', OpenClaw: 'openclaw',
+    'Capy Captain': 'capy-captain', Webhooks: 'webhooks', 'Grok Bot': 'grok-bot', 'MCP client': 'mcp-client', OpenClaw: 'openclaw',
     Matrix: 'matrix', 'Feishu / Lark': 'lark', iMessage: 'imessage', Factory: 'factory',
   };
 
