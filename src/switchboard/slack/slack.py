@@ -64,7 +64,7 @@ class GuardedClient(AsyncWebClient):
 
     async def api_call(self, api_method: str, **kwargs: Any) -> Any:  # type: ignore[override]
         if api_method in FORBIDDEN_METHODS:
-            raise ForbiddenSlackMethod(f"switchboard never calls {api_method}")
+            raise ForbiddenSlackMethod(f"SwB never calls {api_method}")
         observe = self.credential_result
         if observe and (
             (api_method == "apps.connections.open") != self.app_credential

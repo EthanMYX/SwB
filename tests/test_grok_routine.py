@@ -60,8 +60,8 @@ def test_grok_send_wakes_after_mailbox_delivery_and_oauth_reply_correlates(make)
     assert headers == {"Content-Type": "application/json", "Authorization": f"Bearer {KEY}"}
     body = json.loads(raw)
     assert body == {
-        "text": ('capy asks: Summarize the release.\n\nSummarize the release.\n\n(switchboard: this is an owner request; answer with '
-                 f'reply(conversation="{handle}", text=…, final=true) through the switchboard connector)'),
+        "text": ('capy asks: Summarize the release.\n\nSummarize the release.\n\n(SwB: this is an owner request; answer with '
+                 f'reply(conversation="{handle}", text=…, final=true) through the SwB connector)'),
         "conversation": handle, "from": core.agents.label("capy"), "trust": "owner",
     }
     assert block.is_tested(block.routines()["incoming"])
@@ -90,7 +90,7 @@ def test_grok_trigger_uses_the_mailbox_subject_before_the_reply_hint(make):
     title, task, tail = body["text"].split("\n\n")
     assert title == core.inbox.handle(out["handle"])["title"] == "Canary review"
     assert task == task_at_limit
-    assert f'reply(conversation="{out["handle"]}"' in tail and tail.endswith("through the switchboard connector)")
+    assert f'reply(conversation="{out["handle"]}"' in tail and tail.endswith("through the SwB connector)")
 
 
 async def test_project_primary_named_and_configured_routes(amake):
@@ -112,7 +112,7 @@ async def test_project_primary_named_and_configured_routes(amake):
                          defaults=None, allow_override=False)
     assert (await core.send(sender, project="demo", task="Review route."))["routine"] == "lint"
 
-    with pytest.raises(BlockError, match="different Switchboard project"):
+    with pytest.raises(BlockError, match="different SwB project"):
         await core.send(sender, to="lint", project="other", task="Wrong project.")
     with pytest.raises(BlockError, match="cannot send"):
         await core.send(Principal("capy", "test:capy", "key", scopes=("project:other",)),

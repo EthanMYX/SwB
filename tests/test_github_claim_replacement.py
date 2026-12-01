@@ -57,15 +57,14 @@ def test_github_replace_secret_recovers_webhook_after_restart(make):
     assert all(steps.keys() == {SECRET} for steps in rotations)
     first, second = [steps[SECRET] for steps in rotations]
     assert len({initial["link"], first["link"], second["link"]}) == 3
-    assert "Restart SwB" in second["do"]
+    assert "Restart SwB" not in second["do"]
     assert core.secret(SECRET) == INITIAL
     save(client, second, REPLACEMENT)
     assert core.secret(SECRET) == REPLACEMENT
-    assert ping(client, INITIAL).status_code == 200
-    assert ping(client, REPLACEMENT).status_code == 401
+    assert ping(client, INITIAL).status_code == 401
+    assert ping(client, REPLACEMENT).json() == {"ok": True, "zen": "Test delivery"}
 
     pending = connect(client)
-    assert pending["next"][0] == {"by": "person", "do": "Restart SwB to apply the saved GitHub webhook secret."}
     assert SECRET not in claim_steps(core, pending)
     assert all(secret not in json.dumps([first, second, pending, core.audit.recent()]) for secret in (INITIAL, REPLACEMENT))
 

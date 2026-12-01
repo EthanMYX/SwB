@@ -89,7 +89,7 @@ def _schema(*names: str) -> dict[str, Any]:
 
 
 DESCRIPTOR = {
-    "name": EVENT, "description": "A new message arrived in a switchboard mailbox.", "delivery": ["webhook"],
+    "name": EVENT, "description": "A new message arrived in a SwB mailbox.", "delivery": ["webhook"],
     "inputSchema": _schema("mailbox_id"), "payloadSchema": _schema("mailbox_id", "message_id", "conversation", "kind"),
 }
 

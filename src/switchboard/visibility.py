@@ -125,7 +125,7 @@ class Visibility:
         key = self.key(resource)
         rule = self._check(key.partition(":")[0], parse(value, resource))
         if self.store is None:
-            raise VisibilityError("visibility overrides need switchboard's store")
+            raise VisibilityError("visibility overrides need SwB's store")
         stored = ",".join(rule) if isinstance(rule, tuple) else rule
         self.store.x("INSERT INTO visibility(resource, value, set_at, set_by) VALUES (?,?,?,?) ON CONFLICT(resource) DO UPDATE SET "
                      "value = excluded.value, set_at = excluded.set_at, set_by = excluded.set_by", (key, stored, now, actor))

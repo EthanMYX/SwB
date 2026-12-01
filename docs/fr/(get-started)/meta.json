@@ -1,8 +1,10 @@
 {
   "pagesIndex": "../get-started",
   "pages": [
+    "---Déployez SwB---",
     "../install",
     "../first-run",
+    "---Connectez vos applications---",
     "../connect"
   ]
 }
