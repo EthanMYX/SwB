@@ -114,8 +114,8 @@ swb up
 La [configuración de Compose](/es/docs/deploy#docker-compose) compila la imagen `swb:local` a partir del código del repositorio. Actualiza el código desde tu copia del repositorio. Vuelve a compilar el servicio de SwB desde esa carpeta.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ Para volver a la versión 1.0.0, usa `ghcr.io/zhehanzhang/swb:1.0.0` en los dos 
 Actualiza tu copia del repositorio. Sustituye `my-swb` por el nombre de tu aplicación. Ejecuta el script de despliegue para esa aplicación.
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -193,7 +193,7 @@ En **Manual Deploy**, selecciona **Deploy a specific commit**. Pega el ID del co
 
 ## Railway [#railway]
 
-La plantilla de SwB usa la rama `release/1.0` que conectaste. Si activas el despliegue automático, Railway compila e inicia SwB al cambiar esa rama.
+La plantilla de SwB usa la rama `main` que conectaste. Si activas el despliegue automático, Railway compila e inicia SwB al cambiar esa rama.
 
 Para actualizar de forma manual, abre la paleta de comandos con `Cmd+K` o `Ctrl+K`. Selecciona **Deploy Latest Commit** para el servicio de SwB.
 

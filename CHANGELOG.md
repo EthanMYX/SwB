@@ -96,7 +96,7 @@ The README shows the full 1.1 design in light and dark themes and in eight langu
 
 Inbox filters and the memory inspector use the console dropdown. [#112](https://github.com/ZhehanZhang/SwB/pull/112)
 
-The site deploys from `release/1.0`. Deployment checks cover WeChat setup and skill distribution. Compatibility checks exercise upgrades from 1.0.0 and resolve new docs in the candidate tree. Site CI checks links and headings that released servers use. The console's visual tests use updated reference images. [#78](https://github.com/ZhehanZhang/SwB/pull/78), [#84](https://github.com/ZhehanZhang/SwB/pull/84), [#89](https://github.com/ZhehanZhang/SwB/pull/89), [#91](https://github.com/ZhehanZhang/SwB/pull/91), [#102](https://github.com/ZhehanZhang/SwB/pull/102), [#103](https://github.com/ZhehanZhang/SwB/pull/103)
+The site deploys from the release tree. Deployment checks cover WeChat setup and skill distribution. Compatibility checks exercise upgrades from 1.0.0 and resolve new docs in the candidate tree. Site CI checks links and headings that released servers use. The console's visual tests use updated reference images. [#78](https://github.com/ZhehanZhang/SwB/pull/78), [#84](https://github.com/ZhehanZhang/SwB/pull/84), [#89](https://github.com/ZhehanZhang/SwB/pull/89), [#91](https://github.com/ZhehanZhang/SwB/pull/91), [#102](https://github.com/ZhehanZhang/SwB/pull/102), [#103](https://github.com/ZhehanZhang/SwB/pull/103)
 
 The release workflow verifies the macOS Companion with the locked dependencies. [#130](https://github.com/ZhehanZhang/SwB/pull/130)
 

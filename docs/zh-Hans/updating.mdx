@@ -114,8 +114,8 @@ swb up
 [Compose 部署方式](/zh-Hans/docs/deploy#docker-compose)会用仓库里的源代码构建 `swb:local`。在仓库目录中更新源代码。然后重新构建 SwB 服务。
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 在仓库目录中更新代码。对已有应用运行部署脚本。把 `my-swb` 换成应用名称。
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -193,7 +193,7 @@ git rev-parse v1.0.0^{commit}
 
 ## Railway [#railway]
 
-SwB 模板用已连接的 `release/1.0` 分支构建。启用自动部署后，一旦分支有更新，Railway 就会重新构建并启动 SwB。
+SwB 模板用已连接的 `main` 分支构建。启用自动部署后，一旦分支有更新，Railway 就会重新构建并启动 SwB。
 
 要手动更新，按 `Cmd+K` 或 `Ctrl+K` 打开命令面板。为 SwB 服务选择 **Deploy Latest Commit**。
 

@@ -114,8 +114,8 @@ swb up
 [Compose の設定](/ja/docs/deploy#docker-compose)は、リポジトリのソースから `swb:local` をビルドします。リポジトリを取得したフォルダーでソースを更新してください。同じフォルダーで SwB サービスを再ビルドしてください。
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -165,8 +165,8 @@ docker run -d --name swb --env-file .env \
 手元のソースを更新してください。`my-swb` を既存のアプリ名に置き換えてください。次のコマンドでアプリにデプロイしてください。
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
+git fetch origin tag v1.1.1
+git switch --detach v1.1.1
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -193,7 +193,7 @@ git rev-parse v1.0.0^{commit}
 
 ## Railway [#railway]
 
-SwB のテンプレートは、接続先の `release/1.0` ブランチから SwB をビルドします。自動デプロイを有効にすると、このブランチの更新時に Railway が SwB をビルドして起動します。
+SwB のテンプレートは、接続先の `main` ブランチから SwB をビルドします。自動デプロイを有効にすると、このブランチの更新時に Railway が SwB をビルドして起動します。
 
 手動で更新するには、`Cmd+K` または `Ctrl+K` でコマンドパレットを開いてください。SwB サービスの **Deploy Latest Commit** を選択してください。
 
