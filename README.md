@@ -118,6 +118,6 @@ Zhehan started SwB. He is looking for people to use, test, contribute to or fork
 
 ## License and contributing
 
-SwB is free and open source under the [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). See [how to contribute](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md) and [how to report a security issue](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
+SwB is free and open source under the [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). See [how to contribute](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md), [how SwB keeps your agents safe](https://swb.one/docs/safety) and [how to report a security issue](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
 
 Tell us how you use SwB at [hello@swb.one](mailto:hello@swb.one).

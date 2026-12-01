@@ -116,6 +116,6 @@ SwB 由 Zhehan 發起。他正在尋找願意使用、測試、參與貢獻或 f
 
 ## 授權與貢獻
 
-SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)和[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)。
+SwB 是採用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 授權的免費開放原始碼軟體。請參閱[如何參與貢獻](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)、[如何回報安全問題](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)，以及[SwB 如何保護你的代理](https://swb.one/zh-Hant/docs/safety)。
 
 歡迎來信 [hello@swb.one](mailto:hello@swb.one)，和我們分享你如何使用 SwB。

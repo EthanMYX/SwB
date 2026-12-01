@@ -116,6 +116,6 @@ SwB 由哲涵发起。他正在寻找愿意使用、测试、参与贡献或 for
 
 ## 许可证与贡献
 
-SwB 是采用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 的免费开源软件。了解如何[参与贡献](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)和[报告安全问题](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)。
+SwB 是采用 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) 的免费开源软件。了解如何[参与贡献](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)、[报告安全问题](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)，以及[SwB 如何保护你的智能体](https://swb.one/zh-Hans/docs/safety)。
 
 欢迎发邮件到 [hello@swb.one](mailto:hello@swb.one)，告诉我们你如何使用 SwB。

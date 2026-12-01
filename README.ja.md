@@ -116,6 +116,6 @@ SwB は Zhehan が始めました。SwB を使い、試し、開発に参加し�
 
 ## ライセンスと貢献
 
-SwB は [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) の下で公開している無料のオープンソースソフトウェアです。[開発に参加する方法](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)と[セキュリティの問題を報告する方法](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)を参照してください。
+SwB は [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE) の下で公開している無料のオープンソースソフトウェアです。[開発に参加する方法](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)、[SwB がエージェントを守る仕組み](https://swb.one/ja/docs/safety)、[セキュリティの問題を報告する方法](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)を参照してください。
 
 SwB の使い方を [hello@swb.one](mailto:hello@swb.one) までお聞かせください。

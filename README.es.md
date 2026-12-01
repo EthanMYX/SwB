@@ -116,6 +116,6 @@ Zhehan creó SwB. Busca personas que quieran usar, probar, mejorar o hacer un fo
 
 ## Licencia y contribuciones
 
-SwB es gratuito y de código abierto. Usa la [Licencia Apache 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). Consulta [cómo contribuir](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md) y [cómo informar de un problema de seguridad](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
+SwB es gratuito y de código abierto. Usa la [Licencia Apache 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). Consulta [cómo contribuir](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md), [cómo protege SwB a tus agentes](https://swb.one/es/docs/safety) y [cómo informar de un problema de seguridad](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
 
 Cuéntanos cómo usas SwB en [hello@swb.one](mailto:hello@swb.one).

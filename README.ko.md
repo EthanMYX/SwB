@@ -116,6 +116,6 @@ SwB은 Zhehan이 시작했습니다. SwB을 쓰고, 테스트하고, 기여하�
 
 ## 라이선스와 기여
 
-SwB은 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE)을 따르는 무료 오픈 소스 소프트웨어입니다. [기여 방법](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md)과 [보안 문제 신고 방법](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)을 참고하세요.
+SwB은 [Apache License 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE)을 따르는 무료 오픈 소스 소프트웨어입니다. [기여 방법](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md), [SwB이 에이전트를 보호하는 방식](https://swb.one/ko/docs/safety)과 [보안 문제 신고 방법](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md)을 참고하세요.
 
 SwB을 어떻게 쓰는지 [hello@swb.one](mailto:hello@swb.one)으로 알려 주세요.
