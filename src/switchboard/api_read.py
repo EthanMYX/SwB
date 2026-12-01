@@ -367,7 +367,7 @@ async def _agents(core: Any) -> dict[str, Any]:
                              "routine_id": None, "slugs": slugs.get(r["name"], []),
                              "visibility": show(core.visibility.rule(f"target:{r['name']}")),
                              **_fields(r, "name", "project", "source", "status", "primary", "created_by", "created_at",
-                                       "last_seen_at")} for r in block.status(details=True)["routines"] if r.get("url_present"))
+                                       "last_seen_at")} for r in block.status(details=True)["routines"])
     claims = []
     claude = next((block for block in core.blocks.values() if block.manifest.id == "claude-routine"), None)
     for row in reversed(claude.pending(details=True)) if claude else ():
