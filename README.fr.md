@@ -14,7 +14,7 @@
   <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="Version de l’image sur GHCR"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="Dernière version"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="État de la CI sur la branche principale"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Licence Apache 2.0"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Licence Apache 2.0"></a>
   <a href="https://swb.one/fr/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
@@ -81,7 +81,7 @@ Demandez à un agent doté de l’accès propriétaire d’appeler `connect` pou
 | Muse | Connecteur MCP personnalisé avec OAuth | Le hook Muse fourni par `muse_hook_setup` réveille Muse en temps réel. Vous pouvez aussi utiliser `inbox` |
 | [OpenClaw](https://swb.one/fr/docs/setup/openclaw) | Code d’appairage | Plugin de canal SwB ou événements MCP |
 | **Agents de terminal** | | |
-| Claude Code | Serveur MCP distant ou [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/release/1.0/channel/README.md) | `wait`, `inbox` ou envoi automatique par le plugin |
+| Claude Code | Serveur MCP distant ou [plugin de canal `swb@swb`](https://github.com/ZhehanZhang/SwB/blob/main/channel/README.md) | `wait`, `inbox` ou envoi automatique par le plugin |
 | Codex, Antigravity CLI et autres clients MCP | OAuth ou code d’appairage | `wait`, `inbox` ou événements MCP avec un client compatible |
 | Factory (Droid CLI) | MCP sur HTTP avec un en-tête d’autorisation | `wait`, `inbox` ou événements MCP avec un client compatible |
 | Sessions locales | Appareil appairé avec le compagnon | Boîte aux lettres ou envoi direct à une session ouverte |
@@ -116,6 +116,6 @@ Zhehan a lancé SwB. Il cherche des personnes pour utiliser, tester, enrichir ou
 
 ## Licence et contributions
 
-SwB est gratuit et open source sous la [licence Apache 2.0](https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE). Découvrez [comment contribuer](https://github.com/ZhehanZhang/SwB/blob/release/1.0/CONTRIBUTING.md) et [comment signaler un problème de sécurité](https://github.com/ZhehanZhang/SwB/blob/release/1.0/SECURITY.md).
+SwB est gratuit et open source sous la [licence Apache 2.0](https://github.com/ZhehanZhang/SwB/blob/main/LICENSE). Découvrez [comment contribuer](https://github.com/ZhehanZhang/SwB/blob/main/CONTRIBUTING.md) et [comment signaler un problème de sécurité](https://github.com/ZhehanZhang/SwB/blob/main/SECURITY.md).
 
 Dites-nous comment vous utilisez SwB à l’adresse [hello@swb.one](mailto:hello@swb.one).

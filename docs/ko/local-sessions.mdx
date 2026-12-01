@@ -55,7 +55,7 @@ agy plugin install /path/to/SwB/integrations/antigravity
 
 Herdr 창에서 터미널 에이전트를 여세요. 창은 터미널 안의 한 영역입니다. 컴패니언은 Herdr의 소켓으로 세션 이벤트를 받습니다. 소켓은 같은 기기의 프로그램끼리 쓰는 연결입니다.
 
-세션에 이름을 붙이거나 소켓 경로를 따로 지정하려면 [Herdr 컴패니언 설정](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)을 참고하세요.
+세션에 이름을 붙이거나 소켓 경로를 따로 지정하려면 [Herdr 컴패니언 설정](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)을 참고하세요.
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -109,7 +109,7 @@ swb companion connect https://swb.example.com --cap codex
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-그 서버에서 세션을 여세요. `SWB_OPENCODE_URL`을 서버의 로컬 주소로 설정하세요. 비밀번호로 보호된 서버는 [OpenCode 컴패니언 설정](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228)을 참고하세요.
+그 서버에서 세션을 여세요. `SWB_OPENCODE_URL`을 서버의 로컬 주소로 설정하세요. 비밀번호로 보호된 서버는 [OpenCode 컴패니언 설정](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/opencode.py#L225-L228)을 참고하세요.
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

@@ -55,7 +55,7 @@ agy plugin install /path/to/SwB/integrations/antigravity
 
 窗格是終端機中的一塊區域。請在 Herdr 窗格中開啟終端機代理。Companion 會透過 Herdr 的通訊端取得工作階段事件。通訊端是同一台裝置上供程式互相連線的端點。
 
-若要使用具名工作階段或自訂通訊端路徑，請參閱 [Herdr Companion 設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)。
+若要使用具名工作階段或自訂通訊端路徑，請參閱 [Herdr Companion 設定](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)。
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -109,7 +109,7 @@ Companion 會從 app server 讀取工作階段事件。確認出現 `local:sessi
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-在這個伺服器上開啟一個工作階段。把 `SWB_OPENCODE_URL` 設為伺服器的本機網址。如果伺服器有密碼保護，參閱 [OpenCode Companion 設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228)。
+在這個伺服器上開啟一個工作階段。把 `SWB_OPENCODE_URL` 設為伺服器的本機網址。如果伺服器有密碼保護，參閱 [OpenCode Companion 設定](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/opencode.py#L225-L228)。
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

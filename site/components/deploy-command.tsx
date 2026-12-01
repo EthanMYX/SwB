@@ -6,7 +6,7 @@ import { CopyTextButton } from './prompt-actions';
 type Labels = { copy: string; copied: string };
 
 const codeClass = 'whitespace-pre-wrap wrap-anywhere hyphens-manual font-mono text-[13px] leading-[18px]';
-const frameClass = 'relative grid h-full min-w-0 content-center rounded-lg border bg-fd-muted py-2 ps-3 pe-9';
+const frameClass = 'relative grid min-w-0 rounded-lg border bg-fd-muted py-2 ps-3 pe-9';
 const copyClass = 'swb-button swb-button-icon absolute top-[3px] right-[3px] size-6 text-fd-muted-foreground hover:bg-fd-background hover:text-fd-foreground';
 
 export function DeployCommand({ children, labels }: { children: string; labels: Labels }) {
@@ -32,7 +32,7 @@ export function DeployCommandTabs({ tabs, labels }: { tabs: readonly { id: strin
       </div>
       <div className="grid" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${tabs[active].id}`}>
         {tabs.map((tab, index) => (
-          <pre key={tab.id} className={`${codeClass} col-start-1 row-start-1 ${index === active ? '' : 'invisible min-[900px]:hidden'}`} aria-hidden={index !== active}><code>{tab.command}</code></pre>
+          <pre key={tab.id} className={`${codeClass} col-start-1 row-start-1 ${index === active ? '' : 'invisible'}`} aria-hidden={index !== active}><code>{tab.command}</code></pre>
         ))}
       </div>
       <CopyTextButton text={tabs[active].command} labels={labels} iconOnly className={copyClass} />
