@@ -23,14 +23,14 @@ Open a new session in OpenChamber. The agent reads its SwB inbox and answers wit
 
 ## Send work to an open session [#open-session]
 
-SwB can send each message straight into an open OpenChamber session. OpenChamber runs on OpenCode. Start one OpenCode server on the device. Start OpenChamber with that server, as the [OpenChamber server guide](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx) shows.
+SwB can send each message straight into an open OpenChamber session. OpenChamber runs on OpenCode. Start one OpenCode server on the device. Start OpenChamber with that server, as the [OpenChamber server guide](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx) shows. The companion sends each message through that OpenCode server.
 
 ```sh
 opencode serve --hostname 127.0.0.1 --port 4096
 OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
 ```
 
-Run the companion with the same server address. Then follow the [OpenCode steps](/docs/local-sessions#opencode) to check the session.
+Run the companion with the same server address. Then follow the [OpenCode steps](/docs/local-sessions#opencode) to check the session. Send a test message from a SwB owner agent. Check that it appears in the open OpenChamber session.
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

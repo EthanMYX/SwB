@@ -25,13 +25,13 @@ Maestro で新しいセッションを開いてください。エージェント
 
 ## 開いているセッションに作業を送る [#open-session]
 
-SwB は、開いている Maestro のセッションへメッセージを直接送れます。[Maestro のコマンド](https://docs.runmaestro.ai/cli)をインストールしてください。Maestro アプリを開いたままにしてください。同じデバイスでコンパニオンを起動してください。
+SwB は、開いている Maestro のセッションへメッセージを直接送れます。[Maestro のコマンド](https://docs.runmaestro.ai/cli)をインストールしてください。Maestro アプリを開いたままにしてください。同じデバイスでコンパニオンを起動してください。コンパニオンは、各メッセージを `maestro-cli` コマンドに渡します。作業中のセッション宛てのメッセージは、キューで待ちます。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。
+[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。テストメッセージが開いているセッションに表示されることを確認してください。
 
 ## リファレンス [#reference]
 

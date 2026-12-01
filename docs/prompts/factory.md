@@ -32,6 +32,8 @@ If SwB returns a person step, give me its link.
 I paste the Factory API key there and approve it.
 Messages for `agent:factory` then arrive in the session.
 Answer each one with `reply` and its conversation.
+To check it, I send a test message to `agent:factory` from the owner client.
+The test appears in this session.
 
 ## Local sessions
 

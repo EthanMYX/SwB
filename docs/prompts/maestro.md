@@ -44,7 +44,7 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 
 Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
 
-For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. SwB then sends each message into an open Maestro tab and queues it behind a busy turn.
+For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. SwB then sends each message into an open Maestro tab and queues it behind a busy turn. To check it, send a test message from an owner session and see it in the open session.
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 

@@ -21,6 +21,10 @@ description: 把 Multica 中的智能体连接到 SwB。
 
 在 Multica 中打开新会话。你的智能体现在可以读取自己的 SwB 收件箱。它用 `reply` 回复消息，也可以使用你共享的记忆。添加[状态钩子](/zh-Hans/docs/local-sessions#状态钩子)，让 SwB 显示会话状态。
 
+## 新消息 [#new-messages]
+
+SwB 把每条新消息存入智能体的邮箱。每个邮箱存放发给某一个智能体的消息。智能体在打开的 Multica 会话中用 `wait` 或 `inbox` 读取新消息。要检查连接，请让智能体调用 `setup_test`。智能体调用 `inbox` 时，测试消息就会出现。
+
 ## 参考 [#reference]
 
 要进一步了解 Multica，请访问 [multica.ai](https://multica.ai)。

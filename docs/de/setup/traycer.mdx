@@ -23,13 +23,13 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Arbeit an eine offene Sitzung senden [#open-session]
 
-SwB kann jede Nachricht direkt in eine offene Traycer-Sitzung senden. Installieren Sie den [Traycer-Befehl](https://docs.traycer.ai/cli/commands). Starten Sie den Companion im Terminal eines Traycer-Agenten. SwB sendet Arbeit an die anderen Agenten derselben Task.
+SwB kann jede Nachricht direkt in eine offene Traycer-Sitzung senden. Installieren Sie den [Traycer-Befehl](https://docs.traycer.ai/cli/commands). Starten Sie den Companion im Terminal eines Traycer-Agenten. SwB sendet Arbeit an die anderen Agenten derselben Task. Der Companion übergibt jede Nachricht an den Befehl `traycer`. Traycer stellt sie einem freien Agenten zu.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Koppeln Sie das Gerät](/de/docs/companion). Bitten Sie einen SwB-Agenten mit Owner-Zugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine Sitzung aus dem Ergebnis.
+[Koppeln Sie das Gerät](/de/docs/companion). Bitten Sie einen SwB-Agenten mit Owner-Zugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine Sitzung aus dem Ergebnis. Prüfen Sie, ob die Testnachricht in der offenen Sitzung erscheint.
 
 ## Referenz [#reference]
 
