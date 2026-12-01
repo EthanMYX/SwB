@@ -159,7 +159,7 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
           <span className="flex items-center justify-between gap-2">
             <span className="min-w-0 wrap-anywhere">{route.target.name || route.target.id || route.destination}</span>
             <ConfirmAction title={t("agents.routes.confirmRemove")} action={t("agents.routines.remove")} onConfirm={() => removeRoute.mutate(route)}>
-              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.routines.remove")}</Button>
+              <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.routines.remove")}</Button>
             </ConfirmAction>
           </span>
         </Row>)}
@@ -177,7 +177,7 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
           <Row label={key.project || t("agents.tokens.allProjects")}>
             <span className="flex flex-wrap items-center justify-between gap-2">
               <span><span className="font-mono text-mono-sm">{key.id}</span>{key.created_at && <span className="text-muted-foreground">{t("agents.tokens.added")}<Time value={key.created_at} /></span>}</span>
-              {mailbox !== null && <Button variant="ghost" size="sm" disabled={busy} aria-expanded={accessKey === key.id}
+              {mailbox !== null && <Button variant="ghost" size="sm" className="h-auto min-h-0 px-0 py-0 text-muted-foreground hover:bg-transparent hover:text-foreground" disabled={busy} aria-expanded={accessKey === key.id}
                 onClick={() => { access.reset(); setAccessProject(key.project ?? ""); setAccessKey(accessKey === key.id ? undefined : key.id) }}>{t("agents.access.change")}</Button>}
             </span>
           </Row>
@@ -187,7 +187,7 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
               <CopyButton text={access.data.code} label={t("agents.access.code")} />
               <ConfirmAction title={t("agents.tokens.confirmRevoke", { id: key.id })} action={t("agents.tokens.revoke")}
                 onConfirm={() => { setAccessKey(undefined); revoke.mutate(key.id) }}>
-                <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
+                <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
               </ConfirmAction>
             </> : <>
               <Select label={t("agents.routes.project")} value={accessProject} onValueChange={setAccessProject} disabled={busy}
@@ -202,16 +202,16 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
           <span className="min-w-0 wrap-anywhere">{auditText(entry)}</span><Time value={entry.at} className="shrink-0 text-muted-foreground" />
         </li>)}</ul>
       </Section>}
-      {(removable || unroutable || detail.keys.length > 0) && <section className="mt-10 border-t pt-4">
+      {(removable || unroutable || detail.keys.length > 0) && <section className="mt-6 border-t pt-3">
         <div className="flex flex-wrap gap-2">
           {unroutable && <ConfirmAction title={t("agents.routines.confirmRemove", { name: agent.name })} action={t("agents.routines.remove")} onConfirm={() => unroute.mutate()}>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy || unroute.isPending}>{t("agents.routines.remove")}</Button>
+            <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy || unroute.isPending}>{t("agents.routines.remove")}</Button>
           </ConfirmAction>}
           {removable && <ConfirmAction title={t("agents.routines.confirmRemove", { name: agent.name })} action={t("agents.routines.remove")} onConfirm={() => removeRoutine.mutate()}>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.routines.removeNamed", { name: agent.name })}</Button>
+            <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.routines.removeNamed", { name: agent.name })}</Button>
           </ConfirmAction>}
           {detail.keys.map(key => <ConfirmAction key={key.id} title={t("agents.tokens.confirmRevoke", { id: key.id })} action={t("agents.tokens.revoke")} onConfirm={() => revoke.mutate(key.id)}>
-            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
+            <Button variant="ghost" size="sm" className="px-0 text-destructive hover:bg-transparent hover:text-destructive" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
           </ConfirmAction>)}
         </div>
       </section>}
