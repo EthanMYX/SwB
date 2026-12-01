@@ -10,7 +10,7 @@ import footerStyles from './docs-footer.module.css';
 import { DocsNavigation } from './docs-navigation';
 import styles from './page-actions.module.css';
 import { PersonalizedMarkdownCopy } from './personalized-docs';
-import { SetAddressControl } from './set-address-control';
+import { AddressNote, SetAddressControl, SetAddressScope } from './set-address-control';
 import { SetupPrompt } from './setup-prompt';
 import { TranslationNote } from './translation-note';
 
@@ -37,13 +37,16 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
         </div>
       ) }}>
       <DocsTitle className="font-display font-extrabold tracking-tight">{title}</DocsTitle>
-      <div className={styles.row} data-docs-actions>
-        {markdown && <PersonalizedMarkdownCopy lang={page.locale as Locale} markdownUrl={markdown} />}
-        {hasAddress && <SetAddressControl lang={page.locale as Locale} />}
-        <ViewOptionsPopover className={styles.button} markdownUrl={markdown} githubUrl={githubUrl} pageUrl={new URL(markdown ?? page.url, siteUrl).href} />
-        <DocsNavigation />
-      </div>
-      <TranslationNote lang={page.locale ?? 'en'} url={page.url} />
+      <SetAddressScope>
+        <div className={styles.row} data-docs-actions>
+          {markdown && <PersonalizedMarkdownCopy lang={page.locale as Locale} markdownUrl={markdown} />}
+          {hasAddress && <SetAddressControl lang={page.locale as Locale} />}
+          <ViewOptionsPopover className={styles.button} markdownUrl={markdown} githubUrl={githubUrl} pageUrl={new URL(markdown ?? page.url, siteUrl).href} />
+          <DocsNavigation />
+        </div>
+        <TranslationNote lang={page.locale ?? 'en'} url={page.url} />
+        {hasAddress && <AddressNote lang={page.locale as Locale} />}
+      </SetAddressScope>
       <DocsBody className="swb-mdx">
         <MDX components={useMDXComponents({
           SetupPrompt: (props) => <SetupPrompt {...props} frozen={!latest} />,

@@ -1,6 +1,7 @@
 'use client';
 
 import { Popover, PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/ui/popover';
+import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react';
 import { getStartedCopy } from '@/lib/get-started-copy';
 import type { Locale } from '@/lib/i18n';
 import styles from './page-actions.module.css';
@@ -19,16 +20,52 @@ const setLabels = {
   ja: 'アドレスを設定',
 } satisfies Record<Locale, string>;
 
+const noteLabels = {
+  en: 'This page works best with your SwB address.',
+  'zh-Hans': '这个页面配合你的 SwB 地址使用效果最好。',
+  'zh-Hant': '這個頁面搭配你的 SwB 網址使用效果最好。',
+  es: 'Esta página funciona mejor con tu dirección de SwB.',
+  fr: 'Cette page fonctionne mieux avec votre adresse SwB.',
+  de: 'Diese Seite funktioniert am besten mit Ihrer SwB-Adresse.',
+  ko: '이 페이지는 SwB 주소를 설정하면 가장 잘 동작합니다.',
+  ja: 'このページは、SwB のアドレスを設定すると最も使いやすくなります。',
+} satisfies Record<Locale, string>;
+
+const OpenContext = createContext<[boolean, (open: boolean) => void]>([false, () => {}]);
+
+export function SetAddressScope({ children }: { children: ReactNode }) {
+  const state = useState(false);
+  return <OpenContext value={state}>{children}</OpenContext>;
+}
+
 export function SetAddressControl({ lang }: { lang: Locale }) {
   const { saveAddress } = useSwbAddress();
+  const [open, setOpen] = use(OpenContext);
   const copy = getStartedCopy[lang];
   return (
-    <Popover>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger type="button" className={styles.button} data-set-address>{setLabels[lang]}</PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2.5rem)] p-1 sm:w-80 sm:p-2" aria-label={copy.address}>
         <SwbAddressField label={copy.address} error={copy.addressError}
           popover={{ labels: addressLabels[lang], clear: () => saveAddress(null), copy: null }} />
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function AddressNote({ lang }: { lang: Locale }) {
+  const { address } = useSwbAddress();
+  const [, setOpen] = use(OpenContext);
+  const [hydrated, setHydrated] = useState(false);
+  useLayoutEffect(() => setHydrated(true), []);
+  if (!hydrated || address) return null;
+  return (
+    <p data-address-note className="mt-5 text-sm text-fd-muted-foreground">
+      {noteLabels[lang]}{' '}
+      <a className="whitespace-nowrap underline underline-offset-4 hover:text-fd-foreground" href="#" onClick={(event) => {
+        event.preventDefault();
+        setOpen(true);
+      }}>{setLabels[lang]}</a>
+    </p>
   );
 }
