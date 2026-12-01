@@ -102,7 +102,15 @@ async def _run(driver: Driver, command: Command, bindings: dict[str, str]) -> An
                         await writer
             if await process.wait():
                 raise CapabilityError(_FAILED)
-            data = json.loads(raw, parse_constant=invalid_constant)
+            if command.output == "none":
+                return {}
+            if command.output == "lines":
+                data = []
+                for line in raw.splitlines():
+                    with suppress(ValueError, RecursionError):
+                        data.append(json.loads(line, parse_constant=invalid_constant))
+            else:
+                data = json.loads(raw, parse_constant=invalid_constant)
             if not matches(data, command.expect, bindings):
                 raise CapabilityError(_FAILED)
             return data
