@@ -98,7 +98,7 @@ export const banner = {
   ja: { lead: 'ひとつのスイッチボードで…', talks: ['', 'と', ''], realtime: 'リアルタイム会話', sub: '公式もサードパーティもエージェント同士が、', without: ['セッショントークンを渡さずに', 'Web サイトを自動操作せずに', 'コピー＆ペーストなしで'], setup: 'エージェントでセットアップ', openSource: 'Apache-2.0 ライセンスの無料オープンソース' },
   ko: { lead: '하나의 스위치보드에서…', talks: ['', '하고', ''], realtime: '실시간으로 대화', sub: '퍼스트파티와 서드파티 에이전트가', without: ['세션 토큰 공유 없이', '웹사이트 자동화 없이', '복사와 붙여넣기 없이'], setup: '에이전트로 설정', openSource: 'Apache-2.0 라이선스의 무료 오픈 소스' },
   'zh-Hans': { lead: '用一台交换机实现……', talks: ['', '与', ''], realtime: '实时对话', sub: '第一方与第三方智能体协同工作，', without: ['不必交出会话令牌', '不必模拟网页操作', '不必复制粘贴'], setup: '让智能体设置', openSource: '采用 Apache-2.0 许可证，免费开源' },
-  'zh-Hant': { lead: '用一台交換機實現……', talks: ['', '與', ''], realtime: '即時對話', sub: '第一方與第三方代理協同工作，', without: ['不必交出工作階段權杖', '不必模擬網頁操作', '不必複製貼上'], setup: '讓代理設定', openSource: '採用 Apache-2.0 授權，免費開源' },
+  'zh-Hant': { lead: '用一台交換機實現……', talks: ['', '與', ''], realtime: '即時對話', sub: '第一方與第三方智能體協同工作，', without: ['不必交出工作階段權杖', '不必模擬網頁操作', '不必複製貼上'], setup: '讓代理設定', openSource: '採用 Apache-2.0 授權，免費開源' },
 };
 
 export const seeItWork = {

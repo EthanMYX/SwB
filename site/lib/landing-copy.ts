@@ -40,7 +40,7 @@ export const heroCopy: Record<Locale, HeroCopy> = {
     without: ['복사 붙여넣기 없이', '세션 토큰 공유 없이', '웹사이트 자동화 없이'], fit: 7.2 },
   'zh-Hans': { lead: '用一台交换机实现……', talks: '与', realtime: '实时对话', sub: '第一方与第三方智能体协同工作，各自留在自己的应用里',
     without: ['不必复制粘贴', '不必交出会话令牌', '不必模拟网页操作'], fit: 4.4 },
-  'zh-Hant': { lead: '用一台交換機實現……', talks: '與', realtime: '即時對話', sub: '第一方與第三方代理協同工作，各自留在自己的應用程式裡',
+  'zh-Hant': { lead: '用一台交換機實現……', talks: '與', realtime: '即時對話', sub: '第一方與第三方智能體協同工作，各自留在自己的應用程式裡',
     without: ['不必複製貼上', '不必交出工作階段權杖', '不必模擬網頁操作'], fit: 4.4 },
 };
 
