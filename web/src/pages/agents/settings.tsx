@@ -1,17 +1,20 @@
-import type { ReactNode } from "react"
+import { useState, type FormEvent, type ReactNode } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { Actor } from "@/components/console/actor"
 import { ConfirmAction } from "@/components/console/confirm-action"
+import { Input } from "@/components/field"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
 import { isObject, requestJson, sessionQuery } from "@/lib/api"
+import { modeTargetsQuery } from "@/lib/channel-modes"
 import { consoleIdentity } from "@/lib/console-identity"
+import { targetIdentity } from "@/lib/target-identity"
 import { useFormat, useT } from "../../i18n"
 import { auditText } from "../audit/events"
-import { agentDetailKey, agentKindLabels, agentListKey, type Agent, type AgentDetail } from "./data"
+import { agentDetailKey, agentKindLabels, agentListKey, type Agent, type AgentDetail, type AgentRoute } from "./data"
 
 const row = "grid min-h-row grid-cols-settings items-center gap-x-3 border-b py-2 text-body-sm"
 
@@ -26,6 +29,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return <div className={row}><span className="text-muted-foreground">{label}</span><div className="min-w-0 wrap-anywhere">{children}</div></div>
+}
+
+function agentName(agent: Agent, detail: AgentDetail) {
+  return detail.keys[0]?.agent ?? agent.reference
 }
 
 export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDetail }) {
@@ -60,7 +67,33 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
     },
     onError: () => toast.error(t("agents.tokens.revokeFailed")),
   })
-  const busy = !csrf || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
+  const send = (path: string, method: string, body?: unknown) => requestJson(path, (value): value is Record<string, unknown> => isObject(value),
+    { method, csrf, ...(body === undefined ? {} : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) })
+  const mailbox = agent.type === "key" || agent.type === "mailbox" ? agentName(agent, detail) : null
+  const [name, setName] = useState(mailbox ?? "")
+  const rename = useMutation({
+    mutationFn: () => post(`/api/agents/${encodeURIComponent(mailbox ?? "")}/rename`, { name: name.trim() }),
+    onSuccess: async () => { toast.success(t("agents.settings.saved")); await refresh(); void navigate("/agents", { replace: true }) },
+    onError: () => toast.error(t("agents.settings.saveFailed")),
+  })
+  const targets = useQuery({ ...modeTargetsQuery, enabled: mailbox !== null })
+  const projects = useQuery({ queryKey: ["agent-route-projects"], enabled: mailbox !== null,
+    queryFn: ({ signal }) => requestJson("/api/projects", (value): value is { projects: { slug: string; name: string }[] } =>
+      isObject(value) && Array.isArray(value.projects), { signal }) })
+  const [routeProject, setRouteProject] = useState("")
+  const [routeTarget, setRouteTarget] = useState("")
+  const addRoute = useMutation({
+    mutationFn: () => {
+      const target = targets.data?.find(row => row.address === routeTarget)
+      if (!target) throw new Error("target")
+      const destination = target.block ?? target.kind
+      return send("/api/routes", "POST", { destination, agent: mailbox, project: routeProject || null,
+        target: { [target.kind === "agent" ? "agent" : target.kind]: target.id } })
+    },
+    ...saved,
+  })
+  const removeRoute = useMutation({ mutationFn: (route: AgentRoute) => send(`/api/routes/${encodeURIComponent(String(route.id))}`, "DELETE"), ...saved })
+  const busy = !csrf || rename.isPending || addRoute.isPending || removeRoute.isPending || visibility.isPending || primary.isPending || removeRoutine.isPending || revoke.isPending
   const target = agent.visibility_resource
   const current = typeof agent.visibility === "string" ? agent.visibility : agent.visibility ? "custom" : undefined
   const options = [
@@ -96,6 +129,37 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
             <span aria-hidden className="relative h-4.5 w-8 shrink-0 rounded-full border border-border-strong bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-3 before:rounded-full before:bg-muted-foreground peer-checked:bg-foreground peer-checked:before:translate-x-3.5 peer-checked:before:bg-background peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-ring peer-disabled:opacity-45" />
           </label>
         </Row>}
+      </Section>}
+      {mailbox !== null && <Section title={t("agents.settings.name")}>
+        <form className={row} onSubmit={(event: FormEvent) => { event.preventDefault(); if (name.trim() && name.trim() !== mailbox) rename.mutate() }}>
+          <label htmlFor="agent-name" className="text-muted-foreground">{t("agents.field.name")}</label>
+          <div className="flex min-w-0 gap-2">
+            <Input id="agent-name" value={name} onChange={event => setName(event.currentTarget.value)} disabled={busy} className="min-w-0 font-mono text-mono-sm" />
+            <Button type="submit" variant="outline" size="sm" className="min-h-9" disabled={busy || !name.trim() || name.trim() === mailbox}>{t("console.save")}</Button>
+          </div>
+        </form>
+        {!!agent.slugs?.length && <Row label={t("agents.field.slugs")}><span className="font-mono text-mono-sm">{format.list(agent.slugs, { type: "unit" })}</span></Row>}
+      </Section>}
+      {mailbox === null && !!agent.slugs?.length && <Section title={t("agents.settings.name")}>
+        <Row label={t("agents.field.slugs")}><span className="font-mono text-mono-sm">{format.list(agent.slugs, { type: "unit" })}</span></Row>
+      </Section>}
+      {(detail.routes.length > 0 || mailbox !== null) && <Section title={t("agents.settings.routes")}>
+        {detail.routes.map(route => <Row key={route.id} label={route.project || t("agents.tokens.allProjects")}>
+          <span className="flex items-center justify-between gap-2">
+            <span className="min-w-0 wrap-anywhere">{route.target.name || route.target.id || route.destination}</span>
+            <ConfirmAction title={t("agents.routes.confirmRemove")} action={t("agents.routines.remove")} onConfirm={() => removeRoute.mutate(route)}>
+              <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.routines.remove")}</Button>
+            </ConfirmAction>
+          </span>
+        </Row>)}
+        {mailbox !== null && <form className="flex flex-wrap items-center gap-2 py-3" onSubmit={(event: FormEvent) => { event.preventDefault(); if (routeTarget) addRoute.mutate() }}>
+          <Select label={t("agents.routes.project")} value={routeProject} onValueChange={setRouteProject} disabled={busy}
+            options={[{ value: "", label: t("agents.tokens.allProjects") }, ...(projects.data?.projects ?? []).map(p => ({ value: p.slug, label: p.name }))]} />
+          <Select label={t("console.target")} value={routeTarget} onValueChange={setRouteTarget} disabled={busy}
+            options={[{ value: "", label: t("console.target") }, ...(targets.data ?? []).filter(row => row.kind !== "agent" || row.id !== mailbox)
+              .map(row => ({ value: row.address, label: targetIdentity(row).label }))]} />
+          <Button type="submit" variant="outline" size="sm" className="min-h-9" disabled={busy || !routeTarget}>{t("agents.routes.add")}</Button>
+        </form>}
       </Section>}
       {detail.keys.length > 0 && <Section title={t("agents.tabs.tokens")}>
         {detail.keys.map(key => <Row key={key.id} label={key.project || t("agents.tokens.allProjects")}>

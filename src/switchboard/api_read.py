@@ -160,7 +160,10 @@ async def health(request: Request) -> JSONResponse:
 
 async def routes(request: Request) -> JSONResponse:
     core = request.app.state.core
-    configured = core.routes.list()
+    return JSONResponse({"routes": await route_items(core, core.routes.list())})
+
+
+async def route_items(core: Any, configured: list[Any]) -> list[dict[str, Any]]:
     captains = await captain_targets(core, (route.destination for route in configured if route.target.get("captain")))
     items = []
     for route in configured:
@@ -178,7 +181,7 @@ async def routes(request: Request) -> JSONResponse:
             "target": {"destination": route.destination, "kind": kind, "id": ident, "name": name},
             "defaults": defaults,
         })
-    return JSONResponse({"routes": items})
+    return items
 
 
 async def visibility(request: Request) -> JSONResponse:

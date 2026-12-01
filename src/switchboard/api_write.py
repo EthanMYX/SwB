@@ -14,7 +14,8 @@ from .blocks import BlockError
 from .blocks.mcp import RouteDefaults
 from .chat_admin import ChatRoutingAdmin
 from .config import SLUG_RE
-from .connect import AGENT_RE
+from .agent_rename import rename_agent
+from .connect import AGENT_RE, ConnectError
 from .core import CoreError
 from .guard import client_ip
 from .routes import RouteError
@@ -131,6 +132,20 @@ async def route_remove(request: Request) -> JSONResponse:
     except RouteError:
         return _error("route_not_found", 404)
     return JSONResponse({"id": route.id, "removed": True})
+
+
+class _RenameBody(_Body):
+    name: str = Field(max_length=100)
+
+
+async def agent_rename(request: Request) -> JSONResponse:
+    body = await _body(request, _RenameBody)
+    if body is None:
+        return _error("invalid_request")
+    try:
+        return JSONResponse(rename_agent(request.app.state.core, _owner(request), request.path_params["agent"], body.name))
+    except ConnectError as err:
+        return JSONResponse({"error": "agent_not_renamed", "detail": str(err)}, status_code=400)
 
 
 async def visibility_set(request: Request) -> JSONResponse:
@@ -305,6 +320,7 @@ async def inbox_action(request: Request) -> JSONResponse:
 WRITE_ROUTES = [
     Route("/routes", route_set, methods=["POST"]),
     Route("/routes/{id}", route_remove, methods=["DELETE"]),
+    Route("/agents/{agent}/rename", agent_rename, methods=["POST"]),
     Route("/visibility", visibility_set, methods=["POST"]),
     Route("/pairing/keys/{kid}/revoke", pairing_revoke, methods=["POST"]),
     Route("/pairing/keys/{kid}/memory/remove", pairing_memory_remove, methods=["POST"]),

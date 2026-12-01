@@ -87,8 +87,12 @@ export type Agent = {
   claude_project?: string | null
 }
 
-export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[] }
-type AgentDetailResponse = Omit<AgentDetail, "agent"> & (
+export type AgentRoute = {
+  id: string | number; destination: string; agent?: string | null; project?: string | null
+  target: { destination: string; kind: string | null; id: string | null; name: string | null }
+}
+export type AgentDetail = { agent: Agent; keys: Key[]; routines: Routine[]; audit: AuditEvent[]; routes: AgentRoute[] }
+type AgentDetailResponse = Omit<AgentDetail, "agent" | "routes"> & { routes?: AgentRoute[] } & (
   | { kind: "routine"; agent: Routine }
   | { kind: "captain"; agent: Target }
   | { kind: "dot"; agent: Target }
@@ -196,7 +200,8 @@ export async function getAgentDetail(subject: string | Agent, signal: AbortSigna
     const agent = detail.kind === "routine" ? routineAgent(detail.agent)
       : detail.kind === "captain" || detail.kind === "dot" ? targetAgent(detail.kind, detail.agent)
         : clientAgent(detail.kind, detail.agent)
-    return { agent, keys: detail.keys, routines: detail.routines, audit: detail.audit }
+    return { agent, keys: detail.keys, routines: detail.routines, audit: detail.audit,
+      routes: Array.isArray(detail.routes) ? detail.routes.filter(route => isRecord(route) && isRecord(route.target)) : [] }
   } catch (error) {
     if (error instanceof ApiError && error.status === 404) return null
     throw error

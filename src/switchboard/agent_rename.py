@@ -31,7 +31,9 @@ SENDER_COLUMNS = (("handles", "meta"), ("inbox", "data"), ("owner_delivery_pendi
 
 
 def rename_agent(core: Switchboard, principal: Principal, old: str, new: str) -> dict[str, Any]:
-    if not principal.is_unrestricted_owner:
+    console_owner = (principal.kind == "owner_session" and principal.trust == "owner"
+                     and principal.scopes is None and principal.tools is None and principal.targets is None)
+    if not (principal.is_unrestricted_owner or console_owner):
         raise PolicyRefusal(OWNER_REQUIRED)
     old, new = old.strip().lower(), new.strip().lower()
     if old in {key.name for key in core.cfg.static_keys}:

@@ -85,3 +85,29 @@ def test_memory_scope_remove_round_trip(make):
     response = client.post(f"/api/pairing/keys/{key['key_id']}/memory/remove", headers=headers, json={"scope": "project:demo"})
     assert response.status_code == 200 and response.json()["removed"] is True
     assert "project:demo" not in scopes()
+
+
+def test_agent_rename_round_trip(make):
+    core, client, headers = setup(make)
+    core.connections.redeem(core.connections.mint(agent="alpha", project="demo", client=None, by="owner")["code"])
+    assert client.post("/api/agents/alpha/rename", headers=OWNER, json={"name": "beta"}).status_code == 403
+    response = client.post("/api/agents/alpha/rename", headers=headers, json={"name": "beta"})
+    assert response.status_code == 200 and response.json()["new"] == "beta"
+    assert {k["agent"] for k in agents(client)["keys"]} == {"beta"}
+    response = client.post("/api/agents/beta/rename", headers=headers, json={"name": "owner"})
+    assert response.status_code == 400 and response.json()["error"] == "agent_not_renamed"
+
+
+def test_agent_detail_routes_round_trip(make):
+    core, client, headers = setup(make)
+    core.connections.redeem(core.connections.mint(agent="codex", project="demo", client=None, by="owner")["code"])
+    detail = lambda: client.get("/api/agents/detail?kind=mailbox&id=codex", headers=OWNER).json()
+    assert detail()["routes"] == []
+    body = {"destination": "agent", "agent": "codex", "project": "demo", "target": {"agent": "claude"}}
+    response = client.post("/api/routes", headers=headers, json=body)
+    assert response.status_code == 200
+    rid = response.json()["id"]
+    assert [r["id"] for r in detail()["routes"]] == [rid]
+    assert client.get("/api/agents/codex", headers=OWNER).json()["routes"][0]["agent"] == "codex"
+    assert client.delete(f"/api/routes/{rid}", headers=headers).status_code == 200
+    assert detail()["routes"] == []
