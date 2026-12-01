@@ -24,7 +24,7 @@ for (const locale of locales) {
     await expect(page.locator('#nd-page h1')).toHaveText(titles[locale]);
     const cards = page.locator('#nd-page a[href]').filter({ has: page.locator('h3') });
     await expect(cards).toHaveCount(3);
-    for (const [index, slug] of ['install', 'first-run', 'connect'].entries()) {
+    for (const [index, slug] of ['install', 'first-run', 'deploy'].entries()) {
       await expect(cards.nth(index)).toHaveAttribute('href', localize(locale, `/docs/${slug}`));
     }
   });
@@ -41,7 +41,7 @@ test('the Get started picker is the one app selector and Connect points to it', 
   await page.goto('/docs/connect');
   await expect(page.locator('.swb-mdx [data-connect-picker], .swb-mdx [data-app-setup-picker]')).toHaveCount(0);
   await page.locator('.swb-mdx').getByRole('link', { name: 'Get started', exact: true }).click();
-  await expect(page).toHaveURL('/docs/get-started');
+  await expect(page).toHaveURL('/docs/get-started#deploy-swb');
   const picker = page.locator('[data-app-setup-picker]');
   await expect(picker.getByRole('checkbox')).toHaveCount(46);
   await expect(picker.locator('h3')).toHaveText(['Assistants', 'Coding agents', 'Agent managers', 'Chat platforms', 'Events', 'Connect another app']);
