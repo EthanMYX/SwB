@@ -19,12 +19,12 @@ from switchboard.doc_links import docs_version
 
 
 
-def approve(client, link):
+def approve(client, link, value="approve", status=200):
     path = urlsplit(link).path
     page = client.get(path, headers=OWNER)
     csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
-    form = {"csrf": csrf, "token": "approve", **({"owner_key": STATIC_KEY} if 'name="owner_key"' in page.text else {})}
-    assert client.post(path, data=form, headers=OWNER).status_code == 200
+    form = {"csrf": csrf, "token": value, **({"owner_key": STATIC_KEY} if 'name="owner_key"' in page.text else {})}
+    assert client.post(path, data=form, headers=OWNER).status_code == status
 
 def connect(client, what, **kw):
     result = call(client, STATIC_KEY, "connect", {"what": what, **kw})

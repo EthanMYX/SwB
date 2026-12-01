@@ -59,15 +59,11 @@ Wenn Slack eine Freigabe verlangt, senden Sie die App einem Admin des Workspace 
 
 ### Tokens speichern
 
-Öffnen Sie den Claim-Link für Ihren Workspace. Fügen Sie jedes Slack-Token in sein Feld ein. Der Link speichert die Tokens geschützt.
+Öffnen Sie den Freigabelink von Ihrem Agenten. Fügen Sie dort das Bot-Token ein. Für eine App nur mit Ihrem Konto fügen Sie Ihr Benutzer-Token ein. SwB liest den Workspace aus dem Token und schaltet Slack sofort ein. Öffnen Sie danach den Claim-Link für das App-Level-Token und speichern Sie es.
 
 ### Bot einladen
 
 Wenn Sie einen Bot verwenden, senden Sie in jedem Slack-Kanal für SwB `/invite @<bot name>`. Mit der Einladung erhält der Bot Zugriff auf den Kanal.
-
-### Workspace-ID finden
-
-Öffnen Sie Slack im Browser. Geben Sie Ihrem Agenten die Workspace-ID aus der Adresse. Sie beginnt mit `T`. Damit ordnet der Agent dem Workspace die richtigen Einstellungen zu.
 
 ## App-Manifeste
 
@@ -181,31 +177,7 @@ settings:
 
 Der Agent ruft `connect(what="slack")` auf. SwB prüft, welche Tokens fehlen. SwB gibt einen Claim-Link für den Workspace zurück, der sie braucht. Alternativ können Sie `swb connect slack` ausführen.
 
-Der Agent trägt den Workspace unter `blocks.slack.workspaces` in `config/switchboard.yaml` ein. Er setzt die Workspace-ID und die Namen der Tokens. Unter `blocks.slack.agents` gibt er den Zugriff frei.
-
-Dieses Beispiel verbindet einen Workspace mit einem Bot und Ihrem Konto. Ersetzen Sie `T0DEMO0001` durch Ihre Workspace-ID.
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-Verwenden Sie den Agentennamen, den `switchboard_status` zeigt. Fügen Sie für jeden Agenten eine Freigabe hinzu. Verwenden Sie im Workspace-Eintrag und in der Freigabe dieselbe Workspace-Bezeichnung. Für das Manifest, das nur Ihr Konto nutzt, fügen Sie neben `team_id` die Zeile `user_only: true` hinzu. Entfernen Sie `bot` aus `identities`. Setzen Sie die Freigabe auf `[user]`.
+SwB liest Workspace-ID und Namen mit Slacks `auth.test` aus dem Token. SwB speichert den Workspace und gibt dem Agenten Zugriff. Der Workspace funktioniert sofort.
 
 SwB verwendet die gespeicherten Tokens sofort. Der Agent kann jede Slack-Identität mit `slack_workspaces` prüfen. Eine Identität ist der Bot oder Ihr Konto.
 

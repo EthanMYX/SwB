@@ -27,6 +27,8 @@ class RegistrationError(Exception):
 
 
 PAIRING_TTL_S = 30 * 60
+SLACK_BOT = "slack_enable"
+SLACK_USER = "slack_enable_user"
 
 
 class Registrations:
@@ -38,6 +40,8 @@ class Registrations:
             if name not in columns:
                 core.store.x(f"ALTER TABLE registrations ADD COLUMN {name} TEXT")
         core.claims.register_kind(APPROVAL, self._check)
+        core.claims.register_kind(SLACK_BOT, self._check_slack_bot, check_online=self._check_slack_online)
+        core.claims.register_kind(SLACK_USER, self._check_slack_user, check_online=self._check_slack_online)
 
     def request_pairing(self, *, agent: str, project: str | None, client: str | None) -> dict[str, Any]:
         """An agent with no key asks to pair. It gets an approval link for the owner and a private poll token."""
@@ -72,6 +76,24 @@ class Registrations:
         return {"status": "expired" if row["status"] == "pending" else "used"}
 
     @staticmethod
+    def _check_slack_bot(value: str) -> None:
+        from .blocks.slack.credentials import validate_token
+
+        validate_token("slack_bot", value)
+
+    @staticmethod
+    def _check_slack_user(value: str) -> None:
+        from .blocks.slack.credentials import validate_token
+
+        validate_token("slack_user", value)
+
+    @staticmethod
+    async def _check_slack_online(value: str) -> str | None:
+        from .blocks.slack.credentials import slack_identity
+
+        return None if await slack_identity(value) else "Slack did not confirm this token"
+
+    @staticmethod
     def _check(value: str) -> None:
         if value != APPROVE:
             from .claims import ClaimInputError
@@ -79,7 +101,7 @@ class Registrations:
             raise ClaimInputError("Approve the request")
 
     def request(self, principal: "Principal", *, block: str, kind: str, target: dict[str, Any],
-                label: str, secret: str | None = None) -> dict[str, Any]:
+                label: str, secret: str | None = None, secret_kind: str = "token") -> dict[str, Any]:
         """Keep the target pending and return the person step with its one-time approval link."""
         if not self.core.cfg.public_url:
             raise RegistrationError("Set public_url so SwB can make an approval link.")
@@ -89,7 +111,7 @@ class Registrations:
         if same is None:
             self.core.store.x("INSERT INTO registrations(id, block, kind, target, label, created_by, created_at) VALUES (?,?,?,?,?,?,?)",
                               (rid, block, kind, json.dumps(target, sort_keys=True), label, principal.source, self.core.clock()))
-        link = self.core.claims.mint(PREFIX + rid, self.core.cfg.public_url, kind="token" if secret else APPROVAL,
+        link = self.core.claims.mint(PREFIX + rid, self.core.cfg.public_url, kind=secret_kind if secret else APPROVAL,
                                      label=secret or f"Add {label}")
         do = f"Open this link and approve {label}." if secret is None else f"Open this link, paste the {secret} and approve {label}."
         return {"by": "person", "do": do, "link": link, "pending": rid}
@@ -111,6 +133,13 @@ class Registrations:
         if row is None:
             return
         secret = self.core.claims.secret(name)
+        if row["block"] == "core" and row["kind"] == "enable-slack":
+            from .blocks.slack.credentials import enable_from_token
+
+            await enable_from_token(self.core, secret or "", row["created_by"], json.loads(row["target"]).get("identity", "bot"))
+            self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
+            self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+            return
         if row["block"] == "core" and row["kind"] == "enable":
             target = json.loads(row["target"])
             await self.core.add_block(target["name"], target["use"], target["settings"])

@@ -59,15 +59,11 @@ Si Slack pide una aprobación, envía la app a un administrador del espacio de t
 
 ### Guardar los tokens
 
-Abre el enlace de entrega de tu espacio de trabajo. Pega cada token de Slack en su campo. El enlace guarda los tokens de forma privada.
+Abre el enlace de aprobación de tu agente. Pega allí el token del bot. Para una app solo con tu cuenta, pega tu token de usuario. SwB lee el espacio de trabajo desde el token y activa Slack al momento. Después abre el enlace de entrega del token de nivel de app y guárdalo.
 
 ### Invitar al bot
 
 Si usas un bot, envía `/invite @<bot name>` en cada canal de Slack que vaya a usar SwB. La invitación da al bot acceso al canal.
-
-### Encontrar el ID del espacio de trabajo
-
-Abre Slack en un navegador. Dale a tu agente el ID del espacio de trabajo que aparece en la dirección. Empieza por `T`. Así tu agente encuentra los ajustes de ese espacio de trabajo.
 
 ## Manifiestos de la app
 
@@ -181,31 +177,7 @@ settings:
 
 El agente llama a `connect(what="slack")`. SwB comprueba qué tokens faltan. Devuelve un enlace de entrega para el espacio de trabajo que los necesita. También puedes ejecutar `swb connect slack`.
 
-El agente añade el espacio de trabajo en `blocks.slack.workspaces` dentro de `config/switchboard.yaml`. Define el ID del espacio de trabajo y los nombres de los tokens. Da acceso en `blocks.slack.agents`.
-
-Este ejemplo conecta un espacio de trabajo con un bot y tu cuenta. Cambia `T0DEMO0001` por el ID de tu espacio de trabajo.
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-Usa el nombre de agente que muestra `switchboard_status`. Añade una concesión por cada agente. Usa la misma etiqueta de espacio de trabajo en la entrada del espacio y en la concesión. Para el manifiesto «Solo tu cuenta», añade `user_only: true` junto a `team_id`. Quita `bot` de `identities`. Cambia la concesión a `[user]`.
+SwB lee el ID y el nombre del espacio de trabajo desde el token con `auth.test` de Slack. SwB guarda el espacio de trabajo y da acceso al agente. El espacio de trabajo funciona al momento.
 
 SwB usa los tokens guardados de inmediato. El agente puede comprobar cada identidad de Slack con `slack_workspaces`. Una identidad es el bot o tu cuenta.
 

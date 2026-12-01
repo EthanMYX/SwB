@@ -244,6 +244,17 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             return {**result, "done": [], "next": [
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
+        if what == "slack" and block is None and p.is_unrestricted_owner and "slack" not in core.cfg.disabled_blocks and core.cfg.public_url:
+            from ..slack import create_app_link
+
+            user_only = choose.get("identity") == "user"
+            step = core.registrations.request(p, block="core", kind="enable-slack", target={"identity": "user" if user_only else "bot"},
+                                              label="Slack for your workspace",
+                                              secret="Slack user token (xoxp-)" if user_only else "Slack bot token (xoxb-)",
+                                              secret_kind="slack_enable_user" if user_only else "slack_enable")
+            return {**result, "done": [], "next": [{**step, "create_app": create_app_link()},
+                                                  {"by": "you", "do": "Call connect again after the token is saved.",
+                                                   "call": {"tool": "connect", "arguments": {"what": "slack"}}}]}
         if (what in BLOCKS and block is None and BLOCKS[what] in RUNTIME_ENABLE and p.is_unrestricted_owner
                 and BLOCKS[what] not in core.cfg.disabled_blocks):
             settings = dict(RUNTIME_ENABLE[BLOCKS[what]])
