@@ -1,0 +1,42 @@
+{
+  "name": "agent-of-empires",
+  "available": {
+    "argv": [
+      "aoe",
+      "list",
+      "--json",
+      "--state",
+      "live"
+    ]
+  },
+  "list": {
+    "argv": [
+      "aoe",
+      "list",
+      "--json",
+      "--state",
+      "live"
+    ],
+    "sessions": "",
+    "id": "id",
+    "name": "title",
+    "dir": "path",
+    "state": "state",
+    "states": {
+      "live": "idle",
+      "archived": "ended",
+      "trashed": "ended"
+    }
+  },
+  "send": {
+    "argv": [
+      "aoe",
+      "send",
+      "--no-revive",
+      "{session}",
+      "--",
+      "{text}"
+    ],
+    "output": "none"
+  }
+}

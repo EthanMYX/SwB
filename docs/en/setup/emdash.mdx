@@ -17,9 +17,19 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 <CodingAgentSteps app="emdash" lang="en" />
 
+## Send messages to an open session [#open-session]
+
+SwB can send a message straight into an open Emdash session. Turn on [tmux sessions](https://emdash.com/docs/tmux-sessions) in the Emdash settings. Install tmux on the same computer. Run the companion on that computer.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Pair the device](/docs/companion#pair-a-device). Enter its one-time code at the prompt.
+
 ## After you connect [#after-connect]
 
-Open a new session in Emdash. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+Open a new session in Emdash. Ask a SwB owner agent to call `targets(block="local")`. Send a short test message to the `local:session:<companion>:emdash:<session>` target. The message appears in the session. The agent answers with `reply`. Read the answer with `result`. The agent can also use the memory that you share with it.
 
 ## Reference [#reference]
 

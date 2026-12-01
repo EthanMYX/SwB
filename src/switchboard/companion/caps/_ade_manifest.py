@@ -14,7 +14,7 @@ from ..harness import STATES, driver_name
 
 _BARE = re.compile(r"[A-Za-z0-9_][A-Za-z0-9_.+-]{0,127}")
 _ENV_NAME = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
-_PLACEHOLDER = re.compile(r"\{[a-zA-Z_][a-zA-Z0-9_]*\}")
+_PLACEHOLDER = re.compile(r"(?<!#)\{[a-zA-Z_][a-zA-Z0-9_]*\}")
 _FIELDS = {"session", "text", "caller", "receipt"}
 _MAX_FILE = 32_768
 MISSING = object()
@@ -149,6 +149,7 @@ class Command:
     expect: Conditions = ()
     reply: Reply | None = None
     receipt: tuple[str, ...] | None = None
+    output: str = "json"
 
 
 def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> tuple[Command, dict]:
@@ -156,7 +157,12 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
                         "wait": (3, 5), "read": (3, 5)}[operation]
     options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt",
                "wait": "expect", "read": "expect reply"}[operation]
-    data = _object(value, "argv" + (" reply" if operation == "read" else ""), "timeout " + options + " " + extra)
+    outputs = {"list": ("json", "lines"), "send": ("json", "none")}.get(operation, ("json",))
+    data = _object(value, "argv" + (" reply" if operation == "read" else ""),
+                   "timeout " + options + " " + extra + (" output" if len(outputs) > 1 else ""))
+    output = data.get("output", "json")
+    _require(output in outputs and (output != "none" or not ({"expect", "reply", "receipt"} & data.keys())),
+             "Invalid output format.")
     argv = data["argv"]
     _require(isinstance(argv, list) and 0 < len(argv) <= 64 and all(_valid_text(arg, 4096) for arg in argv),
              "Invalid argv.")
@@ -177,7 +183,7 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
     _require(type(timeout) is int and 0 < timeout <= maximum, "Timeout is out of range.")
     return Command(tuple(argv), timeout, stdin, _conditions(data.get("expect", {}), fields),
                    _reply(data["reply"], fields) if "reply" in data else None,
-                   _path(data["receipt"]) if "receipt" in data else None), data
+                   _path(data["receipt"]) if "receipt" in data else None, output), data
 
 
 @dataclass(frozen=True)
@@ -224,7 +230,7 @@ def manifest(raw: bytes) -> Driver:
     send_fields = session_fields | {"text"}
     available, _ = _command(data["available"], "available", set())
     listing, fields = _command(data["list"], "list", common, "sessions id name dir state states where present")
-    _object({key: fields[key] for key in fields if key not in {"argv", "timeout", "expect"}},
+    _object({key: fields[key] for key in fields if key not in {"argv", "timeout", "expect", "output"}},
             "sessions id name dir state states", "where present")
     states = fields["states"]
     _require(isinstance(states, dict) and len(states) <= 32 and all(
