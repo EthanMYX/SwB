@@ -18,7 +18,7 @@ def test_bb_preset_loads(isolated):
 
 def test_bb_preset_requires_a_caller_thread(isolated, monkeypatch):
     root, _ = isolated
-    monkeypatch.delenv("BB_THREAD_ID", raising=False)
+    monkeypatch.delenv("BB_TERMINAL_SESSION_ID", raising=False)
     executable(root, "bb", "raise SystemExit(0)")
     assert AdeCapability().available() == "Run the companion in a bb thread."
 
@@ -26,18 +26,18 @@ def test_bb_preset_requires_a_caller_thread(isolated, monkeypatch):
 @pytest.mark.parametrize("delivery", ["sent", "queued"])
 async def test_bb_preset_lists_threads_and_sends_a_queued_mode_prompt(isolated, monkeypatch, delivery):
     root, _ = isolated
-    monkeypatch.setenv("BB_THREAD_ID", "thr_caller")
+    monkeypatch.setenv("BB_TERMINAL_SESSION_ID", "thr_caller")
     monkeypatch.setenv("BB_SERVER_URL", "http://127.0.0.1:49161")
     text = "--literal argument\n$(do not expand) café"
     executable(root, "bb", f'''
 import json, os, sys
 
-assert os.environ["BB_THREAD_ID"] == "thr_caller"
+assert os.environ["BB_TERMINAL_SESSION_ID"] == "thr_caller"
 assert os.environ["BB_SERVER_URL"] == "http://127.0.0.1:49161"
 args = sys.argv[1:]
 if args == ["status", "--json"]:
     result = {{"thread": {{"id": "thr_caller", "status": "active"}}}}
-elif args == ["thread", "list", "--limit", "8", "--json"]:
+elif args == ["thread", "list", "--json"]:
     result = [
         {{"id": ident, "status": status, "title": title, "environmentPath": path}}
         for ident, status, title, path in [

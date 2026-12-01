@@ -154,6 +154,7 @@ class AdeCapability(Capability):
         self._unavailable: dict[str, str] = {}
         self._unavailable_reason = _UNAVAILABLE
         self._loaded = False
+        self._waiting: dict[str, Driver] = {}
         self._context: CompanionContext | None = None
         self._group: asyncio.TaskGroup | None = None
         self._active: dict[tuple[str, str], Wake] = {}
@@ -169,6 +170,7 @@ class AdeCapability(Capability):
             for name, driver in manifests.items():
                 if reason := _probe(driver):
                     self._unavailable[name] = reason
+                    self._waiting[name] = driver
                     if reason == driver.caller_error:
                         self._unavailable_reason = reason
                 else:
@@ -223,6 +225,10 @@ class AdeCapability(Capability):
             raise CapabilityError("The ADE companion is offline.")
         if action == "list":
             check_list_args(args)
+            for name, driver in list(self._waiting.items()):
+                if not await asyncio.to_thread(_probe, driver):
+                    del self._waiting[name], self._unavailable[name]
+                    self._drivers[name] = driver
             results = await asyncio.gather(*(self._list(driver, context) for driver in self._drivers.values()),
                                            return_exceptions=True)
             sessions, unavailable = [], dict(self._unavailable)
