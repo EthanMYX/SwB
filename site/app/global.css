@@ -623,6 +623,8 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-hero-grid { --swb-justify: center; }
 @media (min-width: 1024px) { .swb-hero-grid { --swb-justify: flex-start; } }
 .swb-hero-headline .swb-headline-mark { width: var(--swb-headline-mark); height: var(--swb-headline-mark); }
+.swb-hero-headline:is(:lang(ja), :lang(ko), :lang(zh)) .swb-awwwb { font-size: 1.22em; }
+.swb-hero-headline:is(:lang(ja), :lang(ko), :lang(zh)) :is(.swb-awwwb-talks, .swb-awwwb-sizer > span:nth-child(2)) { font-size: calc(1em / 1.22); }
 .swb-hero-sub { display: grid; margin-block-start: 1.25rem; font-size: clamp(1.125rem, 1.6vw, 1.4rem); font-weight: 700; line-height: 1.3; letter-spacing: -.015em; }
 .swb-hero-sub > span:not(:first-child) { white-space: nowrap; }
 .swb-hero-sub > span { color: color-mix(in oklab, var(--color-fd-foreground) 82%, var(--color-fd-background)); }
