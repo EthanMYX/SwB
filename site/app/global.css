@@ -617,7 +617,7 @@ html:lang(zh) .prose :is(code, kbd) {
 .swb-hero-headline .swb-headline-mark { width: var(--swb-headline-mark); height: var(--swb-headline-mark); }
 .swb-hero-headline:is(:lang(ja), :lang(ko)) { font-family: var(--font-inter), var(--swb-cjk); }
 .swb-hero-headline:is(:lang(ja), :lang(ko), :lang(zh)) { font-weight: 900; font-feature-settings: 'palt'; letter-spacing: 0; }
-.swb-hero-headline:lang(ja) { --swb-ink: .827; }
+.swb-hero-headline:lang(ja) { --swb-ink: .827; letter-spacing: -.01em; }
 .swb-hero-headline:lang(ko) { --swb-ink: .85; }
 .swb-hero-headline:lang(zh-Hans) { --swb-ink: .822; }
 .swb-hero-headline:lang(zh-Hant) { --swb-ink: .836; }
