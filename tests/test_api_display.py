@@ -44,8 +44,7 @@ def test_captain_registrant_uses_exact_owner_links_without_capy_user_lookup(make
     assert rows["jam_EXAMPLEREGISTERED"]["registrant"] == {"kind": "owner"}
     assert rows["jam_EXAMPLEDELEGATE"]["registrant"] == {"kind": "delegate", "name": "Capy", "mark": "capy"}
     assert rows["jam_EXAMPLEOTHER"]["registrant"] == {"kind": "person"}
-    assert rows["jam_EXAMPLEUNREGISTERED"]["registrant"] is None
-    assert rows["jam_EXAMPLEUNREGISTERED"]["created_by"] is None
+    assert "jam_EXAMPLEUNREGISTERED" not in rows
     assert get(client, "/agents/jam_EXAMPLEREGISTERED")["agent"] == rows["jam_EXAMPLEREGISTERED"]
     assert all(not path.endswith("/users") for _, path, _ in capy.requests)
     assert "user_OTHER" not in json.dumps(rows)
