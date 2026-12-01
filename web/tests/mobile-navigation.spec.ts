@@ -118,9 +118,9 @@ test("Agents groups apps for setup before registration", async ({ page }, testIn
   const setup = page.getByRole("region", { name: "Connect", exact: true })
   const registered = page.getByRole("region", { name: "Registered" })
   const groups = [
-    ["Assistants", ["Claude Project", "Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
-    ["Terminal agents", ["Claude Code", "Codex", "Antigravity CLI", "Amp"]],
-    ["Agent workspaces", ["Capy Captain", "Conductor", "Orca", "Paseo"]],
+    ["Assistants", ["Claude", "ChatGPT", "ChatGPT dots", "Muse", "Grok", "Grok Bot", "OpenClaw"]],
+    ["Coding agents", ["Claude Code", "Codex", "Antigravity CLI", "Amp"]],
+    ["Agent managers", ["Capy Captain", "Claude Projects", "Orca", "Conductor", "Paseo"]],
     ["Chat platforms", ["Slack", "Discord", "Telegram", "Feishu / Lark", "Matrix", "WeChat ClawBot", "iMessage"]],
     ["Events", ["GitHub", "Webhooks"]],
   ] as const

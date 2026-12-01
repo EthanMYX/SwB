@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { CodeBlock, Pre } from 'fumadocs-ui/components/codeblock';
-import { appChoices, groupLabels } from '@/lib/app-groups';
+import { appChoices } from '@/lib/app-groups';
 import { localize, type Locale } from '@/lib/i18n';
 
 const agents = ['claude-code', 'codex', 'antigravity-cli'] as const;
@@ -64,11 +64,22 @@ const copy = {
   ],
 } satisfies Record<Locale, readonly [string, string, string, string, string]>;
 
+const pageTitle = {
+  en: 'Terminal agents',
+  de: 'Terminal-Agenten',
+  es: 'Agentes de terminal',
+  fr: 'Agents de terminal',
+  ja: 'ターミナルエージェント',
+  ko: '터미널 에이전트',
+  'zh-Hans': '终端智能体',
+  'zh-Hant': '終端機代理',
+} satisfies Record<Locale, string>;
+
 export function CodingAgentSteps({ app, lang = 'en' }: { app: string; lang?: Locale }) {
   const names = Object.fromEntries(appChoices.map(({ id, name }) => [id, name]));
   const links: Record<string, [string, string]> = {
     ...Object.fromEntries(agents.map((id) => [id, [names[id], `/docs/setup/${id}`]])),
-    'coding-agent': [groupLabels[lang][1], '/docs/setup/coding-agent'],
+    'coding-agent': [pageTitle[lang], '/docs/setup/coding-agent'],
   };
   function render(text: string) {
     return text.split(/(\{[a-z-]+\}|`[^`]+`)/).map((part, index) => {

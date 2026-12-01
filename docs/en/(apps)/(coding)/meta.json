@@ -1,0 +1,11 @@
+{
+  "title": "Coding agents",
+  "pages": [
+    "../../setup/claude-code",
+    "../../setup/codex",
+    "../../setup/antigravity-cli",
+    "../../setup/amp",
+    "../../setup/factory",
+    "../../setup/devin"
+  ]
+}

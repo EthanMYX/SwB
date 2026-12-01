@@ -1,7 +1,6 @@
 {
   "title": "AI 助理",
   "pages": [
-    "../../setup/claude-project",
     "../../setup/claude",
     "../../setup/chatgpt",
     "../../setup/dots",

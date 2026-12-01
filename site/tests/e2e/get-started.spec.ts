@@ -9,8 +9,8 @@ const deploy = '/docs/deploy';
 const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0';
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
-  'Claude Project', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'Capy Captain',
-  'OpenClaw', 'Claude Code', 'Codex', 'Antigravity CLI', 'Slack', 'Discord', 'Telegram', 'Feishu / Lark', 'Matrix', 'WeChat ClawBot', 'iMessage', 'GitHub', 'Webhooks',
+  'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
+  'Claude Code', 'Codex', 'Antigravity CLI', 'Capy Captain', 'Claude Projects', 'Slack', 'Discord', 'Telegram', 'Feishu / Lark', 'Matrix', 'WeChat ClawBot', 'iMessage', 'GitHub', 'Webhooks',
 ];
 
 const setup = (page: Page) => page.locator('[data-get-started]');
@@ -197,7 +197,7 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`${start}?agents=claude-project,claude,grok-bot,claude-code,codex,gemini,capy,slack`);
   const cases = [
-    ['Claude Project', 'claude-project'],
+    ['Claude Projects', 'claude-project'],
     ['Grok Bot', 'grok-bot'],
     ['Claude Code', 'coding-agent'],
     ['Codex', 'coding-agent'],
@@ -210,8 +210,8 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
     await expect(connectPrompt(section).locator('pre')).toHaveText(sourcePrompt(source));
     expect(await wake.locator('pre').textContent()).toBe(expectedWake);
   }
-  const routine = wakePrompt(agent(page, 'Claude Project'));
-  await expect(agent(page, 'Claude Project')).toContainText('Enable the SwB connector for the routine.');
+  const routine = wakePrompt(agent(page, 'Claude Projects'));
+  await expect(agent(page, 'Claude Projects')).toContainText('Enable the SwB connector for the routine.');
   await routine.getByRole('button', { name: 'Copy wake prompt' }).click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(expectedWake);
   await expect(wakePrompt(agent(page, 'Claude'))).toHaveCount(0);
@@ -219,7 +219,7 @@ test('separates the saved wake prompt from one-time setup', async ({ page, conte
   await expect(agent(page, 'Slack').locator('[data-agent-after]')).toHaveText(
     'SwB can post an agent’s answer in the original Slack thread.',
   );
-  await expect(agent(page, 'Claude Project').locator('[data-agent-after]')).toHaveCount(0);
+  await expect(agent(page, 'Claude Projects').locator('[data-agent-after]')).toHaveCount(0);
 });
 
 test('distributes skills through install commands and documentation', async ({ page, context }) => {
@@ -238,7 +238,7 @@ test('distributes skills through install commands and documentation', async ({ p
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(command);
     }
   }
-  for (const name of ['Claude Project', 'Claude', 'Grok Bot', 'Capy Captain', 'Slack']) {
+  for (const name of ['Claude Projects', 'Claude', 'Grok Bot', 'Capy Captain', 'Slack']) {
     await expect(agent(page, name).locator('[data-skill-install]')).toHaveCount(0);
   }
   for (const name of ['Grok Bot', 'Slack']) {
@@ -371,7 +371,7 @@ for (const [prefix, copy, plugin, captain, routine] of [
 ]) {
   test(`${prefix.slice(1) || 'en'} localizes the wake controls and skill guides`, async ({ page }) => {
     await page.goto(`${prefix}${start}?agents=claude-project,claude,capy`);
-    const section = agent(page, 'Claude Project');
+    const section = agent(page, 'Claude Projects');
     await expect(section).toContainText(routine);
     await expect(wakePrompt(section).getByRole('button', { name: copy, exact: true })).toBeVisible();
     await expect(wakePrompt(section).getByRole('link', { name: plugin, exact: true }))

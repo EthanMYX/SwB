@@ -1,4 +1,3 @@
-import { Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { MarkTile, type MarkKind } from './mark-tile';
 import styles from './app-picker.module.css';
@@ -22,7 +21,6 @@ export function AppPicker<Id extends string, Mark = MarkKind>(props: Props<Id, M
       <>
         {props.mark ? props.mark(mark) : <MarkTile kind={mark as MarkKind} className={styles.mark} />}
         <span className={styles.name} data-app-picker-name>{name}</span>
-        <Check className={styles.check} size={14} aria-hidden="true" />
       </>
     );
 

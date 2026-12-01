@@ -1,0 +1,28 @@
+{
+  "title": "智能体管理工具",
+  "pages": [
+    "../../setup/capy-captain",
+    "../../setup/claude-project",
+    "../../setup/orca",
+    "../../setup/conductor",
+    "../../setup/paseo",
+    "../../setup/herdr",
+    "../../setup/rex",
+    "../../setup/paradev",
+    "../../setup/happy",
+    "../../setup/orchestrator",
+    "../../setup/tembo",
+    "../../setup/hoplite",
+    "../../setup/agent-of-empires",
+    "../../setup/bb",
+    "../../setup/boxes",
+    "../../setup/claude-squad",
+    "../../setup/cmux",
+    "../../setup/emdash",
+    "../../setup/maestro",
+    "../../setup/monocode",
+    "../../setup/multica",
+    "../../setup/openchamber",
+    "../../setup/traycer"
+  ]
+}

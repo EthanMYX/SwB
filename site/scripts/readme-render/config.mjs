@@ -96,12 +96,12 @@ export const apps = {
   nameGap: 9,
   rowGap: 20,
   groupGap: 20.5,
-  names: { 'claude-project': 'Claude Project', capy: 'Capy Captain' },
+  names: { 'claude-project': 'Claude Projects', capy: 'Capy Captain' },
   groups: {
     apps: [
-      { id: 'assistants', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'openclaw'] },
-      { id: 'terminalAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp', 'factory'] },
-      { id: 'agentWorkspaces', items: ['capy', 'conductor', 'orca', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'devin', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'monocode', 'multica', 'openchamber', 'traycer'] },
+      { id: 'assistants', items: ['claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'openclaw'] },
+      { id: 'codingAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp', 'factory', 'devin'] },
+      { id: 'agentManagers', items: ['capy', 'claude-project', 'orca', 'conductor', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'monocode', 'multica', 'openchamber', 'traycer'] },
     ],
     'apps-chat': [
       { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
@@ -122,9 +122,9 @@ export const seeItWork = {
 export const howItWorks = {
   column: 255.5, header: 44.5, row: 36, group: 12, mark: 22, text: 14, title: 13, label: 11.5, radius: 8, height: 424.5,
   agents: [
-    { id: 'assistants', items: ['claude-project', 'chatgpt', 'grok', 'muse'] },
-    { id: 'terminalAgents', items: ['claude-code', 'codex'] },
-    { id: 'agentWorkspaces', items: ['capy', 'rex'] },
+    { id: 'assistants', items: ['chatgpt', 'grok', 'muse'] },
+    { id: 'codingAgents', items: ['claude-code', 'codex'] },
+    { id: 'agentManagers', items: ['capy', 'claude-project', 'rex'] },
   ],
   channels: [
     { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },

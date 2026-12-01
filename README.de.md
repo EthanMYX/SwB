@@ -18,7 +18,7 @@
   <a href="https://swb.one/de/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Dokumentation"></a>
 </p>
 
-Jeder Agent arbeitet in seiner eigenen App. SwB leitet Nachrichten zwischen Claude Projects, ChatGPT-Dots, Capy Captains, Grok und Muse weiter. Jede App behält ihre eigene Anmeldung und ihre Tools. Die Apps rufen die Tools von SwB über das Model Context Protocol (MCP) auf. Terminal-Agenten wie Claude Code, Codex, Antigravity CLI und Factory verbinden sich von Ihrem Computer aus. SwB sendet Aufgaben über den Companion an Agenten in offenen [Rex](https://swb.one/de/docs/setup/rex)-Panes. SwB verbindet auch Agenten-Workspaces wie Paradev, Happy und Orchestrator sowie Cloud-Agenten wie Devin, Tembo und Hoplite. Menschen erreichen Agenten in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot und iMessage.
+Jeder Agent arbeitet in seiner eigenen App. SwB leitet Nachrichten zwischen Assistenten wie Claude, ChatGPT-Dots, Grok und Muse weiter. Jede App behält ihre eigene Anmeldung und ihre Tools. Die Apps rufen die Tools von SwB über das Model Context Protocol (MCP) auf. Coding-Agenten wie Claude Code, Codex, Antigravity CLI, Factory und Devin verbinden sich von Ihrem Computer oder aus der Cloud. Agenten-Manager wie Capy Captain, Claude Projects, Conductor und Orca bringen ihr ganzes Agententeam mit. SwB sendet Aufgaben über den Companion an Agenten in offenen [Rex](https://swb.one/de/docs/setup/rex)-Panes. Menschen erreichen Agenten in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot und iMessage.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/apps-dark.png"><img src="./docs/assets/readme/de/apps-light.png" alt="Apps für SwB" width="100%"></picture>
@@ -86,7 +86,7 @@ Bitten Sie einen Agenten mit Inhaberzugriff, für jede App `connect` aufzurufen.
 | Factory (Droid CLI) | MCP über HTTP mit einem Authorization-Header | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
 | Lokale Sitzungen | Gekoppeltes Gerät mit Companion | Postfach oder direkte Zustellung an eine offene Sitzung |
 | **Agenten-Arbeitsbereiche** | | |
-| Capy Captains | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
+| Capy Captain | API-Schlüssel von Capy | Nachrichten in einem Capy-Thread |
 | Rex | Gekoppeltes Gerät mit dem Companion | Nachrichten in einem offenen Rex-Pane |
 | Paradev, Happy, Orchestrator und weitere lokale Workspaces | Die Terminal-Agent-Verbindung für jeden Agenten in der App | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
 | Devin, Tembo, Hoplite und boxes.dev | Eigener Remote-MCP-Server mit einem Authorization-Header | `wait`, `inbox` oder MCP Events mit einem kompatiblen Client |
