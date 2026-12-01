@@ -9,6 +9,8 @@ SwB 透過 Slack 應用程式讀取訊息和發文。用資訊清單建立應用
 
 應用程式使用 Socket Mode。這條連線由 SwB 主動向 Slack 建立，所以你的伺服器可以使用私有網址。
 
+請先部署 SwB，再連接這個應用程式。部署方式請見[開始使用](/zh-Hant/docs/get-started#deploy-swb)。
+
 ## 開始之前
 
 準備一個 Slack 帳號，它要有權在工作空間中建立並安裝應用程式。你的組織可能要求應用程式先經過核准。以擁有者身分登入 SwB。
@@ -205,7 +207,7 @@ blocks:
 
 使用 `switchboard_status` 顯示的代理名稱。每個代理各加一項授權。工作空間項目和授權要使用相同的工作空間標籤。如果使用僅含帳號的資訊清單，在 `team_id` 旁加上 `user_only: true`，從 `identities` 中移除 `bot`，並把授權設為 `[user]`。
 
-`connect` 要求時，重新啟動 SwB。代理可以用 `slack_workspaces` 檢查每個 Slack 身分。身分指的是機器人或你的帳號。
+SwB 會立即使用儲存的權杖。代理可以用 `slack_workspaces` 檢查每個 Slack 身分。身分指的是機器人或你的帳號。
 
 ## 憑證
 

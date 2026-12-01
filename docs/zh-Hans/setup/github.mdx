@@ -5,6 +5,8 @@ description: 把 GitHub 事件发送到 SwB，让智能体处理议题和 Pull R
 
 GitHub 是向 SwB 发送事件的服务。事件是创建议题等仓库操作的通知。
 
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
 ## 开始之前
 
 使用能在目标仓库上创建并安装 App 的 GitHub 账号。以所有者身份登录 SwB。
@@ -100,7 +102,7 @@ blocks:
         project: demo
 ```
 
-保存 Webhook 密钥并更新路由后，重启 SwB。
+保存 Webhook 密钥后，SwB 会立即使用它。更新路由后，重启 SwB。
 
 智能体再次调用 `connect(what="github")`，获取其余的 App ID 或私钥链接。要从已有的个人访问令牌切换到 App，它选择 `choose={"credential":"app"}`。
 
@@ -126,7 +128,7 @@ SwB 用私钥向 GitHub 获取安装令牌。每个安装令牌的有效期为�
 
 ## 排查问题
 
-如果出现签名错误，按[设置 Webhook 密钥](#设置-webhook-密钥)生成新密钥，并填入 GitHub App 设置。让智能体调用 `connect(what="github", choose={"replace":"secret"})`，再用认领链接保存同一个密钥。重启 SwB。然后在 **Recent deliveries** 中重新发送事件。
+如果出现签名错误，按[设置 Webhook 密钥](#设置-webhook-密钥)生成新密钥，并填入 GitHub App 设置。让智能体调用 `connect(what="github", choose={"replace":"secret"})`，再用认领链接保存同一个密钥。然后在 **Recent deliveries** 中重新发送事件。
 
 如果 `connect` 要求 **Issues** 的写入权限，打开 App 设置 → **Permissions & events**。把 **Issues** 设为 **Read & write**，并在已安装的 App 上接受这项变更。
 

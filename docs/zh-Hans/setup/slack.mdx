@@ -9,6 +9,8 @@ SwB 借助一个 Slack 应用在 Slack 中读取和发布消息。这个应用�
 
 应用使用 Socket Mode。这条连接由 SwB 向 Slack 发起，因此你的服务器使用内网地址即可。
 
+请先部署 SwB，再连接这个应用。部署方法见[开始使用](/zh-Hans/docs/get-started#deploy-swb)。
+
 ## 开始之前
 
 使用能在工作区中创建并安装应用的 Slack 账号。你的组织可能要求应用先经审批。以所有者身份登录 SwB。
@@ -205,7 +207,7 @@ blocks:
 
 使用 `switchboard_status` 显示的智能体名称。为每个智能体添加一项授权。工作区条目和授权使用同一个工作区标签。如果使用“仅你的账号”清单，在 `team_id` 旁边添加 `user_only: true`，从 `identities` 中删除 `bot`，并把授权设为 `[user]`。
 
-`connect` 提示时，重启 SwB。智能体可以用 `slack_workspaces` 检查每个 Slack 身份。身份指机器人或你的账号。
+SwB 会立即使用保存的令牌。智能体可以用 `slack_workspaces` 检查每个 Slack 身份。身份指机器人或你的账号。
 
 ## 凭据
 
