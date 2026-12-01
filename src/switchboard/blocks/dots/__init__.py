@@ -249,6 +249,9 @@ class DotsBlock(Block):
         self.core.changed()
         return next(d for d in self.dots() if d["slug"] == slug)
 
+    async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str | None = None) -> None:
+        self.store_dot(slugify(target["dot"]), target["name"], target["mailbox"], created_by)
+
     def candidates(self, principal: "Principal") -> list[dict[str, Any]]:
         """Dot identities SwB can see: the calling agent, then each signed-in mailbox that isn't a dot yet."""
         taken = {d.get("mailbox") for d in self.dots()}
@@ -388,10 +391,10 @@ class DotsBlock(Block):
                 return {**server, "done": [], "next": [{"by": "person", "do": self.config_step(dots=[]) or "Sign in to SwB from the dot."}],
                         "candidates": []}
             pick = next((c for c in found if c["mailbox"] == DEFAULT_MAILBOX), next((c for c in found if c["caller"]), found[0]))
-            args = {"what": "dots", "choose": {"dot": pick["dot"], "mailbox": pick["mailbox"]}}
+            step = self.core.registrations.request(principal, block=self.name, kind="dot", label=f"{pick['name']} as your dot",
+                                                   target={"dot": pick["dot"], "name": pick["name"], "mailbox": pick["mailbox"]})
             return {**server, "done": [], "candidates": found, "next": [
-                {"by": "person", "do": f"Approve {pick['name']} as your dot."},
-                {"by": "you", "do": "Call connect with this choice after the approval.", "call": {"tool": "connect", "arguments": args}}]}
+                step, {"by": "you", "do": "Call connect again after the approval.", "call": {"tool": "connect", "arguments": {"what": "dots"}}}]}
         dots = [entry for entry in self.dots() if entry["slug"] == slug]
         done: list[str] = []
         if not dots:

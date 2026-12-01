@@ -15,10 +15,9 @@ async def test_connect_offers_the_caller_and_stores_the_dot_without_restart(amak
     first = await block.connect_steps("dots", me, None, None)
     [pick] = [c for c in first["candidates"] if c["caller"]]
     assert pick["mailbox"] == "chatgpt"
-    assert first["next"][0]["by"] == "person" and first["next"][0]["do"].startswith("Approve")
-    args = first["next"][1]["call"]["arguments"]
-    out = await block.connect_steps("dots", me, None, args["choose"])
-    assert out["done"] and out["target"] == f"dots:dot:{pick['dot']}"
+    step = first["next"][0]
+    assert step["by"] == "person" and step["link"] and not core.store.q("SELECT 1 FROM dot_targets")
+    await core.registrations.approved("SWB_REGISTER_" + step["pending"])
     [target] = await block.targets()
     assert target["source"] == "stored" and pick["dot"] in target["slugs"]
     sent = await block.send(Call(principal("claude"), core, block.name, "send"), task="Fixture test", target=pick["dot"])

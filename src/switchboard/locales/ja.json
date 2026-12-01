@@ -105,6 +105,7 @@
   "pages.claim.accessToken": "アクセストークン",
   "pages.claim.appId": "アプリ {term}",
   "pages.claim.appToken": "アプリレベルトークン",
+  "pages.claim.approve": "承認",
   "pages.claim.backupRemote": "認証情報用に {https} か {ssh} のリモートを設定してください。",
   "pages.claim.botToken": "ボットトークン",
   "pages.claim.capyKey": "{prefix} に続けて {count} 文字を入力してください",

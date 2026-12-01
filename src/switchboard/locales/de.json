@@ -105,6 +105,7 @@
   "pages.claim.accessToken": "Zugriffstoken",
   "pages.claim.appId": "App-{term}",
   "pages.claim.appToken": "Token auf App-Ebene",
+  "pages.claim.approve": "Genehmigen",
   "pages.claim.backupRemote": "Legen Sie für die Zugangsdaten ein {https}- oder {ssh}-Remote fest.",
   "pages.claim.botToken": "Bot-Token",
   "pages.claim.capyKey": "Geben Sie {prefix} gefolgt von {count} Zeichen ein",

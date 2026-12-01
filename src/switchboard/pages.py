@@ -305,14 +305,16 @@ def claim_page(title: str, scope: str, csrf: str, *, owner_key: bool = False, re
     if requester == "Matrix" and credential == t("pages.claim.token"):
         credential = t("pages.claim.accessToken")
     field_assets = kind == "id" or kind in FILE_KINDS
-    if field_assets:
+    if kind == "approval":
+        field = '<input type="hidden" name="token" value="approve">'
+    elif field_assets:
         from .credentials import claim_field
 
         field = claim_field(Field("token", credential, kind))
     else:
         field = (f'<label for="token">{html.escape(credential)}</label>'
                  '<input id="token" name="token" type="password" required autocomplete="new-password" autocapitalize="none" spellcheck="false">')
-    save = html.escape(t("pages.claim.save" if typed else "pages.claim.saveWebhook" if webhook else "pages.claim.saveToken",
+    save = html.escape(t("pages.claim.approve") if kind == "approval" else t("pages.claim.save" if typed else "pages.claim.saveWebhook" if webhook else "pages.claim.saveToken",
                          term="url"))
     key_field = (f'<label for="owner-key">{html.escape(t("pages.claim.ownerKey", product="SwB"))}</label>'
                  '<input id="owner-key" name="owner_key" type="password" required autocomplete="new-password" '

@@ -632,6 +632,8 @@ class ClaudeRoutineBlock(Block):
             args |= {"fire_url": rid, "claude_project": title or p.links["claude_project"], "project": slug}
         else:
             next_steps: list[dict[str, Any]] = []
+            active = [x.slug for x in self.core.projects.list()]
+            slug = slug or (active[0] if len(active) == 1 else None)
             if not slug:
                 next_steps.append({"by": "you", "do": "Find the matching SwB project before registering a new one.",
                                    "call": {"tool": "project_list", "arguments": {}}})
