@@ -184,7 +184,7 @@ def client_steps(kit: Kit, kind: str, principal: Principal, project: str | None,
     if picked is not None and not isinstance(picked, str):
         raise ToolError("choose.project must be a project slug")
     if project and picked and core.project(project).slug != core.project(picked).slug:
-        raise ToolError("project and choose.project must name the same Switchboard project")
+        raise ToolError("project and choose.project must name the same SwB project")
     project = project or picked
     agent = choose.get("agent")
     if agent is None:

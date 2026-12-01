@@ -153,7 +153,7 @@ class WriteGate:
                 "status": "pending_approval",
                 "request_id": req["id"],
                 "expires_at": req["expires_at"],
-                "note": "Queued for the owner's approval out of band (Slack DM or the switchboard page). Agents cannot approve; check slack_write_requests later.",
+                "note": "Queued for the owner's approval out of band (Slack DM or the SwB page). Agents cannot approve; check slack_write_requests later.",
             }
             if loop_guard:
                 result["reason"] = f"loop guard: {ws.bot_thread_posts_per_hour} bot posts in this thread in the last hour"

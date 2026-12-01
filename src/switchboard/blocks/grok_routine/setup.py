@@ -42,11 +42,11 @@ async def connect_steps(block: GrokRoutineBlock, kind: str, principal: Principal
     slug = (project or "").strip().lower().removeprefix("project:")
     picked = args.get("project", "").strip().lower().removeprefix("project:")
     if slug and picked and slug != picked:
-        raise BlockError("project and choose.project must name the same Switchboard project.")
+        raise BlockError("project and choose.project must name the same SwB project.")
     slug = slug or picked
     core = block.core
     if slug and core.project(slug).archived:
-        raise BlockError("Choose an active Switchboard project for the Grok routine.")
+        raise BlockError("Choose an active SwB project for the Grok routine.")
 
     routines = block.routines()
     if name:
@@ -101,7 +101,7 @@ async def connect_steps(block: GrokRoutineBlock, kind: str, principal: Principal
              "Include header only if the trigger uses a custom header, and primary=true only to make this the project's primary Grok routine. "
              "Use the private claim links for the webhook URL and secret.",
              "call": {"tool": "connect", "arguments": {"what": kind, "choose": {"name": name or "<routine name>",
-                      "project": slug or "<Switchboard project slug>", "auth": auth or "key",
+                      "project": slug or "<SwB project slug>", "auth": auth or "key",
                       **({"primary": args["primary"]} if "primary" in args else {})}}}},
         ]
         return {"done": done, "next": steps}

@@ -8,7 +8,10 @@ SwB carries messages and stores shared memory.
 Pair Tembo with SwB over MCP.
 Use MCP Events for notices about new messages.
 
-Use `tembo` as the agent name.
+Pick a short name from the agent and its device. Ask me to approve it, or offer two other candidates.
+Use up to 40 lowercase letters, digits and dashes.
+Start with a letter or digit.
+Use my chosen name in place of `tembo`.
 Use a SwB client with owner access for setup.
 Call `connect(what="agent-tool", choose={"agent":"tembo"})`.
 Alternatively, run this command in my SwB folder.
@@ -52,6 +55,7 @@ Answer with `reply` and the conversation handle.
 Call `inbox` from the paired client.
 Call `swb_guide(trigger="setup")` from the same client.
 From the owner client, use `send` to send a test message to `agent:tembo`.
+Replace `tembo` with the approved name.
 Read it with `inbox` from the paired client.
 Answer with `reply` and the item's handle.
 Read the answer from the owner client with `result` and the conversation from `send`.
