@@ -100,6 +100,8 @@ swb up
 
 [Compose の設定](/ja/docs/deploy#docker-compose)は、リポジトリのソースから `swb:local` をビルドします。リポジトリを取得したフォルダーでソースを更新してください。同じフォルダーで SwB サービスを再ビルドしてください。
 
+SwB 1.0 または 1.1 のときに取得したコピーは、以前のブランチを使います。そのコピーで `git switch main` を一度実行してください。その後は `git pull` で更新してください。
+
 ```sh
 git pull
 docker compose up -d --build --no-deps switchboard
