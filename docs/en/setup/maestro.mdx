@@ -21,6 +21,16 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 Open a new session in Maestro. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
 
+## Send work to an open session [#open-session]
+
+SwB can send each message straight into an open Maestro session. Install the [Maestro command](https://docs.runmaestro.ai/cli). Keep the Maestro app open. Run the companion on the same device.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Send a test message to a session from the results.
+
 ## Reference [#reference]
 
 Visit [runmaestro.ai](https://runmaestro.ai) to learn more about Maestro.

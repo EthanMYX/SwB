@@ -25,7 +25,11 @@
 我全都要。不用自己凭感觉搓界面，也能搭出你的工作流。闭源开源，顶尖实验室和开发者的好东西都归你。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-first-party-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-first-party-light.png" alt="官方智能体" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-third-party-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-third-party-light.png" alt="第三方智能体与 ADE" width="100%"></picture>
 </p>
 
 <p align="center">

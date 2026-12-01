@@ -25,7 +25,11 @@ Zéro dépendance. Vos chats et vos projets restent où ils sont. Chaque éléme
 Prenez-les tous. Créez votre propre workflow sans coder votre interface au feeling. Gardez le meilleur de labos et de développeurs formidables, propriétaires ou open source.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-dark.png"><img src="./docs/assets/readme/fr/apps-light.png" alt="Apps reliées à SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-first-party-dark.png"><img src="./docs/assets/readme/fr/apps-first-party-light.png" alt="Agents officiels" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-third-party-dark.png"><img src="./docs/assets/readme/fr/apps-third-party-light.png" alt="Agents tiers et ADE" width="100%"></picture>
 </p>
 
 <p align="center">

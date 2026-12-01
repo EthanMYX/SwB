@@ -23,6 +23,16 @@ Maestro で新しいセッションを開いてください。エージェント
 
 セッションの状態を SwB に表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を追加してください。
 
+## 開いているセッションに作業を送る [#open-session]
+
+SwB は、開いている Maestro のセッションへメッセージを直接送れます。[Maestro のコマンド](https://docs.runmaestro.ai/cli)をインストールしてください。Maestro アプリを開いたままにしてください。同じデバイスでコンパニオンを起動してください。
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[デバイスをペアリング](/ja/docs/companion)してください。オーナー権限のある SwB エージェントに `targets(block="local")` を呼び出してもらいます。結果にあるセッションへテストメッセージを送ってください。
+
 ## リファレンス [#reference]
 
 Maestro の詳細は [runmaestro.ai](https://runmaestro.ai) をご覧ください。

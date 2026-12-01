@@ -100,6 +100,8 @@ swb up
 
 [Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用存放庫中的原始碼建置 `swb:local`。在存放庫目錄中更新原始碼。重新建置 SwB 服務。
 
+為 SwB 1.0 或 1.1 複製的存放庫使用舊分支。在該存放庫中執行一次 `git switch main`。之後用 `git pull` 更新。
+
 ```sh
 git pull
 docker compose up -d --build --no-deps switchboard
