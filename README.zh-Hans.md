@@ -24,8 +24,6 @@
 
 全都可以选。不用自己凭感觉写界面，也能搭建你的工作流。汇集出色实验室和开发者的精华，闭源开源都行。
 
-应用通过模型上下文协议（MCP）调用 SwB 工具。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
 </p>

@@ -24,8 +24,6 @@ Zéro dépendance. Vos chats et vos projets restent où ils sont. Chaque éléme
 
 Prenez-les tous. Créez votre propre workflow sans coder votre interface au feeling. Gardez le meilleur de labos et de développeurs formidables, propriétaires ou open source.
 
-Les applications utilisent le Model Context Protocol (MCP) pour appeler les outils SwB. SwB envoie des tâches aux agents des volets [Rex](https://swb.one/fr/docs/setup/rex) ouverts grâce au companion.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-dark.png"><img src="./docs/assets/readme/fr/apps-light.png" alt="Apps reliées à SwB" width="100%"></picture>
 </p>

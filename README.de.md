@@ -24,8 +24,6 @@ Kein Lock-in. Ihre Chats und Projekte bleiben, wo sie sind. Jeder Teil arbeitet 
 
 Nehmen Sie alle. Bauen Sie Ihren eigenen Workflow, ohne Ihre eigene Oberfläche zu vibe-coden. Behalten Sie das Beste von großartigen Labs und Entwicklern, Closed oder Open Source.
 
-Die Apps rufen die Tools von SwB über das Model Context Protocol (MCP) auf. SwB sendet Aufgaben über den Companion an Agenten in offenen [Rex](https://swb.one/de/docs/setup/rex)-Panes.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/de/apps-dark.png"><img src="./docs/assets/readme/de/apps-light.png" alt="Apps für SwB" width="100%"></picture>
 </p>
