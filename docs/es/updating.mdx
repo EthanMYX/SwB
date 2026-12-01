@@ -100,6 +100,8 @@ swb up
 
 La [configuración de Compose](/es/docs/deploy#docker-compose) compila la imagen `swb:local` a partir del código del repositorio. Actualiza el código desde tu copia del repositorio. Vuelve a compilar el servicio de SwB desde esa carpeta.
 
+Una copia que clonaste para SwB 1.0 o 1.1 sigue una rama anterior. Ejecuta `git switch main` una vez en esa copia. Después actualiza con `git pull`.
+
 ```sh
 git pull
 docker compose up -d --build --no-deps switchboard

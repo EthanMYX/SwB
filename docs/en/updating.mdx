@@ -100,6 +100,8 @@ swb up
 
 The [Compose setup](/docs/deploy#docker-compose) builds `swb:local` from the repository. Update the source in your local copy. Rebuild the SwB service in that folder.
 
+A copy that you cloned for SwB 1.0 or 1.1 follows an older branch. Run `git switch main` once in that copy. Then update with `git pull`.
+
 ```sh
 git pull
 docker compose up -d --build --no-deps switchboard

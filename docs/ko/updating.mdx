@@ -100,6 +100,8 @@ swb up
 
 [Compose 설정](/ko/docs/deploy#docker-compose)은 저장소의 소스로 `swb:local`을 빌드합니다. 저장소를 내려받은 폴더에서 소스를 업데이트하세요. 같은 폴더에서 SwB 서비스를 다시 빌드하세요.
 
+SwB 1.0 또는 1.1에서 내려받은 복사본은 이전 브랜치를 사용합니다. 그 복사본에서 `git switch main`을 한 번 실행하세요. 그다음 `git pull`로 업데이트하세요.
+
 ```sh
 git pull
 docker compose up -d --build --no-deps switchboard
