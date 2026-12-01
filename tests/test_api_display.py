@@ -44,8 +44,7 @@ def test_captain_registrant_uses_exact_owner_links_without_capy_user_lookup(make
     assert rows["jam_EXAMPLEREGISTERED"]["registrant"] == {"kind": "owner"}
     assert rows["jam_EXAMPLEDELEGATE"]["registrant"] == {"kind": "delegate", "name": "Capy", "mark": "capy"}
     assert rows["jam_EXAMPLEOTHER"]["registrant"] == {"kind": "person"}
-    assert rows["jam_EXAMPLEUNREGISTERED"]["registrant"] is None
-    assert rows["jam_EXAMPLEUNREGISTERED"]["created_by"] is None
+    assert "jam_EXAMPLEUNREGISTERED" not in rows
     assert get(client, "/agents/jam_EXAMPLEREGISTERED")["agent"] == rows["jam_EXAMPLEREGISTERED"]
     assert all(not path.endswith("/users") for _, path, _ in capy.requests)
     assert "user_OTHER" not in json.dumps(rows)
@@ -73,6 +72,8 @@ def test_message_sender_uses_its_own_captain_avatar_not_the_conversation_target(
     ):
         client.portal.call(core.inbox.add, handle, "reply", {"text": "Example reply", "from": sender})
 
+    core.routes.set(destination="capy", agent="codex", project=None, target={"captain": CAPTAIN2}, defaults={},
+                    allow_override=False, note="", by="owner")
     avatar = next(row["avatar_url"] for row in get(client, "/agents")["captains"] if row["id"] == CAPTAIN2)
     detail = get(client, f"/conversations/{handle}")
     assert lookups == [("capy",)]
@@ -172,6 +173,8 @@ def test_audit_labels_capy_references_but_preserves_event_identities(make):
     assert events[CAPTAIN2]["ref"] == CAPTAIN2
     assert events[f"capy:captain:{UNKNOWN}"]["metadata"]["target_label"] == "Captain"
 
+    core.routes.set(destination="capy", agent="codex", project=None, target={"captain": CAPTAIN2}, defaults={},
+                    allow_override=False, note="", by="owner")
     selected = get(client, "/agents/detail", kind="captain", id=CAPTAIN2, block="capy")
     [reply] = [row for row in selected["audit"] if row["action"] == "reply"]
     assert reply["metadata"]["target_label"] == CAPTAIN2_NAME

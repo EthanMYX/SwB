@@ -149,3 +149,4 @@ async def test_sink_signature_is_present_and_verifiable():
     stamp, sig = req.headers["X-Switchboard-Timestamp"], req.headers["X-Switchboard-Signature"]
     assert sig == "v1=" + sign("sink-key", stamp, req.content)
     assert sig != "v1=" + sign("other", stamp, req.content)
+    assert (req.headers["X-SwB-Timestamp"], req.headers["X-SwB-Signature"]) == (stamp, sig)

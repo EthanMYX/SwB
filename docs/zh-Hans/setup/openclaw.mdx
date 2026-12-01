@@ -25,25 +25,13 @@ OpenClaw 是在自己的应用、网站或聊天中对话的 AI 助手。
 
 ## 安装频道插件 [#channel-plugin]
 
-使用 OpenClaw 2026.11.11 或更高版本，以及 Node.js 24 或更高版本。在你信任的 SwB 仓库副本中运行命令。
+使用 OpenClaw 2026.11.11 或更高版本，以及 Node.js 24 或更高版本。
 
-<Tabs items={['从源码目录安装', '从压缩包安装']}>
-<Tab value="从源码目录安装">
+安装频道插件。
+
 ```sh
-cd integrations/openclaw
-npm ci --omit=dev
-openclaw plugins install --link --force --accept-capabilities "$PWD"
+swb hook openclaw --install-plugin
 ```
-</Tab>
-<Tab value="从压缩包安装">
-```sh
-cd integrations/openclaw
-npm ci
-npm pack
-openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
-```
-</Tab>
-</Tabs>
 
 将 `channels.swb` 加入 OpenClaw 配置。SwB 在其他设备上运行时，使用 HTTPS。SwB 在同一设备上运行时，可以使用 `http://127.0.0.1:8870` 等 HTTP 回环地址。默认情况下，频道接收所有 SwB 发送方的消息。若要只接收指定发送方的消息，将 `dmPolicy` 设为 `allowlist`。在 `allowFrom` 中填入这些发送方的智能体名称。
 
@@ -73,7 +61,7 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 ## 检查连接 [#check-connection]
 
-请 SwB 所有者智能体向 `agent:openclaw` 发送测试消息。在 OpenClaw 中用 `inbox` 读取消息。用 `reply` 和消息的 `handle` 在原对话中回复。
+请 OpenClaw 调用 `setup_test`。在 OpenClaw 中用 `inbox` 读取测试消息。用 `reply` 和消息的 `handle` 在原对话中回复。
 
 ## 参考 [#reference]
 

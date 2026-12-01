@@ -17,7 +17,7 @@ Webhook 會將資料傳送到指定的網址。將設定提示詞 `setup-webhook
 
 若要傳送訊息，請將接收方的 HTTPS 網址告訴代理。代理會建立傳出 Webhook。SwB 會簽署訊息，讓接收方驗證。
 
-以擁有者身分登入後，開啟代理提供的認領連結。在連結頁面儲存密鑰。若要接收事件，請將 SwB 網址貼到傳送方的設定。若要傳送訊息，請在認領頁面儲存接收方的網址。
+以擁有者身分登入後，開啟代理提供的認領連結。使用 `bearer` 或 `path` 時，連結頁面會顯示 SwB 產生的密鑰，只顯示一次。把這組密鑰複製到傳送方。使用其他驗證方式時，在連結頁面儲存傳送方的密鑰。若要接收事件，請將 SwB 網址貼到傳送方的設定。若要傳送訊息，請在認領頁面儲存接收方的網址。
 
 請代理執行 `webhook_test`。確認測試事件或訊息送達。
 
@@ -38,7 +38,7 @@ Webhook 由擁有者管理。呼叫 `webhook_create`，提供名稱，在 `verif
 }
 ```
 
-使用 `bearer`、`path`、`hmac-sha256` 或 `hmac-sha1` 驗證方式時，產生至少 32 個字元的隨機密鑰。密鑰至少要包含 10 個相異的字元。
+使用 `bearer` 或 `path` 驗證方式時，SwB 會產生 64 個字元的隨機密鑰。使用 `hmac-sha256` 或 `hmac-sha1` 驗證方式時，產生至少 32 個字元的隨機密鑰。密鑰至少要包含 10 個相異的字元。
 
 如果你的 SwB 網址使用 Cloudflare Access，把 `/hooks/*` 的 [Cloudflare Access 原則](/zh-Hant/docs/cloudflare#cloudflare-access)設為 **Bypass**。
 
@@ -60,7 +60,7 @@ SwB 把內容標為 `external`，表示內容來自 SwB 外部。信任框架標
 
 呼叫 `webhook_list` 可查看網址、計數和密鑰狀態。把 `include_revoked` 設為 `true`，結果就會包含已撤銷的 Webhook。
 
-呼叫 `webhook_rotate` 並提供 Webhook 名稱，取得新密鑰的認領連結。先以擁有者身分登入 SwB，再開啟認領連結，在那裡儲存新密鑰。接著把新密鑰更新到服務供應商或接收端。如果是路徑密鑰，更新服務供應商那邊的 URL。
+呼叫 `webhook_rotate` 並提供 Webhook 名稱，取得新密鑰的認領連結。先以擁有者身分登入 SwB，再開啟認領連結。使用 `bearer` 或 `path` 時，頁面會顯示 SwB 產生的新密鑰。使用其他驗證方式時，在那裡儲存新密鑰。接著把新密鑰更新到服務供應商或接收端。如果是路徑密鑰，更新服務供應商那邊的 URL。
 
 設定 `grace_s` 後，舊密鑰在你儲存新密鑰後仍然有效。寬限期從工具呼叫時開始，最長 7 天。如果是傳出 Webhook，SwB 在變更後的寬限期內會同時用兩組密鑰簽署。如果接收端更換了 URL，用同一個認領連結儲存新 URL。
 
@@ -183,9 +183,9 @@ Linear 簽章中的十六進位字母，SwB 接受大寫和小寫。SwB 會檢�
 
 | `verify` | 標頭 | 密鑰來源 |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | 你為這個 Webhook 產生的隨機密鑰 |
+| `bearer` | `Authorization: Bearer <secret>` | SwB 為這個 Webhook 產生的隨機密鑰 |
 
-在 `configuration.yaml` 中加入 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)。把 URL 設為 SwB 提供的網址。把完整的標頭值 `Bearer <secret>` 存到 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/) 的 `swb_webhook_auth` 下。SwB 認領連結中只儲存密鑰本身。
+在 `configuration.yaml` 中加入 [RESTful command](https://www.home-assistant.io/integrations/rest_command/)。把 URL 設為 SwB 提供的網址。把完整的標頭值 `Bearer <secret>` 存到 [`secrets.yaml`](https://www.home-assistant.io/docs/configuration/secrets/) 的 `swb_webhook_auth` 下。SwB 認領連結只顯示密鑰本身。
 
 ```yaml
 rest_command:
@@ -202,7 +202,7 @@ rest_command:
 
 | `verify` | 標頭 | 密鑰來源 |
 | - | - | - |
-| `bearer` | `Authorization: Bearer <secret>` | 你為這個 Webhook 產生的隨機密鑰 |
+| `bearer` | `Authorization: Bearer <secret>` | SwB 為這個 Webhook 產生的隨機密鑰 |
 
 在 [Webhooks by Zapier](https://help.zapier.com/hc/en-us/articles/8496326446989-Send-webhooks-in-Zap-workflows) 中選擇 **Custom Request**。把方法設為 `POST`，並在 **Headers** 下加入 `Authorization` 標頭。
 
@@ -210,15 +210,11 @@ rest_command:
 
 | `verify` | 密鑰位置 | 密鑰來源 |
 | - | - | - |
-| `path` | `/hooks/<id>/<secret>` | 你為這個 Webhook 產生的隨機密鑰 |
+| `path` | `/hooks/<id>/<secret>` | SwB 為這個 Webhook 產生的隨機密鑰 |
 
-傳送者只能呼叫 URL 時，使用路徑驗證。用 OpenSSL 產生一組隨機的路徑密鑰。
+傳送者只能呼叫 URL 時，使用路徑驗證。SwB 會產生一組隨機的路徑密鑰，並在認領連結中顯示一次。
 
-```sh
-openssl rand -hex 32
-```
-
-用認領連結儲存這組密鑰。把 URL 結尾的 `<secret>` 換成儲存的密鑰。把整個 URL 當作密鑰保管。SwB 的存取記錄會略去路徑密鑰。
+把 URL 結尾的 `<secret>` 換成這組密鑰。把整個 URL 當作密鑰保管。SwB 的存取記錄會略去路徑密鑰。
 
 在 IFTTT 中選擇 [**Make a web request**](https://ifttt.com/maker_webhooks/actions/make_web_request)。把方法設為 `POST`，再輸入完整的 URL。
 

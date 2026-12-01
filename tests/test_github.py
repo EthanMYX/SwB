@@ -357,7 +357,7 @@ async def test_sink_delivery_retry_and_secretless_status(github, caplog):
         payload = await request.json()
         key = payload["delivery"]
         assert request.headers["Idempotency-Key"] == key
-        assert request.headers["User-Agent"] == "Switchboard-GitHub"
+        assert request.headers["User-Agent"] == "SwB-GitHub"
         assert request.headers["Content-Type"] == "application/json"
         attempts[key] = attempts.get(key, 0) + 1
         if key == "network" and attempts[key] == 1:

@@ -8,13 +8,15 @@ Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
 For a new local SwB server, follow **This computer** at https://swb.one/prompts/deploy.md.
 
-Use `http://localhost:8870` if the client runs on the SwB computer. Use the port shown at startup. Use my public HTTPS address if the client runs elsewhere.
+Use `http://localhost:8870` if the client runs on the SwB computer. Use the port shown at startup. Use `https://swb.example.com` if the client runs elsewhere.
 
 ## Owner client
 
 Use owner access for the first client if it will set up other apps. On the SwB computer, set up a private owner client. Use the local SwB address with `/mcp` at the end. Load `SWB_KEY_OWNER` from the instance `.env` inside that client. Keep the key in its local config with file mode `0600`. Send it in the `Authorization: Bearer <key>` header only to the local address. Keep the key out of commands, logs and chat. Check that the client can call `inbox`. Ask the owner client to follow the `setup-coordinator` prompt from my SwB server for the remaining connections.
 
 ## Paired client
+
+To register yourself, send `POST https://swb.example.com/connect/register` with JSON `{"agent":"<short name>","client":"<app name>"}`. Pick a short name from the app, such as `notes-bot`. Give me the `approve_link` from the answer. I open it and approve. Poll `poll_url` with `Authorization: Bearer <poll_token>` until it returns a code. Send the code to `POST /connect` to get your key. Keep the poll token and the key private.
 
 Pick a short name from the app, such as `notes-bot`. Ask me to approve it, or offer two other candidates. From an app with SwB owner access, call `connect(what="mcp-client", choose={"agent":"notes-bot"})` with the approved name. If I use a terminal instead, ask me to run this command in my SwB instance folder.
 

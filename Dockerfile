@@ -9,7 +9,7 @@ COPY src/switchboard/static/favicon/ /app/src/switchboard/static/favicon/
 COPY src/switchboard/slack/avatars/ /app/src/switchboard/slack/avatars/
 COPY src/switchboard/prompts/setup/ /app/src/switchboard/prompts/setup/
 COPY src/switchboard/marks/matrix.svg /app/src/switchboard/marks/matrix.svg
-COPY site/lib/setup-picker.ts site/lib/urls.ts /app/site/lib/
+COPY site/lib/setup-picker.ts site/lib/urls.ts site/lib/app-groups.ts site/lib/app-facts.ts site/lib/mark-margins.json site/lib/mark-tones.json /app/site/lib/
 COPY site/public/marks/captain.webp /app/site/public/marks/captain.webp
 COPY src/switchboard/locales/_locales.json /app/src/switchboard/locales/_locales.json
 RUN npm run build
@@ -22,6 +22,8 @@ RUN useradd --uid ${APP_UID} --create-home --shell /usr/sbin/nologin switchboard
 WORKDIR /app
 COPY pyproject.toml setup.py MANIFEST.in README.md LICENSE NOTICE ./
 COPY web/licenses/ ./web/licenses/
+COPY integrations/antigravity ./integrations/antigravity
+COPY integrations/openclaw ./integrations/openclaw
 COPY src ./src
 COPY --from=web /app/src/switchboard/static/app ./src/switchboard/static/app
 RUN pip install --no-cache-dir .
@@ -29,7 +31,7 @@ RUN pip install --no-cache-dir .
 FROM base AS test
 COPY tests ./tests
 COPY docs/i18n/glossary.json ./docs/i18n/glossary.json
-COPY config/switchboard.example.yaml ./config/switchboard.example.yaml
+COPY config/swb.example.yaml ./config/swb.example.yaml
 COPY manifests ./manifests
 RUN pip install --no-cache-dir ".[test]" && python -m pytest -q
 

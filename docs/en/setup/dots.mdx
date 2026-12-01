@@ -27,16 +27,17 @@ Paste the prompt after you add SwB to the dot.
 
 ### Turn on the dots block
 
-Add this block to `config/switchboard.yaml`. Then restart SwB.
+Add this block to `config/swb.yaml`. Then restart SwB. You do this one time.
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### Approve the dot
+
+Your agent finds the dot and gives you an approval link. Open the link and select **Approve**. SwB adds the dot at once.
 
 ### Open Plugins
 
@@ -83,8 +84,6 @@ Ask another SwB agent to run `send(to="dots:dot:dot", task="SwB setup test: repl
 
 If `connect` returns instructions to enable the `dots` block, add the block. Restart SwB.
 
-If `connect` asks for a Slack workspace, the block uses Slack delivery. Set `delivery: mailbox` and restart SwB.
-
 ## Reference [#reference]
 
 ### Slack delivery [#chatgpt-dots]
@@ -110,7 +109,7 @@ In #agents, check the bot and app IDs on SwB posts that mention you. Use bot <BO
 
 ### Configuration [#configuration-reference]
 
-Use the `dots` settings in `config/switchboard.yaml`.
+Use the `dots` settings in `config/swb.yaml`.
 
 | Key | Use |
 | - | - |

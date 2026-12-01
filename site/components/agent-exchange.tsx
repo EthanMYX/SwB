@@ -8,45 +8,23 @@ import { agentNames, exchangeCopy, exchangeScenes, type ExchangeScene } from '@/
 import type { Locale } from '@/lib/i18n';
 import { getStartedHref } from '@/lib/setup';
 
-const MESSAGE_DELAY = 1250;
-const HOLD_DELAY = 3300;
-const START_STAGGER = 260;
-const HOLD_STAGGER = 240;
+export const EXCHANGE_BEAT = 2800;
+export const EXCHANGE_TYPING = 700;
+const FIRST_BEAT = 600;
 
 function transcriptOverflow(viewport: HTMLDivElement, transcript: HTMLDivElement) {
   const padding = parseFloat(getComputedStyle(viewport).paddingBottom);
   return Math.max(0, transcript.offsetHeight + padding - viewport.clientHeight);
 }
 
-function ExchangeWindow({ scene: { app, messages }, lang, index }: { scene: ExchangeScene; lang: Locale; index: number }) {
-  const [shown, setShown] = useState(1);
+function lastMessage(transcript: HTMLDivElement) {
+  return [...transcript.querySelectorAll<HTMLElement>('.swb-win-message')].at(-1) ?? null;
+}
+
+function ExchangeWindow({ scene: { app, apps, title, messages }, lang, shown, typing }: { scene: ExchangeScene; lang: Locale; shown: number; typing: boolean }) {
   const viewport = useRef<HTMLDivElement>(null);
   const history = useRef<HTMLDivElement>(null);
   const lastMessageTop = useRef(0);
-  useEffect(() => {
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let timer: ReturnType<typeof setTimeout>;
-    let count = 1;
-    const play = () => {
-      if (count >= messages.length * 2) {
-        lastMessageTop.current = (history.current?.lastElementChild as HTMLElement | null)?.offsetTop ?? 0;
-      }
-      setShown(++count);
-      timer = setTimeout(play, count % messages.length === 0 ? HOLD_DELAY + index * HOLD_STAGGER : MESSAGE_DELAY);
-    };
-    const update = () => {
-      clearTimeout(timer);
-      count = 1;
-      setShown(1);
-      if (!motion.matches) timer = setTimeout(play, MESSAGE_DELAY + index * START_STAGGER);
-    };
-    update();
-    motion.addEventListener('change', update);
-    return () => {
-      clearTimeout(timer);
-      motion.removeEventListener('change', update);
-    };
-  }, [index, messages.length]);
 
   useLayoutEffect(() => {
     const body = viewport.current;
@@ -62,14 +40,17 @@ function ExchangeWindow({ scene: { app, messages }, lang, index }: { scene: Exch
   useLayoutEffect(() => {
     const body = viewport.current;
     const transcript = history.current;
-    if (!body || !transcript || shown === 1) return;
-    if (shown > messages.length * 2) {
-      const previous = transcript.lastElementChild?.previousElementSibling as HTMLElement | null;
+    if (!body || !transcript) return;
+    const items = transcript.querySelectorAll<HTMLElement>('.swb-win-message');
+    if (shown > messages.length * 2 && !typing) {
+      const previous = items[items.length - 2];
       if (previous) body.scrollTop += previous.offsetTop - lastMessageTop.current;
     }
+    lastMessageTop.current = lastMessage(transcript)?.offsetTop ?? 0;
+    if (shown === messages.length && !typing) return;
     const bottom = transcriptOverflow(body, transcript);
     if (bottom > body.scrollTop) body.scrollTo({ top: bottom, behavior: 'smooth' });
-  }, [shown, messages.length]);
+  }, [shown, typing, messages.length]);
 
   const name = (speaker: typeof messages[number][0]) => speaker === 'you' ? exchangeCopy[lang].you : agentNames[speaker];
   const renderMessage = ([speaker, text]: typeof messages[number], key: number, enter = false) => (
@@ -88,14 +69,19 @@ function ExchangeWindow({ scene: { app, messages }, lang, index }: { scene: Exch
   );
 
   const start = Math.max(0, shown - messages.length * 2);
-  const href = getStartedHref(lang, [app, ...messages.flatMap(([speaker]) => speaker === 'you' ? [] : [speaker])]);
+  const next = messages[shown % messages.length][0];
+  const href = getStartedHref(lang, apps);
 
   return (
     <div className="swb-win overflow-hidden rounded-lg border" data-exchange-window={app}>
       <div className="swb-win-bar flex items-center justify-between gap-2 border-b px-3">
         <h3 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
-          <MarkTile kind={app} className="swb-win-avatar shrink-0" />
-          <span className="truncate">{agentNames[app]}</span>
+          <span className="swb-win-marks flex shrink-0" data-exchange-apps={apps.join(' ')}>
+            {apps.map((kind) => <MarkTile key={kind} kind={kind} className="swb-win-avatar" />)}
+          </span>
+          <span className="swb-win-title min-w-0 leading-5" data-exchange-title>
+            {/^(zh|ja|ko)/.test(lang) ? title[lang].split(/([A-Z][\w.]*(?: [A-Z][\w.]*)*)/).map((part, i) => i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part) : title[lang]}
+          </span>
         </h3>
         <Link className="swb-win-setup swb-text-link shrink-0 items-center gap-1.5 self-stretch whitespace-nowrap text-xs"
           data-setup-label={exchangeCopy[lang].setup} href={href} prefetch={false}>
@@ -111,8 +97,16 @@ function ExchangeWindow({ scene: { app, messages }, lang, index }: { scene: Exch
           <div className="swb-win-history" ref={history}>
             {Array.from({ length: shown - start }, (_, i) => {
               const entry = start + i;
-              return renderMessage(messages[entry % messages.length], entry, shown > 1 && entry === shown - 1);
+              return renderMessage(messages[entry % messages.length], entry, shown > messages.length && entry === shown - 1);
             })}
+            {typing && (
+              <div className="swb-win-typing flex shrink-0 items-center gap-2" data-new="">
+                {next === 'you'
+                  ? <span className="swb-mark-tile swb-win-avatar swb-win-you"><UserRound className="swb-mark-glyph" /></span>
+                  : <MarkTile kind={next} className="swb-win-avatar" />}
+                <span className="swb-win-dots" aria-hidden="true"><i /><i /><i /></span>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -124,9 +118,78 @@ function ExchangeWindow({ scene: { app, messages }, lang, index }: { scene: Exch
 }
 
 export function AgentExchange({ lang }: { lang: Locale }) {
+  const grid = useRef<HTMLDivElement>(null);
+  const [counts, setCounts] = useState<number[]>(() => exchangeScenes.map(({ messages }) => messages.length));
+  const [typing, setTyping] = useState<number | null>(null);
+  useEffect(() => {
+    const node = grid.current;
+    if (!node) return;
+    const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let onScreen = false;
+    let turn = 0;
+    let phase: 'type' | 'send' = 'type';
+    let wait = FIRST_BEAT;
+    let due = 0;
+    const active = () => onScreen && !document.hidden && !motion.matches;
+    const step = () => {
+      timer = undefined;
+      if (phase === 'type') {
+        setTyping(turn);
+        phase = 'send';
+        wait = EXCHANGE_TYPING;
+      } else {
+        const target = turn;
+        setTyping(null);
+        setCounts((current) => current.map((count, i) => i === target ? count + 1 : count));
+        turn = (turn + 1) % exchangeScenes.length;
+        phase = 'type';
+        wait = EXCHANGE_BEAT - EXCHANGE_TYPING;
+      }
+      schedule();
+    };
+    const schedule = () => {
+      if (timer || !active()) return;
+      due = performance.now() + wait;
+      timer = setTimeout(step, wait);
+    };
+    const pause = () => {
+      if (!timer) return;
+      clearTimeout(timer);
+      timer = undefined;
+      wait = Math.max(0, due - performance.now());
+    };
+    const sync = () => {
+      node.toggleAttribute('data-playing', active());
+      if (active()) schedule();
+      else pause();
+    };
+    const reset = () => {
+      pause();
+      turn = 0;
+      phase = 'type';
+      wait = FIRST_BEAT;
+      setTyping(null);
+      setCounts(exchangeScenes.map(({ messages }) => messages.length));
+      sync();
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      sync();
+    });
+    observer.observe(node);
+    document.addEventListener('visibilitychange', sync);
+    motion.addEventListener('change', reset);
+    return () => {
+      pause();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', sync);
+      motion.removeEventListener('change', reset);
+    };
+  }, []);
   return (
-    <div className="swb-exchange mt-7">
-      {exchangeScenes.map((scene, index) => <ExchangeWindow key={scene.app} scene={scene} lang={lang} index={index} />)}
+    <div className="swb-exchange mt-7" ref={grid}>
+      {exchangeScenes.map((scene, index) => <ExchangeWindow key={scene.app} scene={scene} lang={lang} shown={counts[index]} typing={typing === index} />)}
     </div>
   );
 }

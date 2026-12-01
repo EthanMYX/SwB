@@ -27,16 +27,17 @@ dot에 SwB을 추가한 뒤 이 프롬프트를 붙여 넣으세요.
 
 ### dots 블록 켜기
 
-`config/switchboard.yaml`에 이 블록을 추가하세요. 그다음 SwB을 다시 시작하세요.
+`config/swb.yaml`에 이 블록을 추가하세요. 그다음 SwB을 다시 시작하세요. 이 작업은 한 번만 하면 됩니다.
 
 ```yaml
 blocks:
   dots:
     delivery: mailbox
-    dots:
-      dot:
-        mailbox: chatgpt
 ```
+
+### dot 승인하기
+
+에이전트가 dot을 찾아 승인 링크를 줍니다. 링크를 열고 **Approve**를 선택하세요. SwB이 dot을 바로 추가합니다.
 
 ### Plugins 열기
 
@@ -83,8 +84,6 @@ dot이 MCP Events를 지원하면 `chatgpt` 우편함의 `switchboard.message.cr
 
 `connect`가 `dots` 블록을 켜라고 안내하면 블록을 추가하세요. SwB을 다시 시작하세요.
 
-`connect`가 Slack 워크스페이스를 요청하면 블록이 Slack 전달을 쓰고 있는 것입니다. `delivery: mailbox`를 설정하고 SwB을 다시 시작하세요.
-
 ## 참고 [#reference]
 
 ### Slack 전달 [#chatgpt-dots]
@@ -110,7 +109,7 @@ In #agents, check the bot and app IDs on SwB posts that mention you. Use bot <BO
 
 ### 구성 [#configuration-reference]
 
-`config/switchboard.yaml`에서 `dots`를 설정하세요.
+`config/swb.yaml`에서 `dots`를 설정하세요.
 
 | 키 | 용도 |
 | - | - |

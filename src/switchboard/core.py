@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from contextlib import AsyncExitStack
 import logging
 import re
 import secrets
@@ -31,11 +32,12 @@ from .agents import Agents
 from .auth import Auth, Principal
 from .blocks import ON_DEMAND_BLOCKS, Action, Address, Block, BlockError, BlockRefused, Call, on_demand_blocks
 from .blocks import load as load_block
+from .access_store import AccessStore
 from .registrations import Registrations
 from .claims import ClaimError, Claims
 from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions
-from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
+from .config import Config, migrate_instance_db, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
@@ -128,8 +130,8 @@ class Switchboard:
         ensure_private_data_dir(self.data_dir)
         self.clock = clock
         self.http_transport = http_transport
+        db = migrate_instance_db(self.data_dir)
         legacy = self.data_dir / "capy-bridge.db"
-        db = self.data_dir / INSTANCE_DB
         if legacy.exists() and not db.exists():
             for suffix in ("", "-wal", "-shm"):
                 if Path(str(legacy) + suffix).exists():
@@ -153,6 +155,7 @@ class Switchboard:
         types = {name: load_block(str(sec.get("use") or name)) for name, sec in self.cfg.blocks.items()}
         self.agents = Agents.build(self.cfg.agents, [a for t in types.values() for a in t.manifest.agents])
         self.projects.link_keys = tuple(dict.fromkeys([*self.agents.link_keys(), *(k for t in types.values() for k in t.manifest.link_keys)]))
+        self.access = AccessStore(self.store, self.cfg)
         self.connections = Connections(self.store, self.cfg.key_scopes)
         if (migrated := self.connections.migrate_memory_grants(self.audit.tz)) is not None and any(migrated):
             log.info("Paired memory grants migration: %d keys, %d grants", *migrated)
@@ -162,6 +165,7 @@ class Switchboard:
         self.companions = Companions(self.store, self.audit, self)
         self.hook_wake = HookWake(self)
         self.store.x("CREATE TABLE IF NOT EXISTS conversation_turns (root TEXT PRIMARY KEY, turns INTEGER NOT NULL, paused_at REAL)")
+        self.store.x("CREATE TABLE IF NOT EXISTS target_aliases (alias TEXT PRIMARY KEY, target TEXT NOT NULL, set_by TEXT, set_at REAL)")
         self.visibility = Visibility(self.cfg.visibility, self.store)
         self.auth = Auth(self.cfg, self.store, http=oauth_http, access_verifier=access_verifier, secret=self._secret(), agents=self.agents,
                          connections=self.connections)
@@ -180,14 +184,100 @@ class Switchboard:
         self.modes = ChannelModes(self)
         self.owner_delivery = self.inbox.owner_delivery = OwnerDelivery(self)
         self.updates = Updates(self)
+        self._block_opts = opts
+        self._lifespans: dict[str, AsyncExitStack] = {}
+        self.store.x("CREATE TABLE IF NOT EXISTS block_overlays (name TEXT PRIMARY KEY, config TEXT NOT NULL)")
+        self.block_added: list[Any] = []
         for name, sec in self.cfg.blocks.items():
-            self.blocks[name] = types[name](self, {**sec, "_name": name, **opts.get(name, {})})
+            self.blocks[name] = types[name](self, self.block_config(name, sec))
+        for row in self.store.q("SELECT name, config FROM block_overlays ORDER BY name"):
+            use = json.loads(row["config"]).get("use")
+            if row["name"] not in self.blocks and isinstance(use, str):
+                block_type = load_block(use)
+                types[row["name"]] = block_type
+                self.blocks[row["name"]] = block_type(self, self.block_config(row["name"], {}))
         for use, block_type in on_demand_blocks().items():
             if use not in self.cfg.block_env and not any(issubclass(configured, block_type) for configured in types.values()):
                 self._on_demand[use] = block_type(self, {})
         for b in self.blocks.values():
             b.bind()
         self._seed_routes(self.cfg.routes)
+
+    def block_config(self, name: str, sec: dict[str, Any]) -> dict[str, Any]:
+        """A block's config file section with the settings saved at runtime merged in. The file wins on a conflict."""
+        row = self.store.one("SELECT config FROM block_overlays WHERE name = ?", (name,))
+        overlay = json.loads(row["config"]) if row else {}
+        merged = {**overlay, **sec}
+        for key, value in overlay.items():
+            if isinstance(value, dict) and isinstance(sec.get(key), dict):
+                merged[key] = {**value, **sec[key]}
+                for label, raw in value.items():
+                    if isinstance(raw, dict) and isinstance(sec[key].get(label), dict):
+                        merged[key][label] = {**raw, **sec[key][label]}
+        return {**merged, "_name": name, **self._block_opts.get(name, {})}
+
+    def save_block_settings(self, name: str, settings: dict[str, Any]) -> None:
+        """Merge settings into the block's runtime overlay. Nested mappings such as spaces merge by key."""
+        row = self.store.one("SELECT config FROM block_overlays WHERE name = ?", (name,))
+        overlay = json.loads(row["config"]) if row else {}
+        for key, value in settings.items():
+            if isinstance(value, dict) and isinstance(overlay.get(key), dict):
+                overlay[key] = {**overlay[key], **{label: {**overlay[key][label], **raw} if isinstance(raw, dict) and isinstance(overlay[key].get(label), dict)
+                                                   else raw for label, raw in value.items()}}
+            else:
+                overlay[key] = value
+        self.store.x("INSERT INTO block_overlays(name, config) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET config = excluded.config",
+                     (name, json.dumps(overlay, sort_keys=True)))
+
+    async def enter_lifespan(self, name: str) -> None:
+        cm = self.blocks[name].lifespan()
+        if cm is None:
+            return
+        stack = AsyncExitStack()
+        await stack.enter_async_context(cm)
+        self._lifespans[name] = stack
+
+    async def close_lifespans(self) -> None:
+        for name in reversed(list(self._lifespans)):
+            await self._lifespans.pop(name).aclose()
+
+    async def add_block(self, name: str, use: str, settings: dict[str, Any]) -> Block:
+        """Turn on a block while the server runs. Its settings are saved, so it also loads at the next start."""
+        if name in self.blocks:
+            return self.blocks[name]
+        block_type = load_block(use)
+        block = block_type(self, self.block_config(name, {"use": use, **settings}))
+        self.save_block_settings(name, {"use": use, **settings})
+        self.blocks[name] = block
+        block.bind()
+        for added in self.block_added:
+            added(block)
+        if block.has_in:
+            await self.enter_lifespan(name)
+        await block.start()
+        self.changed()
+        return block
+
+    async def reload_block(self, name: str) -> None:
+        """Rebuild one block in place from its config and runtime settings. The rest of the server keeps running."""
+        block = self.blocks[name]
+        sec = self.cfg.blocks.get(name) or {"use": block.manifest.id}
+        config = self.block_config(name, sec)
+        probe = type(block)(self, config)
+        self.change_listeners[:] = [fn for fn in self.change_listeners if getattr(fn, "__self__", None) is not probe]
+        await probe.aclose()
+        lifespan = self._lifespans.pop(name, None)
+        if lifespan is not None:
+            await lifespan.aclose()
+        await block.aclose()
+        self.change_listeners[:] = [fn for fn in self.change_listeners if getattr(fn, "__self__", None) is not block]
+        type(block).__init__(block, self, config)
+        block.bind()
+        if lifespan is not None:
+            await self.enter_lifespan(name)
+        await block.start()
+        self._targets.pop(name, None)
+        self.changed()
 
     def visible_blocks(self) -> dict[str, Block]:
         return {name: block for name, block in self.blocks.items() if not block.hidden}
@@ -1112,7 +1202,9 @@ class Switchboard:
         return sorted(out, key=lambda t: (tgt.rank(t, prio), t["address"]))
 
     def slug_map(self, targets: list[dict[str, Any]], aliases: dict[str, str] | None = None) -> dict[str, dict[str, Any]]:
-        return dict(tgt.by_slug(targets, self.cfg.targets.get("priority") or (), {**(self.cfg.targets.get("aliases") or {}), **(aliases or {})}))
+        stored = {r["alias"]: r["target"] for r in self.store.q("SELECT alias, target FROM target_aliases ORDER BY alias")}
+        return dict(tgt.by_slug(targets, self.cfg.targets.get("priority") or (),
+                                {**stored, **(self.cfg.targets.get("aliases") or {}), **(aliases or {})}))
 
     def target_agents(self, address: Address) -> set[str]:
         if address.block == "agent":

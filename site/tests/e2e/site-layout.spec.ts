@@ -279,7 +279,7 @@ test('landing header, hero, sections and footer share both grid edges', async ({
         right: [rect('.swb-hero-grid').right, ...sections.map((section) => section.getBoundingClientRect().right)],
       };
     });
-    expect(edges.left).toHaveLength(5);
+    expect(edges.left).toHaveLength(4);
     for (const left of edges.left) expect(Math.abs(left - edges.headerLeft), `${width}px left edge`).toBeLessThanOrEqual(1);
     for (const right of edges.right) expect(Math.abs(right - edges.headerRight), `${width}px right edge`).toBeLessThanOrEqual(1);
   }
@@ -438,23 +438,22 @@ test('docs GitHub option opens the release source file', async ({ page }) => {
   await page.goto('/docs/install');
   await page.getByRole('button', { name: 'Open in', exact: true }).click();
   await expect(page.getByRole('link', { name: /Open in GitHub/ })).toHaveAttribute(
-    'href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/docs/en/install.mdx',
+    'href', 'https://github.com/ZhehanZhang/SwB/blob/main/docs/en/install.mdx',
   );
 });
 
-test('landing shows supported deployment links and six usage examples in each locale', async ({ page }) => {
+test('landing shows supported deployment links and no usage section in each locale', async ({ page }) => {
   for (const [prefix, deployGuide, allowance, paid, hobby] of [
-    ['', 'Deploy guide', 'Free with monthly allowance', 'Paid plan', 'Hobby plan'],
-    ['/zh-Hans', '部署指南', '每月额度内免费', '付费套餐', 'Hobby 套餐'],
-    ['/zh-Hant', '部署指南', '每月額度內免費', '付費方案', 'Hobby 方案'],
+    ['', 'Cloud Deploy Guide', 'Free with monthly allowance', 'Paid plan', 'Hobby plan'],
+    ['/zh-Hans', '云端部署指南', '每月额度内免费', '付费套餐', 'Hobby 套餐'],
+    ['/zh-Hant', '雲端部署指南', '每月額度內免費', '付費方案', 'Hobby 方案'],
   ]) {
     await page.goto(prefix || '/');
     const deploy = page.locator('#landing-deploy').locator('..');
     const commands = deploy.locator('code');
     await expect(commands.first()).toHaveText('uvx swb.one up');
     await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
-    await expect(commands.last()).toContainText('git clone -b release/1.0');
-    expect(await commands.last().textContent()).toContain('\\\n');
+    expect(await commands.last().textContent()).toContain('git clone \\\nhttps://github.com/ZhehanZhang/SwB.git');
     await expect(commands.last()).toContainText('docker compose up');
     const providers = deploy.locator('[data-deploy-providers] a');
     await expect(providers).toHaveCount(3);
@@ -471,8 +470,7 @@ test('landing shows supported deployment links and six usage examples in each lo
     await expect(tunnel).toHaveCSS('border-radius', '6px');
     await expect(deploy.locator(`a[href="${prefix}/docs/install"] > .lucide-book-open`)).toHaveCount(1);
     await expect(deploy.locator(`a[href="${prefix}/docs/deploy#docker-compose"] > .lucide-book-open`)).toHaveCount(1);
-    const usage = page.locator('#landing-usage').locator('..');
-    await expect(usage.locator('p')).toHaveCount(6);
+    await expect(page.locator('#landing-usage')).toHaveCount(0);
     await expect(deploy.getByRole('link', { name: deployGuide })).toHaveAttribute('href', `${prefix}/docs/deploy`);
     await fly.click();
     await expect(page).toHaveURL(`${prefix}/docs/deploy#fly`);
@@ -504,12 +502,12 @@ test('deploy rows show the official service marks in light and dark', async ({ p
   }
 });
 
-test('deploy columns stack below 900px and align each row on wider screens', async ({ page }) => {
+test('deploy columns stack below 900px, pair from 900px and align all three from 1200px', async ({ page }) => {
   for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     const grid = page.locator('[data-deploy-grid]');
-    for (const width of [390, 899, 900, 1024, 1440]) {
+    for (const width of [390, 899, 900, 1024, 1199, 1200, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       const layout = await grid.evaluate((node) => {
         const blocks = [...node.children];
@@ -524,30 +522,36 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
           secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] > :last-child')!)),
           internalGaps: blocks.map((block) => [...block.children]
             .map(edges).slice(1).map(({ top }, index) => top - edges(block.children[index]).bottom)),
+          code: [...node.querySelectorAll('pre:not(.invisible)')].map((pre) => ({
+            whiteSpace: getComputedStyle(pre).whiteSpace, overflow: pre.scrollWidth - pre.clientWidth,
+          })),
         };
       });
-      expect(layout.columns).toHaveLength(width < 900 ? 1 : 3);
+      const where = `${path} at ${width}px`;
+      expect(layout.columns, where).toHaveLength(width < 900 ? 1 : width < 1200 ? 2 : 3);
       expect(layout.options).toHaveLength(3);
-      if (width >= 900) {
-        for (const [row, edge] of [['options', 'top'], ['options', 'bottom'], ['primary', 'top'], ['secondary', 'bottom']] as const) {
-          const values = layout[row].map((box) => box[edge]);
-          expect(Math.max(...values) - Math.min(...values), `${path} at ${width}px ${row} ${edge}`).toBe(0);
-        }
-      } else {
+      const level = width >= 1200 ? 3 : width >= 900 ? 2 : 0;
+      for (const [row, edge] of [['options', 'top'], ['options', 'bottom'], ['primary', 'top'], ['secondary', 'bottom']] as const) {
+        if (!level) break;
+        const values = layout[row].slice(0, level).map((box) => box[edge]);
+        expect(Math.max(...values) - Math.min(...values), `${where} ${row} ${edge}`).toBe(0);
+      }
+      if (level === 2) expect(layout.options[2].top - layout.options[0].bottom, where).toBe(24);
+      if (!level) {
         expect(layout.options[1].top - layout.options[0].bottom).toBe(24);
         expect(layout.options[2].top - layout.options[1].bottom).toBe(24);
       }
-      for (const [first, second] of layout.internalGaps) {
-        expect(first).toBe(8);
-        if (width < 900) expect(second).toBe(8);
-        else expect(second).toBeGreaterThanOrEqual(8);
+      for (const gaps of layout.internalGaps) expect(gaps, `${where} gaps`).toEqual([8, 8]);
+      for (const code of layout.code) {
+        expect(code.whiteSpace, where).toBe('pre');
+        if (width >= 900) expect(code.overflow, where).toBe(0);
       }
     }
   }
 });
 
-test('provider and secondary rows fit one line in English and Chinese', async ({ page }) => {
-  for (const path of ['/', '/zh-Hans', '/zh-Hant']) {
+test('provider and secondary rows fit one line in every locale', async ({ page }) => {
+  for (const path of ['/', '/zh-Hans', '/zh-Hant', '/es', '/fr', '/de', '/ko', '/ja']) {
     await page.goto(path);
     await page.evaluate(() => document.fonts.ready);
     for (const width of [390, 1024, 1440]) {
@@ -569,7 +573,8 @@ test('provider and secondary rows fit one line in English and Chinese', async ({
       for (const row of rows) {
         expect(row.whiteSpace).toBe('nowrap');
         expect(row.contained).toBe(true);
-        if (row.isProvider) expect(row.height, `${path} provider height at ${width}px`).toBeGreaterThanOrEqual(43.9);
+        if (row.isProvider && width < 900) expect(row.height, `${path} provider height at ${width}px`).toBeGreaterThanOrEqual(43.9);
+        else if (row.isProvider) expect(row.height, `${path} provider height at ${width}px`).toBeGreaterThanOrEqual(row.labelHeight);
         else expect(row.height, `${path} action height at ${width}px`).toBeCloseTo(44, 1);
         expect(row.labelHeight).toBe(20);
       }

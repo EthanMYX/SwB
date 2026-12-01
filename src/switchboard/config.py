@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import hashlib
+import logging
 import os
 import re
 from contextvars import ContextVar
@@ -23,9 +24,11 @@ if TYPE_CHECKING:
 
 KEY_ENV_PREFIX = "SWB_KEY_"
 MIN_KEY_LEN = 24
-INSTANCE_CONFIG = Path("config/switchboard.yaml")
-INSTANCE_DB = "switchboard.db"
-CONFIG_PATHS = (INSTANCE_CONFIG, Path("/config/switchboard.yaml"))
+INSTANCE_CONFIG = Path("config/swb.yaml")
+LEGACY_INSTANCE_CONFIG = Path("config/switchboard.yaml")
+INSTANCE_DB = "swb.db"
+LEGACY_INSTANCE_DB = "switchboard.db"
+CONFIG_PATHS = (INSTANCE_CONFIG, LEGACY_INSTANCE_CONFIG, Path("/config/swb.yaml"), Path("/config/switchboard.yaml"))
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = "8870"
 LOOPBACK_HOSTS = ("localhost", "127.0.0.1", "::1")
@@ -203,6 +206,7 @@ class Config:
     backup_max_delay_s: float = 300.0
     blocks: dict[str, dict[str, Any]] = field(default_factory=default_blocks)
     blocks_from_file: bool = False
+    disabled_blocks: frozenset[str] = frozenset()
     block_env: dict[str, tuple[str, ...]] = field(default_factory=dict)
     retired_blocks: tuple[str, ...] = ()
     agents: dict[str, Any] | None = None
@@ -346,10 +350,21 @@ def _oidc(raw: Any, public_url: str | None, emails: tuple[str, ...], env: Mappin
 def config_path(path: str | Path | None, env: Mapping[str, str], *, instance: Instance | None = None) -> Path | None:
     if instance is not None:
         local = instance.base / INSTANCE_CONFIG
+        legacy = instance.base / LEGACY_INSTANCE_CONFIG
+        if not local.is_file() and legacy.is_file():
+            local = _legacy_config(legacy)
         if instance.explicit or (not path and local.is_file() and not env_value(env, "SWB_CONFIG")):
             path = local
     path = path or env_value(env, "SWB_CONFIG")
-    return Path(path) if path else next((p for p in CONFIG_PATHS if p.is_file()), None)
+    if path:
+        return Path(path)
+    found = next((p for p in CONFIG_PATHS if p.is_file()), None)
+    return _legacy_config(found) if found is not None and found.name == LEGACY_INSTANCE_CONFIG.name else found
+
+
+def _legacy_config(path: Path) -> Path:
+    logging.getLogger("switchboard").info("Rename %s to %s.", path, path.with_name(INSTANCE_CONFIG.name))
+    return path
 
 
 def _read_yaml(path: Path | None, what: str, *, required: bool = False) -> dict[str, Any] | None:
@@ -411,9 +426,30 @@ def _data_paths(env: Mapping[str, str], raw: Mapping[str, Any], instance: Instan
     if not instance.explicit and not has_config:
         return (home_data if instance.bare_home else Path("data")), None
     data = instance.base / "data"
-    if not instance.explicit and not os.path.lexists(data) and (home_data / INSTANCE_DB).is_file():
+    if not instance.explicit and not os.path.lexists(data) and any((home_data / name).is_file() for name in (INSTANCE_DB, LEGACY_INSTANCE_DB)):
         return home_data, data
     return data, None
+
+
+def migrate_instance_db(data_dir: Path) -> Path:
+    db, legacy = data_dir / INSTANCE_DB, data_dir / LEGACY_INSTANCE_DB
+    if db.exists() or not legacy.is_file():
+        return db
+    import sqlite3
+    from contextlib import closing
+    from datetime import datetime, timezone
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    with closing(sqlite3.connect(legacy)) as source, closing(sqlite3.connect(data_dir / f"{LEGACY_INSTANCE_DB}.pre-swb-{stamp}")) as copy:
+        source.backup(copy)
+        copy.execute("PRAGMA journal_mode=DELETE")
+        source.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    for suffix in ("-wal", "-shm"):
+        if os.path.exists(f"{legacy}{suffix}"):
+            os.replace(f"{legacy}{suffix}", f"{db}{suffix}")
+    os.replace(legacy, db)
+    os.symlink(INSTANCE_DB, legacy)
+    logging.getLogger("switchboard").info("Renamed %s to %s.", LEGACY_INSTANCE_DB, INSTANCE_DB)
+    return db
 
 
 def instance_data_dir(env: Mapping[str, str], instance: Instance) -> Path:
@@ -530,6 +566,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         v2 = raw
     discovered, block_env = env_blocks(env)
     blocks_from_file = "blocks" in v2
+    disabled: set[str] = set()
     if blocks_from_file:
         sections = _sections(v2["blocks"], "blocks")
         defaults = default_blocks()
@@ -539,6 +576,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
                 defaults.pop(use, None)
         sections = _merge(defaults, sections)
         blocks = {name: {"use": name, **sec} for name, sec in sections.items() if sec.get("enabled") is not False}
+        disabled = {name for name, sec in sections.items() if sec.get("enabled") is False}
         for name in sections:
             block_env[name] = configured_env(name, blocks[name]) if name in blocks else block_env.get(name, ())
     else:
@@ -582,6 +620,7 @@ def load_config(path: str | Path | None = None, env: Mapping[str, str] | None = 
         backup_max_delay_s=float(max_delay),
         blocks=blocks,
         blocks_from_file=blocks_from_file,
+        disabled_blocks=frozenset(disabled),
         modes=parse_modes(v2.get("modes"), blocks),
         updates=_updates(raw.get("updates")),
         block_env=block_env,

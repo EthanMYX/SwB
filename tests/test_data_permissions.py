@@ -3,6 +3,8 @@ import stat
 from pathlib import Path
 
 import pytest
+
+from switchboard.config import INSTANCE_DB
 from starlette.testclient import TestClient
 
 from switchboard.app import create_app
@@ -15,7 +17,7 @@ async def test_data_and_sqlite_files_are_private(tmp_path, existing):
     config = tmp_path / "swb.yaml"
     config.write_text("version: 2\nblocks:\n  slack: {use: slack}\n")
     data = tmp_path / "data"
-    paths = [data / f"{db}{suffix}" for db in ("switchboard.db", "slack.db") for suffix in ("", "-wal", "-shm")]
+    paths = [data / f"{db}{suffix}" for db in (INSTANCE_DB, "slack.db") for suffix in ("", "-wal", "-shm")]
     original = None
     if existing:
         original = Switchboard(config, data_dir=data, env={})
@@ -44,7 +46,7 @@ def test_server_starts_when_it_cannot_chmod_existing_data(tmp_path, monkeypatch,
     data = tmp_path / "data"
     with TestClient(create_app(Switchboard(data_dir=data, env={}))) as client:
         assert client.get("/healthz").is_success
-    db = data / "switchboard.db"
+    db = data / INSTANCE_DB
     data.chmod(0o755)
     db.chmod(0o644)
     chmod = Path.chmod

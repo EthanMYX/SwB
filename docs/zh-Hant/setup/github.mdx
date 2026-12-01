@@ -88,7 +88,7 @@ GitHub 需要能連到你伺服器上的 `https://swb.example.com/github/webhook
 
 代理呼叫 `connect(what="github")`。SwB 會顯示 Webhook 網址、密鑰狀態和存放庫路由的數量。一條路由會把事件傳送到一個目標。
 
-代理在 `config/switchboard.yaml` 的 `blocks.github.spaces` 下加入每個存放庫。空間（space）為存放庫設定模式、專案和目標。下面的範例把 `acme/app` 的 Watch 摘要傳送到專案 `demo` 中的 `agent:beta`。
+代理在 `config/swb.yaml` 的 `blocks.github.spaces` 下加入每個存放庫。空間（space）為存放庫設定模式、專案和目標。下面的範例把 `acme/app` 的 Watch 摘要傳送到專案 `demo` 中的 `agent:beta`。
 
 ```yaml
 blocks:
@@ -102,7 +102,7 @@ blocks:
         project: demo
 ```
 
-儲存 Webhook 密鑰並更新路由後，重新啟動 SwB。
+儲存 Webhook 密鑰後，SwB 會立即使用它。更新路由後，重新啟動 SwB。
 
 代理再次呼叫 `connect(what="github")`，取得其餘的 App ID 或私密金鑰連結。如果要從現有的個人存取權杖改用 App，代理會選擇 `choose={"credential":"app"}`。
 
@@ -128,7 +128,7 @@ SwB 用私密金鑰向 GitHub 取得安裝權杖。每個安裝權杖的有效�
 
 ## 疑難排解
 
-如果出現簽章錯誤，依照[設定 Webhook 密鑰](#設定-webhook-密鑰)產生新密鑰，並輸入到 GitHub App 設定中。請代理呼叫 `connect(what="github", choose={"replace":"secret"})`，再用認領連結儲存同一組密鑰。重新啟動 SwB，然後從 **Recent deliveries** 重新傳送事件。
+如果出現簽章錯誤，依照[設定 Webhook 密鑰](#設定-webhook-密鑰)產生新密鑰，並輸入到 GitHub App 設定中。請代理呼叫 `connect(what="github", choose={"replace":"secret"})`，再用認領連結儲存同一組密鑰。然後從 **Recent deliveries** 重新傳送事件。
 
 如果 `connect` 要求 **Issues** 的寫入權限，開啟應用程式設定 → **Permissions & events**，把 **Issues** 設為 **Read & write**，並在已安裝的應用程式上接受這項變更。
 

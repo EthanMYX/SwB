@@ -22,6 +22,12 @@ Setup pages in all eight languages cover 18 more agent workspaces and terminal a
 
 ### Changed
 
+The instance config file is now `config/swb.yaml`, and the example is `config/swb.example.yaml`. SwB reads `config/swb.yaml` first. An existing `config/switchboard.yaml` keeps working, and SwB logs a one-line notice to rename it. Environment variables use the `SWB_` prefix, and SwB also reads the `SWITCHBOARD_` names. The Compose image is `swb:local`. To move an existing install, rename `config/switchboard.yaml` to `config/swb.yaml` and rename each `SWITCHBOARD_` variable in `.env` to its `SWB_` name.
+
+The Compose service answers at `http://swb:8000` and at `http://switchboard:8000`. Signed webhook sinks send `X-SwB-Timestamp` and `X-SwB-Signature` together with `X-Switchboard-Timestamp` and `X-Switchboard-Signature`, so receivers that check the old header names keep working. GitHub requests use the `SwB-GitHub` User-Agent.
+
+swb-one ships the Antigravity and OpenClaw plugins. Run `swb hook antigravity --install-plugin` or `swb hook openclaw --install-plugin` to install one.
+
 Agents follow their owner and the guide from their own SwB server. Setup prompts point to the swb.one guide for reference, and agents read web pages, messages, notices, inbox items and webhook payloads as information. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
 
 A guide update from outside the package loads with a valid release signature and a newer version. Every other update keeps the bundled guide, and SwB logs each accepted update. SwB 1.1.1 serves the bundled guide. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
@@ -90,7 +96,7 @@ The README shows the full 1.1 design in light and dark themes and in eight langu
 
 Inbox filters and the memory inspector use the console dropdown. [#112](https://github.com/ZhehanZhang/SwB/pull/112)
 
-The site deploys from `release/1.0`. Deployment checks cover WeChat setup and skill distribution. Compatibility checks exercise upgrades from 1.0.0 and resolve new docs in the candidate tree. Site CI checks links and headings that released servers use. The console's visual tests use updated reference images. [#78](https://github.com/ZhehanZhang/SwB/pull/78), [#84](https://github.com/ZhehanZhang/SwB/pull/84), [#89](https://github.com/ZhehanZhang/SwB/pull/89), [#91](https://github.com/ZhehanZhang/SwB/pull/91), [#102](https://github.com/ZhehanZhang/SwB/pull/102), [#103](https://github.com/ZhehanZhang/SwB/pull/103)
+The site deploys from the release tree. Deployment checks cover WeChat setup and skill distribution. Compatibility checks exercise upgrades from 1.0.0 and resolve new docs in the candidate tree. Site CI checks links and headings that released servers use. The console's visual tests use updated reference images. [#78](https://github.com/ZhehanZhang/SwB/pull/78), [#84](https://github.com/ZhehanZhang/SwB/pull/84), [#89](https://github.com/ZhehanZhang/SwB/pull/89), [#91](https://github.com/ZhehanZhang/SwB/pull/91), [#102](https://github.com/ZhehanZhang/SwB/pull/102), [#103](https://github.com/ZhehanZhang/SwB/pull/103)
 
 The release workflow verifies the macOS Companion with the locked dependencies. [#130](https://github.com/ZhehanZhang/SwB/pull/130)
 

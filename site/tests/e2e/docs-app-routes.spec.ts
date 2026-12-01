@@ -10,10 +10,10 @@ function* publicText(node: Html.Node): Generator<string> {
   if ('childNodes' in node) for (const child of node.childNodes) yield* publicText(child);
 }
 
-const retired = /(?<![\p{L}\p{N}])(?:agent tools?|agent apps?|apps für agenten|agenten-apps?|aplicaciones para agentes|apps? de agentes|applications? pour agents|applications? d[’']agents|harness|ade|t3 code|hermes)(?![\p{L}\p{N}])|エージェント管理アプリ|エージェントアプリ|에이전트 관리 앱|에이전트 앱|智能体应用|代理應用程式/iu;
+const retired = /(?<![\p{L}\p{N}])(?:agent tools?|agent apps?|apps für agenten|agenten-apps?|aplicaciones para agentes|apps? de agentes|applications? pour agents|applications? d[’']agents|harness|t3 code|hermes|agent managers?)(?![\p{L}\p{N}])|エージェント管理アプリ|エージェントアプリ|에이전트 관리 앱|에이전트 앱|智能体应用|代理應用程式/iu;
 
 for (const locale of locales) {
-  test(`${locale} latest pages use the five app group names`, async ({ request }) => {
+  test(`${locale} latest pages use the three app group names`, async ({ request }) => {
     test.setTimeout(60_000);
     const sitemap = await request.get('/sitemap.xml');
     const urls = [...(await sitemap.text()).matchAll(/<loc>([^<]+)<\/loc>/g)]

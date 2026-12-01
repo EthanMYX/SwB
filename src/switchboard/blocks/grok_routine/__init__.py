@@ -150,6 +150,20 @@ class GrokRoutineBlock(Block):
         self.core.changed()
         return r
 
+    def remove(self, name: str) -> bool:
+        name = (name or "").strip().lower()
+        if name in self.configured:
+            raise BlockError(f"{name} is set in the config file; remove it there")
+
+        def run(db: Any) -> int:
+            db.execute("DELETE FROM grok_routine_fires WHERE block = ? AND name = ?", (self.name, name))
+            return db.execute("DELETE FROM grok_routines WHERE block = ? AND name = ?", (self.name, name)).rowcount
+
+        removed = self.core.store.tx(run)
+        if removed:
+            self.core.changed()
+        return bool(removed)
+
     @staticmethod
     def _primary(routines: dict[str, dict[str, Any]], project: str | None) -> dict[str, Any] | None:
         return min((r for r in routines.values() if r["project"] == project), default=None,

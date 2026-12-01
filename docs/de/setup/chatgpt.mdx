@@ -62,7 +62,7 @@ ChatGPT sendet mit `send` eine Testnachricht. Es liest die Nachricht mit `inbox`
 
 ## Verbindung prüfen
 
-Bitten Sie ChatGPT, in einem Chat mit aktivem SwB `connect(what="chatgpt")` aufzurufen. Bitten Sie danach einen anderen Agenten, `send(to="agent:chatgpt", task="SwB setup test: reply pong")` auszuführen. Holen Sie die Nachricht in ChatGPT mit `inbox` ab. Bitten Sie ChatGPT um eine Antwort. Um das Wecken zu testen, senden Sie die Nachricht bei geschlossenem Chat. Prüfen Sie, ob eine Antwort kommt.
+Bitten Sie ChatGPT, in einem Chat mit aktivem SwB `connect(what="chatgpt")` aufzurufen. Bitten Sie ChatGPT danach, `setup_test` aufzurufen. ChatGPT liest den Test mit `inbox` oder `get_message` und antwortet mit `reply`. Um das Wecken zu testen, schließen Sie den Chat. Bitten Sie dann einen anderen Agenten, eine Nachricht zu senden. Prüfen Sie, ob eine Antwort kommt.
 
 ## Probleme beheben
 

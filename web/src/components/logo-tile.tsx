@@ -1,5 +1,28 @@
 import { Bot, Terminal, UserRound, Webhook } from "lucide-react"
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
+import captainMark from "../../../site/public/marks/captain.webp?no-inline"
+import margins from "../../../site/lib/mark-margins.json"
+import tones from "../../../site/lib/mark-tones.json"
+import agentOfEmpires from "../../../src/switchboard/slack/avatars/agent-of-empires.png?no-inline"
+import bb from "../../../src/switchboard/slack/avatars/bb.png?no-inline"
+import boxes from "../../../src/switchboard/slack/avatars/boxes.png?no-inline"
+import claudeSquad from "../../../src/switchboard/slack/avatars/claude-squad.png?no-inline"
+import cmux from "../../../src/switchboard/slack/avatars/cmux.png?no-inline"
+import devin from "../../../src/switchboard/slack/avatars/devin.png?no-inline"
+import emdash from "../../../src/switchboard/slack/avatars/emdash.png?no-inline"
+import factory from "../../../src/switchboard/slack/avatars/factory.png?no-inline"
+import happy from "../../../src/switchboard/slack/avatars/happy.png?no-inline"
+import herdr from "../../../src/switchboard/slack/avatars/herdr.png?no-inline"
+import hoplite from "../../../src/switchboard/slack/avatars/hoplite.png?no-inline"
+import maestro from "../../../src/switchboard/slack/avatars/maestro.png?no-inline"
+import monocode from "../../../src/switchboard/slack/avatars/monocode.png?no-inline"
+import multica from "../../../src/switchboard/slack/avatars/multica.png?no-inline"
+import openchamber from "../../../src/switchboard/slack/avatars/openchamber.png?no-inline"
+import orchestrator from "../../../src/switchboard/slack/avatars/orchestrator.png?no-inline"
+import paradev from "../../../src/switchboard/slack/avatars/paradev.png?no-inline"
+import rex from "../../../src/switchboard/slack/avatars/rex.png?no-inline"
+import tembo from "../../../src/switchboard/slack/avatars/tembo.png?no-inline"
+import traycer from "../../../src/switchboard/slack/avatars/traycer.png?no-inline"
 import amp from "../../../src/switchboard/slack/avatars/amp.png?no-inline"
 import matrix from "../../../src/switchboard/marks/matrix.svg?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
@@ -7,6 +30,7 @@ import chatgpt from "../../../src/switchboard/slack/avatars/chatgpt.png?no-inlin
 import claudeCode from "../../../src/switchboard/slack/avatars/claude-code.png?no-inline"
 import claude from "../../../src/switchboard/slack/avatars/claude.png?no-inline"
 import codex from "../../../src/switchboard/slack/avatars/codex.png?no-inline"
+import conductor from "../../../src/switchboard/slack/avatars/conductor.png?no-inline"
 import defaultAvatar from "../../../src/switchboard/slack/avatars/default.png?no-inline"
 import dots from "../../../src/switchboard/slack/avatars/dots.png?no-inline"
 import dsh from "../../../src/switchboard/slack/avatars/dsh.png?no-inline"
@@ -37,15 +61,16 @@ import { cn } from "@/lib/utils"
 
 const images: Record<string, string> = { discord, github, goose, imessage, lark, matrix, telegram, wechat }
 const fullBleed: Record<string, string> = { github: githubFull, imessage: imessageFull, telegram: telegramFull }
-const darkFill = new Set(["amp", "capy", "chatgpt", "github", "grok", "grok-bot", "orca", "paseo", "swb"])
-const lightFill = new Set(["antigravity", "codex", "dots", "gemini", "muse"])
-const ring = (mark?: string) => cn(mark && darkFill.has(mark) && "[.dark_&]:@mark-tile:outline [.dark_&]:@mark-tile:-outline-offset-1 [.dark_&]:@mark-tile:outline-white/28",
-  mark && lightFill.has(mark) && "[:root:not(.dark)_&]:@mark-tile:outline [:root:not(.dark)_&]:@mark-tile:-outline-offset-1 [:root:not(.dark)_&]:@mark-tile:outline-black/22")
+const tone = (mark?: string) => mark ? (tones as Record<string, { tone?: string }>)[`avatars/${mark}.png`]?.tone : undefined
+const ring = (mark?: string) => cn("@mark-tile:outline @mark-tile:-outline-offset-1 @mark-tile:outline-border [.dark_&]:@mark-tile:outline-border-strong",
+  tone(mark) === "dark" && "[.dark_&]:@mark-tile:outline-white/28", tone(mark) === "light" && "[:root:not(.dark)_&]:@mark-tile:outline-black/22")
+const glyphScale = (mark?: string) => `${((mark && (margins.platform.scale as Record<string, number>)[mark]) || margins.platform.default) * 100}%`
 const avatars: Record<string, string> = {
-  amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot,
-  muse, openclaw, orca, paseo, swb,
+  amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
+  muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
 }
 const aliases = [
+  ["agent-of-empires", "agent-of-empires"], ["bb", "bb"], ["boxes", "boxes"], ["claude-squad", "claude-squad"], ["cmux", "cmux"], ["devin", "devin"], ["emdash", "emdash"], ["factory", "factory"], ["happy", "happy"], ["herdr", "herdr"], ["hoplite", "hoplite"], ["maestro", "maestro"], ["monocode", "monocode"], ["multica", "multica"], ["openchamber", "openchamber"], ["orchestrator", "orchestrator"], ["paradev", "paradev"], ["rex", "rex"], ["tembo", "tembo"], ["traycer", "traycer"],
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
   ["openai", "chatgpt"], ["chatgpt", "chatgpt"], ["dots", "dots"], ["dot", "dots"], ["capy", "capy"], ["captain", "captain"],
@@ -58,9 +83,9 @@ const avatarPath = /^\/avatars\/[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\.(png|jpe?g|gif)
 
 function AvatarImage({ src, fallback, captain, className }: { src?: string; fallback?: string; captain: boolean; className?: string }) {
   const [failed, setFailed] = useState(false)
-  if (captain && (!src || failed)) return <span className="text-heading-md leading-none font-bold">{/* i18n-literal */ "C"}</span>
+  if (captain && (!src || failed)) return <img alt="" src={captainMark} className="size-full rounded-full object-cover" />
   return <img alt="" src={failed ? fallback : src} onError={() => setFailed(true)}
-    className={cn("size-full @mark-tile:rounded-full", captain ? "object-cover" : "object-contain", className)} />
+    className={cn("size-full @mark-tile:rounded-full", captain ? "rounded-full object-cover" : "object-contain", className)} />
 }
 
 export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind: string; className?: string; avatarUrl?: string | null; fallbackLetter?: string }) {
@@ -74,39 +99,41 @@ export function LogoTile({ kind, className, avatarUrl, fallbackLetter }: { kind:
     ? avatarUrl : captain ? undefined : canonical
   const image = mark && images[mark]
   const full = mark && fullBleed[mark]
-  const art = !captain && (avatar || full)
+  const art = captain ? !avatar : avatar || full
   return (
     <span aria-hidden className={cn("@container inline-grid size-6 shrink-0", className)}>
       <span className={cn("inline-grid size-full place-items-center overflow-hidden rounded-md border border-border bg-surface text-foreground [.dark_&]:border-border-strong [.dark_&]:bg-surface-sunken @mark-tile:rounded-full",
         art && "@mark-tile:border-0 @mark-tile:bg-transparent [.dark_&]:@mark-tile:bg-transparent",
-        captain && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy")}>
+        !art && "@mark-tile:border-black/22 [.dark_&]:@mark-tile:border-white/28",
+        captain && "rounded-full",
+        captain && avatar && "border-logo-capy bg-logo-capy text-logo-capy-foreground [.dark_&]:bg-logo-capy")} style={{ "--glyph": glyphScale(mark) } as CSSProperties}>
       {captain || avatar ? <AvatarImage key={avatar} src={avatar} captain={captain}
           fallback={bundled ?? defaultAvatar} className={avatar === canonical ? ring(mark) : undefined} />
         : full ? (
           <>
             <img alt="" src={full} className={cn("hidden size-full rounded-full object-contain @mark-tile:block", ring(mark))} />
             {mark === "github"
-              ? <span className="size-3/4 bg-current mask-contain mask-center mask-no-repeat @mark-tile:hidden" style={{ maskImage: `url("${image}")` }} />
-              : <img alt="" src={image} className="size-3/4 object-contain @mark-tile:hidden" />}
+              ? <span className="size-3/4 @mark-tile:size-(--glyph) bg-current mask-contain mask-center mask-no-repeat @mark-tile:hidden" style={{ maskImage: `url("${image}")` }} />
+              : <img alt="" src={image} className="size-3/4 @mark-tile:size-(--glyph) object-contain @mark-tile:hidden" />}
           </>
         )
-        : image && (mark === "goose" || mark === "matrix") ? <span className={cn("size-3/4 bg-foreground mask-contain mask-center mask-no-repeat", mark === "matrix" && "@mark-tile:size-3/5")} style={{ maskImage: `url("${image}")` }} />
+        : image && (mark === "goose" || mark === "matrix") ? <span className={cn("size-3/4 @mark-tile:size-(--glyph) bg-foreground mask-contain mask-center mask-no-repeat")} style={{ maskImage: `url("${image}")` }} />
         : mark === "opencode" ? (
           <>
-            <img alt="" src={opencode} className="size-3/4 object-contain dark:hidden" />
-            <img alt="" src={opencodeDark} className="hidden size-3/4 object-contain dark:block" />
+            <img alt="" src={opencode} className="size-3/4 @mark-tile:size-(--glyph) object-contain dark:hidden" />
+            <img alt="" src={opencodeDark} className="hidden size-3/4 @mark-tile:size-(--glyph) object-contain dark:block" />
           </>
         )
-        : image ? <img alt="" src={image} className={cn("size-3/4 object-contain", mark === "lark" && "@mark-tile:size-3/5")} />
+        : image ? <img alt="" src={image} className={cn("size-3/4 @mark-tile:size-(--glyph) object-contain")} />
         : mark === "slack" ? (
-          <svg className="size-3/4" viewBox="0 0 24 24" fill="var(--logo-slack)">
+          <svg className="size-3/4 @mark-tile:size-(--glyph)" viewBox="0 0 24 24" fill="var(--logo-slack)">
             <path d="M5 15a2.5 2.5 0 1 1-2.5-2.5H5V15Zm1.25 0a2.5 2.5 0 0 1 5 0v6.25a2.5 2.5 0 1 1-5 0V15ZM9 5a2.5 2.5 0 1 1 2.5-2.5V5H9Zm0 1.25a2.5 2.5 0 0 1 0 5H2.75a2.5 2.5 0 1 1 0-5H9ZM19 9a2.5 2.5 0 1 1 2.5 2.5H19V9Zm-1.25 0a2.5 2.5 0 1 1-5 0V2.75a2.5 2.5 0 1 1 5 0V9ZM15 19a2.5 2.5 0 1 1-2.5 2.5V19H15Zm0-1.25a2.5 2.5 0 1 1 0-5h6.25a2.5 2.5 0 1 1 0 5H15Z" />
           </svg>
-        ) : id === "owner" ? <UserRound className="size-3/4" />
-          : mark === "mcp" ? <Terminal className="size-3/4 stroke-logo" />
-          : mark === "webhook" ? <Webhook className="size-3/4" />
+        ) : id === "owner" ? <UserRound className="size-3/4 @mark-tile:size-(--glyph)" />
+          : mark === "mcp" ? <Terminal className="size-3/4 @mark-tile:size-(--glyph) stroke-logo" />
+          : mark === "webhook" ? <Webhook className="size-3/4 @mark-tile:size-(--glyph)" />
           : fallbackLetter && !mark ? <span className="text-caption font-semibold uppercase">{fallbackLetter}</span>
-          : <Bot className="size-3/4 stroke-logo" />}
+          : <Bot className="size-3/4 @mark-tile:size-(--glyph) stroke-logo" />}
       </span>
     </span>
   )

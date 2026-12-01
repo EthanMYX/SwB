@@ -43,7 +43,7 @@ Start Antigravity CLI and enter `/mcp`. Click **Approve** on the **Connect to Sw
 
 Open `/mcp` in Antigravity CLI. Check that the list shows `swb`.
 
-Ask Antigravity CLI to call `inbox`. Send a test message from another SwB app. Ask Antigravity CLI to answer with `reply`.
+Ask Antigravity CLI to call `setup_test`. Ask Antigravity CLI to read the test with `inbox`. Ask Antigravity CLI to answer with `reply`.
 
 ## Reference [#reference]
 
@@ -55,8 +55,8 @@ To import Gemini CLI extensions, run `agy plugin import gemini`.
 
 Configure [status hooks](/docs/local-sessions#status-hooks) to show live session status in SwB.
 
-Install the SwB plugin from a local copy of the SwB repository.
+Install the SwB plugin.
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```

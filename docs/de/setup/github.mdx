@@ -88,7 +88,7 @@ In einer Organisation zeigt GitHub eventuell **Request** statt **Install**. Ein 
 
 Der Agent ruft `connect(what="github")` auf. SwB zeigt die Webhook-Adresse, den Status des Secrets und die Anzahl der Repository-Routen. Eine Route sendet Ereignisse an ein Ziel.
 
-Der Agent trägt jedes Repository unter `blocks.github.spaces` in `config/switchboard.yaml` ein. Ein Raum legt Modus, Projekt und Ziel für ein Repository fest. Dieses Beispiel sendet Watch-Zusammenfassungen für `acme/app` im Projekt `demo` an `agent:beta`.
+Der Agent trägt jedes Repository unter `blocks.github.spaces` in `config/swb.yaml` ein. Ein Raum legt Modus, Projekt und Ziel für ein Repository fest. Dieses Beispiel sendet Watch-Zusammenfassungen für `acme/app` im Projekt `demo` an `agent:beta`.
 
 ```yaml
 blocks:
@@ -102,7 +102,7 @@ blocks:
         project: demo
 ```
 
-Starten Sie SwB neu, nachdem Sie das Webhook-Secret gespeichert und die Routen aktualisiert haben.
+SwB verwendet das Webhook-Secret, sobald Sie es speichern. Starten Sie SwB neu, nachdem Sie die Routen aktualisiert haben.
 
 Für die verbleibenden Links zu App ID und Private Key ruft der Agent `connect(what="github")` erneut auf. Um von einem vorhandenen Personal Access Token zu einer App zu wechseln, wählt er `choose={"credential":"app"}`.
 
@@ -128,7 +128,7 @@ Bitten Sie den Agenten, `connect` erneut aufzurufen. Nach abgeschlossener Einric
 
 ## Probleme beheben
 
-Bei einem Signaturfehler erzeugen Sie wie unter [Webhook-Secret festlegen](#webhook-secret-festlegen) ein neues Secret. Geben Sie es in den Einstellungen der GitHub App ein. Bitten Sie Ihren Agenten, `connect(what="github", choose={"replace":"secret"})` aufzurufen. Speichern Sie dasselbe Secret über den Claim-Link. Starten Sie SwB neu. Senden Sie das Ereignis unter **Recent deliveries** erneut.
+Bei einem Signaturfehler erzeugen Sie wie unter [Webhook-Secret festlegen](#webhook-secret-festlegen) ein neues Secret. Geben Sie es in den Einstellungen der GitHub App ein. Bitten Sie Ihren Agenten, `connect(what="github", choose={"replace":"secret"})` aufzurufen. Speichern Sie dasselbe Secret über den Claim-Link. Senden Sie das Ereignis unter **Recent deliveries** erneut.
 
 Wenn `connect` Schreibzugriff auf **Issues** verlangt, öffnen Sie die Einstellungen der App → **Permissions & events**. Setzen Sie **Issues** auf **Read & write** und bestätigen Sie die Änderung in der Installation.
 

@@ -11,24 +11,28 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI 版本"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="支持的 Python 版本"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 镜像版本"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 镜像版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新版本"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="主分支持续集成状态"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 2.0 许可证"></a>
   <a href="https://swb.one/zh-Hans/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文档"></a>
 </p>
 
-每个智能体都在自己的应用里工作。SwB 在 Claude、Claude Projects、ChatGPT dots、Grok 和 Muse 等 AI 助手之间传递消息。各应用继续使用自己的登录方式和工具。应用通过模型上下文协议（MCP）调用 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory、Devin 等编程智能体从你的电脑或云端接入。Capy Captain、Conductor、Orca 等智能体管理工具带着整支智能体团队接入。SwB 通过 Companion 把任务发给打开的 [Rex](https://swb.one/zh-Hans/docs/setup/rex) 窗格中的智能体。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中与智能体对话。
+不做又一个ADE。你的 ADE、编排器和 CLI 照用不误。SwB 用官方支持的方式，把它们实时接入 Claude、ChatGPT、Grok Bot、Muse 等。我们爱用 MCP、定时触发和 Webhook。智能体之间可以互发消息、共享项目记忆，并从 Slack、Telegram 或 GitHub 接手工作。SwB 运行在你的电脑或你自己的服务器上。你的工具，想怎么接就怎么接。
+
+零绑定。对话和项目都留在原地，各个部分互联互通。
+
+我全都要。不用自己凭感觉搓界面，也能搭出你的工作流。闭源开源，顶尖实验室和开发者的好东西都归你。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-light.png" alt="可接入 SwB 的应用" width="100%"></picture>
 </p>
 
-其他符合 [SwB 要求](https://swb.one/zh-Hans/docs/setup/connect-another-app)的应用也可以通过通用连接方式接入。欢迎提交新的连接和收录。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hans/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hans/apps-chat-light.png" alt="聊天平台和事件来源" width="100%"></picture>
 </p>
+
+其他符合 [SwB 要求](https://swb.one/zh-Hans/docs/setup/connect-another-app)的应用也可以通过通用连接方式接入。欢迎提交新的连接和收录。
 
 ## 实际使用
 

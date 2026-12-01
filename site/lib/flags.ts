@@ -1,9 +1,9 @@
-import { defaultBranch, releaseBranch, repository } from './urls';
+import { defaultBranch, repository } from './urls';
 
 export const DEPLOY_BUTTONS_LIVE = false;
 const RENDER_DEPLOY_LIVE = true;
 const RAILWAY_DEPLOY_LIVE = true;
-const renderBlueprint = `https://render.com/deploy?repo=${repository}/tree/${releaseBranch}`;
+const renderBlueprint = `https://render.com/deploy?repo=${repository}`;
 
 const paidPlan = {
   en: 'Paid plan',
@@ -37,7 +37,7 @@ export const deployProviders = {
     mark: 'render',
     name: 'Render',
     href: DEPLOY_BUTTONS_LIVE
-      ? `https://render.com/deploy?repo=${encodeURIComponent(`${repository}/tree/${releaseBranch}`)}`
+      ? `https://render.com/deploy?repo=${encodeURIComponent(repository)}`
       : `${repository}/blob/${defaultBranch}/deploy/README.md#render`,
     oneClickHref: RENDER_DEPLOY_LIVE ? renderBlueprint : undefined,
     enabled: true,

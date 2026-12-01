@@ -18,6 +18,14 @@ from switchboard.core import Switchboard
 from switchboard.doc_links import docs_version
 
 
+
+def approve(client, link, value="approve", status=200):
+    path = urlsplit(link).path
+    page = client.get(path, headers=OWNER)
+    csrf = page.text.split('name="csrf" value="', 1)[1].split('"', 1)[0]
+    form = {"csrf": csrf, "token": value, **({"owner_key": STATIC_KEY} if 'name="owner_key"' in page.text else {})}
+    assert client.post(path, data=form, headers=OWNER).status_code == status
+
 def connect(client, what, **kw):
     result = call(client, STATIC_KEY, "connect", {"what": what, **kw})
     assert not result.get("isError"), result
@@ -97,7 +105,7 @@ def test_connect_offers_working_config_for_disabled_block(make, kind, block, env
     assert out["what"] == kind and out["done"] == []
     assert out["complete"] is False
     configure, restart = out["next"]
-    assert configure["by"] == "you" and "config/switchboard.yaml" in configure["do"]
+    assert configure["by"] == "you" and "config/swb.yaml" in configure["do"]
     assert "link" not in configure
     assert all(name in configure["do"] for name in env_names)
     assert (".env" in configure["do"]) == bool(env_names)
@@ -135,22 +143,23 @@ def test_connect_offers_working_config_for_disabled_block(make, kind, block, env
 
 
 def test_connect_uses_chosen_dot_in_the_config_snippet(make):
-    _, client = make(config=base_config(version=2, blocks={"mcp": {}}))
-    configure, _ = connect(client, "dots", choose={"dot": "Research Dot"})["next"]
-    assert yaml.safe_load(configure["snippet"])["dots"]["dots"] == {
-        "research-dot": {"name": "Research Dot", "mailbox": "chatgpt"},
-    }
+    core, client = make(config=base_config(version=2, blocks={"mcp": {}}))
+    approval, _ = connect(client, "dots", choose={"dot": "Research Dot"})["next"]
+    approve(client, approval["link"])
+    assert core.blocks["dots"].delivery == "mailbox"
+    added = connect(client, "dots", choose={"dot": "Research Dot"})
+    assert added["target"] == "dots:dot:research-dot"
 
 
 def test_connect_lark_offers_the_requested_domain_and_owner_console(make):
     env = {"SWITCHBOARD_KEY_OWNER": STATIC_KEY}
     cfg = base_config(version=2, blocks={"mcp": {}})
     _, client = make(config=cfg, env=env)
+    core, client = make(config=cfg, env=env)
     result = connect(client, "lark", choose={"domain": "feishu"})
     assert result["guide"] == {"prompt": "setup-lark", "resource": "swb://setup/lark"}
-    cfg["blocks"].update(yaml.safe_load(result["next"][0]["snippet"]))
-    assert cfg["blocks"]["lark"]["domain"] == "feishu"
-    _, client = make(config=cfg, env=env)
+    approve(client, result["next"][0]["link"])
+    assert core.blocks["lark"].config["domain"] == "feishu"
     assert connect(client, "lark")["next"][0]["link"] == PUBLIC + "/connections/lark"
 @pytest.mark.parametrize("explicit_blocks", [False, True])
 def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, explicit_blocks):
@@ -170,8 +179,15 @@ def test_connect_matrix_requests_a_homeserver_and_configures_the_block(make, exp
 
     configure, restart = connect(client, "matrix", project="matrix-testing",
                                  choose={"homeserver": "https://matrix.example.test/"})["next"]
+    if not explicit_blocks:
+        client.portal.call(core.registrations.approved, "SWB_REGISTER_" + configure["pending"])
+        assert core.blocks["matrix"].config["homeserver"] == "https://matrix.example.test"
+        assert core.blocks["matrix"].config["project"] == "matrix-testing"
+        active = connect(client, "matrix")
+        assert active["complete"] is False and any(str(step.get("link", "")).startswith(f"{PUBLIC}/claim") for step in active["next"]), active
+        return
     assert configure["by"] == "you"
-    assert "config/switchboard.yaml" in configure["do"]
+    assert "config/swb.yaml" in configure["do"]
     assert "get the access token claim link" in configure["do"]
     assert restart == {"by": "you", "do": "Restart SwB."}
     parsed = yaml.safe_load(configure["snippet"])
@@ -239,7 +255,7 @@ def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):
     }
     core, client = make(config=cfg, env=env)
     assert set(core.blocks) == {"mcp", "webhook", "github", "grok-routine"}
-    configure, restart = connect(client, "dots")["next"]
+    configure, restart = connect(client, "imessage")["next"]
     assert configure["by"] == "you" and "Add this blocks section" in configure["do"]
     assert restart["do"] == "Restart SwB."
     snippet = configure["snippet"]
@@ -249,8 +265,7 @@ def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):
     for name, config in core.cfg.blocks.items():
         assert parsed["blocks"][name] == config
     reloaded, client = make(config={**cfg, **parsed}, env=env)
-    assert set(reloaded.blocks) == {"mcp", "webhook", "github", "grok-routine", "dots"}
-    assert "state" not in connect(client, "dots")
+    assert set(reloaded.blocks) == {"mcp", "webhook", "github", "grok-routine", "imessage"}
 
 
 @pytest.mark.parametrize(("kind", "block", "routine_env"), [
@@ -424,7 +439,7 @@ def test_status_missing_oauth_and_missing_github_routes(make):
     status = payload(call(client, STATIC_KEY, "switchboard_status"))
     assert status["blocks"]["mcp"]["next_step"] is None
     assert status["blocks"]["mcp"]["manual_steps"] == ["Give SwB a public HTTPS address for hosted MCP clients."]
-    assert status["blocks"]["github"]["next_step"].startswith("Add a GitHub repository route")
+    assert status["blocks"]["github"]["next_step"].startswith("Send a test delivery")
     assert status["next_steps"] == core.status()["next_steps"] and secret not in json.dumps(status)
     out = connect(client, "claude")
     assert out["done"] == []

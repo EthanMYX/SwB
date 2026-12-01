@@ -119,12 +119,6 @@
       "de"
     ]
   },
-  "appGroups.assistants": {
-    "reason": "The same word is standard in this locale.",
-    "locales": [
-      "fr"
-    ]
-  },
   "audit.event.move.memoryToTarget": {
     "reason": "Placeholders and punctuation only.",
     "locales": [

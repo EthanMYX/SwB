@@ -63,7 +63,7 @@ SwB 用你在 BotFather 建立的機器人與 Telegram 通訊。新訊息由 SwB
 
 你儲存權杖後，代理呼叫 `telegram_status`，檢查機器人和隱私模式。群組邀請連結在 `setup.add_to_group_url` 中，最近的聊天 ID 在 `setup.seen_chats` 中。
 
-代理在 `config/switchboard.yaml` 的 `blocks.telegram.spaces` 下設定一個空間。空間（space）把一組聊天對應到一個 SwB 專案。在 `chats` 中填入群組 ID，在 `owner_ids` 中填入你的使用者 ID。編輯檔案後，重新啟動 SwB。
+代理會給你一個群組的核准連結。開啟連結，選取 **Approve**。SwB 會把群組加入為空間（space），把你設為擁有者，並授予代理存取權。空間把一組聊天對應到一個 SwB 專案。SwB 會立即使用這個空間。
 
 ```yaml
 blocks:

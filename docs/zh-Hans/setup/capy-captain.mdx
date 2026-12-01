@@ -35,10 +35,6 @@ Capy 通过 OAuth 以 `capy` 的身份登录 SwB。
 
 打开智能体给出的认领链接。把密钥粘贴到 **Token** 中。选择 **Save token**。
 
-### 重启 SwB
-
-智能体提示时，重启 SwB。SwB 随后会加载这个密钥。
-
 ### 创建 Capy Captain
 
 如有需要，创建一个 Capy Captain。选择项目，以及运行 Captain 的机器。
@@ -59,15 +55,15 @@ Capy 通过 OAuth 以 `capy` 的身份登录 SwB。
 
 打开第二个认领链接。把密钥粘贴到 **Token** 中。选择 **Save token**。
 
-### 再次重启 SwB
+### 告诉智能体
 
-重启 SwB。告诉智能体你已完成。
+告诉智能体你已完成。SwB 会立即使用保存的密钥。
 
 ## 智能体会做什么
 
 从一个拥有完整所有者权限的客户端调用 `connect(what="capy-captain")`。如果 SwB 需要读取密钥，它会返回一个认领链接。认领链接是用来填写凭据的私密页面。
 
-重启后，`connect` 会列出可用的 Captain。确认由哪个 Captain 接收任务，然后调用 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。要设置项目路由，在 `choose` 中加上 `"project":"<project>"`。路由告诉 SwB 把任务发往何处。
+保存密钥后，`connect` 会列出可用的 Captain。确认由哪个 Captain 接收任务，然后调用 `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`。要设置项目路由，在 `choose` 中加上 `"project":"<project>"`。路由告诉 SwB 把任务发往何处。
 
 如果智能体需要服务密钥才能发送，SwB 会要求提供。用 `capy_captains`、`routes_list` 和 `routes_resolve` 检查路由。
 
@@ -90,7 +86,7 @@ Capy 密钥沿用所属账号的权限。如果 `connect` 要求提供新的读�
 
 如果发送失败并报访问错误，检查服务用户对项目、Captain 和已配对设备的访问权限。
 
-服务器环境中的值优先于用认领链接保存的值。要修改这个值，在服务器环境中更改，然后重启 SwB。
+推荐使用认领链接。SwB 会立即使用通过认领链接保存的密钥。服务器环境中的值优先于通过认领链接保存的值。要修改这个值，更新服务器环境，然后重启 SwB。
 
 要替换丢失的密钥，先在 **Settings** → **API** 中撤销它，再创建新密钥。每个认领链接只能使用一次，30 分钟后过期。
 
@@ -121,7 +117,7 @@ Capy 会显示发送密钥所属的账号。SwB 先尝试智能体的密钥，�
 
 ### 配置 [#configuration-reference]
 
-在 `config/switchboard.yaml` 中配置 `capy`。
+在 `config/swb.yaml` 中配置 `capy`。
 
 | 键 | 用途 |
 | - | - |

@@ -1,10 +1,8 @@
 {
   "pagesIndex": "../get-started",
   "pages": [
-    "---Despliega SwB---",
     "../install",
     "../first-run",
-    "---Conecta tus apps---",
     "../connect"
   ]
 }

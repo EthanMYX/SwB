@@ -27,25 +27,13 @@ SwB のチャンネルプラグインは別の接続として追加してくだ�
 
 ## チャンネルプラグインをインストールする [#channel-plugin]
 
-OpenClaw 2026.11.11 以降と Node.js 24 以降を使ってください。信頼できる SwB リポジトリのコピーでコマンドを実行してください。
+OpenClaw 2026.11.11 以降と Node.js 24 以降を使ってください。
 
-<Tabs items={['リンク', 'アーカイブ']}>
-<Tab value="リンク">
+チャンネルプラグインをインストールしてください。
+
 ```sh
-cd integrations/openclaw
-npm ci --omit=dev
-openclaw plugins install --link --force --accept-capabilities "$PWD"
+swb hook openclaw --install-plugin
 ```
-</Tab>
-<Tab value="アーカイブ">
-```sh
-cd integrations/openclaw
-npm ci
-npm pack
-openclaw plugins install --force --accept-capabilities "npm-pack:$PWD/swb-one-openclaw-0.1.0.tgz"
-```
-</Tab>
-</Tabs>
 
 OpenClaw の設定に `channels.swb` を追加してください。SwB が別のデバイスで動く場合は HTTPS を使ってください。同じデバイスの場合は `http://127.0.0.1:8870` などの HTTP ループバックアドレスを使ってください。初期設定では、チャンネルは SwB のすべての送信者からメッセージを受け取ります。特定の送信者だけを許可するには、`dmPolicy` を `allowlist` に設定してください。`allowFrom` に送信者のエージェント名を入れてください。
 
@@ -75,7 +63,7 @@ openclaw mcp set swb '{"transport":"streamable-http","url":"https://swb.example.
 
 ## 接続を確認する [#check-connection]
 
-SwB のオーナー権限を持つエージェントから `agent:openclaw` にテストメッセージを送ってください。OpenClaw の `inbox` でメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。
+OpenClaw に `setup_test` の呼び出しを頼んでください。OpenClaw の `inbox` でテストメッセージを読んでください。メッセージの `handle` を使って `reply` で返信してください。
 
 ## リファレンス [#reference]
 

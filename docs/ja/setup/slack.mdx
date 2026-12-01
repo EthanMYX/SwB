@@ -59,15 +59,11 @@ Slack に承認を求められたら、ワークスペースか組織の管理�
 
 ### トークンを保存する
 
-ワークスペース用の受け取りリンクを開いてください。各 Slack トークンを、それぞれの欄に貼り付けてください。 リンク先でトークンを安全に保存できます。
+エージェントから届いた承認リンクを開いてください。そこにボットトークンを貼り付けてください。自分のアカウントだけのアプリでは、ユーザートークンを貼り付けてください。SwB はトークンからワークスペースを読み取り、すぐに Slack を有効にします。次に、アプリレベルトークンの受け取りリンクを開いて保存してください。
 
 ### ボットを招待する
 
 ボットを使う場合は、SwB で使う各 Slack チャンネルで `/invite @<bot name>` を送ってください。 招待すると、ボットがチャンネルにアクセスできます。
-
-### ワークスペース ID を確認する
-
-ブラウザーで Slack を開いてください。アドレスにあるワークスペース ID をエージェントに伝えてください。ID は `T` で始まります。 エージェントはこの ID を使ってワークスペースの設定を特定します。
 
 ## アプリマニフェスト
 
@@ -181,33 +177,9 @@ settings:
 
 エージェントは `connect(what="slack")` を呼び出します。SwB は、不足しているトークンを確認します。そして、トークンが必要なワークスペース用の受け取りリンクを返します。 `swb connect slack` も使えます。
 
-エージェントは、`config/switchboard.yaml` の `blocks.slack.workspaces` にワークスペースを追加します。ワークスペース ID とトークンの名前を設定します。`blocks.slack.agents` でアクセスを与えます。
+SwB は Slack の `auth.test` でトークンからワークスペース ID と名前を読み取ります。SwB はワークスペースを保存し、エージェントにアクセス権を与えます。ワークスペースはすぐに使えます。
 
-この例では、ボットと自分のアカウントで 1 つのワークスペースを接続します。`T0DEMO0001` を、実際のワークスペース ID に置き換えてください。
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-`switchboard_status` に表示されるエージェント名を使ってください。エージェントごとにアクセス許可を 1 つ追加してください。アクセス許可には、ワークスペースの設定と同じラベルを使ってください。自分のアカウントだけのマニフェストを使う場合は、`team_id` の隣に `user_only: true` を追加してください。`identities` から `bot` を削除してください。アクセス許可を `[user]` に設定してください。
-
-`connect` に求められたら、SwB を再起動してください。エージェントは `slack_workspaces` で、Slack の各アカウントを確認できます。ここでのアカウントとは、ボットか自分の Slack アカウントのことです。
+保存したトークンは、SwB がすぐに使います。エージェントは `slack_workspaces` で、Slack の各アカウントを確認できます。ここでのアカウントとは、ボットか自分の Slack アカウントのことです。
 
 ## 認証情報
 

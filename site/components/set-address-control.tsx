@@ -2,7 +2,7 @@
 
 import { Popover, PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/ui/popover';
 import { Link as LinkIcon } from 'lucide-react';
-import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react';
+import { createContext, use, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { getStartedCopy } from '@/lib/get-started-copy';
 import type { Locale } from '@/lib/i18n';
 import styles from './page-actions.module.css';
@@ -44,10 +44,22 @@ function AddressPopover({ lang, open, onOpenChange, className, inline }: {
 }) {
   const { saveAddress } = useSwbAddress();
   const copy = getStartedCopy[lang];
+  const trigger = useRef<HTMLButtonElement>(null);
+  const [column, setColumn] = useState<{ boundary: Element; left: number; right: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    const page = open ? trigger.current?.closest('#nd-page') : null;
+    if (!page) return;
+    const style = getComputedStyle(page);
+    const left = parseFloat(style.paddingLeft);
+    const right = parseFloat(style.paddingRight);
+    setColumn({ boundary: page, left, right, width: page.clientWidth - left - right });
+  }, [open]);
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger type="button" className={className} data-set-address={inline ? 'inline' : ''}>{inline && <LinkIcon aria-hidden="true" />}{setLabels[lang]}</PopoverTrigger>
-      <PopoverContent className="w-[calc(100vw-2.5rem)] p-1 sm:w-80 sm:p-2" aria-label={copy.address}>
+      <PopoverTrigger ref={trigger} type="button" className={className} data-set-address={inline ? 'inline' : ''}>{inline && <LinkIcon aria-hidden="true" />}{setLabels[lang]}</PopoverTrigger>
+      <PopoverContent align="start" collisionBoundary={column?.boundary} collisionPadding={column ? { left: column.left, right: column.right } : 0}
+        style={{ '--swb-address-column': column ? column.width + 'px' : '100vw' } as CSSProperties}
+        className="w-(--swb-address-column) max-w-(--swb-address-column) min-w-0 p-1 sm:w-80 sm:p-2" data-address-popover aria-label={copy.address}>
         <SwbAddressField label={copy.address} error={copy.addressError}
           popover={{ labels: addressLabels[lang], clear: () => saveAddress(null), copy: null }} />
       </PopoverContent>
@@ -61,7 +73,7 @@ export function SetAddressControl({ lang }: { lang: Locale }) {
 }
 
 export function SetAddressButton({ lang }: { lang: Locale }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = use(OpenContext);
   return (
     <div className="not-prose my-4">
       <AddressPopover lang={lang} open={open} onOpenChange={setOpen} className="swb-button swb-button-outline" inline />
@@ -81,6 +93,7 @@ export function AddressNote({ lang }: { lang: Locale }) {
       {noteLabels[lang]}{' '}
       <a className="whitespace-nowrap underline underline-offset-4 hover:text-fd-foreground" href="#" onClick={(event) => {
         event.preventDefault();
+        document.querySelector('[data-set-address="inline"]')?.scrollIntoView({ block: 'center' });
         setOpen(true);
       }}>{setLabels[lang]}</a>
     </p>

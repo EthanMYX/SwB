@@ -59,15 +59,11 @@ If Slack asks for approval, send the app to a workspace or organization admin fo
 
 ### Save the tokens
 
-Open the claim link for your workspace. Paste each Slack token into its field to save it privately.
+Open the approval link from your agent. Paste the bot token there. For an account-only app, paste your user token. SwB reads the workspace from the token and turns on Slack at once. Then open the claim link for the app-level token and save it.
 
 ### Invite the bot
 
 If you use a bot, send `/invite @<bot name>` in each Slack channel for SwB. An invitation grants the bot access to that channel.
-
-### Find the workspace ID
-
-Open Slack in a browser. Give your agent the workspace ID from the address. It starts with `T`. This lets your agent match the Slack workspace to its settings.
 
 ## App manifests
 
@@ -181,33 +177,9 @@ settings:
 
 The agent calls `connect(what="slack")`. SwB checks which tokens are missing. It returns a claim link for the workspace that needs them. You can also run `swb connect slack`.
 
-The agent adds the workspace under `blocks.slack.workspaces` in `config/switchboard.yaml`. It sets the workspace ID and token names. It grants access under `blocks.slack.agents`.
+SwB reads the workspace ID and name from the token with Slack's `auth.test`. It saves the workspace and gives the agent access to it. The workspace works at once.
 
-This example connects one workspace with a bot and your account. Replace `T0DEMO0001` with your workspace ID.
-
-```yaml
-blocks:
-  slack:
-    use: slack
-    enabled: true
-    workspaces:
-      example:
-        team_id: T0DEMO0001
-        app_token_env: SWB_SLACK_EXAMPLE_APP_TOKEN
-        identities:
-          bot:
-            token_env: SWB_SLACK_EXAMPLE_BOT_TOKEN
-          user:
-            token_env: SWB_SLACK_EXAMPLE_USER_TOKEN
-    agents:
-      claude:
-        workspaces:
-          example: [bot, user]
-```
-
-Use the agent name that `switchboard_status` shows. Add one grant for each agent. Use the same workspace label in the workspace entry and the grant. For the account-only manifest, add `user_only: true` next to `team_id`. Remove `bot` from `identities`. Set the grant to `[user]`.
-
-Restart SwB when `connect` asks. The agent can check each Slack identity with `slack_workspaces`. An identity is the bot or your account.
+SwB uses the saved tokens at once. The agent can check each Slack identity with `slack_workspaces`. An identity is the bot or your account.
 
 ## Credentials
 

@@ -12,7 +12,7 @@ const apps = [...read('site/lib/app-groups.ts').matchAll(/\['([^']+)', '([a-z0-9
 const genericLink = /\/docs(?:\/v[\d.]+)?\/setup\/(?:coding-agent|agent-tool)(?![\w-])/;
 const promptDirs = ['docs/prompts', 'src/switchboard/prompts/setup'];
 const sources = Object.fromEntries(readdirSync(new URL('docs/prompts/', root)).map((file) => [file.replace(/\.md$/, ''), read(`docs/prompts/${file}`)]));
-const groupFolders = ['assistants', 'coding', 'managers', 'chat', 'events'];
+const groupFolders = ['first-party', 'third-party', 'chat-events'];
 
 function count(text, phrase) {
   return text.split(phrase).length - 1;
@@ -167,7 +167,7 @@ test('opens the combined prompt with the selected apps and the trust paragraph o
 test('orders the README grids like the app groups', () => {
   const source = read('site/lib/app-groups.ts');
   const groups = [...source.matchAll(/^  (\w+): \[\n([\s\S]*?)^  \],/gm)].map(([, , body]) => [...body.matchAll(/\['[^']+', '([a-z0-9-]+)', '([a-z0-9-]+)'/g)].map(([, id, mark]) => ({ id, mark })));
-  const kinds = (entries) => entries.map(({ id, mark }) => (id === 'capy-captain' ? mark : id === 'webhooks' ? 'webhook' : id));
+  const kinds = (entries) => entries.map(({ id, mark }) => (id === 'capy-captain' || id === 'mcp-client' ? mark : id === 'webhooks' ? 'webhook' : id));
   const grid = [...appsGrid.groups.apps, ...appsGrid.groups['apps-chat']].map(({ items }) => items);
   assert.deepEqual(grid, groups.map(kinds));
 });

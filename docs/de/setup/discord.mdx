@@ -59,7 +59,7 @@ Der Agent ruft `connect(what="discord")` auf. Bei Bedarf aktiviert er die Verbin
 
 Nachdem Sie das Token gespeichert haben, ruft der Agent `discord_status` auf. Er prüft den Bot, die Gateway-Verbindung und den Server. Er gibt Ihnen den Einladungslink aus `setup.invite_url`.
 
-Der Agent konfiguriert den Server unter `blocks.discord.spaces` in `config/switchboard.yaml`. Ein Raum verbindet einen Server mit einem SwB-Projekt. Der Agent setzt `guild_id` und `owner_ids`. Damit ein Agent `discord_post` aufrufen darf, geben Sie ihm unter `blocks.discord.agents` Zugriff. Starten Sie SwB nach der Bearbeitung der Datei neu.
+Der Agent gibt Ihnen einen Freigabelink für Ihren Server. Öffnen Sie den Link und wählen Sie **Approve** aus. SwB fügt den Server als Raum hinzu, macht Sie zum Inhaber und gibt dem Agenten Zugriff. Ein Raum verbindet einen Server mit einem SwB-Projekt. SwB verwendet den Raum sofort.
 
 Die Server-ID finden Sie in `discovered.guilds` in `discord_status`. Tragen Sie die Server-ID in einen Raum in Ihrer Konfiguration ein. Ein Raum enthält die Einstellungen für einen Discord-Server.
 

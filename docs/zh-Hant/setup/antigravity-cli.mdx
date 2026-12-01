@@ -43,7 +43,7 @@ connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 
 在 Antigravity CLI 中開啟 `/mcp`。確認清單中有 `swb`。
 
-請 Antigravity CLI 呼叫 `inbox`。從另一個 SwB 應用程式傳送測試訊息。請 Antigravity CLI 用 `reply` 回覆。
+請 Antigravity CLI 呼叫 `setup_test`。請 Antigravity CLI 用 `inbox` 讀取測試訊息。請 Antigravity CLI 用 `reply` 回覆。
 
 ## 參考 [#reference]
 
@@ -55,8 +55,8 @@ connect(what="coding-agent", choose={"agent":"antigravity-cli"})
 
 設定[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，在 SwB 中查看工作階段狀態。
 
-從本機 SwB 存放庫安裝 SwB 外掛程式。
+安裝 SwB 外掛程式。
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```

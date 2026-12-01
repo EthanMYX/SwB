@@ -172,3 +172,43 @@ def capy_display(value: str | None, destination: str, targets: Mapping[str, dict
     if kind == "captain" or captain:
         return "Captain", "server.display.captain"
     return "Capy thread", "server.display.capyThread"
+
+ROUTINE_UNSET = ("no token", "no routine id")
+
+
+def _routine_facts(core: Switchboard) -> dict[tuple[str, str], dict[str, Any]]:
+    facts: dict[tuple[str, str], dict[str, Any]] = {}
+    for name, block in core.blocks.items():
+        if block.manifest.id == "claude-routine":
+            for row in block.rows():
+                facts[(name, row["name"])] = {"agent": row["agent"], "claude_project": row["claude_project"],
+                                              "set_up": row["status"] not in ROUTINE_UNSET}
+        elif block.manifest.id == "grok-routine":
+            for row in block.status(details=True)["routines"]:
+                facts[(name, row["name"])] = {"agent": "grok", "claude_project": None, "set_up": True}
+    return facts
+
+
+def set_up_targets(core: Switchboard, rows: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """The targets the owner set up on this server, for console pickers. A Claude routine has a routine ID and a token,
+    a Grok routine is registered, a Capy Captain has a route to it, and an agent mailbox has a pairing key, a static key or
+    an OAuth token. Targets that other blocks list come from what the owner paired or configured, so they stay."""
+    routines = _routine_facts(core)
+    captains = {name: block._routed()[0] for name, block in core.blocks.items() if block.manifest.id == "capy"}
+    paired = core.mailbox_credentials() | set(core.cfg.source_names.values())
+    out = []
+    for row in rows:
+        kind, block = row["kind"], row["block"]
+        if (block, row["id"]) in routines and kind == "routine":
+            facts = routines[(block, row["id"])]
+            if facts["set_up"]:
+                out.append({**row, "agent": facts["agent"], "claude_project": facts["claude_project"]})
+        elif block in captains and kind == "captain":
+            if row["id"] in captains[block]:
+                out.append(row)
+        elif block == "agent":
+            if row["id"] in paired:
+                out.append(row)
+        else:
+            out.append(row)
+    return out

@@ -35,10 +35,6 @@ Crea una clave de API personal con acceso a tu Captain. Copia la clave mientras 
 
 Abre el enlace de entrega que te da tu agente. Pega la clave en **Token**. Selecciona **Save token**.
 
-### Reiniciar SwB
-
-Reinicia SwB cuando te lo pida tu agente. Así SwB carga la clave.
-
 ### Crear un Capy Captain
 
 Crea un Capy Captain si lo necesitas. Elige el proyecto y la máquina en la que se ejecuta el Captain.
@@ -59,15 +55,15 @@ Abre el menú del Capy Captain. Selecciona **Share**. Da acceso al usuario de se
 
 Abre el segundo enlace de entrega. Pega la clave en **Token**. Selecciona **Save token**.
 
-### Reiniciar SwB otra vez
+### Avisar a tu agente
 
-Reinicia SwB. Después dile a tu agente que has terminado.
+Dile a tu agente que has terminado. SwB usa la clave guardada de inmediato.
 
 ## Lo que hace el agente
 
 Desde un cliente con acceso completo de propietario, llama a `connect(what="capy-captain")`. Si SwB necesita la clave de lectura, devuelve un enlace de entrega. Un enlace de entrega es una página privada para escribir una credencial.
 
-Tras el reinicio, `connect` lista los Captains disponibles. Confirma qué Captain debe recibir el trabajo. Llama a `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. Para una ruta de proyecto, añade `"project":"<project>"` a `choose`. Una ruta indica a SwB adónde enviar el trabajo.
+Después de guardar la clave, `connect` lista los Captains disponibles. Confirma qué Captain debe recibir el trabajo. Llama a `connect(what="capy-captain", choose={"captain":"<Capy Captain ID>"})`. Para una ruta de proyecto, añade `"project":"<project>"` a `choose`. Una ruta indica a SwB adónde enviar el trabajo.
 
 SwB pide una clave de servicio si el agente la necesita para enviar. Usa `capy_captains`, `routes_list` y `routes_resolve` para comprobar la ruta.
 
@@ -90,7 +86,7 @@ Una clave de Capy usa los permisos de su cuenta. Si `connect` pide una clave de 
 
 Si un envío falla con un error de acceso, revisa el acceso del usuario de servicio al proyecto, al Captain y al dispositivo emparejado.
 
-Un valor del entorno del servidor tiene prioridad sobre un valor entregado. Cámbialo en el entorno del servidor. Reinicia SwB.
+Te recomendamos el enlace de entrega. SwB usa una clave entregada de inmediato. Un valor del entorno del servidor tiene prioridad sobre un valor entregado. Para cambiarlo, actualiza el entorno del servidor y reinicia SwB.
 
 Para sustituir una clave perdida, revócala en **Settings** → **API**. Crea una clave nueva. Cada enlace de entrega funciona una sola vez y caduca a los 30 minutos.
 
@@ -121,7 +117,7 @@ Cuando un agente crea un proyecto de SwB, el bloque de Capy busca un proyecto de
 
 ### Configuración [#configuration-reference]
 
-Usa los ajustes de `capy` en `config/switchboard.yaml`.
+Usa los ajustes de `capy` en `config/swb.yaml`.
 
 | Clave | Uso |
 | - | - |

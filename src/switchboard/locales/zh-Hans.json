@@ -149,6 +149,8 @@
   "pages.claim.publicWebhook": "输入公开的 {protocol} Webhook {term}",
   "pages.claim.randomSecret": "使用至少 {length} 个字符的随机密钥，其中至少包含 {distinct} 种不同字符。",
   "pages.claim.restoreKeyFile": "恢复原来的 {file} 文件，然后重启 {product}。",
+  "pages.claim.reveal": "显示密钥",
+  "pages.claim.revealTitle": "密钥",
   "pages.claim.save": "保存",
   "pages.claim.saveToken": "保存令牌",
   "pages.claim.saveWebhook": "保存 Webhook {term}",

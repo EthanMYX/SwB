@@ -88,7 +88,7 @@ Organization では、GitHub が **Install** の代わりに **Request** を表�
 
 エージェントは `connect(what="github")` を呼び出します。SwB は、Webhook のアドレス、シークレットの状態、リポジトリのルートの数を表示します。ルートは、イベントを送信先に送ります。
 
-エージェントは、`config/switchboard.yaml` の `blocks.github.spaces` に各リポジトリを追加します。スペースは、リポジトリのモード、プロジェクト、送信先を決めます。この例では、プロジェクト `demo` で、`acme/app` の Watch のダイジェストを `agent:beta` に送ります。
+エージェントは、`config/swb.yaml` の `blocks.github.spaces` に各リポジトリを追加します。スペースは、リポジトリのモード、プロジェクト、送信先を決めます。この例では、プロジェクト `demo` で、`acme/app` の Watch のダイジェストを `agent:beta` に送ります。
 
 ```yaml
 blocks:
@@ -102,7 +102,7 @@ blocks:
         project: demo
 ```
 
-Webhook シークレットを保存し、ルートを更新したら、SwB を再起動してください。
+Webhook シークレットは、保存するとすぐに SwB が使います。ルートを更新したら、SwB を再起動してください。
 
 App ID や秘密鍵のリンクが残っていれば、エージェントはもう一度 `connect(what="github")` を呼び出します。既存の個人用アクセストークンから App に切り替えるときは、`choose={"credential":"app"}` を指定します。
 
@@ -128,7 +128,7 @@ GitHub で、アプリの設定 → **Advanced** → **Recent deliveries** を�
 
 ## 問題を解決する
 
-署名のエラーが出たら、[Webhook シークレットを設定する](#webhook-シークレットを設定する)の手順で新しいシークレットを生成してください。そのシークレットを GitHub App の設定に入力してください。`connect(what="github", choose={"replace":"secret"})` の呼び出しをエージェントに頼んでください。受け取りリンクで同じシークレットを保存してください。SwB を再起動してください。**Recent deliveries** から、イベントをもう一度送ってください。
+署名のエラーが出たら、[Webhook シークレットを設定する](#webhook-シークレットを設定する)の手順で新しいシークレットを生成してください。そのシークレットを GitHub App の設定に入力してください。`connect(what="github", choose={"replace":"secret"})` の呼び出しをエージェントに頼んでください。受け取りリンクで同じシークレットを保存してください。**Recent deliveries** から、イベントをもう一度送ってください。
 
 `connect` が **Issues** の書き込み権限を求めたら、アプリの設定 → **Permissions & events** を開いてください。**Issues** を **Read & write** にし、インストール側で変更を承認してください。
 

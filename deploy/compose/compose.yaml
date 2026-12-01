@@ -14,6 +14,9 @@ services:
       SWB_UPDATE_IMAGE_SUPERVISED: "${SWB_UPDATE_IMAGE_SUPERVISED:-0}"
     volumes:
       - switchboard_data:/data
+    networks:
+      default:
+        aliases: [swb]
     restart: unless-stopped
 
   caddy:

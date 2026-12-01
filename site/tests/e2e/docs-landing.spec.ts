@@ -44,7 +44,7 @@ test('the Get started picker is the one app selector and Connect points to it', 
   await expect(page).toHaveURL('/docs/get-started#deploy-swb');
   const picker = page.locator('[data-app-setup-picker]');
   await expect(picker.getByRole('checkbox')).toHaveCount(46);
-  await expect(picker.locator('h3')).toHaveText(['Assistants', 'Coding agents', 'Agent managers', 'Chat platforms', 'Events', 'Connect another app']);
+  await expect(picker.locator('h3')).toHaveText(['First-Party Agents', 'Third Party Agents & ADEs', 'Chat Platforms & Events']);
 });
 
 test('ticking apps builds one combined prompt with a guide link per app', async ({ page, context }) => {

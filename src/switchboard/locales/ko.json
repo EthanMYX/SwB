@@ -149,6 +149,8 @@
   "pages.claim.publicWebhook": "공개된 {protocol} 웹훅 {term}을 입력하세요",
   "pages.claim.randomSecret": "{length}자 이상이고 서로 다른 문자가 {distinct}개 이상인 임의의 시크릿을 사용하세요.",
   "pages.claim.restoreKeyFile": "원래 {file} 파일을 복원하세요. {product}을 다시 시작하세요.",
+  "pages.claim.reveal": "시크릿 보기",
+  "pages.claim.revealTitle": "시크릿",
   "pages.claim.save": "저장",
   "pages.claim.saveToken": "토큰 저장",
   "pages.claim.saveWebhook": "웹훅 {term} 저장",

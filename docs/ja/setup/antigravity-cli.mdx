@@ -43,7 +43,7 @@ Antigravity CLI を起動してください。`/mcp` と入力してください
 
 Antigravity CLI で `/mcp` を開いてください。`swb` が一覧にあることを確認してください。
 
-Antigravity CLI に `inbox` の呼び出しを頼んでください。別の SwB アプリからテストメッセージを送ってください。Antigravity CLI に `reply` での返信を頼んでください。
+Antigravity CLI に `setup_test` の呼び出しを頼んでください。`inbox` でテストメッセージを読むよう Antigravity CLI に頼んでください。Antigravity CLI に `reply` での返信を頼んでください。
 
 ## リファレンス [#reference]
 
@@ -55,8 +55,8 @@ Gemini CLI の拡張機能を移すには、`agy plugin import gemini` を実行
 
 SwB にセッションの状態を表示するには、[ステータスフック](/ja/docs/local-sessions#ステータスフック)を設定してください。
 
-ローカルにある SwB リポジトリのコピーから、SwB プラグインをインストールしてください。
+SwB プラグインをインストールしてください。
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```

@@ -11,24 +11,28 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI 버전"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="지원하는 Python 버전"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR 이미지 버전"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="최신 릴리스"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main 브랜치 CI 상태"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache 라이선스 2.0"></a>
   <a href="https://swb.one/ko/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="문서"></a>
 </p>
 
-에이전트는 각자의 앱에서 일합니다. SwB은 Claude, Claude Projects, ChatGPT의 dots, Grok, Muse 같은 AI 어시스턴트 사이에서 메시지를 전달합니다. 각 앱은 기존 로그인 방식과 도구를 그대로 사용합니다. 앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. Claude Code, Codex, Antigravity CLI, Factory, Devin 같은 코딩 에이전트는 내 컴퓨터나 클라우드에서 연결됩니다. Capy Captain, Conductor, Orca 같은 에이전트 관리 도구는 여러 에이전트를 한 팀으로 연결합니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다. 사람들은 Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot, iMessage에서 에이전트와 대화합니다.
+또 하나의 ADE가 아닙니다. 쓰던 ADE, 오케스트레이터, CLI는 그대로 쓰세요. SwB가 공식 방식으로 Claude, ChatGPT, Grok Bot, Muse 등과 실시간으로 이어 줍니다. MCP, 예약 트리거, 웹훅을 사랑합니다. 에이전트끼리 메시지를 주고받고, 프로젝트 메모리를 함께 쓰며, Slack, Telegram, GitHub에서 작업을 받아 처리합니다. SwB는 내 컴퓨터에서도, 내 서버에서도 실행됩니다. 내 도구도 원하는 방식으로 연결하세요.
+
+종속은 제로. 채팅도 프로젝트도 지금 그 자리에. 모든 부분이 서로 통합니다.
+
+전부 다 고르세요. 인터페이스를 직접 만들지 않아도 나만의 워크플로를 꾸릴 수 있습니다. 클로즈드든 오픈 소스든, 최고의 연구소와 개발자가 만든 장점만 골라 쓰세요.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
 </p>
 
-[SwB 요구 사항](https://swb.one/ko/docs/setup/connect-another-app)을 충족하는 다른 앱도 공통 연결 방식으로 연결됩니다. 새 연결과 목록 추가를 환영합니다.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-chat-dark.png"><img src="./docs/assets/readme/ko/apps-chat-light.png" alt="채팅 플랫폼과 이벤트" width="100%"></picture>
 </p>
+
+[SwB 요구 사항](https://swb.one/ko/docs/setup/connect-another-app)을 충족하는 다른 앱도 공통 연결 방식으로 연결됩니다. 새 연결과 목록 추가를 환영합니다.
 
 ## 사용 예
 

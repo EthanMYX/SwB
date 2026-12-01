@@ -307,6 +307,8 @@ def claim_page(title: str, scope: str, csrf: str, *, owner_key: bool = False, re
     field_assets = kind == "id" or kind in FILE_KINDS
     if kind == "approval":
         field = '<input type="hidden" name="token" value="approve">'
+    elif kind == "reveal":
+        field = ""
     elif field_assets:
         from .credentials import claim_field
 
@@ -314,7 +316,7 @@ def claim_page(title: str, scope: str, csrf: str, *, owner_key: bool = False, re
     else:
         field = (f'<label for="token">{html.escape(credential)}</label>'
                  '<input id="token" name="token" type="password" required autocomplete="new-password" autocapitalize="none" spellcheck="false">')
-    save = html.escape(t("pages.claim.approve") if kind == "approval" else t("pages.claim.save" if typed else "pages.claim.saveWebhook" if webhook else "pages.claim.saveToken",
+    save = html.escape(t("pages.claim.approve") if kind == "approval" else t("pages.claim.reveal") if kind == "reveal" else t("pages.claim.save" if typed else "pages.claim.saveWebhook" if webhook else "pages.claim.saveToken",
                          term="url"))
     key_field = (f'<label for="owner-key">{html.escape(t("pages.claim.ownerKey", product="SwB"))}</label>'
                  '<input id="owner-key" name="owner_key" type="password" required autocomplete="new-password" '
@@ -354,6 +356,12 @@ def token_claim_page(name: str, csrf: str, *, kind: str = "token", label: str = 
                       t("pages.claim.webhookTitle", term="URL") if uses_webhook else t("pages.claim.title"))
     return claim_page(title, t("pages.claim.forName", name=name), csrf, requester=requester, credential=credential, owner_key=owner_key,
                       host=host, expires_at=expires_at, now=now, kind=kind, typed=bool(label), webhook=uses_webhook, error=error)
+
+
+def reveal_page(label: str, value: str) -> HTMLResponse:
+    from .credentials import claim_label
+
+    return page(claim_label(label) or t("pages.claim.revealTitle"), f"<pre><code>{html.escape(value)}</code></pre>", csp=CLAIM_CSP)
 
 
 def routine_claim_page(c: dict[str, Any], csrf: str, *, host: str = "", now: float | None = None,

@@ -56,6 +56,13 @@
       "de"
     ]
   },
+  "pages.claim.revealTitle": {
+    "reason": "The same word is standard in these locales.",
+    "locales": [
+      "de",
+      "fr"
+    ]
+  },
   "pages.claim.token": {
     "reason": "The same word is standard in these locales.",
     "locales": [

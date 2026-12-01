@@ -399,6 +399,11 @@ class Block:
     def supports_routes(self) -> bool:
         return type(self).validate_route_target is not Block.validate_route_target
 
+    async def apply_registration(self, target: dict[str, Any], secret: str | None, *, created_by: str | None = None) -> None:
+        """Save approved settings for this block and rebuild it, so they work at once."""
+        self.core.save_block_settings(self.name, target["settings"])
+        await self.core.reload_block(self.name)
+
     async def start(self) -> None:
         """Begin background work (resume streams) once the event loop runs."""
 

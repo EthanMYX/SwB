@@ -87,12 +87,6 @@ uvx swb-one@latest up
 uvx --refresh swb-one up
 ```
 
-若要切回 1.0.0，請先停止 SwB。執行下列指令啟動該版本。
-
-```sh
-uvx swb-one==1.0.0 up
-```
-
 ## pipx [#pipx]
 
 先停止 SwB。更新 Python 套件 `swb-one`。在原本的執行個體資料夾啟動 SwB。
@@ -102,28 +96,12 @@ pipx upgrade swb-one
 swb up
 ```
 
-若要切回 1.0.0，請先停止 SwB。安裝指定版本。重新啟動 SwB。
-
-```sh
-pipx install --force swb-one==1.0.0
-swb up
-```
-
 ## Docker Compose 與 GHCR [#docker-compose]
 
-[Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用存放庫中的原始碼建置 `switchboard:local`。在存放庫目錄中更新原始碼。重新建置 SwB 服務。
+[Compose 部署方式](/zh-Hant/docs/deploy#docker-compose)會用存放庫中的原始碼建置 `swb:local`。在存放庫目錄中更新原始碼。重新建置 SwB 服務。
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
-docker compose up -d --build --no-deps switchboard
-```
-
-Git 標籤對應發布版本的原始碼。若要切回 1.0.0，請取得該版本的標籤。切換至該標籤。重新建置 SwB。
-
-```sh
-git fetch origin tag v1.0.0
-git switch --detach v1.0.0
+git pull
 docker compose up -d --build --no-deps switchboard
 ```
 
@@ -135,7 +113,7 @@ GHCR 是 GitHub 的容器映像檔登錄服務。映像檔內含 SwB 和執行�
 services:
   switchboard:
     build: !reset null
-    image: ghcr.io/zhehanzhang/swb:1.1.0
+    image: ghcr.io/zhehanzhang/swb:latest
 ```
 
 先下載映像檔。使用該映像檔啟動 SwB。
@@ -145,36 +123,23 @@ docker compose pull switchboard
 docker compose up -d --no-deps switchboard
 ```
 
-若要切回 1.0.0，請將 `image` 改為 `ghcr.io/zhehanzhang/swb:1.0.0`。再執行一次上方的指令。
-
 如果你使用[安裝頁面的 Docker 指令](/zh-Hant/docs/install)，請替換原本的容器。在 `.env` 所在的目錄執行下列指令。繼續使用原有的 `swb-data` 儲存卷，也就是 Docker 為 SwB 保留的儲存空間。
 
 ```sh
-docker pull ghcr.io/zhehanzhang/swb:1.1.0
+docker pull ghcr.io/zhehanzhang/swb:latest
 docker stop swb
 docker rm swb
 docker run -d --name swb --env-file .env \
   -p 127.0.0.1:8870:8000 -v swb-data:/data \
-  ghcr.io/zhehanzhang/swb:1.1.0
+  ghcr.io/zhehanzhang/swb:latest
 ```
-
-若要切回 1.0.0，請將兩個指令中的映像檔都改為 `ghcr.io/zhehanzhang/swb:1.0.0`。
 
 ## Fly.io [#fly]
 
 在本機的存放庫目錄更新原始碼。將 `my-swb` 換成你的應用程式名稱。對現有的應用程式執行部署指令碼。
 
 ```sh
-git switch release/1.0
-git pull --ff-only origin release/1.0
-sh deploy/fly.sh my-swb --existing
-```
-
-若要切回 1.0.0，請切換至該版本的標籤。執行相同的部署指令碼。
-
-```sh
-git fetch origin tag v1.0.0
-git switch --detach v1.0.0
+git pull
 sh deploy/fly.sh my-swb --existing
 ```
 
@@ -182,18 +147,9 @@ sh deploy/fly.sh my-swb --existing
 
 SwB 的 Blueprint 範本採用手動部署。開啟 SwB 服務的 **Deploys** 頁面。開啟 **Manual Deploy**。選擇 **Deploy latest commit**。
 
-若要切回 1.0.0，請找出發布標籤對應的 Git 提交。每筆提交都代表一份特定的原始碼。
-
-```sh
-git fetch origin tag v1.0.0
-git rev-parse v1.0.0^{commit}
-```
-
-在 **Manual Deploy** 裡選擇 **Deploy a specific commit**。貼上提交 ID。選擇 **Deploy Commit**。
-
 ## Railway [#railway]
 
-SwB 範本使用已連結的 `release/1.0` 分支建置。開啟自動部署後，分支一有更新，Railway 就會建置並啟動 SwB。
+SwB 範本使用已連結的 `main` 分支建置。開啟自動部署後，分支一有更新，Railway 就會建置並啟動 SwB。
 
 若要手動更新，請按 `Cmd+K` 或 `Ctrl+K` 開啟指令面板。為 SwB 服務選擇 **Deploy Latest Commit**。
 
@@ -213,12 +169,6 @@ SwB 範本使用已連結的 `release/1.0` 分支建置。開啟自動部署後�
 uvx swb-one@latest companion run
 ```
 
-若要切回 1.0.0，請先停止 Companion。接著執行下列指令。
-
-```sh
-uvx swb-one==1.0.0 companion run
-```
-
 若背景服務使用透過 `uv tool install` 安裝的 SwB，請先更新套件。登入 macOS 桌面後，執行服務安裝指令。
 
 ```sh
@@ -227,10 +177,3 @@ swb companion service install
 ```
 
 版本變更時，安裝指令會驗證並替換 `~/Applications` 裡的應用程式。指令會重新啟動服務。既有的配對資料會保存在 `~/.config/swb/companion.json`。
-
-若要切回 1.0.0，請安裝指定版本的套件。再執行一次服務安裝指令。
-
-```sh
-uv tool install --force swb-one==1.0.0
-swb companion service install
-```

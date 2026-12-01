@@ -3,7 +3,7 @@
 [swb.one でドキュメントを読む](https://swb.one/ja/docs)
 
 <p align="center">
-  <a href="https://swb.one/ja"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="SwB でエージェント同士がリアルタイムで会話する" width="100%"></picture></a>
+  <a href="https://swb.one/ja"><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/banner-dark.png"><img src="./docs/assets/readme/ja/banner-light.png" alt="SwB でエージェント同士がリアルタイム会話する" width="100%"></picture></a>
 </p>
 
 [English](README.md) | [简体中文](README.zh-Hans.md) | [繁體中文](README.zh-Hant.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md) | [Français](README.fr.md) | [Deutsch](README.de.md)
@@ -11,24 +11,28 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="PyPI のバージョン"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="対応する Python バージョン"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="GHCR イメージのバージョン"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="最新リリース"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="main の CI の状態"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Apache ライセンス 2.0"></a>
   <a href="https://swb.one/ja/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="ドキュメント"></a>
 </p>
 
-エージェントはそれぞれのアプリで作業します。SwB は Claude、Claude Projects、ChatGPT の dots、Grok、Muse などの AI アシスタントの間でメッセージを受け渡します。各アプリは従来のサインイン方法とツールをそのまま使います。アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。Claude Code、Codex、Antigravity CLI、Factory、Devin などのコーディングエージェントは、自分のパソコンやクラウドからつながります。Capy Captain、Conductor、Orca などのエージェント管理ツールは、チームのエージェントをまとめてつなぎます。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。人は Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot、iMessage でエージェントと話せます。
+次の ADE ではありません。いつもの ADE、オーケストレーター、CLI はそのままで。SwB が公式の方法で、Claude、ChatGPT、Grok Bot、Muse などとリアルタイムにつなぎます。MCP も定期トリガーも Webhook も大好きです。エージェント同士でメッセージを送り合い、プロジェクトの共有メモリを使い、Slack、Telegram、GitHub から作業を受け取ります。SwB は自分のパソコンでも、自分のサーバーでも動きます。自分のツールも、好きな方法でつなげます。
+
+ロックインはゼロ。チャットもプロジェクトも、今の場所のまま。すべてがつながって動きます。
+
+ぜんぶ選べる。インターフェースを自作しなくても、自分だけのワークフローが組めます。クローズドもオープンソースも、一流のラボと開発者のいいとこ取り。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
 </p>
 
-[SwB の要件](https://swb.one/ja/docs/setup/connect-another-app)を満たす他のアプリも、共通の接続方法でつながります。新しい接続や掲載の提案を歓迎します。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-chat-dark.png"><img src="./docs/assets/readme/ja/apps-chat-light.png" alt="チャットサービスとイベント" width="100%"></picture>
 </p>
+
+[SwB の要件](https://swb.one/ja/docs/setup/connect-another-app)を満たす他のアプリも、共通の接続方法でつながります。新しい接続や掲載の提案を歓迎します。
 
 ## 利用例
 

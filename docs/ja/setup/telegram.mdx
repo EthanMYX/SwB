@@ -63,7 +63,7 @@ Telegram で https://t.me/BotFather を開いてください。BotFather と初�
 
 トークンを保存すると、エージェントは `telegram_status` を呼び出します。ボットとプライバシーモードを確認します。グループへの招待は `setup.add_to_group_url` にあります。最近のチャット ID は `setup.seen_chats` にあります。
 
-エージェントは、`config/switchboard.yaml` の `blocks.telegram.spaces` でスペースを設定します。スペースは、チャットのまとまりを SwB のプロジェクトに結び付けます。グループの ID を `chats` に設定してください。自分のユーザー ID を `owner_ids` に設定してください。ファイルを編集したら、SwB を再起動してください。
+エージェントは、グループの承認リンクを渡します。リンクを開いて、**Approve** を選択してください。SwB はグループをスペースとして追加し、あなたをオーナーにして、エージェントにアクセスを与えます。スペースは、チャットのまとまりを SwB のプロジェクトに結び付けます。SwB はそのスペースをすぐに使います。
 
 ```yaml
 blocks:
