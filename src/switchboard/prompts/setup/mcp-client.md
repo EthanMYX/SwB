@@ -16,6 +16,8 @@ Use owner access for the first client if it will set up other apps. On the SwB c
 
 ## Paired client
 
+To register yourself, send `POST https://swb.example.com/connect/register` with JSON `{"agent":"<short name>","client":"<app name>"}`. Pick a short name from the app, such as `notes-bot`. Give me the `approve_link` from the answer. I open it and approve. Poll `poll_url` with `Authorization: Bearer <poll_token>` until it returns a code. Send the code to `POST /connect` to get your key. Keep the poll token and the key private.
+
 Pick a short name from the app, such as `notes-bot`. Ask me to approve it, or offer two other candidates. From an app with SwB owner access, call `connect(what="mcp-client", choose={"agent":"notes-bot"})` with the approved name. If I use a terminal instead, ask me to run this command in my SwB instance folder.
 
 ```bash
