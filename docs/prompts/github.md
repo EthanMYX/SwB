@@ -49,13 +49,13 @@ blocks:
           target: agent:beta
 ```
 
-If the file needs a manual edit, give me the YAML. Ask me to apply it. Restart SwB after I save the webhook secret.
+If the file needs a manual edit, give me the YAML. Ask me to apply it. SwB uses the webhook secret as soon as I save it.
 
 Call `connect(what="github")` again for App ID and private key links. Ask me to save the App ID and full `.pem` file through those links. If I switch from a personal access token to an app, use `choose={"credential":"app"}`. If I choose a fine-grained personal access token for writes, use `choose={"credential":"pat"}`. Check the setup with `github_status`. Ask me to check recent webhook deliveries in the app settings.
 
 Ask me to enter tokens through the claim links from `connect`. Keep tokens out of this chat.
 
-To replace the webhook secret, call `connect(what="github", choose={"replace":"secret"})` from a client with owner access. The value `webhook_secret` has the same effect. Use `all` to also replace the app credentials or personal access token. Follow the returned instructions for each value. Restart SwB after I save the new webhook secret.
+To replace the webhook secret, call `connect(what="github", choose={"replace":"secret"})` from a client with owner access. The value `webhook_secret` has the same effect. Use `all` to also replace the app credentials or personal access token. Follow the returned instructions for each value. SwB uses the new webhook secret as soon as I save it.
 
 If I choose triage or assist, bind the target with `space_mode`. Use my repository and the target from `targets`.
 
