@@ -6,6 +6,7 @@ target works at once.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import secrets
 from typing import TYPE_CHECKING, Any
@@ -25,11 +26,50 @@ class RegistrationError(Exception):
     pass
 
 
+PAIRING_TTL_S = 30 * 60
+
+
 class Registrations:
     def __init__(self, core: "Switchboard"):
         self.core = core
         core.store.x(SCHEMA)
+        columns = {r["name"] for r in core.store.q("PRAGMA table_info(registrations)")}
+        for name in ("poll_hash", "result"):
+            if name not in columns:
+                core.store.x(f"ALTER TABLE registrations ADD COLUMN {name} TEXT")
         core.claims.register_kind(APPROVAL, self._check)
+
+    def request_pairing(self, *, agent: str, project: str | None, client: str | None) -> dict[str, Any]:
+        """An agent with no key asks to pair. It gets an approval link for the owner and a private poll token."""
+        from .connect import AGENT_RE, RESERVED
+
+        agent = (agent or "").strip().lower()
+        if not AGENT_RE.match(agent) or agent in RESERVED:
+            raise RegistrationError("Use an agent name of lowercase letters, digits and dashes.")
+        if project:
+            self.core.projects.get(project)
+        if not self.core.cfg.public_url:
+            raise RegistrationError("Set public_url so SwB can make an approval link.")
+        token = secrets.token_urlsafe(32)
+        rid = secrets.token_hex(8).upper()
+        target = {"agent": agent, "project": project, "client": client}
+        self.core.store.x("INSERT INTO registrations(id, block, kind, target, label, created_by, created_at, poll_hash) VALUES (?,?,?,?,?,?,?,?)",
+                          (rid, "core", "pairing", json.dumps(target, sort_keys=True), agent, f"pairing:{agent}", self.core.clock(),
+                           hashlib.sha256(token.encode()).hexdigest()))
+        link = self.core.claims.mint(PREFIX + rid, self.core.cfg.public_url, kind=APPROVAL, label=f"Add the agent {agent}")
+        base = self.core.cfg.public_url.rstrip("/")
+        return {"approve_link": link, "poll_url": f"{base}/connect/register/{rid}", "poll_token": token, "expires_in_s": PAIRING_TTL_S}
+
+    def poll_pairing(self, rid: str, token: str) -> dict[str, Any]:
+        row = self.core.store.one("SELECT * FROM registrations WHERE id = ? AND kind = 'pairing'", (rid,))
+        if row is None or not token or not secrets.compare_digest(row["poll_hash"] or "", hashlib.sha256(token.encode()).hexdigest()):
+            raise RegistrationError("Unknown registration.")
+        if row["status"] == "approved" and row["result"]:
+            self.core.store.x("UPDATE registrations SET result = NULL WHERE id = ?", (rid,))
+            return {"status": "approved", "code": row["result"]}
+        if row["status"] == "pending" and self.core.claims.pending(PREFIX + rid):
+            return {"status": "pending"}
+        return {"status": "expired" if row["status"] == "pending" else "used"}
 
     @staticmethod
     def _check(value: str) -> None:
@@ -71,6 +111,13 @@ class Registrations:
         if row is None:
             return
         secret = self.core.claims.secret(name)
+        if row["block"] == "core" and row["kind"] == "pairing":
+            target = json.loads(row["target"])
+            code = self.core.connections.mint(agent=target["agent"], project=target["project"], client=target["client"],
+                                              by="approval:owner", ttl_s=PAIRING_TTL_S)["code"]
+            self.core.store.x("UPDATE registrations SET status = 'approved', result = ? WHERE id = ?", (code, rid))
+            self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+            return
         block = self.core.blocks.get(row["block"])
         if block is None or not hasattr(block, "apply_registration"):
             raise RegistrationError(f"SwB has no {row['block']} block to add this target.")

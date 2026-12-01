@@ -576,6 +576,40 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
                              "note": "Store the key now. Revoke it in Tokens at /tokens."},
                             headers={"Cache-Control": "no-store"})
 
+    async def connect_register(request: Request) -> JSONResponse:
+        """An agent with no key asks to pair. The owner approves from the returned link, then the agent polls for its code."""
+        from .registrations import RegistrationError
+        from .projects import ProjectError
+
+        ip = client_ip(request.scope)
+        if limiter.blocked("connect_register", ip) is not None:
+            return JSONResponse({"error": "slow_down", "error_description": "too many requests from this address"}, status_code=429)
+        limiter.hit("connect_register", ip)
+        try:
+            body = await request.json()
+            body = body if isinstance(body, dict) else {}
+            project = str(body.get("project") or "").strip().lower().removeprefix("project:") or None
+            out = core.registrations.request_pairing(agent=str(body.get("agent") or ""), project=project,
+                                                    client=str(body["client"])[:120] if body.get("client") else None)
+        except (RegistrationError, ProjectError, ValueError, TypeError) as e:
+            return JSONResponse({"error": "invalid_request", "error_description": str(e) if isinstance(e, RegistrationError) else "send JSON {\"agent\": \"...\"}"},
+                                status_code=400)
+        core.audit.record(origin="http", source="-", client=ip, destination="core", action="connect_register", outcome="ok", target=out["poll_url"].rsplit("/", 1)[-1])
+        return JSONResponse({**out, "do": "Give the person the approve_link. Poll poll_url with Authorization: Bearer <poll_token>. "
+                                          "POST the returned code to /connect for your key."}, headers={"Cache-Control": "no-store"})
+
+    async def connect_register_poll(request: Request) -> JSONResponse:
+        from .registrations import RegistrationError
+
+        token = request.headers.get("authorization", "").removeprefix("Bearer ").strip()
+        try:
+            out = core.registrations.poll_pairing(request.path_params["rid"], token)
+        except RegistrationError as e:
+            limiter.hit("connect_fail", client_ip(request.scope))
+            return JSONResponse({"error": "not_found", "error_description": str(e)}, status_code=404)
+        status = {"approved": 200, "pending": 202}.get(out["status"], 410)
+        return JSONResponse(out, status_code=status, headers={"Cache-Control": "no-store"})
+
     async def inbox_poll(request: Request) -> JSONResponse:
         """Long-poll for the Claude Code channel and scripts: the caller's own inbox items after ?after=."""
         p = principal_of(request)
@@ -657,6 +691,8 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             Route("/inbox/poll", inbox_poll, methods=["GET"]),
             Route("/inbox/events", inbox_events, methods=["GET"]),
             Route("/connect", connect_redeem, methods=["POST"]),
+            Route("/connect/register", connect_register, methods=["POST"]),
+            Route("/connect/register/{rid}", connect_register_poll, methods=["GET"]),
             *companion_routes(core, limiter, HEARTBEAT_S),
             *hook_wake_routes(core, limiter),
             pages.PageRoute("/pairing/code", connect_code, pages.PAIRING_TITLE, methods=["POST"]),
