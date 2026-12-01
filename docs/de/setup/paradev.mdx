@@ -23,13 +23,13 @@ Fügen Sie den Einrichtungsprompt im Chat mit Ihrem SwB-Agenten mit Inhaberzugri
 
 ## Arbeit an eine offene Sitzung senden [#open-session]
 
-SwB kann jede Nachricht direkt in eine offene Paradev-Sitzung senden. Installieren Sie den [Paradev-Befehl](https://docs.paradev.com/cli/getting-started). Öffnen Sie ein Terminal in einem Paradev-Workspace. Starten Sie den Companion in diesem Terminal. SwB sendet Arbeit an die Chat-Sitzungen dieses Workspace.
+SwB kann jede Nachricht direkt in eine offene Paradev-Sitzung senden. Installieren Sie den [Paradev-Befehl](https://docs.paradev.com/cli/getting-started). Öffnen Sie ein Terminal in einem Paradev-Workspace. Starten Sie den Companion in diesem Terminal. SwB sendet Arbeit an die Chat-Sitzungen dieses Workspace. Der Companion übergibt jede Nachricht an den Befehl `paradev`. Eine Nachricht für eine beschäftigte Sitzung wartet in der Warteschlange.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Koppeln Sie das Gerät](/de/docs/companion). Bitten Sie einen SwB-Agenten mit Owner-Zugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine Sitzung aus dem Ergebnis.
+[Koppeln Sie das Gerät](/de/docs/companion). Bitten Sie einen SwB-Agenten mit Owner-Zugriff, `targets(block="local")` aufzurufen. Senden Sie eine Testnachricht an eine Sitzung aus dem Ergebnis. Prüfen Sie, ob die Testnachricht in der offenen Sitzung erscheint.
 
 ## Referenz [#reference]
 

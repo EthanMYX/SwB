@@ -25,13 +25,13 @@ Abre una sesión nueva en Traycer. El agente lee su bandeja de entrada de SwB y 
 
 ## Enviar trabajo a una sesión abierta [#open-session]
 
-SwB puede enviar cada mensaje directamente a una sesión abierta de Traycer. Instala el [comando de Traycer](https://docs.traycer.ai/cli/commands). Ejecuta Companion en la terminal de un agente de Traycer. SwB envía trabajo a los otros agentes de la misma Task.
+SwB puede enviar cada mensaje directamente a una sesión abierta de Traycer. Instala el [comando de Traycer](https://docs.traycer.ai/cli/commands). Ejecuta Companion en la terminal de un agente de Traycer. SwB envía trabajo a los otros agentes de la misma Task. Companion pasa cada mensaje al comando `traycer`. Traycer lo entrega a un agente libre.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Empareja el dispositivo](/es/docs/companion). Pide a un agente de SwB con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión del resultado.
+[Empareja el dispositivo](/es/docs/companion). Pide a un agente de SwB con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión del resultado. Comprueba que el mensaje de prueba aparece en la sesión abierta.
 
 ## Referencia [#reference]
 

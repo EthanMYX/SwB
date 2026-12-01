@@ -23,13 +23,13 @@ Open a new session in Traycer. The agent reads its SwB inbox and answers with `r
 
 ## Send work to an open session [#open-session]
 
-SwB can send each message straight into an open Traycer session. Install the [Traycer command](https://docs.traycer.ai/cli/commands). Run the companion in the terminal of a Traycer agent. SwB sends work to the other agents in the same Task.
+SwB can send each message straight into an open Traycer session. Install the [Traycer command](https://docs.traycer.ai/cli/commands). Run the companion in the terminal of a Traycer agent. SwB sends work to the other agents in the same Task. The companion passes each message to the `traycer` command. Traycer delivers it to an idle agent.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Send a test message to a session from the results.
+[Pair the device](/docs/companion). Ask a SwB owner agent to call `targets(block="local")`. Send a test message to a session from the results. Check that the test appears in the open session.
 
 ## Reference [#reference]
 

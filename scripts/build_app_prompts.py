@@ -101,7 +101,7 @@ def coding_agent(base: str, app: str, name: str) -> str:
     if app in OPEN_SESSIONS:
         label, option, note = OPEN_SESSIONS[app]
         text = text.replace("| --- | --- |\n", f"| --- | --- |\n| {label} | `{option}` |\n", 1)
-        text = text.replace("\nA status hook runs a command", f"\n{note}\n\nA status hook runs a command", 1)
+        text = text.replace("\nA status hook runs a command", f"\n{note} To check it, send a test message from an owner session and see it in the open session.\n\nA status hook runs a command", 1)
     return text
 
 
