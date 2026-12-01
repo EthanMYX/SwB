@@ -351,7 +351,7 @@ async def test_mailbox_grant_does_not_authorize_alternate_routine_or_override_sc
     scoped = replace(principal("capy"), scopes=("project:other",))
     with pytest.raises(BlockError, match="cannot send"):
         await core.send(scoped, to="alternate", task="Check the release")
-    with pytest.raises(BlockError, match="different Switchboard project"):
+    with pytest.raises(BlockError, match="different SwB project"):
         await core.send(principal("capy"), to="alternate", project="other", task="Check the release")
     assert len(anthropic.fired) == 1
 
