@@ -41,7 +41,7 @@ for (const [path, cardCount, edge] of [
 
 test('a short docs page accounts for the header in its minimum height', async ({ page }) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 3200 });
-  await page.goto('/docs/overview');
+  await page.goto('/docs/report-an-issue');
   await page.evaluate(() => document.fonts.ready);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollHeight)).toBe(3200);
   await expect(page.locator('[data-site-footer] [data-theme-toggle]')).toBeInViewport();
@@ -64,7 +64,7 @@ test('the sidebar scrolls independently to its last link at the end of a docs pa
   }
   const sidebar = page.locator(mobile ? '#nd-sidebar-mobile' : '#nd-sidebar');
   const viewport = sidebar.locator('[data-radix-scroll-area-viewport]');
-  await expect(sidebar.getByRole('link', { name: 'Connect another app', exact: true })).toBeVisible();
+  await expect(sidebar.getByRole('link', { name: 'Muse', exact: true })).toBeVisible();
   const last = viewport.getByRole('link').last();
   await expect(last).toHaveText('About');
   await viewport.evaluate((node) => Promise.allSettled(node.getAnimations({ subtree: true }).map(({ finished }) => finished)));

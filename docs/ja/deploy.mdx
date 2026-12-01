@@ -26,7 +26,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 Docker Compose 2.24 以降をインストールしてください。Docker Compose は、SwB をコンテナーで実行します。次のコマンドは、データフォルダーを所有するユーザーとして実行してください。
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone --branch v1.1.0 https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -75,7 +75,7 @@ SwB のフォルダーで `sh deploy/fly.sh my-swb` を実行してください�
 
 ### Render [#render]
 
-[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0) を開いてください。Blueprint は、有料の Web サービスと 1 GB のディスクを作成します。サービスの **Environment** を開いてください。`SWB_SETUP_CODE` をコピーしてください。
+[Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/v1.1.0) を開いてください。Blueprint は、有料の Web サービスと 1 GB のディスクを作成します。サービスの **Environment** を開いてください。`SWB_SETUP_CODE` をコピーしてください。
 
 ### Railway [#railway]
 

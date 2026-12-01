@@ -2,7 +2,7 @@ import { DocsBody, DocsPage, DocsTitle, PageFooter, ViewOptionsPopover } from 'f
 import { createRelativeLink } from 'fumadocs-ui/mdx';
 import { latestDocsKey } from '@/lib/docs-version';
 import { docsLoaders, markdownUrl, repository, siteUrl, type DocsPage as DocumentPage } from '@/lib/source';
-import { hasSwbExample, releaseBranch } from '@/lib/urls';
+import { defaultBranch, hasSwbExample } from '@/lib/urls';
 import { MdxLink } from '@/lib/mdx-address';
 import type { Locale } from '@/lib/i18n';
 import { useMDXComponents } from '@/mdx-components';
@@ -21,14 +21,14 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
   const latest = version === latestDocsKey;
   const markdown = latest ? markdownUrl(page) : undefined;
   const sourcePath = latest ? page.path : `versions/${version}/${page.path}`;
-  const githubUrl = `${repository}/blob/${releaseBranch}/docs/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
+  const githubUrl = `${repository}/blob/${defaultBranch}/docs/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
   const start = page.slugs.join('/') === 'get-started';
   const hasAddress = latest && !start && hasSwbExample(await page.data.getText('processed'));
   const startNext = start ? versionLoader.getPage(latest ? ['install'] : [], page.locale) : undefined;
 
   return (
     <DocsPage toc={toc} full={full} data-swb-toc={hasToc || undefined}
-      breadcrumb={{ className: 'swb-docs-breadcrumb' }} tableOfContent={{ enabled: hasToc }}
+      breadcrumb={{ className: 'swb-docs-breadcrumb', includePage: true }} tableOfContent={{ enabled: hasToc }}
       tableOfContentPopover={{ enabled: hasToc }}
       footer={{ component: (
         <div className={footerStyles.navigation} data-docs-page-navigation>
@@ -46,14 +46,14 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
           <DocsNavigation />
         </div>
         <TranslationNote lang={page.locale ?? 'en'} url={page.url} />
-        {hasAddress && <AddressNote lang={page.locale as Locale} />}
-      </SetAddressScope>
+        {(hasAddress || (latest && start)) && <AddressNote lang={page.locale as Locale} />}
       <DocsBody className="swb-mdx">
         <MDX components={useMDXComponents({
           SetupPrompt: (props) => <SetupPrompt {...props} frozen={!latest} />,
           a: createRelativeLink(versionLoader, { ...page, path: page.path.split('/').slice(1).join('/') }, MdxLink),
         })} />
       </DocsBody>
+      </SetAddressScope>
     </DocsPage>
   );
 }

@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { releaseTag } from '../../lib/urls';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 
 const start = '/docs/v1.1/get-started';
 const latestStart = '/docs/get-started';
 const deploy = '/docs/deploy';
-const renderBlueprint = 'https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0';
+const renderBlueprint = `https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/${releaseTag}`;
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
@@ -69,7 +70,7 @@ test('switches run locations and copies the release install commands', async ({ 
     .toHaveAttribute('href', `${deploy}#cloudflare-tunnel`);
   await expect(run('server').locator('image[href="/marks/cloudflare-on-light.svg"]')).toBeVisible();
   await run('server').getByRole('button', { name: 'Copy command', exact: true }).click();
-  const deploySource = readFileSync(resolve(__dirname, '../../../docs/versions/1.1/en/deploy.mdx'), 'utf8');
+  const deploySource = readFileSync(resolve(__dirname, '../../../docs/en/deploy.mdx'), 'utf8');
   const compose = deploySource.match(/^#{2,3} .*\[#docker-compose\]\n[^#]*?```bash\n([\s\S]*?)\n```/m)?.[1];
   expect(compose).toBeDefined();
   expect(await read()).toBe(compose);

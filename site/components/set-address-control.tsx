@@ -61,7 +61,7 @@ export function SetAddressControl({ lang }: { lang: Locale }) {
 }
 
 export function SetAddressButton({ lang }: { lang: Locale }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = use(OpenContext);
   return (
     <div className="not-prose my-4">
       <AddressPopover lang={lang} open={open} onOpenChange={setOpen} className="swb-button swb-button-outline" inline />
@@ -81,6 +81,7 @@ export function AddressNote({ lang }: { lang: Locale }) {
       {noteLabels[lang]}{' '}
       <a className="whitespace-nowrap underline underline-offset-4 hover:text-fd-foreground" href="#" onClick={(event) => {
         event.preventDefault();
+        document.querySelector('[data-set-address="inline"]')?.scrollIntoView({ block: 'center' });
         setOpen(true);
       }}>{setLabels[lang]}</a>
     </p>

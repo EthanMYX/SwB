@@ -96,16 +96,14 @@ export const apps = {
   nameGap: 9,
   rowGap: 20,
   groupGap: 20.5,
-  names: { 'claude-project': 'Claude Projects', capy: 'Capy Captain' },
+  names: { 'claude-project': 'Claude Projects', capy: 'Capy Captain', mcp: 'MCP client' },
   groups: {
     apps: [
-      { id: 'assistants', items: ['claude-project', 'claude', 'chatgpt', 'dots', 'muse', 'grok', 'grok-bot', 'openclaw'] },
-      { id: 'codingAgents', items: ['claude-code', 'codex', 'antigravity-cli', 'amp', 'factory', 'devin'] },
-      { id: 'agentManagers', items: ['capy', 'orca', 'conductor', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'monocode', 'multica', 'openchamber', 'traycer'] },
+      { id: 'firstPartyAgents', items: ['claude-project', 'claude', 'claude-code', 'chatgpt', 'dots', 'codex', 'grok', 'grok-bot', 'antigravity-cli', 'muse'] },
+      { id: 'thirdPartyAgents', items: ['amp', 'factory', 'devin', 'capy', 'openclaw', 'conductor', 'orca', 'paseo', 'herdr', 'rex', 'paradev', 'happy', 'orchestrator', 'tembo', 'hoplite', 'agent-of-empires', 'bb', 'boxes', 'claude-squad', 'cmux', 'emdash', 'maestro', 'monocode', 'multica', 'openchamber', 'traycer', 'mcp'] },
     ],
     'apps-chat': [
-      { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
-      { id: 'events', items: ['github', 'webhook'] },
+      { id: 'chatPlatformsEvents', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage', 'github', 'webhook'] },
     ],
   },
 };
@@ -120,15 +118,13 @@ export const seeItWork = {
 };
 
 export const howItWorks = {
-  column: 255.5, header: 44.5, row: 36, group: 12, mark: 22, text: 14, title: 13, label: 11.5, radius: 8, height: 424.5,
+  column: 232, header: 44.5, row: 44, mark: 22, text: 14, title: 13, group: 12, label: 11.5, radius: 8,
   agents: [
-    { id: 'assistants', items: ['claude-project', 'chatgpt', 'grok', 'muse'] },
-    { id: 'codingAgents', items: ['claude-code', 'codex'] },
-    { id: 'agentManagers', items: ['capy', 'rex'] },
+    { id: 'firstPartyAgents', items: ['claude', 'chatgpt'] },
+    { id: 'thirdPartyAgents', items: ['capy', 'conductor'] },
   ],
   channels: [
-    { id: 'chatPlatforms', items: ['slack', 'discord', 'telegram', 'lark', 'matrix', 'wechat', 'imessage'] },
-    { id: 'events', items: ['github', 'webhook'] },
+    { id: 'chatPlatformsEvents', items: ['slack', 'discord', 'telegram', 'github', 'webhook'] },
   ],
 };
 

@@ -24,21 +24,22 @@ test('nests the docs in folders and opens only the active branch', async ({ page
   await expect(sidebar.getByRole('link', { name: 'Tools', exact: true })).toBeHidden();
 });
 
-test('lists every app inside Apps with Connect another app last', async ({ page }) => {
+test('lists every app inside Apps in three groups', async ({ page }) => {
   await page.goto('/docs/setup/claude');
   const sidebar = await openSidebar(page);
   await expect(visibleItems(sidebar)).toHaveText([
-    'Get started', 'Apps', 'Assistants', 'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
-    'Coding agents', 'Agent managers', 'Chat platforms', 'Events', 'MCP client', 'Connect another app',
+    'Get started', 'Apps', 'First-Party Agents', 'Claude Projects', 'Claude', 'Claude Code', 'ChatGPT', 'ChatGPT dots', 'Codex', 'Grok', 'Grok Bot', 'Antigravity CLI', 'Muse',
+    'Third Party Agents & ADEs', 'Chat Platforms & Events',
     'How it works', 'Deploy', 'Reference', '', 'FAQ', 'About',
   ]);
   await expect(sidebar.getByRole('link', { name: 'Claude', exact: true })).toHaveAttribute('aria-current', 'page');
-  for (const folder of ['Coding agents', 'Agent managers', 'Chat platforms', 'Events']) {
+  for (const folder of ['Third Party Agents & ADEs', 'Chat Platforms & Events']) {
     await expect(sidebar.getByRole('button', { name: folder, exact: true })).toHaveAttribute('aria-expanded', 'false');
   }
-  await sidebar.getByRole('button', { name: 'Events', exact: true }).click();
-  await expect(visibleItems(sidebar).filter({ hasText: /^(GitHub|Webhooks)$/ })).toHaveText(['GitHub', 'Webhooks']);
-  await expect(sidebar.getByRole('link', { name: 'Connect another app', exact: true })).toHaveAttribute('href', '/docs/setup/connect-another-app');
+  await sidebar.getByRole('button', { name: 'Chat Platforms & Events', exact: true }).click();
+  await expect(visibleItems(sidebar).filter({ hasText: /^(Slack|GitHub|Webhooks)$/ })).toHaveText(['Slack', 'GitHub', 'Webhooks']);
+  await sidebar.getByRole('button', { name: 'Third Party Agents & ADEs', exact: true }).click();
+  await expect(sidebar.getByRole('link', { name: 'MCP client', exact: true })).toHaveAttribute('href', '/docs/setup/mcp-client');
 });
 
 test('lists the inbox and notice pages after Local sessions inside How it works in every locale', async ({ page }) => {
