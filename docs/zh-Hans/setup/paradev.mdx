@@ -23,13 +23,13 @@ description: 把 Paradev 中的智能体连接到 SwB。
 
 ## 向已打开的会话发送任务 [#open-session]
 
-SwB 可以把每条消息直接送入已打开的 Paradev 会话。安装 [Paradev 命令](https://docs.paradev.com/cli/getting-started)。在 Paradev 工作区中打开终端。在这个终端中启动 Companion。SwB 把任务发送到这个工作区的聊天会话。
+SwB 可以把每条消息直接送入已打开的 Paradev 会话。安装 [Paradev 命令](https://docs.paradev.com/cli/getting-started)。在 Paradev 工作区中打开终端。在这个终端中启动 Companion。SwB 把任务发送到这个工作区的聊天会话。Companion 把每条消息交给 `paradev` 命令。会话忙碌时，消息会在队列中等待。
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[配对设备](/zh-Hans/docs/companion)。请有所有者权限的 SwB 智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。
+[配对设备](/zh-Hans/docs/companion)。请有所有者权限的 SwB 智能体调用 `targets(block="local")`。向结果中的会话发送测试消息。确认测试消息出现在已打开的会话中。
 
 ## 参考 [#reference]
 

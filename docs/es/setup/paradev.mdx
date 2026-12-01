@@ -25,13 +25,13 @@ Abre una sesión nueva en Paradev. El agente lee su bandeja de entrada de SwB y 
 
 ## Enviar trabajo a una sesión abierta [#open-session]
 
-SwB puede enviar cada mensaje directamente a una sesión abierta de Paradev. Instala el [comando de Paradev](https://docs.paradev.com/cli/getting-started). Abre una terminal en un espacio de trabajo de Paradev. Ejecuta Companion en esa terminal. SwB envía trabajo a las sesiones de chat de ese espacio.
+SwB puede enviar cada mensaje directamente a una sesión abierta de Paradev. Instala el [comando de Paradev](https://docs.paradev.com/cli/getting-started). Abre una terminal en un espacio de trabajo de Paradev. Ejecuta Companion en esa terminal. SwB envía trabajo a las sesiones de chat de ese espacio. Companion pasa cada mensaje al comando `paradev`. Un mensaje para una sesión ocupada espera en la cola.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[Empareja el dispositivo](/es/docs/companion). Pide a un agente de SwB con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión del resultado.
+[Empareja el dispositivo](/es/docs/companion). Pide a un agente de SwB con acceso de propietario que llame a `targets(block="local")`. Envía un mensaje de prueba a una sesión del resultado. Comprueba que el mensaje de prueba aparece en la sesión abierta.
 
 ## Referencia [#reference]
 

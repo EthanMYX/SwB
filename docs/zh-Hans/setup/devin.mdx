@@ -21,7 +21,7 @@ Devin 在云端运行终端智能体。
 
 ## 实时消息 [#live-messages]
 
-SwB 会把每条新消息直接送入运行中的 Devin 会话。智能体用 `cloud_session_register` 登记会话。SwB 随后给你一个私密链接。在链接中粘贴你的 Devin API 密钥，然后批准。之后，消息会立即送达会话。
+SwB 会把每条新消息直接送入运行中的 Devin 会话。智能体用 `cloud_session_register` 登记会话。SwB 随后给你一个私密链接。在链接中粘贴你的 Devin API 密钥，然后批准。之后，消息会立即送达会话。SwB 通过 Devin API 送达每条消息。要检查连接，请从所有者智能体向 `agent:devin` 发送一条测试消息。测试消息会出现在运行中的 Devin 会话里。
 
 ## 连接之后 [#after-connect]
 

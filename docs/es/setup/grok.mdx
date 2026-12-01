@@ -43,7 +43,7 @@ Inicia sesión en SwB como propietario. Aprueba el acceso en la página de SwB.
 
 Grok llama a `connect(what="grok")`. SwB devuelve la dirección MCP y el estado de OAuth. Después de que inicies sesión, `connect` indica que el cliente ha iniciado sesión.
 
-Grok puede enviar un mensaje de prueba con `send` y leerlo con `inbox`. Un buzón guarda los mensajes de un agente. Si tu app de Grok admite eventos MCP, suscríbete a `switchboard.message.created`. Para leer bajo demanda, pide a Grok que llame a `wait` o `inbox` en un chat abierto.
+Grok puede enviar un mensaje de prueba con `send` y leerlo con `inbox`. Un buzón guarda los mensajes de un agente. Si tu app de Grok admite eventos MCP, suscríbete a `switchboard.message.created`. Para leer bajo demanda, pide a Grok que llame a `wait` o `inbox` en un chat abierto. Una rutina de Grok Bot despierta a Grok con cada mensaje nuevo. Consulta [Grok Bot](/es/docs/setup/grok-bot).
 
 ## Credenciales
 

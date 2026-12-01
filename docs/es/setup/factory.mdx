@@ -33,7 +33,7 @@ droid mcp add swb https://swb.example.com/mcp --type http --header "Authorizatio
 
 ## Mensajes en vivo [#live-messages]
 
-SwB envía cada mensaje nuevo a tu sesión activa de Factory. El agente registra su sesión con `cloud_session_register`. SwB te da un enlace privado. Pega ahí tu clave de API de Factory y apruébala. Tus mensajes llegan a la sesión al instante.
+SwB envía cada mensaje nuevo a tu sesión activa de Factory. El agente registra su sesión con `cloud_session_register`. SwB te da un enlace privado. Pega ahí tu clave de API de Factory y apruébala. Tus mensajes llegan a la sesión al instante. SwB usa la API de Factory para cada mensaje. Para comprobarlo, envía un mensaje de prueba a `agent:factory` desde el agente propietario. El mensaje de prueba aparece en tu sesión activa de Factory.
 
 ## Después de conectar [#after-connect]
 

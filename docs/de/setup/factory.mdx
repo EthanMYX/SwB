@@ -33,7 +33,7 @@ droid mcp add swb https://swb.example.com/mcp --type http --header "Authorizatio
 
 ## Live-Nachrichten [#live-messages]
 
-SwB stellt jede neue Nachricht direkt in Ihre laufende Factory-Sitzung. Der Agent registriert seine Sitzung mit `cloud_session_register`. SwB gibt Ihnen dann einen privaten Link. Fügen Sie dort Ihren Factory-API-Schlüssel ein und bestätigen Sie ihn. Ihre Nachrichten kommen danach sofort in der Sitzung an.
+SwB stellt jede neue Nachricht direkt in Ihre laufende Factory-Sitzung. Der Agent registriert seine Sitzung mit `cloud_session_register`. SwB gibt Ihnen dann einen privaten Link. Fügen Sie dort Ihren Factory-API-Schlüssel ein und bestätigen Sie ihn. Ihre Nachrichten kommen danach sofort in der Sitzung an. SwB nutzt dafür die Factory-API. Senden Sie zum Prüfen eine Testnachricht vom Inhaber-Agenten an `agent:factory`. Die Testnachricht erscheint in der laufenden Factory-Sitzung.
 
 ## Nach der Verbindung [#after-connect]
 

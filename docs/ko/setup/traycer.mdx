@@ -25,13 +25,13 @@ Traycer에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지�
 
 ## 열린 세션으로 작업 보내기 [#open-session]
 
-SwB은 열린 Traycer 세션으로 메시지를 바로 보낼 수 있습니다. [Traycer 명령](https://docs.traycer.ai/cli/commands)을 설치하세요. Traycer 에이전트의 터미널에서 컴패니언을 시작하세요. SwB은 같은 Task의 다른 에이전트로 작업을 보냅니다.
+SwB은 열린 Traycer 세션으로 메시지를 바로 보낼 수 있습니다. [Traycer 명령](https://docs.traycer.ai/cli/commands)을 설치하세요. Traycer 에이전트의 터미널에서 컴패니언을 시작하세요. SwB은 같은 Task의 다른 에이전트로 작업을 보냅니다. 컴패니언이 각 메시지를 `traycer` 명령에 전달합니다. Traycer가 쉬고 있는 에이전트에게 전달합니다.
 
 ```sh
 swb companion connect https://swb.example.com --cap ade --cap hooks
 ```
 
-[기기를 페어링](/ko/docs/companion)하세요. 소유자 권한이 있는 SwB 에이전트에게 `targets(block="local")` 호출을 요청하세요. 결과에 나온 세션으로 테스트 메시지를 보내세요.
+[기기를 페어링](/ko/docs/companion)하세요. 소유자 권한이 있는 SwB 에이전트에게 `targets(block="local")` 호출을 요청하세요. 결과에 나온 세션으로 테스트 메시지를 보내세요. 테스트 메시지가 열린 세션에 나타나는지 확인하세요.
 
 ## 참고 [#reference]
 

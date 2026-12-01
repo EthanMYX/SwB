@@ -14,13 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
-          ref: release/1.0
+          ref: main
           persist-credentials: false
-      - name: Skip while a new release/1.0 head may still be deploying
+      - name: Skip while a new main head may still be deploying
         id: age
         run: |
           age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
           echo "settled=$([ "$age" -ge 1800 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - name: Compare swb.one prompt pages with release/1.0
+      - name: Compare swb.one prompt pages with main
         if: steps.age.outputs.settled == 'true'
         run: python3 scripts/check_live_prompts.py --base https://swb.one
