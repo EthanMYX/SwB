@@ -41,14 +41,14 @@ type PickerChoice = { id: string; name: string; prompt: string };
 type IntroCopy = { intro: string; list: (names: string[]) => string };
 
 const introCopy = {
-  en: { intro: 'Help me run SwB and connect {list}.', list: (names) => joinNames(names, ', ', ' and ') },
-  'zh-Hans': { intro: '请帮我运行 SwB，并连接 {list}。', list: (names) => joinNames(names, '、', ' 和 ') },
-  'zh-Hant': { intro: '請幫我執行 SwB，並連接 {list}。', list: (names) => joinNames(names, '、', ' 和 ') },
-  es: { intro: 'Ayúdame a ejecutar SwB y a conectar {list}.', list: (names) => joinNames(names, ', ', ' y ') },
-  fr: { intro: 'Aidez-moi à exécuter SwB et à connecter {list}.', list: (names) => joinNames(names, ', ', ' et ') },
-  de: { intro: 'Helfen Sie mir, SwB zu starten und {list} zu verbinden.', list: (names) => joinNames(names, ', ', ' und ') },
-  ko: { intro: 'SwB를 실행하고 {list} 앱을 연결하도록 도와주세요.', list: (names) => joinNames(names, ', ', ' 및 ') },
-  ja: { intro: 'SwB を動かして {list} を接続するのを手伝ってください。', list: (names) => joinNames(names, '、', '、') },
+  en: { intro: 'Help me connect {list} to my SwB server at https://swb.example.com/mcp.', list: (names) => joinNames(names, ', ', ' and ') },
+  'zh-Hans': { intro: '请帮我把 {list} 连接到我在 https://swb.example.com/mcp 的 SwB 服务器。', list: (names) => joinNames(names, '、', ' 和 ') },
+  'zh-Hant': { intro: '請幫我把 {list} 連接到我在 https://swb.example.com/mcp 的 SwB 伺服器。', list: (names) => joinNames(names, '、', ' 和 ') },
+  es: { intro: 'Ayúdame a conectar {list} a mi servidor de SwB en https://swb.example.com/mcp.', list: (names) => joinNames(names, ', ', ' y ') },
+  fr: { intro: 'Aidez-moi à connecter {list} à mon serveur SwB à l’adresse https://swb.example.com/mcp.', list: (names) => joinNames(names, ', ', ' et ') },
+  de: { intro: 'Helfen Sie mir, {list} mit meinem SwB-Server unter https://swb.example.com/mcp zu verbinden.', list: (names) => joinNames(names, ', ', ' und ') },
+  ko: { intro: '{list} 앱을 https://swb.example.com/mcp 에 있는 내 SwB 서버에 연결하도록 도와주세요.', list: (names) => joinNames(names, ', ', ' 및 ') },
+  ja: { intro: '{list} を https://swb.example.com/mcp の SwB サーバーに接続するのを手伝ってください。', list: (names) => joinNames(names, '、', '、') },
 } satisfies Record<string, IntroCopy>;
 
 function joinNames(names: string[], separator: string, last: string) {
@@ -83,7 +83,8 @@ export function combineSetupPrompts(
     });
   }
 
-  const deploy = read('deploy');
+  const deploy = lang ? '' : read('deploy');
+  let trust = '';
   const shared = new Map<RegExp, string>();
   let events = false;
   const sections: string[] = [];
@@ -92,7 +93,10 @@ export function combineSetupPrompts(
     const { prompt } = choice;
     const sharing = choices.filter((other) => other.prompt === prompt);
     if (choice !== sharing[0]) continue;
-    let section = safetyLines.reduce((text, line) => text.replace(line, ''), read(prompt));
+    let section = safetyLines.reduce((text, line) => text.replace(line, (found) => {
+      trust ||= found.trim();
+      return '';
+    }), read(prompt));
     for (const pattern of [genericConnector, chatgptConnector, claimLine, agentStep, personStep]) {
       section = section.replace(pattern, (text) => {
         if (!shared.has(pattern)) shared.set(pattern, text.trim());
@@ -120,7 +124,7 @@ export function combineSetupPrompts(
   ].filter(Boolean);
   return [
     `Read the setup guides at ${[...guides].join(', ')}${reference}.`,
-    lang ? deploy.replace('Help me run SwB. ', `${introCopy[lang].intro.replace('{list}', introCopy[lang].list(choices.map(({ name }) => name)))} `) : deploy,
+    ...(lang ? [introCopy[lang].intro.replace('{list}', introCopy[lang].list(choices.map(({ name }) => name))), trust] : [deploy]),
     '## Connect my apps\n\nUse the steps for each selected app in order. Tell me which app to use when a step belongs in a different app.',
     ...sharedSteps,
     ...sections,
