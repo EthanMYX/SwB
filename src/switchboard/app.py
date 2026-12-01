@@ -632,10 +632,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
     @asynccontextmanager
     async def lifespan(app: Starlette):  # type: ignore[no-untyped-def]
         async with AsyncExitStack() as stack:
-            for origin in core.origins.values():
-                cm = origin.lifespan()
-                if cm is not None:
-                    await stack.enter_async_context(cm)
+            stack.push_async_callback(core.close_lifespans)
+            for name in core.origins:
+                await core.enter_lifespan(name)
             await core.start()
             try:
                 if enable_updates:

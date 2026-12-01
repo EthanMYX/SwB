@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from contextlib import AsyncExitStack
 import logging
 import re
 import secrets
@@ -180,14 +181,76 @@ class Switchboard:
         self.modes = ChannelModes(self)
         self.owner_delivery = self.inbox.owner_delivery = OwnerDelivery(self)
         self.updates = Updates(self)
+        self._block_opts = opts
+        self._lifespans: dict[str, AsyncExitStack] = {}
+        self.store.x("CREATE TABLE IF NOT EXISTS block_overlays (name TEXT PRIMARY KEY, config TEXT NOT NULL)")
         for name, sec in self.cfg.blocks.items():
-            self.blocks[name] = types[name](self, {**sec, "_name": name, **opts.get(name, {})})
+            self.blocks[name] = types[name](self, self.block_config(name, sec))
         for use, block_type in on_demand_blocks().items():
             if use not in self.cfg.block_env and not any(issubclass(configured, block_type) for configured in types.values()):
                 self._on_demand[use] = block_type(self, {})
         for b in self.blocks.values():
             b.bind()
         self._seed_routes(self.cfg.routes)
+
+    def block_config(self, name: str, sec: dict[str, Any]) -> dict[str, Any]:
+        """A block's config file section with the settings saved at runtime merged in. The file wins on a conflict."""
+        row = self.store.one("SELECT config FROM block_overlays WHERE name = ?", (name,))
+        overlay = json.loads(row["config"]) if row else {}
+        merged = {**overlay, **sec}
+        for key, value in overlay.items():
+            if isinstance(value, dict) and isinstance(sec.get(key), dict):
+                merged[key] = {**value, **sec[key]}
+                for label, raw in value.items():
+                    if isinstance(raw, dict) and isinstance(sec[key].get(label), dict):
+                        merged[key][label] = {**raw, **sec[key][label]}
+        return {**merged, "_name": name, **self._block_opts.get(name, {})}
+
+    def save_block_settings(self, name: str, settings: dict[str, Any]) -> None:
+        """Merge settings into the block's runtime overlay. Nested mappings such as spaces merge by key."""
+        row = self.store.one("SELECT config FROM block_overlays WHERE name = ?", (name,))
+        overlay = json.loads(row["config"]) if row else {}
+        for key, value in settings.items():
+            if isinstance(value, dict) and isinstance(overlay.get(key), dict):
+                overlay[key] = {**overlay[key], **{label: {**overlay[key][label], **raw} if isinstance(raw, dict) and isinstance(overlay[key].get(label), dict)
+                                                   else raw for label, raw in value.items()}}
+            else:
+                overlay[key] = value
+        self.store.x("INSERT INTO block_overlays(name, config) VALUES (?, ?) ON CONFLICT(name) DO UPDATE SET config = excluded.config",
+                     (name, json.dumps(overlay, sort_keys=True)))
+
+    async def enter_lifespan(self, name: str) -> None:
+        cm = self.blocks[name].lifespan()
+        if cm is None:
+            return
+        stack = AsyncExitStack()
+        await stack.enter_async_context(cm)
+        self._lifespans[name] = stack
+
+    async def close_lifespans(self) -> None:
+        for name in reversed(list(self._lifespans)):
+            await self._lifespans.pop(name).aclose()
+
+    async def reload_block(self, name: str) -> None:
+        """Rebuild one block in place from its config and runtime settings. The rest of the server keeps running."""
+        block = self.blocks[name]
+        sec = self.cfg.blocks.get(name, {})
+        config = self.block_config(name, sec)
+        probe = type(block)(self, config)
+        self.change_listeners[:] = [fn for fn in self.change_listeners if getattr(fn, "__self__", None) is not probe]
+        await probe.aclose()
+        lifespan = self._lifespans.pop(name, None)
+        if lifespan is not None:
+            await lifespan.aclose()
+        await block.aclose()
+        self.change_listeners[:] = [fn for fn in self.change_listeners if getattr(fn, "__self__", None) is not block]
+        type(block).__init__(block, self, config)
+        block.bind()
+        if lifespan is not None:
+            await self.enter_lifespan(name)
+        await block.start()
+        self._targets.pop(name, None)
+        self.changed()
 
     def visible_blocks(self) -> dict[str, Block]:
         return {name: block for name, block in self.blocks.items() if not block.hidden}

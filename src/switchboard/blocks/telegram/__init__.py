@@ -248,6 +248,21 @@ class TelegramBlock(ChatBlock):
                           f"Add the bot to the group, send /swb@<bot username>, then copy the id from {self.name}_status into chats.",
                           f"DM the bot, find your id in {self.name}_status, and add it to owner_ids."]}
 
+    def space_candidates(self, project: str | None) -> list[dict[str, Any]]:
+        from ...targets import slugify
+
+        out = []
+        for chat in reversed(self._seen.values()):
+            if chat["type"] == "private" or chat["id"] in self._groups or chat["id"] >= 0:
+                continue
+            name = chat.get("title") or str(chat["id"])
+            raw = {"chats": [chat["id"]], **({"project": project} if project else {})}
+            out.append({"name": name, "settings": {"spaces": {slugify(name) or f"group{-chat['id']}": raw}}})
+        return out
+
+    def owner_candidates(self) -> list[tuple[str, str | None]]:
+        return [(str(chat["id"]), chat.get("title")) for chat in reversed(self._seen.values()) if chat["type"] == "private"]
+
     @contextlib.asynccontextmanager
     async def _telegram_lifespan(self) -> AsyncIterator[None]:
         try:
@@ -421,7 +436,7 @@ class TelegramBlock(ChatBlock):
         space = self.dm_space if dm else self._groups.get(channel)
         if dm or space is None:
             self._seen.pop(channel, None)
-            self._seen[channel] = {"id": channel, "title": chat.get("title"), "type": kind}
+            self._seen[channel] = {"id": channel, "title": chat.get("title") or chat.get("first_name"), "type": kind}
             if len(self._seen) > 20:
                 self._seen.pop(next(iter(self._seen)))
         if space and not dm:

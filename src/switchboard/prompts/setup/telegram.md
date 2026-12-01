@@ -18,7 +18,7 @@ Ask me to open https://t.me/BotFather and send `/newbot`. Ask me to choose the b
 
 For a group, ask me to open `setup.add_to_group_url` from `telegram_status`. Ask me to select the group. Ask me to send `/swb@<bot username>` there. To let the bot read all group messages, ask me to send `/setprivacy` to BotFather. Ask me to choose the bot and select **Disable**. Ask me to remove the bot from the group. Ask me to add it again.
 
-Use `telegram_status` to get the chat IDs from `setup.seen_chats` and my user ID from the direct message. Add a space under `blocks.telegram.spaces` in `config/switchboard.yaml`. Put the chat IDs in `chats` and my user ID in `owner_ids`. Grant the test agent access in `blocks.telegram.agents`. If the file needs a manual edit, give me the YAML. Restart SwB after an edit.
+SwB finds the group and my direct message. Call `connect(what="telegram")` to get the approval links. Ask me to open each link and approve. The approval adds the group, makes me its owner and gives you access. SwB uses it at once.
 
 Call `connect(what="telegram")` again to check the connection.
 
