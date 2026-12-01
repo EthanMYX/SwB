@@ -5,28 +5,26 @@ import type { Mark } from '@/components/app-mark';
 type Entry = readonly [name: string, slug: string, mark: Mark, prompt: string];
 
 export const appGroups = {
-  assistants: [
+  firstParty: [
     ['Claude Projects', 'claude-project', 'claude', 'claude-project'],
     ['Claude', 'claude', 'claude', 'claude'],
+    ['Claude Code', 'claude-code', 'claude-code', 'claude-code'],
     ['ChatGPT', 'chatgpt', 'chatgpt', 'chatgpt'],
     ['ChatGPT dots', 'dots', 'dots', 'dots'],
-    ['Muse', 'muse', 'muse', 'muse'],
+    ['Codex', 'codex', 'codex', 'codex'],
     ['Grok', 'grok', 'grok', 'grok'],
     ['Grok Bot', 'grok-bot', 'grok-bot', 'grok-bot'],
-    ['OpenClaw', 'openclaw', 'openclaw', 'openclaw'],
-  ],
-  coding: [
-    ['Claude Code', 'claude-code', 'claude-code', 'claude-code'],
-    ['Codex', 'codex', 'codex', 'codex'],
     ['Antigravity CLI', 'antigravity-cli', 'antigravity', 'antigravity-cli'],
+    ['Muse', 'muse', 'muse', 'muse'],
+  ],
+  thirdParty: [
     ['Amp', 'amp', 'amp', 'amp'],
     ['Factory', 'factory', 'factory', 'factory'],
     ['Devin', 'devin', 'devin', 'devin'],
-  ],
-  managers: [
     ['Capy Captain', 'capy-captain', 'capy', 'capy-captain'],
-    ['Orca', 'orca', 'orca', 'orca'],
+    ['OpenClaw', 'openclaw', 'openclaw', 'openclaw'],
     ['Conductor', 'conductor', 'conductor', 'conductor'],
+    ['Orca', 'orca', 'orca', 'orca'],
     ['Paseo', 'paseo', 'paseo', 'paseo'],
     ['Herdr', 'herdr', 'herdr', 'herdr'],
     ['Rex', 'rex', 'rex', 'rex'],
@@ -46,8 +44,9 @@ export const appGroups = {
     ['Multica', 'multica', 'multica', 'multica'],
     ['OpenChamber', 'openchamber', 'openchamber', 'openchamber'],
     ['Traycer', 'traycer', 'traycer', 'traycer'],
+    ['MCP client', 'mcp-client', 'mcp', 'mcp-client'],
   ],
-  chat: [
+  chatEvents: [
     ['Slack', 'slack', 'slack', 'slack'],
     ['Discord', 'discord', 'discord', 'discord'],
     ['Telegram', 'telegram', 'telegram', 'telegram'],
@@ -55,40 +54,23 @@ export const appGroups = {
     ['Matrix', 'matrix', 'matrix', 'matrix'],
     ['WeChat ClawBot', 'wechat', 'wechat', 'wechat'],
     ['iMessage', 'imessage', 'imessage', 'imessage'],
-  ],
-  events: [
     ['GitHub', 'github', 'github', 'github'],
     ['Webhooks', 'webhooks', 'webhook', 'webhook'],
   ],
 } as const satisfies Record<string, readonly Entry[]>;
 
-export const commonApps = [
-  ['MCP client', 'mcp-client', 'mcp', 'mcp-client'],
-] as const satisfies readonly Entry[];
-
-type GroupLabels = readonly [string, string, string, string, string];
+type GroupLabels = readonly [string, string, string];
 
 export const groupLabels = {
-  en: ['Assistants', 'Coding agents', 'Agent managers', 'Chat platforms', 'Events'],
-  de: ['Assistenten', 'Coding-Agenten', 'Agenten-Manager', 'Chatplattformen', 'Ereignisse'],
-  es: ['Asistentes', 'Agentes de programación', 'Gestores de agentes', 'Plataformas de chat', 'Eventos'],
-  fr: ['Assistants', 'Agents de code', 'Gestionnaires d’agents', 'Plateformes de messagerie', 'Événements'],
-  ja: ['AI アシスタント', 'コーディングエージェント', 'エージェント管理ツール', 'チャットサービス', 'イベント'],
-  ko: ['AI 어시스턴트', '코딩 에이전트', '에이전트 관리 도구', '채팅 플랫폼', '이벤트'],
-  'zh-Hans': ['AI 助手', '编程智能体', '智能体管理工具', '聊天平台', '事件来源'],
-  'zh-Hant': ['AI 助理', '程式開發代理', '代理管理工具', '聊天平台', '事件來源'],
+  en: ['First-Party Agents', 'Third Party Agents & ADEs', 'Chat Platforms & Events'],
+  de: ['Erstanbieter-Agenten', 'Drittanbieter-Agenten & ADEs', 'Chatplattformen & Ereignisse'],
+  es: ['Agentes oficiales', 'Agentes de terceros y ADE', 'Plataformas de chat y eventos'],
+  fr: ['Agents officiels', 'Agents tiers et ADE', 'Messageries et événements'],
+  ja: ['公式エージェント', '他社エージェントと ADE', 'チャットとイベント'],
+  ko: ['공식 에이전트', '서드파티 에이전트 및 ADE', '채팅 플랫폼 및 이벤트'],
+  'zh-Hans': ['官方智能体', '第三方智能体与 ADE', '聊天平台与事件'],
+  'zh-Hant': ['官方代理', '第三方代理與 ADE', '聊天平台與事件'],
 } satisfies Record<Locale, GroupLabels>;
 
-export const commonLabel = {
-  en: 'Connect another app',
-  de: 'Weitere App verbinden',
-  es: 'Conectar otra app',
-  fr: 'Connecter une autre application',
-  ja: 'ほかのアプリを接続する',
-  ko: '다른 앱 연결',
-  'zh-Hans': '连接其他应用',
-  'zh-Hant': '連接其他應用程式',
-} satisfies Record<Locale, string>;
-
-export const appChoices = [...Object.values(appGroups), commonApps].flatMap((entries) =>
+export const appChoices = Object.values(appGroups).flatMap((entries) =>
   entries.map(([name, id, mark, prompt]) => ({ id, name, mark, prompt, facts: appFacts[id] })));

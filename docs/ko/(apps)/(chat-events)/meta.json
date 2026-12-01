@@ -1,0 +1,14 @@
+{
+  "title": "채팅 플랫폼 및 이벤트",
+  "pages": [
+    "../../setup/slack",
+    "../../setup/discord",
+    "../../setup/telegram",
+    "../../setup/lark",
+    "../../setup/matrix",
+    "../../setup/wechat",
+    "../../setup/imessage",
+    "../../setup/github",
+    "../../setup/webhooks"
+  ]
+}

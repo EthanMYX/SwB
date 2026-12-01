@@ -1,3 +1,4 @@
+import { releaseTag } from './urls';
 import { setup } from './setup';
 import { setupChoices, type SetupChoice } from './setup-picker';
 
@@ -72,7 +73,7 @@ export function initialGetStartedScript() {
 
 export const computerCommand = 'uvx swb.one up';
 export const pipxCommand = 'pipx install swb.one\nswb up';
-export const serverCommand = String.raw`git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+export const serverCommand = String.raw`git clone --branch ${releaseTag} https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {

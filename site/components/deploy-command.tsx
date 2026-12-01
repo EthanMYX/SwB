@@ -5,7 +5,7 @@ import { CopyTextButton } from './prompt-actions';
 
 type Labels = { copy: string; copied: string };
 
-const codeClass = 'whitespace-pre-wrap wrap-anywhere hyphens-manual font-mono text-[13px] leading-[18px]';
+const codeClass = 'overflow-x-auto whitespace-pre font-mono text-[13px] leading-[18px]';
 const frameClass = 'relative grid min-w-0 rounded-lg border bg-fd-muted py-2 ps-3 pe-9';
 const copyClass = 'swb-button swb-button-icon absolute top-[3px] right-[3px] size-6 text-fd-muted-foreground hover:bg-fd-background hover:text-fd-foreground';
 
@@ -23,7 +23,7 @@ export function DeployCommandTabs({ tabs, labels }: { tabs: readonly { id: strin
   const id = useId();
   return (
     <div className={frameClass} data-deploy-command data-deploy-tabs>
-      <div role="tablist" className="mb-1 flex gap-3 font-mono text-xs">
+      <div role="tablist" className="flex gap-3 font-mono text-xs">
         {tabs.map((tab, index) => (
           <button key={tab.id} type="button" role="tab" id={`${id}-${tab.id}`} aria-selected={index === active} aria-controls={`${id}-panel`}
             className={`swb-text-link rounded-sm py-0.5 ${index === active ? 'text-fd-foreground underline underline-offset-4' : 'text-fd-muted-foreground'}`}

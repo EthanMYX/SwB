@@ -59,3 +59,16 @@ test('the address notice sits under the translation notice', async ({ page }) =>
   const [above, below] = [await translation.boundingBox(), await note.boundingBox()];
   expect(below!.y).toBeGreaterThan(above!.y + above!.height);
 });
+
+test('Get started shows the address notice and its link opens the stage one address dialog', async ({ page }) => {
+  await page.goto('/docs/get-started');
+  const note = page.locator('[data-address-note]');
+  await expect(note).toBeVisible();
+  await note.getByRole('link').click();
+  await expect(page.locator('[data-set-address="inline"]')).toHaveAttribute('data-state', 'open');
+  const field = page.locator('[data-radix-popper-content-wrapper] input');
+  await expect(field).toBeInViewport();
+  await field.fill('https://my-swb.example.com');
+  await field.press('Enter');
+  await expect(note).toHaveCount(0);
+});

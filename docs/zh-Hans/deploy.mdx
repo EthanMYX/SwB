@@ -26,7 +26,7 @@ import { DeployProviders, ProviderMark } from '@/components/deploy-providers'
 安装 Docker Compose 2.24 或更高版本，用它在容器中运行 SwB。以数据目录所属的用户身份运行下面的命令。
 
 ```bash
-git clone --branch release/1.0 https://github.com/ZhehanZhang/SwB.git
+git clone --branch v1.1.0 https://github.com/ZhehanZhang/SwB.git
 cd SwB
 (umask 077; cp .env.example .env)
 {
@@ -75,7 +75,7 @@ docker compose exec -T switchboard swb login-link --url http://127.0.0.1:8000
 
 ### Render [#render]
 
-打开 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/release/1.0)。Blueprint 会创建一个付费 Web 服务和一块 1 GB 的磁盘。在服务中打开 **Environment**，复制 `SWB_SETUP_CODE`。
+打开 [Render Blueprint](https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/v1.1.0)。Blueprint 会创建一个付费 Web 服务和一块 1 GB 的磁盘。在服务中打开 **Environment**，复制 `SWB_SETUP_CODE`。
 
 ### Railway [#railway]
 

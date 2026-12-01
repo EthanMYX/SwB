@@ -6,25 +6,23 @@ const groups = [
   [
     ['Claude Projects', 'claude-project', 'claude.png'],
     ['Claude', 'claude', 'claude.png'],
+    ['Claude Code', 'claude-code', 'claude-code.png'],
     ['ChatGPT', 'chatgpt', 'chatgpt.png'],
     ['ChatGPT dots', 'dots', 'dots.png'],
-    ['Muse', 'muse', 'muse.png'],
+    ['Codex', 'codex', 'codex.png'],
     ['Grok', 'grok', 'grok.png'],
     ['Grok Bot', 'grok-bot', 'grok-bot.png'],
-    ['OpenClaw', 'openclaw', 'openclaw.png'],
+    ['Antigravity CLI', 'antigravity-cli', 'antigravity.png'],
+    ['Muse', 'muse', 'muse.png'],
   ],
   [
-    ['Claude Code', 'claude-code', 'claude-code.png'],
-    ['Codex', 'codex', 'codex.png'],
-    ['Antigravity CLI', 'antigravity-cli', 'antigravity.png'],
     ['Amp', 'amp', 'amp.png'],
     ['Factory', 'factory', 'public/avatars/factory.png'],
     ['Devin', 'devin', 'public/avatars/devin.png'],
-  ],
-  [
     ['Capy Captain', 'capy-captain', 'public/marks/captain.webp'],
-    ['Orca', 'orca', 'orca.png'],
+    ['OpenClaw', 'openclaw', 'openclaw.png'],
     ['Conductor', 'conductor', 'public/avatars/conductor.png'],
+    ['Orca', 'orca', 'orca.png'],
     ['Paseo', 'paseo', 'paseo.png'],
     ['Herdr', 'herdr', 'public/avatars/herdr.png'],
     ['Rex', 'rex', 'public/avatars/rex.png'],
@@ -44,6 +42,7 @@ const groups = [
     ['Multica', 'multica', 'public/avatars/multica.png'],
     ['OpenChamber', 'openchamber', 'public/avatars/openchamber.png'],
     ['Traycer', 'traycer', 'public/avatars/traycer.png'],
+    ['MCP client', 'mcp-client', '.lucide-terminal'],
   ],
   [
     ['Slack', 'slack', 'marks/slack.svg'],
@@ -53,70 +52,57 @@ const groups = [
     ['Matrix', 'matrix', 'public/marks/matrix.svg'],
     ['WeChat ClawBot', 'wechat', 'assets/wechat.svg'],
     ['iMessage', 'imessage', 'public/avatars/imessage.png'],
-  ],
-  [
     ['GitHub', 'github', 'public/avatars/github.png'],
     ['Webhooks', 'webhooks', '.lucide-webhook'],
-  ],
-  [
-    ['MCP client', 'mcp-client', '.lucide-terminal'],
   ],
 ] as const;
 
 const locales = {
   en: {
     definition: 'An agent is an AI that can read and send SwB messages.',
-    groups: ['Assistants', 'Coding agents', 'Agent managers', 'Chat platforms', 'Events'],
-    another: 'Connect another app',
+    groups: ['First-Party Agents', 'Third Party Agents & ADEs', 'Chat Platforms & Events'],
     more: 'More',
     anchors: ['agent-guidance', 'connect-with-a-pairing-code', 'inbox-event-stream'],
   },
   de: {
     definition: 'Ein Agent ist eine KI, die SwB-Nachrichten lesen und senden kann.',
-    groups: ['Assistenten', 'Coding-Agenten', 'Agenten-Manager', 'Chatplattformen', 'Ereignisse'],
-    another: 'Weitere App verbinden',
+    groups: ['Erstanbieter-Agenten', 'Drittanbieter-Agenten & ADEs', 'Chatplattformen & Ereignisse'],
     more: 'Mehr',
     anchors: ['anleitung-für-agenten', 'mit-einem-kopplungscode-verbinden', 'ereignisstrom-des-posteingangs'],
   },
   es: {
     definition: 'Un agente es una IA que puede leer y enviar mensajes de SwB.',
-    groups: ['Asistentes', 'Agentes de programación', 'Gestores de agentes', 'Plataformas de chat', 'Eventos'],
-    another: 'Conectar otra app',
+    groups: ['Agentes oficiales', 'Agentes de terceros y ADE', 'Plataformas de chat y eventos'],
     more: 'Más',
     anchors: ['instrucciones-para-el-agente', 'conectar-con-un-código-de-emparejamiento', 'flujo-de-eventos-de-la-bandeja-de-entrada'],
   },
   fr: {
     definition: 'Un agent est une IA qui peut lire et envoyer des messages SwB.',
-    groups: ['Assistants', 'Agents de code', 'Gestionnaires d’agents', 'Plateformes de messagerie', 'Événements'],
-    another: 'Connecter une autre application',
+    groups: ['Agents officiels', 'Agents tiers et ADE', 'Messageries et événements'],
     more: 'Plus',
     anchors: ['instructions-pour-les-agents', 'connecter-un-agent-avec-un-code-dappairage', 'flux-des-événements-de-la-boîte-de-réception'],
   },
   ja: {
     definition: 'エージェントは、SwB のメッセージを読み取って送信できる AI です。',
-    groups: ['AI アシスタント', 'コーディングエージェント', 'エージェント管理ツール', 'チャットサービス', 'イベント'],
-    another: 'ほかのアプリを接続する',
+    groups: ['公式エージェント', '他社エージェントと ADE', 'チャットとイベント'],
     more: 'その他',
     anchors: ['エージェント向けの指示', 'ペアリングコードで接続する', 'インボックスのイベントストリーム'],
   },
   ko: {
     definition: '에이전트는 SwB 메시지를 읽고 보낼 수 있는 AI입니다.',
-    groups: ['AI 어시스턴트', '코딩 에이전트', '에이전트 관리 도구', '채팅 플랫폼', '이벤트'],
-    another: '다른 앱 연결',
+    groups: ['공식 에이전트', '서드파티 에이전트 및 ADE', '채팅 플랫폼 및 이벤트'],
     more: '더 보기',
     anchors: ['에이전트-지침', '페어링-코드로-연결', '받은편지함-이벤트-스트림'],
   },
   'zh-Hans': {
     definition: '智能体是能读取和发送 SwB 消息的 AI。',
-    groups: ['AI 助手', '编程智能体', '智能体管理工具', '聊天平台', '事件来源'],
-    another: '连接其他应用',
+    groups: ['官方智能体', '第三方智能体与 ADE', '聊天平台与事件'],
     more: '更多',
     anchors: ['智能体指引', '用配对码连接', '收件箱事件流'],
   },
   'zh-Hant': {
     definition: '代理是能讀取和傳送 SwB 訊息的 AI。',
-    groups: ['AI 助理', '程式開發代理', '代理管理工具', '聊天平台', '事件來源'],
-    another: '連接其他應用程式',
+    groups: ['官方代理', '第三方代理與 ADE', '聊天平台與事件'],
     more: '更多',
     anchors: ['代理指引', '用配對碼連接', '收件匣事件串流'],
   },
@@ -139,7 +125,7 @@ for (const [lang, copy] of Object.entries(locales)) {
 
     await page.goto(`${docs}/get-started`);
     const picker = page.locator('[data-app-setup-picker]');
-    const labels = [...copy.groups, copy.another];
+    const labels = copy.groups;
     await expect(picker.getByRole('heading', { level: 3 })).toHaveText(labels);
     await expect(picker.getByRole('checkbox')).toHaveCount(46);
     const urls: string[] = [];

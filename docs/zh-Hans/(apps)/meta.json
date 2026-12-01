@@ -1,12 +1,8 @@
 {
   "title": "应用",
   "pages": [
-    "(assistants)",
-    "(coding)",
-    "(managers)",
-    "(chat)",
-    "(events)",
-    "../setup/mcp-client",
-    "../setup/connect-another-app"
+    "(first-party)",
+    "(third-party)",
+    "(chat-events)"
   ]
 }
