@@ -12,9 +12,7 @@ Use a SwB client with owner access.
 
 Call `connect(what="slack")`. Do each step marked "you" yourself. Give me each step marked "person" one at a time with the exact click path and links. Wait for me to say done after each step.
 
-Ask me to open https://api.slack.com/apps. Use `Create New App > From a manifest`. A manifest is a file that sets the app's permissions and features.
-
-For both identities, use https://swb.one/docs/setup/slack#bot-and-your-account. For my account only, use https://swb.one/docs/setup/slack#your-account-only. Ask me to paste the manifest from that section.
+A manifest is a file that sets the app's permissions and features. For both identities, give me the `create_app` link from `connect`. It opens Slack with the SwB manifest filled in. For my account only, ask me to open https://api.slack.com/apps and use `Create New App > From a manifest` with the manifest at https://swb.one/docs/setup/slack#your-account-only.
 
 Follow the setup guide to make an app-level token with `connections:write`. Ask me to install the app. Ask me to find the `xapp-` token and the `xoxp-` user token. If I chose both identities, also ask me to find the `xoxb-` bot token. Ask me to invite that bot to each channel with `/invite @<bot>`. Find the workspace ID in the Slack URL, such as `https://app.slack.com/client/T12345/`.
 
