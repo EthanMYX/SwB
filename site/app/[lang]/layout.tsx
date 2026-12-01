@@ -37,6 +37,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
       <head>
         <meta name="darkreader-lock" />
         <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.dataset.platform=/Mac|iPhone|iPad|iPod/i.test(navigator.userAgent)?"mac":"other"' }} />
+        <script dangerouslySetInnerHTML={{ __html: 'try{if(/^https?:./.test(localStorage.getItem("swb-address")||localStorage.getItem("swb-get-started-address")||""))document.documentElement.dataset.swbAddress=""}catch(e){}' }} />
       </head>
       <body>
         <Providers i18n={i18nProvider(translations, lang)}>
