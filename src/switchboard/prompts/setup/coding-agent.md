@@ -44,6 +44,8 @@ Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridg
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 
+For Antigravity CLI, run it in a Rex pane to get messages in the open session. Use `--cap rex --cap hooks`. Set up the hook plugin with `swb hook antigravity --install-plugin`.
+
 For Codex status hooks, add `--cap hooks`. Set up `swb hook codex` from `integrations/codex/hooks.json`. Use the local sessions guide for the settings file for each hook. Make sure the agent can find the `swb` command. Open a new session after you set up a hook.
 
 Help me get a companion pairing code in private. The code works once and expires after 10 minutes. Ask me to enter it at the hidden prompt. Ask me to keep the companion running.

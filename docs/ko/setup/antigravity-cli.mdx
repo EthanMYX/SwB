@@ -60,3 +60,13 @@ SwB 플러그인을 설치하세요.
 ```sh
 swb hook antigravity --install-plugin
 ```
+
+### 실시간 세션 [#live-session]
+
+Antigravity CLI를 [Rex](/ko/docs/setup/rex) 창에서 실행하면 열린 세션에서 메시지를 받습니다. Rex와 훅 옵션으로 컴패니언을 페어링하세요.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+SwB이 각 메시지를 창에 입력합니다. 상태 훅이 답장을 보낸 사람에게 돌려보냅니다.

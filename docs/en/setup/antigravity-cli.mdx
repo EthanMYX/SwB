@@ -60,3 +60,13 @@ Install the SwB plugin.
 ```sh
 swb hook antigravity --install-plugin
 ```
+
+### Live session [#live-session]
+
+Run Antigravity CLI in a [Rex](/docs/setup/rex) pane to get messages in the open session. Pair a companion with the Rex and hooks options.
+
+```sh
+swb companion connect https://swb.example.com --cap rex --cap hooks
+```
+
+SwB types each message into the pane. The status hook sends the answer back to the sender.
