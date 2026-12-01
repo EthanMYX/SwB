@@ -5,6 +5,8 @@ description: ほかのサービスからイベントを受け取り、Webhook �
 
 Webhooks は、外部サービスと SwB の間でイベントを送受信します。イベントとは、決済の完了などの変化を知らせる通知です。
 
+このアプリは、SwB をデプロイしてから接続します。デプロイの手順は[はじめる](/ja/docs/get-started#deploy-swb)を参照してください。
+
 ## Webhook を設定する
 
 Webhook は、ウェブアドレスにデータを送る仕組みです。SwB のオーナー権限を持つエージェントに、次のセットアップ用プロンプト `setup-webhook` を渡してください。エージェントは `connect(what="webhook")` で設定を確認します。
