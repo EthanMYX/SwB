@@ -174,17 +174,17 @@
 .swb-address-block > .fd-scroll-container {
   margin-inline-end: 2.5rem;
 }
-.swb-inline-address {
-  display: inline-flex;
-  max-inline-size: 100%;
-  vertical-align: bottom;
+.swb-inline-address,
+.swb-address-block code {
+  font-variant-ligatures: none;
 }
 
-.swb-inline-address > span {
-  display: block;
-  min-inline-size: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+.swb-inline-address {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.swb-address-part {
   white-space: nowrap;
 }
 
