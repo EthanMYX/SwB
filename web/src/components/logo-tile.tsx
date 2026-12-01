@@ -1,7 +1,6 @@
 import { Bot, Terminal, UserRound, Webhook } from "lucide-react"
 import { useState } from "react"
 import captainMark from "../../../site/public/marks/captain.webp?no-inline"
-import conductor from "../../../site/public/avatars/conductor.png?no-inline"
 import amp from "../../../src/switchboard/slack/avatars/amp.png?no-inline"
 import matrix from "../../../src/switchboard/marks/matrix.svg?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
@@ -44,7 +43,7 @@ const lightFill = new Set(["antigravity", "codex", "dots", "gemini", "muse"])
 const ring = (mark?: string) => cn(mark && darkFill.has(mark) && "[.dark_&]:@mark-tile:outline [.dark_&]:@mark-tile:-outline-offset-1 [.dark_&]:@mark-tile:outline-white/28",
   mark && lightFill.has(mark) && "[:root:not(.dark)_&]:@mark-tile:outline [:root:not(.dark)_&]:@mark-tile:-outline-offset-1 [:root:not(.dark)_&]:@mark-tile:outline-black/22")
 const avatars: Record<string, string> = {
-  amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
+  amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, dots, dsh, gemini, grok, "grok-bot": grokBot,
   muse, openclaw, orca, paseo, swb,
 }
 const aliases = [
