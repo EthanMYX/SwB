@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { factLabels } from '@/lib/app-facts';
-import { appGroups, commonApps, commonLabel, groupLabels } from '@/lib/app-groups';
+import { appGroups, groupLabels } from '@/lib/app-groups';
 import { localize, type Locale } from '@/lib/i18n';
 import { appFacts } from '@/lib/app-facts';
 import { ConnectMark } from './app-mark';
@@ -20,8 +20,7 @@ export function AppCompat({ lang }: { lang: Locale }) {
             {factHeadings.map((heading) => <th key={heading} scope="col" className="px-3 py-2 text-start font-semibold">{heading}</th>)}
           </tr>
         </thead>
-        {[...Object.entries(appGroups).map(([group, entries], index) => [group, entries, groupLabels[lang][index]] as const),
-          ['common', commonApps, commonLabel[lang]] as const].map(([group, entries, label]) => (
+        {Object.entries(appGroups).map(([group, entries], index) => [group, entries, groupLabels[lang][index]] as const).map(([group, entries, label]) => (
           <tbody key={group} className="max-md:block" data-app-group={group}>
             <tr className="max-md:block">
               <th scope="colgroup" colSpan={4} className="bg-fd-muted/50 px-3 py-1.5 text-start text-xs font-semibold uppercase tracking-wide text-fd-muted-foreground max-md:block max-md:px-0 max-md:pt-5 max-md:pb-1 max-md:bg-transparent">{label}</th>

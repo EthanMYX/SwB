@@ -1,0 +1,15 @@
+{
+  "title": "공식 에이전트",
+  "pages": [
+    "../../setup/claude-project",
+    "../../setup/claude",
+    "../../setup/claude-code",
+    "../../setup/chatgpt",
+    "../../setup/dots",
+    "../../setup/codex",
+    "../../setup/grok",
+    "../../setup/grok-bot",
+    "../../setup/antigravity-cli",
+    "../../setup/muse"
+  ]
+}

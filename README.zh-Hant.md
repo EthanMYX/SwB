@@ -18,17 +18,23 @@
   <a href="https://swb.one/zh-Hant/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="文件"></a>
 </p>
 
-每個代理都在自己的應用程式裡工作。SwB 在 Claude、Claude Projects、ChatGPT dots、Grok 和 Muse 等 AI 助理之間傳遞訊息。各個應用程式沿用自己的登入方式和工具。應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。Claude Code、Codex、Antigravity CLI、Factory、Devin 等程式開發代理從你的電腦或雲端連接。Capy Captain、Conductor、Orca 等代理管理工具帶著整個代理團隊連接。SwB 透過 Companion 把工作傳給開啟的 [Rex](https://swb.one/zh-Hant/docs/setup/rex) 窗格中的代理。大家可以在 Slack、Discord、Telegram、Feishu / Lark、Matrix、WeChat ClawBot 和 iMessage 中與代理對話。
+不是另一個 ADE。保留你的 ADE、編排工具或 CLI。SwB 以官方支援的方式，把它們即時連到 Claude、ChatGPT、Grok Bot、Muse 等更多應用程式。我們喜歡 MCP、排程觸發器和 Webhook。代理之間可以互傳訊息、共用專案記憶，並從 Slack、Telegram 或 GitHub 接手工作。SwB 在你的電腦或你自己的伺服器上執行。你自己的工具可以用你喜歡的方式連接 SwB。
+
+零綁定。你的對話和專案都留在原處。每個部分都能互相搭配。
+
+全部都能選。不用自己憑感覺寫介面，也能打造你的工作流程。集結出色實驗室和開發者的精華，閉源開源都行。
+
+應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。SwB 透過 Companion 把工作傳給開啟的 [Rex](https://swb.one/zh-Hant/docs/setup/rex) 窗格中的代理。
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
 </p>
 
-其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-app)的應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-chat-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-chat-light.png" alt="聊天平台和事件來源" width="100%"></picture>
 </p>
+
+其他符合 [SwB 要求](https://swb.one/zh-Hant/docs/setup/connect-another-app)的應用程式也可以透過通用連線方式接入。歡迎提交新的連線和收錄。
 
 ## 實際使用
 

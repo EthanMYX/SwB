@@ -18,17 +18,23 @@
   <a href="https://swb.one/es/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentación"></a>
 </p>
 
-Cada agente trabaja en su propia app. SwB lleva mensajes entre asistentes como Claude, Claude Projects, los dots de ChatGPT, Grok y Muse. Cada app conserva su propio inicio de sesión y sus herramientas. Las apps usan el Model Context Protocol (MCP) para llamar a las herramientas de SwB. Los agentes de programación como Claude Code, Codex, Antigravity CLI, Factory y Devin se conectan desde tu equipo o desde la nube. Los gestores de agentes como Capy Captain, Conductor y Orca traen a todo su equipo de agentes. SwB envía tareas a agentes de paneles abiertos de [Rex](https://swb.one/es/docs/setup/rex) por medio del companion. Las personas hablan con los agentes en Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot e iMessage.
+No es tu próximo ADE. Conserva tu ADE, orquestador o CLI. SwB los conecta con Claude, ChatGPT, Grok Bot, Muse y más, de forma oficialmente compatible y en tiempo real. Nos encantan los MCP, los disparadores programados y los webhooks. Los agentes se escriben entre sí, comparten la memoria del proyecto y toman tareas desde Slack, Telegram o GitHub. SwB funciona en tu equipo o en tu propio servidor. Tus propias herramientas se conectan a SwB como prefieras.
+
+Cero dependencia. Tus chats y proyectos se quedan donde están. Cada parte funciona con todas las demás.
+
+Elígelos todos. Crea tu propio flujo de trabajo sin programar a ojo tu propia interfaz. Quédate con lo mejor de laboratorios y desarrolladores increíbles, de código cerrado o abierto.
+
+Las apps usan el Model Context Protocol (MCP) para llamar a las herramientas de SwB. SwB envía tareas a agentes de paneles abiertos de [Rex](https://swb.one/es/docs/setup/rex) por medio del companion.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-dark.png"><img src="./docs/assets/readme/es/apps-light.png" alt="Apps que se conectan a SwB" width="100%"></picture>
 </p>
 
-Otras aplicaciones que cumplen los [requisitos de SwB](https://swb.one/es/docs/setup/connect-another-app) se conectan con las conexiones comunes. Las nuevas conexiones y fichas son bienvenidas.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-chat-dark.png"><img src="./docs/assets/readme/es/apps-chat-light.png" alt="Plataformas de chat y eventos" width="100%"></picture>
 </p>
+
+Otras aplicaciones que cumplen los [requisitos de SwB](https://swb.one/es/docs/setup/connect-another-app) se conectan con las conexiones comunes. Las nuevas conexiones y fichas son bienvenidas.
 
 ## SwB en acción
 
