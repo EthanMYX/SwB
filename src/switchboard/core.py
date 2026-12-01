@@ -184,8 +184,15 @@ class Switchboard:
         self._block_opts = opts
         self._lifespans: dict[str, AsyncExitStack] = {}
         self.store.x("CREATE TABLE IF NOT EXISTS block_overlays (name TEXT PRIMARY KEY, config TEXT NOT NULL)")
+        self.block_added: list[Any] = []
         for name, sec in self.cfg.blocks.items():
             self.blocks[name] = types[name](self, self.block_config(name, sec))
+        for row in self.store.q("SELECT name, config FROM block_overlays ORDER BY name"):
+            use = json.loads(row["config"]).get("use")
+            if row["name"] not in self.blocks and isinstance(use, str):
+                block_type = load_block(use)
+                types[row["name"]] = block_type
+                self.blocks[row["name"]] = block_type(self, self.block_config(row["name"], {}))
         for use, block_type in on_demand_blocks().items():
             if use not in self.cfg.block_env and not any(issubclass(configured, block_type) for configured in types.values()):
                 self._on_demand[use] = block_type(self, {})
@@ -231,10 +238,27 @@ class Switchboard:
         for name in reversed(list(self._lifespans)):
             await self._lifespans.pop(name).aclose()
 
+    async def add_block(self, name: str, use: str, settings: dict[str, Any]) -> Block:
+        """Turn on a block while the server runs. Its settings are saved, so it also loads at the next start."""
+        if name in self.blocks:
+            return self.blocks[name]
+        block_type = load_block(use)
+        block = block_type(self, self.block_config(name, {"use": use, **settings}))
+        self.save_block_settings(name, {"use": use, **settings})
+        self.blocks[name] = block
+        block.bind()
+        for added in self.block_added:
+            added(block)
+        if block.has_in:
+            await self.enter_lifespan(name)
+        await block.start()
+        self.changed()
+        return block
+
     async def reload_block(self, name: str) -> None:
         """Rebuild one block in place from its config and runtime settings. The rest of the server keeps running."""
         block = self.blocks[name]
-        sec = self.cfg.blocks.get(name, {})
+        sec = self.cfg.blocks.get(name) or {"use": block.manifest.id}
         config = self.block_config(name, sec)
         probe = type(block)(self, config)
         self.change_listeners[:] = [fn for fn in self.change_listeners if getattr(fn, "__self__", None) is not probe]

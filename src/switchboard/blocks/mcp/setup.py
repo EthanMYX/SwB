@@ -41,6 +41,7 @@ BLOCK_EXAMPLES = {
     "github": {"secret_env": GITHUB_SECRET, "spaces": {"example-org/app": {"mode": {"mode": "watch", "target": "agent:beta"}}}},
     "dots": {"delivery": "mailbox", "dots": {"example-dot": {"name": "Example Dot", "mailbox": "chatgpt"}}},
 }
+RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {}}
 ROUTINE_ENV_ONLY = {
     "claude-routine": ("CLAUDE_ROUTINE_ID", "CLAUDE_ROUTINE_TOKEN"),
     "grok-routine": ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET"),
@@ -236,13 +237,36 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             if what in guides:
                 return {**result, "done": [], "next": []}
             return {**result, "what": "unknown", "done": [], "next": [], "kinds": kinds, "guides": guide_names}
-        block = owners.get(what)
+        block = next((b for b in core.blocks.values() if what in b.connect_kinds), None)
         if what not in CLIENTS and not p.is_unrestricted_owner:
             modes = ({"modes": core.modes.summary(block.name, p, slugs=await core.modes.status_slugs(p))}
                      if block is not None and block.manifest.id in PROVIDERS else {})
             return {**result, "done": [], "next": [
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
+        if (what in BLOCKS and block is None and BLOCKS[what] in RUNTIME_ENABLE and p.is_unrestricted_owner
+                and BLOCKS[what] not in core.cfg.disabled_blocks):
+            settings = dict(RUNTIME_ENABLE[BLOCKS[what]])
+            if project and what == "matrix":
+                settings["project"] = project.strip().lower().removeprefix("project:")
+            if what == "lark" and choose.get("domain") in ("feishu", "lark"):
+                settings["domain"] = choose["domain"]
+            if what == "matrix":
+                homeserver = choose.get("homeserver")
+                if homeserver is None:
+                    args = {"what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}, **({"project": project} if project else {})}
+                    return {**result, "done": [], "next": [{"by": "you", "do": "Ask for the Matrix homeserver HTTPS address and call connect again.",
+                            "call": {"tool": "connect", "arguments": args}}]}
+                from ..matrix import homeserver_url
+
+                try:
+                    settings["homeserver"] = homeserver_url(homeserver)
+                except BlockError as exc:
+                    raise ToolError(str(exc)) from exc
+            step = core.registrations.request(p, block="core", kind="enable", label=f"Turn on {what} in SwB",
+                                              target={"name": BLOCKS[what], "use": BLOCKS[what], "settings": settings})
+            return {**result, "done": [], "next": [step, {"by": "you", "do": "Call connect again after the approval.",
+                                                          "call": {"tool": "connect", "arguments": {"what": what}}}]}
         if what in BLOCKS and block is None:
             if what == "wechat" and (step := wechat_binding_step(choose, project)):
                 return {**result, "done": [], "next": [step]}

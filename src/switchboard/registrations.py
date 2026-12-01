@@ -111,6 +111,12 @@ class Registrations:
         if row is None:
             return
         secret = self.core.claims.secret(name)
+        if row["block"] == "core" and row["kind"] == "enable":
+            target = json.loads(row["target"])
+            await self.core.add_block(target["name"], target["use"], target["settings"])
+            self.core.store.x("UPDATE registrations SET status = 'approved' WHERE id = ?", (rid,))
+            self.core.store.x("DELETE FROM secrets WHERE name = ?", (name,))
+            return
         if row["block"] == "core" and row["kind"] == "pairing":
             target = json.loads(row["target"])
             code = self.core.connections.mint(agent=target["agent"], project=target["project"], client=target["client"],

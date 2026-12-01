@@ -710,6 +710,13 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
         exception_handlers={500: page_failed},
     )
     app.state.core = core
+    router = app.router
+
+    def add_routes(block: Any) -> None:
+        if block.has_in:
+            router.routes[0:0] = block.routes()
+
+    core.block_added.append(add_routes)
     for origin in core.origins.values():
         app = origin.wrap(app)
 
