@@ -128,7 +128,8 @@ for (const [lang, copy] of Object.entries(locales)) {
     expect((await page.goto(`${docs}/connect`))?.status()).toBe(200);
     const article = page.locator('.swb-mdx');
     await expect(article.locator('[data-connect-picker], [data-app-setup-picker], [data-app-picker]')).toHaveCount(0);
-    await expect(article.locator(`a[href="${docs}/get-started"]`)).toHaveCount(1);
+    await expect(article.locator(`a[href="${docs}/get-started#deploy-swb"]`)).toHaveCount(1);
+    await expect(article.locator(`a[href="${docs}/get-started#connect-your-apps"]`)).toHaveCount(1);
     await expect(article.getByText(copy.definition, { exact: true })).toBeVisible();
     for (const anchor of copy.anchors) {
       await expect(article.locator(`h2[id="${anchor}"]`)).toBeVisible();
@@ -150,7 +151,7 @@ for (const [lang, copy] of Object.entries(locales)) {
       expect(response.status(), href).toBe(200);
     }));
     await expect(article.getByRole('link').filter({ has: page.locator('h3') })).toHaveCount(3);
-    for (const slug of ['install', 'first-run', 'connect']) {
+    for (const slug of ['install', 'first-run', 'deploy']) {
       await expect(article.locator(`a[href="${docs}/${slug}"]`)).toBeVisible();
     }
   });
@@ -162,7 +163,7 @@ test('Install and Connect carry no app selector and Connect links to Get started
     await expect(page.locator('.swb-mdx [data-connect-picker], .swb-mdx [data-app-setup-picker], .swb-mdx [data-app-picker]'), path).toHaveCount(0);
   }
   await page.goto('/docs/connect');
-  await expect(page.locator('.swb-mdx a[href="/docs/get-started"]')).toHaveCount(1);
+  await expect(page.locator('.swb-mdx a[href="/docs/get-started#deploy-swb"]')).toHaveCount(1);
 });
 
 test('Connect marks use the bundled avatars and app glyphs with round clipping', async ({ page, request }) => {

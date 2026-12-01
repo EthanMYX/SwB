@@ -38,18 +38,33 @@ export function SetAddressScope({ children }: { children: ReactNode }) {
   return <OpenContext value={state}>{children}</OpenContext>;
 }
 
-export function SetAddressControl({ lang }: { lang: Locale }) {
+function AddressPopover({ lang, open, onOpenChange, className, inline }: {
+  lang: Locale; open: boolean; onOpenChange: (open: boolean) => void; className: string; inline?: boolean;
+}) {
   const { saveAddress } = useSwbAddress();
-  const [open, setOpen] = use(OpenContext);
   const copy = getStartedCopy[lang];
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger type="button" className={styles.button} data-set-address>{setLabels[lang]}</PopoverTrigger>
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <PopoverTrigger type="button" className={className} data-set-address={inline ? 'inline' : ''}>{setLabels[lang]}</PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2.5rem)] p-1 sm:w-80 sm:p-2" aria-label={copy.address}>
         <SwbAddressField label={copy.address} error={copy.addressError}
           popover={{ labels: addressLabels[lang], clear: () => saveAddress(null), copy: null }} />
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function SetAddressControl({ lang }: { lang: Locale }) {
+  const [open, setOpen] = use(OpenContext);
+  return <AddressPopover lang={lang} open={open} onOpenChange={setOpen} className={styles.button} />;
+}
+
+export function SetAddressButton({ lang }: { lang: Locale }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <div className="not-prose my-4">
+      <AddressPopover lang={lang} open={open} onOpenChange={setOpen} className="swb-button swb-button-outline" inline />
+    </div>
   );
 }
 
