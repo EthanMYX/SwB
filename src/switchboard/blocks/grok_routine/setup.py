@@ -74,6 +74,8 @@ async def connect_steps(block: GrokRoutineBlock, kind: str, principal: Principal
         routine = matches[0] if matches else None
 
     if not routine:
+        active = [x.slug for x in core.projects.list()]
+        slug = slug or (active[0] if len(active) == 1 else "")
         resource = core.cfg.resource
         https = resource and resource.startswith("https://")
         oauth = bool(https and core.cfg.owner_sign_in)
