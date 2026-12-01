@@ -56,7 +56,7 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "emdash": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/emdash.json")),
     "maestro": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/maestro.json")),
     "monocode": ("inbox", FALLBACK),
-    "multica": ("inbox", FALLBACK),
+    "multica": ("cloudSession", (CLOUD,)),
     "openchamber": ("session", (OPENCODE,)),
     "traycer": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/traycer.json")),
 }

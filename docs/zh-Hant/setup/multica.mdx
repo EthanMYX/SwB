@@ -17,9 +17,15 @@ description: 將 Multica 的終端機代理連線至 SwB。
 
 <CodingAgentSteps app="multica" lang="zh-Hant" />
 
+## 即時訊息 [#live-messages]
+
+SwB 會將每則新訊息發佈為 Multica 議題的留言。留言會標註你的代理。Multica 會開始執行，或將訊息加入目前的執行。
+
+代理用 `cloud_session_register` 登記議題。SwB 會提供私人連結。在 Multica 開啟 **Settings** → **API Token**。建立個人存取權杖。開啟私人連結。貼上權杖並核准。
+
 ## 連接之後 [#after-connect]
 
-在 Multica 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
+代理會讀取已登記議題的留言，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看本機工作階段的狀態。
 
 ## 參考 [#reference]
 

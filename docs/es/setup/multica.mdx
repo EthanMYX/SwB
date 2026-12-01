@@ -19,9 +19,15 @@ Pega el prompt en un agente de SwB con acceso de propietario. El agente obtiene 
 
 <CodingAgentSteps app="multica" lang="es" />
 
+## Mensajes en vivo [#live-messages]
+
+SwB publica cada mensaje nuevo como un comentario en tu tarea de Multica. El comentario menciona a tu agente. Multica inicia una ejecución o añade el mensaje a la ejecución activa.
+
+Tu agente registra la tarea con `cloud_session_register`. SwB te da un enlace privado. En Multica, abre **Settings** → **API Token**. Crea un token de acceso personal. Abre el enlace privado. Pega el token ahí y apruébalo.
+
 ## Después de conectar [#after-connect]
 
-Abre una sesión nueva en Multica. El agente lee su bandeja de entrada de SwB y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de la sesión en SwB.
+El agente lee los comentarios de la tarea registrada y responde con `reply`. Puede usar la memoria que compartes con él. Añade [hooks de estado](/es/docs/local-sessions#hooks-de-estado) para mostrar el estado de una sesión local en SwB.
 
 ## Referencia [#reference]
 

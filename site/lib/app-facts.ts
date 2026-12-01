@@ -39,7 +39,7 @@ export const appFacts = {
   emdash: ['pairing', 'session', 'companion'],
   maestro: ['oauthOrKey', 'session', 'computer'],
   monocode: ['oauthOrKey', 'inbox', 'computer'],
-  multica: ['oauthOrKey', 'inbox', 'computer'],
+  multica: ['oauthOrKey', 'cloudSession', 'computer'],
   openchamber: ['oauthOrKey', 'session', 'computer'],
   traycer: ['oauthOrKey', 'session', 'computer'],
   slack: ['slackTokens', 'chat', 'cloud'],

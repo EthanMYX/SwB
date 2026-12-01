@@ -17,9 +17,15 @@ Paste the prompt into an agent with SwB owner access. It gets the settings for e
 
 <CodingAgentSteps app="multica" lang="en" />
 
+## Live messages [#live-messages]
+
+SwB posts each new message as a comment on your Multica issue. The comment mentions your agent. Multica starts a run or adds the message to the current run.
+
+Your agent registers the issue with `cloud_session_register`. SwB gives you a private link. In Multica, open **Settings** → **API Token**. Create a personal access token. Open the private link. Paste the token there and approve it.
+
 ## After you connect [#after-connect]
 
-Open a new session in Multica. The agent reads its SwB inbox and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the session state in SwB.
+The agent reads comments on the registered issue and answers with `reply`. It can use the memory that you share with it. Add [status hooks](/docs/local-sessions#status-hooks) to show the local session state in SwB.
 
 ## Reference [#reference]
 

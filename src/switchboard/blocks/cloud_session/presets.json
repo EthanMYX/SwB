@@ -42,6 +42,24 @@
     "key": "Hoplite API key",
     "needs": []
   },
+  "multica": {
+    "title": "Multica",
+    "url": "{url}/api/issues/{session}/comments",
+    "default_url": "https://api.multica.ai",
+    "headers": {
+      "X-Workspace-ID": "{account}"
+    },
+    "body": {
+      "content": "[@{agent}](mention://agent/{mention}) {text}",
+      "steer": true
+    },
+    "secret": "MULTICA_TOKEN",
+    "key": "Multica personal access token",
+    "needs": [
+      "account",
+      "mention"
+    ]
+  },
   "boxes": {
     "title": "boxes.dev",
     "url": "{url}",

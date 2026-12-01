@@ -4,7 +4,7 @@ from pathlib import Path
 from switchboard.blocks.cloud_session import PRESETS
 
 FACTS = (Path(__file__).parents[1] / "site" / "lib" / "app-facts.ts").read_text()
-CLOUD = {"devin": "devin", "tembo": "tembo", "factory": "factory", "hoplite": "hoplite", "boxes": "boxes"}
+CLOUD = {"devin": "devin", "tembo": "tembo", "factory": "factory", "hoplite": "hoplite", "boxes": "boxes", "multica": "multica"}
 EXISTING = {"capy-captain": "task", "amp": "session", "openclaw": "channel"}
 
 

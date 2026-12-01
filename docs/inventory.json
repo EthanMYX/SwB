@@ -333,6 +333,10 @@
         },
         {
           "claim_label": "Token",
+          "env": "MULTICA_TOKEN"
+        },
+        {
+          "claim_label": "Token",
           "env": "TEMBO_API_KEY"
         }
       ],
@@ -3875,12 +3879,13 @@
       "name": "chat_main_set"
     },
     {
-      "description": "Call this from a cloud agent (Devin, Tembo, Factory, Hoplite, boxes.dev) so SwB posts each message into your running session. app is one of boxes, devin, factory, hoplite, tembo. session is your session or thread ID. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). Share any person step with the owner.",
+      "description": "Call this from a cloud agent (Devin, Tembo, Factory, Hoplite, Multica, boxes.dev) so SwB posts each message into your running session. app is one of boxes, devin, factory, hoplite, multica, tembo. session is your session or thread ID. For Multica, use the issue key or ID for session, the workspace ID for account, the Multica agent ID for mention, and the server address for url on self-hosted servers. Devin also needs account (the organization ID). boxes.dev also needs url (the API automation run endpoint). Share any person step with the owner.",
       "icon": null,
       "id": "tool:cloud_session_register",
       "input_properties": [
         "account",
         "app",
+        "mention",
         "project",
         "session",
         "url"

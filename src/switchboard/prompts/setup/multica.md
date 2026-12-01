@@ -24,6 +24,18 @@ A scope is a group of memory entries. A paired key gets its agent scope and any 
 
 In the new client, call `setup_test` to check the connection. Read the test with `inbox`. Answer with `reply` and the item's `handle`. Call `swb_guide(trigger="setup")` in the new client. Follow the install guidance in `skill_install` for this version of SwB. Offer the `swb-coding-agent` skill if my app loads skills. Subscribe to `switchboard.message.created` if it supports MCP events.
 
+## Live messages
+
+SwB posts each new message as a comment on your Multica issue.
+Call `cloud_session_register` with `app="multica"` and `session` set to the issue key of this run.
+Set `account` to `$MULTICA_WORKSPACE_ID`.
+Set `mention` to `$MULTICA_AGENT_ID`.
+For a self-hosted server, set `url` to the HTTPS form of `$MULTICA_SERVER_URL`.
+If SwB returns a person step, give me its link.
+I paste the Multica personal access token from Settings, API Token there and approve it.
+Messages for `agent:<name>` then arrive as comments on the issue.
+Answer each one with `reply` and its conversation.
+
 ## Local sessions
 
 Ask if I want SwB to reach a session on my device. A local session is an open workspace for the terminal agents I run in Multica. If I want this, guide me through pairing a companion on that device. A companion is a SwB program that runs on that device.

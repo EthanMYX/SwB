@@ -61,6 +61,10 @@ LIVE = {
     "tembo": ("Tembo API key", ""),
     "factory": ("Factory API key", ""),
     "hoplite": ("Hoplite API key", ""),
+    "multica": ("Multica personal access token from Settings, API Token",
+                "Set `account` to `$MULTICA_WORKSPACE_ID`.\n"
+                "Set `mention` to `$MULTICA_AGENT_ID`.\n"
+                "For a self-hosted server, set `url` to the HTTPS form of `$MULTICA_SERVER_URL`.\n"),
     "boxes": ("boxes.dev automation secret", "Create an API automation in boxes.dev with the Configurable request mode.\n"
               "Set `url` to its run endpoint.\n"),
 }
@@ -69,10 +73,17 @@ LIVE_BEFORE = ("## Check the connection", "## Local sessions")
 
 def live_messages(text: str, app: str, name: str) -> str:
     key, extra = LIVE[app]
-    section = (f"## Live messages\n\nSwB posts each new message into your running {name} session.\n"
-               f"Call `cloud_session_register` with `app=\"{app}\"` and `session` set to the ID of this {name} session.\n"
+    intro = f"SwB posts each new message into your running {name} session."
+    session = f"the ID of this {name} session"
+    delivery = f"Messages for `agent:{app}` then arrive in the session."
+    if app == "multica":
+        intro = "SwB posts each new message as a comment on your Multica issue."
+        session = "the issue key of this run"
+        delivery = "Messages for `agent:<name>` then arrive as comments on the issue."
+    section = (f"## Live messages\n\n{intro}\n"
+               f"Call `cloud_session_register` with `app=\"{app}\"` and `session` set to {session}.\n"
                f"{extra}If SwB returns a person step, give me its link.\nI paste the {key} there and approve it.\n"
-               f"Messages for `agent:{app}` then arrive in the session.\nAnswer each one with `reply` and its conversation.\n\n")
+               f"{delivery}\nAnswer each one with `reply` and its conversation.\n\n")
     at = min(i for heading in LIVE_BEFORE if (i := text.find(heading)) >= 0)
     return text[:at] + section + text[at:]
 
