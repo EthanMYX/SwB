@@ -6,6 +6,7 @@
     "../channel-modes",
     "../memory",
     "../security",
+    "../safety",
     "../owner-login",
     "../companion",
     "../local-sessions",
