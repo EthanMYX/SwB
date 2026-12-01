@@ -37,6 +37,7 @@ def test_boot_renames_legacy_database_with_backup_and_sidecars(tmp_path, caplog)
     assert (data / LEGACY_INSTANCE_DB).is_symlink() and (data / LEGACY_INSTANCE_DB).readlink().as_posix() == INSTANCE_DB
     assert _names(data / INSTANCE_DB) == ["Alpha", "Beta"]
     [saved] = data.glob(f"{LEGACY_INSTANCE_DB}.pre-swb-*")
+    assert saved.stat().st_mode & 0o777 == 0o600
     assert _names(saved) == ["Alpha", "Beta"]
     store = Store(data / INSTANCE_DB)
     store.close()
