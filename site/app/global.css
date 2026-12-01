@@ -508,6 +508,8 @@ div[data-state]:has(+ #nd-sidebar-mobile) {
   .swb-win-dots > i:nth-child(2) { animation-delay: .15s; }
   .swb-win-dots > i:nth-child(3) { animation-delay: .3s; }
 }
+.swb-win-message p:last-child, [data-landing-intro] p { text-wrap: pretty; }
+:lang(ja) :is(.swb-win-message p:last-child, [data-landing-intro] p) { word-break: auto-phrase; }
 .swb-win-avatar.swb-mark-tile { width: 32px; height: 32px; border-radius: 50%; }
 .swb-win-you { color: var(--muted-foreground); background: var(--surface-sunken); }
 .swb-win-bot {
