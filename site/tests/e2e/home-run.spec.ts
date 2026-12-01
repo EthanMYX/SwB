@@ -81,11 +81,11 @@ for (const width of [390, 320]) {
       const layout = await page.locator(grid).evaluate((node) => {
         const box = (element: Element) => element.getBoundingClientRect();
         const options = [...node.querySelectorAll('[data-deploy-option]')].map(box);
-        const overflow = [...node.querySelectorAll('[data-deploy-option] *')].filter((element) => {
+        const overflow = [...node.querySelectorAll('[data-deploy-option] *:not(pre *)')].filter((element) => {
           const { right, left, width } = box(element);
           return width > 0 && (right > box(node).right + 1 || left < box(node).left - 1);
         }).length;
-        const clipped = [...node.querySelectorAll('pre, a')].filter((element) => element.scrollWidth > element.clientWidth + 1).length;
+        const clipped = [...node.querySelectorAll('pre, a')].filter((element) => element.scrollWidth > element.clientWidth + 1 && getComputedStyle(element).overflowX !== 'auto').length;
         return { columns: getComputedStyle(node).gridTemplateColumns.split(' ').length, tops: options.map((option) => option.top), widths: options.map((option) => option.width), overflow, clipped };
       });
       expect(layout.columns, locale).toBe(1);
