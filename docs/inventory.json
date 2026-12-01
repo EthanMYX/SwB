@@ -1,6 +1,13 @@
 {
   "items": [
     {
+      "icon": "src/switchboard/slack/avatars/agent-of-empires.png",
+      "id": "avatar:agent-of-empires.png",
+      "kind": "avatar",
+      "label": "agent-of-empires",
+      "sha256": "d8350bf0fc9274ab806be50c0511ba1f14ff9dca63d9ffefadd3967906f276aa"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/amp.png",
       "id": "avatar:amp.png",
       "kind": "avatar",
@@ -13,6 +20,20 @@
       "kind": "avatar",
       "label": "antigravity",
       "sha256": "0ff9d330e99477192041ca8c467cdffd25f56b64ca0de0b8cead2d131c47d38d"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/bb.png",
+      "id": "avatar:bb.png",
+      "kind": "avatar",
+      "label": "bb",
+      "sha256": "93f8a3a1fe6de46d0ad8a7fb0c676142010e34c79d165d4671ef4644acd82234"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/boxes.png",
+      "id": "avatar:boxes.png",
+      "kind": "avatar",
+      "label": "boxes",
+      "sha256": "65d077f611912d27bfe73eaa9964c77d8be6ca073539e1a6fdb88220c3d87080"
     },
     {
       "icon": "src/switchboard/slack/avatars/capy.png",
@@ -36,11 +57,25 @@
       "sha256": "58250b2b8ca6685a85b3a28c64e113a63e0c262f9a3ff06793230da5ec0b9788"
     },
     {
+      "icon": "src/switchboard/slack/avatars/claude-squad.png",
+      "id": "avatar:claude-squad.png",
+      "kind": "avatar",
+      "label": "claude-squad",
+      "sha256": "c7b2e63877b6763b824082ecf259086c3aae2ef177a61be002cf7207219ccef8"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/claude.png",
       "id": "avatar:claude.png",
       "kind": "avatar",
       "label": "Claude",
       "sha256": "508c87f75c45262c9da18eb3b940a33b2a5f0d7fe1c4ede05886f78b6b5454c2"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/cmux.png",
+      "id": "avatar:cmux.png",
+      "kind": "avatar",
+      "label": "cmux",
+      "sha256": "5b8b8552d56f2c56341cf9febcc2118856c606f8ebada078d445fe2c549d48cb"
     },
     {
       "icon": "src/switchboard/slack/avatars/codex.png",
@@ -64,6 +99,13 @@
       "sha256": "400e35def3e45758002dea21cd0af76c55c2e4656b98265101d5005826fa99ee"
     },
     {
+      "icon": "src/switchboard/slack/avatars/devin.png",
+      "id": "avatar:devin.png",
+      "kind": "avatar",
+      "label": "devin",
+      "sha256": "46ce750cbfef875e22b6d03e6a4b6562853e7877e0f212574ab988a7dab8c7d8"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/dots.png",
       "id": "avatar:dots.png",
       "kind": "avatar",
@@ -76,6 +118,20 @@
       "kind": "avatar",
       "label": "DeepSeek",
       "sha256": "df94e255c16abe6ded5c3d312aa5e17fa8b01522038266a6d4f4e44a5ae83961"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/emdash.png",
+      "id": "avatar:emdash.png",
+      "kind": "avatar",
+      "label": "emdash",
+      "sha256": "89c0f986d4f9e7ea6e74ec4fc236db9d499a3151fb533659d5254e34b633b4fc"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/factory.png",
+      "id": "avatar:factory.png",
+      "kind": "avatar",
+      "label": "factory",
+      "sha256": "dedc0db7d784e537e02714020e2811cac6b4fcb101d0bc023aa6d4e168d16a08"
     },
     {
       "icon": "src/switchboard/slack/avatars/gemini.png",
@@ -99,11 +155,60 @@
       "sha256": "f6c193ca048429215466893418aa8b708f94a8f0b307eff57fb63d94d50b0fc1"
     },
     {
+      "icon": "src/switchboard/slack/avatars/happy.png",
+      "id": "avatar:happy.png",
+      "kind": "avatar",
+      "label": "happy",
+      "sha256": "e04144ba93c097ad12b2904cd61c2b172f8d2f1be53ad42bfccb2097c781ee3c"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/herdr.png",
+      "id": "avatar:herdr.png",
+      "kind": "avatar",
+      "label": "herdr",
+      "sha256": "1e3fdb3adec9aa1ad72ab4e34847fad379c3497f2981039bc22c0ebd128fc646"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/hoplite.png",
+      "id": "avatar:hoplite.png",
+      "kind": "avatar",
+      "label": "hoplite",
+      "sha256": "29acd88690d5a7a393bb8efe5edf08e64325eebb8e60b7a80edb225b0086104f"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/maestro.png",
+      "id": "avatar:maestro.png",
+      "kind": "avatar",
+      "label": "maestro",
+      "sha256": "69dd3c62e02f7c40f9b094c957c2fd6a419f153871e818f2bd7521cd7784d742"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/monocode.png",
+      "id": "avatar:monocode.png",
+      "kind": "avatar",
+      "label": "monocode",
+      "sha256": "75d7f03c14c8d8da18abd947459d65031415c625a7ffa7b234fb7ecb4dc38cea"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/multica.png",
+      "id": "avatar:multica.png",
+      "kind": "avatar",
+      "label": "multica",
+      "sha256": "3aa7fb20030380266c4ed970531a7a736e7126683496e0a51e7db9f511cd90c9"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/muse.png",
       "id": "avatar:muse.png",
       "kind": "avatar",
       "label": "Muse",
       "sha256": "982c25b5647618d5e0ad3bd2b153e7b8da118941e0082c4366169a40b9f865b6"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/openchamber.png",
+      "id": "avatar:openchamber.png",
+      "kind": "avatar",
+      "label": "openchamber",
+      "sha256": "c02da869d00c798d3c35565a141c1f9277e0e6a2db6fde176ed02e21cf69497e"
     },
     {
       "icon": "src/switchboard/slack/avatars/openclaw.png",
@@ -120,6 +225,20 @@
       "sha256": "9795bcdbd1c5816a5e6ba20504d3b96b5d3117a110f264b637c5a07955ebbcd5"
     },
     {
+      "icon": "src/switchboard/slack/avatars/orchestrator.png",
+      "id": "avatar:orchestrator.png",
+      "kind": "avatar",
+      "label": "orchestrator",
+      "sha256": "707bd8b19c201203215d6d95719eac31115e09d75b3cae98ff51eb14ad56e9e2"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/paradev.png",
+      "id": "avatar:paradev.png",
+      "kind": "avatar",
+      "label": "paradev",
+      "sha256": "265ed8a65f28d39a641fbe3e88dfad14e57975f1732b541149b39b255c58b75c"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/paseo.png",
       "id": "avatar:paseo.png",
       "kind": "avatar",
@@ -127,11 +246,32 @@
       "sha256": "589cf638dfcc7739d6aee372091a3074efddd9af7eaca0be29ba236b64103e6e"
     },
     {
+      "icon": "src/switchboard/slack/avatars/rex.png",
+      "id": "avatar:rex.png",
+      "kind": "avatar",
+      "label": "rex",
+      "sha256": "210aa0395995e1772832a242962a9057f177c3b586ee9183d595baf929e8356d"
+    },
+    {
       "icon": "src/switchboard/slack/avatars/swb.png",
       "id": "avatar:swb.png",
       "kind": "avatar",
       "label": "SwB",
       "sha256": "71acadd309cd259c932802e147a8788c19076bbb0af9be7eb82f3c2ffcce68bc"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/tembo.png",
+      "id": "avatar:tembo.png",
+      "kind": "avatar",
+      "label": "tembo",
+      "sha256": "a90f552b078f189dfdf0fb40ba4a1a57e900b4a43e697f058bacc8127ead13f4"
+    },
+    {
+      "icon": "src/switchboard/slack/avatars/traycer.png",
+      "id": "avatar:traycer.png",
+      "kind": "avatar",
+      "label": "traycer",
+      "sha256": "e53d48976855ca0512c4ce1b25088fb8b63ccb16aae08fb8e112640ecd9e40a9"
     },
     {
       "block_kind": "sink",

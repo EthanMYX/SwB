@@ -2,12 +2,12 @@ import { useQueries, useQuery } from "@tanstack/react-query"
 import { Check } from "lucide-react"
 import { toast } from "sonner"
 import captain from "../../../../site/public/marks/captain.webp?no-inline"
-import { selectCodingAgents, setupChoices } from "../../../../site/lib/setup-picker"
+import { appGroups as siteAppGroups } from "../../../../site/lib/app-groups"
+import { setupChoices } from "../../../../site/lib/setup-picker"
 import { personalizeSwb, siteUrl } from "../../../../site/lib/urls"
-import { connectionGroup, isConnectionPlatform } from "@/app/navigation"
+import { isConnectionPlatform } from "@/app/navigation"
 import { LogoTile } from "@/components/logo-tile"
 import { appGroups } from "@/i18n/app-groups"
-import { agentToolNames, type AgentTool } from "@/lib/agent-identity"
 import { isObject, requestJson } from "@/lib/api"
 import { connectionQuery } from "@/lib/connections"
 import { useLocale, useT } from "../../i18n"
@@ -15,20 +15,12 @@ import type { Locale } from "../../i18n/locales"
 import type { Agent } from "./data"
 
 const connectionPlatforms = setupChoices.flatMap(({ id }) => isConnectionPlatform(id) ? [id] : [])
-const sharedChoiceIds = new Set<string>(setupChoices.map(({ id }) => id))
-const choices = [
-  ...setupChoices,
-  ...(Object.keys(agentToolNames) as AgentTool[])
-    .filter(id => !sharedChoiceIds.has(id))
-    .map(id => ({ id, mark: id, name: agentToolNames[id], prompt: id })),
-]
-const agentManagers: string[] = ["capy-captain", "orca", "conductor", "paseo"]
+const groupEntries = { firstPartyAgents: siteAppGroups.firstParty, thirdPartyAgents: siteAppGroups.thirdParty, chatPlatformsEvents: siteAppGroups.chatEvents }
 const choiceGroups = appGroups.map(group => ({
   group,
-  choices: choices.filter(({ id, prompt }) => group === (isConnectionPlatform(id) ? connectionGroup(id)
-    : agentManagers.includes(id) ? "agentManagers" : id === "amp" || prompt === "coding-agent" ? "codingAgents" : "assistants"))
-    .sort((a, b) => group === "agentManagers" ? agentManagers.indexOf(a.id) - agentManagers.indexOf(b.id) : 0),
+  choices: groupEntries[group].map(([name, slug, mark, prompt]) => ({ id: prompt === "webhook" ? prompt : slug, mark, name, prompt })),
 }))
+type Choice = (typeof choiceGroups)[number]["choices"][number]
 
 function setupDocs(prompt: string, origin: string, version: string, locale: Locale) {
   const prefix = locale === "en" ? "" : `/${locale}`
@@ -57,12 +49,11 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
       && (connection.data.platform !== "webhook" || connection.data.details?.webhooks.length)) registered.add(connection.data.platform)
   }
 
-  async function copy({ id, prompt }: (typeof choices)[number]) {
+  async function copy({ prompt }: Choice) {
     const text = setup.data?.prompts[prompt]
     if (!text) return
     try {
-      const content = prompt === "coding-agent" ? selectCodingAgents(text, [id]) : text
-      await navigator.clipboard.writeText(personalizeSwb(content.trim(), publicOrigin))
+      await navigator.clipboard.writeText(personalizeSwb(text.trim(), publicOrigin))
       toast.success(t("agents.setup.copied"))
     } catch {
       toast.error(t("agents.setup.copyFailed"))
