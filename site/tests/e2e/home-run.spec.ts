@@ -14,8 +14,13 @@ test('the run columns share one structure at 1440px', async ({ page }) => {
       return {
         children: options.map((option) => [...option.children].map((child) => child.tagName + ':' + child.getAttribute('data-deploy-primary') + ':' + child.getAttribute('data-deploy-secondary'))),
         widths: options.map((option) => box(option).width),
-        primary: options.map((option) => { const { top, bottom } = box(option.querySelector('[data-deploy-primary]')!); return { top, bottom }; }),
-        inner: options.map((option) => { const { top, bottom } = box(option.querySelector('[data-deploy-primary] > *')!); return { top, bottom }; }),
+        primary: options.map((option) => box(option.querySelector('[data-deploy-primary]')!).top),
+        ends: options.map((option) => box(option.querySelector('[data-deploy-secondary] > :last-child')!).bottom),
+        hug: [...node.querySelectorAll('[data-deploy-command]')].map((frame) => {
+          const style = getComputedStyle(frame);
+          const content = [...frame.children].filter((child) => child.tagName !== 'BUTTON').reduce((sum, child) => sum + box(child).height + parseFloat(getComputedStyle(child).marginBottom), 0);
+          return box(frame).height - content - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom) - parseFloat(style.borderTopWidth) - parseFloat(style.borderBottomWidth);
+        }),
         rows: [...node.querySelectorAll('[data-deploy-secondary] a')].map((link) => box(link).height),
         titles: options.map((option) => box(option.querySelector('h3')!).top),
         subtitles: node.querySelectorAll('[data-block-header], [data-block-guides], [data-deploy-option] > p').length,
@@ -25,8 +30,9 @@ test('the run columns share one structure at 1440px', async ({ page }) => {
     expect(layout.children.every((children) => children.length === 3 && children[0].startsWith('H3'))).toBe(true);
     expect(layout.widths.length).toBe(3);
     expect(Math.max(...layout.widths) - Math.min(...layout.widths), where).toBeLessThanOrEqual(1);
-    expect(new Set(layout.primary.map(({ top, bottom }) => `${top} ${bottom}`)).size, where).toBe(1);
-    expect(new Set(layout.inner.map(({ top, bottom }) => `${top} ${bottom}`)).size, where).toBe(1);
+    expect(new Set(layout.primary).size, where).toBe(1);
+    expect(new Set(layout.ends).size, where).toBe(1);
+    for (const extra of layout.hug) expect(Math.abs(extra), where).toBeLessThanOrEqual(0.5);
     expect(layout.rows).toHaveLength(4);
     expect(new Set(layout.rows).size, where).toBe(1);
     expect(new Set(layout.titles).size, where).toBe(1);

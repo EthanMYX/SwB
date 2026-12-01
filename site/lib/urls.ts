@@ -1,6 +1,7 @@
 export const siteUrl = 'https://swb.one';
 export const repository = 'https://github.com/ZhehanZhang/SwB';
 export const releaseBranch = 'release/1.0';
+export const defaultBranch = 'main';
 export const exampleSwbOrigins = ['https://swb.example.com', 'https://swb-your-team.example.net'] as const;
 
 const exampleSwbHosts = exampleSwbOrigins.map((origin) => new URL(origin).host.replaceAll('.', '\\.')).join('|');

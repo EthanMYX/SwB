@@ -55,7 +55,7 @@ agy plugin install /path/to/SwB/integrations/antigravity
 
 Herdr のペインでターミナルエージェントを開いてください。ペインとは、ターミナル内の 1 つの領域です。コンパニオンは、Herdr のソケットからセッションのイベントを受け取ります。ソケットとは、同じデバイス上のプログラム同士が使う接続です。
 
-名前付きのセッションや独自のソケットのパスについては、[Herdr のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/herdr.py#L36-L48)をご覧ください。
+名前付きのセッションや独自のソケットのパスについては、[Herdr のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/herdr.py#L36-L48)をご覧ください。
 
 ```sh
 swb companion connect https://swb.example.com --cap herdr --cap hooks
@@ -109,7 +109,7 @@ swb companion connect https://swb.example.com --cap codex
 opencode serve --hostname 127.0.0.1 --port 4096
 ```
 
-そのサーバーでセッションを開いてください。`SWB_OPENCODE_URL` に、サーバーのローカルアドレスを設定してください。パスワードで保護したサーバーについては、[OpenCode のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/release/1.0/src/switchboard/companion/caps/opencode.py#L225-L228)をご覧ください。
+そのサーバーでセッションを開いてください。`SWB_OPENCODE_URL` に、サーバーのローカルアドレスを設定してください。パスワードで保護したサーバーについては、[OpenCode のコンパニオン設定](https://github.com/ZhehanZhang/SwB/blob/main/src/switchboard/companion/caps/opencode.py#L225-L228)をご覧ください。
 
 ```sh
 SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode

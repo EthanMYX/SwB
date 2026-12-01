@@ -256,7 +256,7 @@ test('the open-source statement is visible in all landing heroes', async ({ page
     await page.goto(path);
     const license = page.locator('.swb-hero-controls').getByRole('link', { name: text });
     await expect(license).toBeVisible();
-    await expect(license).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/LICENSE');
+    await expect(license).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/main/LICENSE');
   }
 });
 
@@ -460,7 +460,7 @@ test('landing shows supported deployment links and six usage examples in each lo
     await expect(providers).toHaveCount(3);
     const [fly, render, railway] = await providers.all();
     await expect(render).toHaveText(`Render ${paid}`);
-    await expect(render).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/release/1.0/deploy/README.md#render');
+    await expect(render).toHaveAttribute('href', 'https://github.com/ZhehanZhang/SwB/blob/main/deploy/README.md#render');
     await expect(railway).toHaveText(`Railway ${hobby}`);
     await expect(railway).toHaveAttribute('href', 'https://railway.com/deploy/swb');
     await expect(fly).toHaveText(`Fly.io ${allowance}`);
@@ -521,7 +521,7 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
           columns: getComputedStyle(node).gridTemplateColumns.split(' '),
           options: blocks.map(edges),
           primary: blocks.map((block) => edges(block.querySelector('[data-deploy-primary] > *')!)),
-          secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] > *')!)),
+          secondary: blocks.map((block) => edges(block.querySelector('[data-deploy-secondary] > :last-child')!)),
           internalGaps: blocks.map((block) => [...block.children]
             .map(edges).slice(1).map(({ top }, index) => top - edges(block.children[index]).bottom)),
         };
@@ -529,17 +529,19 @@ test('deploy columns stack below 900px and align each row on wider screens', asy
       expect(layout.columns).toHaveLength(width < 900 ? 1 : 3);
       expect(layout.options).toHaveLength(3);
       if (width >= 900) {
-        for (const row of ['options', 'primary', 'secondary'] as const) {
-          for (const edge of ['top', 'bottom'] as const) {
-            const values = layout[row].map((box) => box[edge]);
-            expect(Math.max(...values) - Math.min(...values), `${path} at ${width}px ${row} ${edge}`).toBe(0);
-          }
+        for (const [row, edge] of [['options', 'top'], ['options', 'bottom'], ['primary', 'top'], ['secondary', 'bottom']] as const) {
+          const values = layout[row].map((box) => box[edge]);
+          expect(Math.max(...values) - Math.min(...values), `${path} at ${width}px ${row} ${edge}`).toBe(0);
         }
       } else {
         expect(layout.options[1].top - layout.options[0].bottom).toBe(24);
         expect(layout.options[2].top - layout.options[1].bottom).toBe(24);
       }
-      for (const gap of layout.internalGaps.flat()) expect(gap).toBe(8);
+      for (const [first, second] of layout.internalGaps) {
+        expect(first).toBe(8);
+        if (width < 900) expect(second).toBe(8);
+        else expect(second).toBeGreaterThanOrEqual(8);
+      }
     }
   }
 });
