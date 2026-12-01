@@ -28,7 +28,7 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
 
   return (
     <DocsPage toc={toc} full={full} data-swb-toc={hasToc || undefined}
-      breadcrumb={{ className: 'swb-docs-breadcrumb' }} tableOfContent={{ enabled: hasToc }}
+      breadcrumb={{ className: 'swb-docs-breadcrumb', includePage: true }} tableOfContent={{ enabled: hasToc }}
       tableOfContentPopover={{ enabled: hasToc }}
       footer={{ component: (
         <div className={footerStyles.navigation} data-docs-page-navigation>
@@ -46,14 +46,14 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
           <DocsNavigation />
         </div>
         <TranslationNote lang={page.locale ?? 'en'} url={page.url} />
-        {hasAddress && <AddressNote lang={page.locale as Locale} />}
-      </SetAddressScope>
+        {(hasAddress || (latest && start)) && <AddressNote lang={page.locale as Locale} />}
       <DocsBody className="swb-mdx">
         <MDX components={useMDXComponents({
           SetupPrompt: (props) => <SetupPrompt {...props} frozen={!latest} />,
           a: createRelativeLink(versionLoader, { ...page, path: page.path.split('/').slice(1).join('/') }, MdxLink),
         })} />
       </DocsBody>
+      </SetAddressScope>
     </DocsPage>
   );
 }

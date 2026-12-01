@@ -1,10 +1,8 @@
 {
   "pagesIndex": "../get-started",
   "pages": [
-    "---部署 SwB---",
     "../install",
     "../first-run",
-    "---连接你的应用---",
     "../connect"
   ]
 }
