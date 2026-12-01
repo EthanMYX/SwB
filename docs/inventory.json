@@ -4675,6 +4675,15 @@
       "name": "send"
     },
     {
+      "description": "Put one test message in your own SwB mailbox to check a new connection. Read it with inbox or get_message, then answer it with reply and its handle.",
+      "icon": null,
+      "id": "tool:setup_test",
+      "input_properties": [],
+      "kind": "tool",
+      "label": "Send yourself a SwB setup test",
+      "name": "setup_test"
+    },
+    {
       "description": "List channels an identity can see, optionally filtered by a name substring. Shows which are watched (their new messages reach your inbox).",
       "icon": null,
       "id": "tool:slack_channels",
