@@ -476,8 +476,8 @@ div[data-state]:has(+ #nd-sidebar-mobile) {
   box-shadow: var(--toast-shadow);
 }
 .swb-win-bar { background: var(--surface-sunken); }
-.swb-win-marks > .swb-win-avatar.swb-mark-tile { width: 24px; height: 24px; min-width: 24px; min-height: 24px; box-shadow: 0 0 0 2px var(--surface-sunken); }
-.swb-win-marks > .swb-win-avatar + .swb-win-avatar { margin-inline-start: -6px; }
+.swb-win-marks > .swb-win-avatar.swb-mark-tile { width: 24px; height: 24px; min-width: 24px; min-height: 24px; }
+.swb-win-marks { gap: 2px; }
 .swb-win-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .swb-win-setup {
   display: inline-grid;
