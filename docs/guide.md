@@ -61,14 +61,14 @@ Use YAML to grant other agents Slack access.
 Keep credentials in the process environment or a private `.env` file loaded by `swb up` or Compose.
 `swb init` creates an owner key in `.env` and a minimal YAML config. Add a `blocks` mapping to choose blocks in YAML.
 
-Set `SWB_CONFIG` to choose a base file. An explicit `swb up --dir PATH` uses that instance's config and data folders. Default base paths are `config/switchboard.yaml` and `/config/switchboard.yaml`.
+Set `SWB_CONFIG` to choose a base file. An explicit `swb up --dir PATH` uses that instance's config and data folders. Default base paths are `config/swb.yaml` and `/config/swb.yaml`.
 
 An overlay is a private YAML file with settings that override the base file. Set `SWB_OVERLAY` to choose it. The default is `local.yaml` next to the base file. SwB can also find it at `config/local.yaml` or `/config/local.yaml`.
 
 The overlay takes priority over the base file. The base file takes priority over environment settings. Mappings merge. Lists replace. An overlay can also select the `blocks` mapping.
 With `swb up --tunnel`, the active tunnel URL overrides the configured public URL while the tunnel is running.
 
-Use [the full config example](../config/switchboard.example.yaml) as a reference for block policies and routes. Copy
+Use [the full config example](../config/swb.example.yaml) as a reference for block policies and routes. Copy
 [the overlay template](../deploy/overlay.example.yaml) to `config/local.yaml` for host-specific names, IDs and paths.
 Replace any placeholders you use, and leave unused sections out of your private files.
 
@@ -416,8 +416,8 @@ Watch digests carry `external` trust. Each excerpt also uses a trust frame for e
   `sender_rate` (`{count: 5, window_s: 600}`) caps context items per sender,
   and every context item and drop is in the audit log. The top-level `visibility:` section sets `defaults` per kind
   and `resources`; the root page's pills and the `visibility_set` tool flip one resource, and that override wins.
-- **Signed sinks.** A sink with `secret_env` signs each POST: `X-Switchboard-Timestamp` is the Unix time and
-  `X-Switchboard-Signature` is `v1=` plus the hex HMAC-SHA256 of `<timestamp>.<raw body>` with that secret. A
+- **Signed sinks.** A sink with `secret_env` signs each POST: `X-SwB-Timestamp` is the Unix time and
+  `X-SwB-Signature` is `v1=` plus the hex HMAC-SHA256 of `<timestamp>.<raw body>` with that secret. A
   receiver checks the signature and rejects old timestamps. Receivers that can't check one (a Capy automation webhook)
   depend on their URL staying secret.
 - **Out.** The tools are `slack_workspaces`, `slack_channels`, `slack_search`, `slack_history`,
@@ -847,7 +847,7 @@ Use paths inside the container for `SWB_CONFIG` and `SWB_OVERLAY`. For example, 
 
 For a remote deployment, set the public URL and put an HTTPS reverse proxy in front of the server. If you already
 have a Cloudflare Tunnel, set `TUNNEL_TOKEN` in `.env`, configure the tunnel's hostname to forward to
-`http://switchboard:8000`, then run `docker compose --profile tunnel up -d`. After editing `.env`, run
+`http://swb:8000`, then run `docker compose --profile tunnel up -d`. After editing `.env`, run
 `docker compose up -d` again to apply it; a restart alone doesn't load new environment values.
 
 Tests run in the image build (`docker build --target test .`); the channel has its own (`cd channel && bun test`).

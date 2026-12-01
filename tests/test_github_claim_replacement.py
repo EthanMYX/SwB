@@ -107,7 +107,7 @@ def test_github_replace_all_points_to_configuration_for_overrides(make):
     steps = connect(client, {"replace": "all"})["next"]
     assert steps == [{"by": "person", "do": instruction} for instruction in (
         "Change CUSTOM_HOOK_SECRET in .env and restart SwB.",
-        "Change blocks.github.app_id in config/switchboard.yaml and restart SwB.",
+        "Change blocks.github.app_id in config/swb.yaml and restart SwB.",
         "Change CUSTOM_APP_KEY in .env and restart SwB.",
     )]
     assert not core.store.q("SELECT 1 FROM claim_links")

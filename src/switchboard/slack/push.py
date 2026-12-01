@@ -69,7 +69,7 @@ for _logger in ("httpx", "httpcore.connection", "httpcore.http11", "httpcore.htt
 
 
 def sign(secret: str, stamp: str, body: bytes) -> str:
-    """Hex HMAC-SHA256 of "<timestamp>.<body>" with the sink's secret: what X-Switchboard-Signature carries after "v1="."""
+    """Hex HMAC-SHA256 of "<timestamp>.<body>" with the sink's secret: what X-SwB-Signature and X-Switchboard-Signature carry after "v1="."""
     return hmac.new(secret.encode(), stamp.encode() + b"." + body, hashlib.sha256).hexdigest()
 
 
@@ -333,8 +333,9 @@ class WebhookSink:
             headers = {name: value for name, value in headers.items() if name.lower() != stripe_header.lower()}
         elif secret:
             stamp = str(int(time.time()))
-            headers["X-Switchboard-Timestamp"] = stamp
-            headers["X-Switchboard-Signature"] = "v1=" + sign(secret, stamp, body)
+            signature = "v1=" + sign(secret, stamp, body)
+            headers["X-SwB-Timestamp"] = headers["X-Switchboard-Timestamp"] = stamp
+            headers["X-SwB-Signature"] = headers["X-Switchboard-Signature"] = signature
         delay = 1.0
         reason = "retry limit reached"
         for attempt in range(1, self.retries + 1):

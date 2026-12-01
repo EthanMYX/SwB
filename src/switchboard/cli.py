@@ -438,7 +438,7 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
             data = instance_data_dir(env, instance)
             if args.dir is None and not data.is_absolute() and not data.exists():
                 home = instance_data_dir(env, Instance(base))
-                if home.is_absolute() and (home / INSTANCE_DB).is_file():
+                if home.is_absolute() and any((home / name).is_file() for name in (INSTANCE_DB, "switchboard.db")):
                     data = home
             if args.command == "backup":
                 files = {}
@@ -446,7 +446,7 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
                     if path := config_path(None, env, instance=instance):
                         files[CONFIG.as_posix()] = path
                     files[".env"] = base / ".env"
-                out = args.out or data / "backups" / f"switchboard-{utc_stamp()}.tar.gz"
+                out = args.out or data / "backups" / f"swb-{utc_stamp()}.tar.gz"
                 print(f"Backup saved at {write_archive(data, out, files)}.")
             else:
                 restore_archive(args.file, data, base, force=args.force)

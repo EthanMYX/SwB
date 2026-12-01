@@ -101,10 +101,10 @@ def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | 
             raise ToolError("Choose a dot name with letters or digits.")
         config["dots"] = {slug: {"name": dot.strip(), "mailbox": "chatgpt"}}
     if cfg.blocks_from_file:
-        instruction = "Merge this YAML under blocks in config/switchboard.yaml."
+        instruction = "Merge this YAML under blocks in config/swb.yaml."
         snippet = indent(yaml.safe_dump({name: config}, sort_keys=False).rstrip(), "  ")
     else:
-        instruction = "Add this blocks section to config/switchboard.yaml."
+        instruction = "Add this blocks section to config/swb.yaml."
         snippet = yaml.safe_dump({"blocks": {**cfg.blocks, name: config}}, sort_keys=False).rstrip()
     if name == "slack":
         instruction += " Replace T0DEMO0001 with the Slack workspace ID."

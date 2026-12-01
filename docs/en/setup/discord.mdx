@@ -59,7 +59,7 @@ The agent calls `connect(what="discord")`. If needed, it enables Discord. When t
 
 After you save the token, the agent calls `discord_status`. It checks the bot, the Gateway connection and the server. It gives you the invite link from `setup.invite_url`.
 
-The agent configures the server under `blocks.discord.spaces` in `config/switchboard.yaml`. A space points a server to a SwB project. The agent sets `guild_id` and `owner_ids`. To let an agent call `discord_post`, grant it access under `blocks.discord.agents`. Restart SwB after editing the file.
+The agent configures the server under `blocks.discord.spaces` in `config/swb.yaml`. A space points a server to a SwB project. The agent sets `guild_id` and `owner_ids`. To let an agent call `discord_post`, grant it access under `blocks.discord.agents`. Restart SwB after editing the file.
 
 Find the server ID in `discovered.guilds` in `discord_status`. Add the server ID to a space in your config. A space holds the settings for one Discord server.
 

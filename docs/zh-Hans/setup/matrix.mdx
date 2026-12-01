@@ -51,7 +51,7 @@ SwB 通过机器人账号与 Matrix 通信。归属服务器是托管 Matrix 账
 
 保存令牌后，智能体会调用 `matrix_status`。机器人用户 ID 在 `setup.bot_user_id` 中。
 
-智能体会在 `config/switchboard.yaml` 的 `blocks.matrix.spaces` 下配置空间。空间把一组房间对应到一个 SwB 项目。在 `rooms` 中填写房间 ID。在 `owner_ids` 中填写你的 Matrix 用户 ID。编辑文件后重启 SwB。智能体用 `chat_main_set` 为房间选择主要智能体。
+智能体会在 `config/swb.yaml` 的 `blocks.matrix.spaces` 下配置空间。空间把一组房间对应到一个 SwB 项目。在 `rooms` 中填写房间 ID。在 `owner_ids` 中填写你的 Matrix 用户 ID。编辑文件后重启 SwB。智能体用 `chat_main_set` 为房间选择主要智能体。
 
 ```yaml
 blocks:

@@ -35,7 +35,7 @@ from .registrations import Registrations
 from .claims import ClaimError, Claims
 from .chat_routing import RoutingStore
 from .companions import GRANT_CAPABILITIES_STEP, Companions
-from .config import INSTANCE_DB, Config, Instance, load_config, retired_block_warning
+from .config import INSTANCE_DB, Config, migrate_instance_db, Instance, load_config, retired_block_warning
 from .connect import AGENT_RE, Connections
 from .delivery_health import (WAKE_REASONS, close_legacy_deliveries, compact_pickups, delivery_notice_texts, reader_paths,
                               stuck_handles as find_stuck_handles, uncollected_wake_failures, unroutable_reason, waiting_note)
@@ -128,8 +128,8 @@ class Switchboard:
         ensure_private_data_dir(self.data_dir)
         self.clock = clock
         self.http_transport = http_transport
+        db = migrate_instance_db(self.data_dir)
         legacy = self.data_dir / "capy-bridge.db"
-        db = self.data_dir / INSTANCE_DB
         if legacy.exists() and not db.exists():
             for suffix in ("", "-wal", "-shm"):
                 if Path(str(legacy) + suffix).exists():

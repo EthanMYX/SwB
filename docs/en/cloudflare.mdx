@@ -94,7 +94,7 @@ SWB_PUBLIC_URL=https://swb.example.com
 
 If your config contains `public_url`, update it to match.
 
-Add your team's domain and the owner application's audience tag to `config/switchboard.yaml`. The tag tells SwB which application issued the token.
+Add your team's domain and the owner application's audience tag to `config/swb.yaml`. The tag tells SwB which application issued the token.
 
 | Value | Where to find it | Configuration key |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ SwB reads the token from the `Cf-Access-Jwt-Assertion` header first. It uses the
 
 ### Trusted proxies [#trusted-proxies]
 
-A reverse proxy passes requests to SwB. Add its address or dedicated network to `trusted_proxies` in `config/switchboard.yaml`. Use CIDR notation for network ranges, such as `192.0.2.0/24`.
+A reverse proxy passes requests to SwB. Add its address or dedicated network to `trusted_proxies` in `config/swb.yaml`. Use CIDR notation for network ranges, such as `192.0.2.0/24`.
 
 You can also set `SWB_TRUSTED_PROXIES` in `.env`. Separate entries with commas. The YAML setting takes precedence.
 
@@ -126,7 +126,7 @@ Run `docker compose --profile tunnel up -d` to apply the settings with the Compo
 
 Open the tunnel's **Routes** tab. Select **Add route**. Choose **Published application**. Enter your public hostname.
 
-Set **Service URL** to `http://switchboard:8000` for the Compose connector. For a connector on the host, use `http://localhost:8870`. Select **Add route** to save it.
+Set **Service URL** to `http://swb:8000` for the Compose connector. For a connector on the host, use `http://localhost:8870`. Select **Add route** to save it.
 
 ### Check the connection
 
