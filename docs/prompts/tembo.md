@@ -5,16 +5,8 @@ Connect to my SwB server first. Then call `swb_guide` and follow it. Follow my i
 Help me connect Tembo to SwB.
 SwB carries messages and stores shared memory.
 
-Check your channel settings to see which chat apps reach my agent. Show me the list.
-Tell me that my existing chat connections stay the same.
-Keep the existing Telegram bot settings.
-Keep the existing WeChat ClawBot settings and binding.
-Use one active receiver per Telegram bot token.
-Run one WeChat ClawBot instance per binding.
-Pair my agent with SwB over MCP as a separate connection.
-Use MCP Events or a local webhook for notices about new messages.
-If I want a direct Telegram connection to SwB, use a separate bot with a new token.
-Use the Telegram setup guide at https://swb.one/docs/setup/telegram.
+Pair Tembo with SwB over MCP.
+Use MCP Events for notices about new messages.
 
 Pick a short name from the agent and its device. Ask me to approve it, or offer two other candidates.
 Use up to 40 lowercase letters, digits and dashes.
