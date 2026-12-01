@@ -24,8 +24,6 @@
 
 모두 고르세요. 인터페이스를 직접 바이브 코딩하지 않고도 나만의 워크플로를 꾸리세요. 클로즈드 소스든 오픈 소스든, 멋진 연구소와 개발자의 장점을 모두 누리세요.
 
-앱은 MCP(Model Context Protocol)로 SwB 도구를 호출합니다. SwB는 컴패니언을 통해 열린 [Rex](https://swb.one/ko/docs/setup/rex) 창의 에이전트에 작업을 보냅니다.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ko/apps-dark.png"><img src="./docs/assets/readme/ko/apps-light.png" alt="SwB에 연결되는 앱" width="100%"></picture>
 </p>

@@ -24,8 +24,6 @@
 
 全部都能選。不用自己憑感覺寫介面，也能打造你的工作流程。集結出色實驗室和開發者的精華，閉源開源都行。
 
-應用程式透過 Model Context Protocol（MCP）呼叫 SwB 工具。SwB 透過 Companion 把工作傳給開啟的 [Rex](https://swb.one/zh-Hant/docs/setup/rex) 窗格中的代理。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
 </p>

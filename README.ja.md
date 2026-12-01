@@ -24,8 +24,6 @@
 
 全部選べます。自分でインターフェースをノリで作らなくても、自分のワークフローを組み立てられます。クローズドソースでもオープンソースでも、素晴らしいラボや開発者の最良のものを活かせます。
 
-アプリは Model Context Protocol（MCP）を使って SwB のツールを呼び出します。SwB はコンパニオンを通して、開いている [Rex](https://swb.one/ja/docs/setup/rex) のペインで動くエージェントに作業を送ります。
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/ja/apps-dark.png"><img src="./docs/assets/readme/ja/apps-light.png" alt="SwB につながるアプリ" width="100%"></picture>
 </p>
