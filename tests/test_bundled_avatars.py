@@ -14,6 +14,9 @@ def test_bundled_avatars_match_manifest_and_public_routes(make):
     assert set(checksums) == {
         "amp.png", "antigravity.png", "chatgpt.png", "claude-code.png", "conductor.png", "dots.png", "grok-bot.png", "claude.png", "codex.png",
         "dsh.png", "gemini.png", "grok.png", "muse.png", "openclaw.png", "orca.png", "paseo.png", "swb.png",
+        "agent-of-empires.png", "bb.png", "boxes.png", "claude-squad.png", "cmux.png", "devin.png", "emdash.png", "factory.png",
+        "happy.png", "herdr.png", "hoplite.png", "maestro.png", "monocode.png", "multica.png", "openchamber.png", "orchestrator.png",
+        "paradev.png", "rex.png", "tembo.png", "traycer.png",
     }
     assert agent_avatar_url("Muse") == "/avatars/muse.png"
     assert agent_avatar_url("dsh") == "/avatars/dsh.png"

@@ -1,6 +1,26 @@
 import { Bot, Terminal, UserRound, Webhook } from "lucide-react"
 import { useState } from "react"
 import captainMark from "../../../site/public/marks/captain.webp?no-inline"
+import agentOfEmpires from "../../../src/switchboard/slack/avatars/agent-of-empires.png?no-inline"
+import bb from "../../../src/switchboard/slack/avatars/bb.png?no-inline"
+import boxes from "../../../src/switchboard/slack/avatars/boxes.png?no-inline"
+import claudeSquad from "../../../src/switchboard/slack/avatars/claude-squad.png?no-inline"
+import cmux from "../../../src/switchboard/slack/avatars/cmux.png?no-inline"
+import devin from "../../../src/switchboard/slack/avatars/devin.png?no-inline"
+import emdash from "../../../src/switchboard/slack/avatars/emdash.png?no-inline"
+import factory from "../../../src/switchboard/slack/avatars/factory.png?no-inline"
+import happy from "../../../src/switchboard/slack/avatars/happy.png?no-inline"
+import herdr from "../../../src/switchboard/slack/avatars/herdr.png?no-inline"
+import hoplite from "../../../src/switchboard/slack/avatars/hoplite.png?no-inline"
+import maestro from "../../../src/switchboard/slack/avatars/maestro.png?no-inline"
+import monocode from "../../../src/switchboard/slack/avatars/monocode.png?no-inline"
+import multica from "../../../src/switchboard/slack/avatars/multica.png?no-inline"
+import openchamber from "../../../src/switchboard/slack/avatars/openchamber.png?no-inline"
+import orchestrator from "../../../src/switchboard/slack/avatars/orchestrator.png?no-inline"
+import paradev from "../../../src/switchboard/slack/avatars/paradev.png?no-inline"
+import rex from "../../../src/switchboard/slack/avatars/rex.png?no-inline"
+import tembo from "../../../src/switchboard/slack/avatars/tembo.png?no-inline"
+import traycer from "../../../src/switchboard/slack/avatars/traycer.png?no-inline"
 import amp from "../../../src/switchboard/slack/avatars/amp.png?no-inline"
 import matrix from "../../../src/switchboard/marks/matrix.svg?no-inline"
 import capy from "../../../src/switchboard/slack/avatars/capy.png?no-inline"
@@ -45,9 +65,10 @@ const ring = (mark?: string) => cn(mark && darkFill.has(mark) && "[.dark_&]:@mar
   mark && lightFill.has(mark) && "[:root:not(.dark)_&]:@mark-tile:outline [:root:not(.dark)_&]:@mark-tile:-outline-offset-1 [:root:not(.dark)_&]:@mark-tile:outline-black/22")
 const avatars: Record<string, string> = {
   amp, antigravity, capy, chatgpt, "claude-code": claudeCode, claude, codex, conductor, dots, dsh, gemini, grok, "grok-bot": grokBot,
-  muse, openclaw, orca, paseo, swb,
+  muse, openclaw, orca, paseo, swb, "agent-of-empires": agentOfEmpires, bb, boxes, "claude-squad": claudeSquad, cmux, devin, emdash, factory, happy, herdr, hoplite, maestro, monocode, multica, openchamber, orchestrator, paradev, rex, tembo, traycer,
 }
 const aliases = [
+  ["agent-of-empires", "agent-of-empires"], ["bb", "bb"], ["boxes", "boxes"], ["claude-squad", "claude-squad"], ["cmux", "cmux"], ["devin", "devin"], ["emdash", "emdash"], ["factory", "factory"], ["happy", "happy"], ["herdr", "herdr"], ["hoplite", "hoplite"], ["maestro", "maestro"], ["monocode", "monocode"], ["multica", "multica"], ["openchamber", "openchamber"], ["orchestrator", "orchestrator"], ["paradev", "paradev"], ["rex", "rex"], ["tembo", "tembo"], ["traycer", "traycer"],
   ["grok-bot", "grok-bot"], ["grok-routine", "grok-bot"],
   ["claude-code", "claude-code"], ["claude", "claude"], ["anthropic", "claude"], ["grok", "grok"], ["xai", "grok"],
   ["openai", "chatgpt"], ["chatgpt", "chatgpt"], ["dots", "dots"], ["dot", "dots"], ["capy", "capy"], ["captain", "captain"],
