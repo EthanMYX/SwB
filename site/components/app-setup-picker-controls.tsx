@@ -2,7 +2,7 @@
 
 import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { appChoices, appGroups, groupLabels } from '@/lib/app-groups';
+import { appChoices, appGroups, commonApps, commonLabel, groupLabels } from '@/lib/app-groups';
 import { localize, type Locale } from '@/lib/i18n';
 import { setupAliases } from '@/lib/setup-links';
 import { combineSetupPrompts } from '@/lib/setup-picker';
@@ -53,10 +53,11 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
 
   return (
     <div ref={root} data-app-setup-picker className="not-prose min-w-0 scroll-mt-20 space-y-5">
-      {Object.entries(appGroups).map(([group, entries], index) => (
+      {[...Object.entries(appGroups).map(([group, entries], index) => [group, entries, groupLabels[lang][index]] as const),
+        ['common', commonApps, commonLabel[lang]] as const].map(([group, entries, label]) => (
         <section key={group} aria-labelledby={`start-group-${group}`}>
-          <h3 id={`start-group-${group}`} className="mb-2 font-semibold">{groupLabels[lang][index]}</h3>
-          <AppPicker mode="checkbox" label={groupLabels[lang][index]} apps={entries.map(([name, id, mark]) => ({ id, name, mark }))}
+          <h3 id={`start-group-${group}`} className="mb-2 font-semibold">{label}</h3>
+          <AppPicker mode="checkbox" label={label} apps={entries.map(([name, id, mark]) => ({ id, name, mark }))}
             mark={(mark) => <ConnectMark mark={mark} />}
             selected={selection} onChange={(id, checked) => {
               setSelection((previous) => checked ? [...previous, id] : previous.filter((choice) => choice !== id));

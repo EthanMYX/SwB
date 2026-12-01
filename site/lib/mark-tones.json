@@ -125,9 +125,9 @@
     "chroma": 0
   },
   "avatars/herdr.png": {
-    "tone": "none",
-    "luminance": 0.504,
-    "chroma": 0.008
+    "tone": "light",
+    "luminance": 0.656,
+    "chroma": 0.038
   },
   "avatars/hoplite.png": {
     "tone": "none",

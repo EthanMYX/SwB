@@ -40,6 +40,6 @@ test('an old Connect link opens Get started with its known apps selected', async
   await expect(page).toHaveURL((url) => url.pathname === '/docs/get-started' && url.searchParams.get('agents') === 'chatgpt-dots,capy,nope,gemini-cli');
   const picker = page.locator('[data-app-setup-picker]');
   await expect(picker.getByRole('checkbox', { checked: true })).toHaveCount(3);
-  for (const name of ['ChatGPT dots', 'Capy Captains', 'Antigravity CLI']) await expect(picker.getByRole('checkbox', { name, exact: true })).toBeChecked();
+  for (const name of ['ChatGPT dots', 'Capy Captain', 'Antigravity CLI']) await expect(picker.getByRole('checkbox', { name, exact: true })).toBeChecked();
   await expect(picker).toBeInViewport();
 });

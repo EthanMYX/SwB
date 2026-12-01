@@ -224,10 +224,9 @@ def test_connect_checks_the_chosen_dot_in_an_enabled_mailbox_block(make):
     assert connect(client, "dots", choose={"dot": "First Dot"})["state"] == "connected"
     [step] = connect(client, "dots", choose={"dot": "Second Dot"})["next"]
     assert step["by"] == "person" and "dot mailbox" in step["do"]
-    add, restart = connect(client, "dots", choose={"dot": "Third Dot"})["next"]
-    assert "blocks.dots.dots" in add["do"]
-    assert yaml.safe_load(add["snippet"]) == {"third-dot": {"name": "Third Dot", "mailbox": "chatgpt"}}
-    assert restart == {"by": "you", "do": "Restart SwB."}
+    third = connect(client, "dots", choose={"dot": "Third Dot"})
+    assert third["state"] == "connected" and third["target"] == "dots:dot:third-dot" and third["server"] == PUBLIC
+    assert core.store.one("SELECT mailbox FROM dot_targets WHERE slug = 'third-dot'")["mailbox"] == "chatgpt"
 
 
 def test_connect_snippet_keeps_environment_discovered_blocks_after_reload(make):

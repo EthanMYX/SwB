@@ -14,9 +14,13 @@ The target size is 60% of the diameter, with an optical correction of 3% per uni
 
 ## Full-bleed brand art
 
-The mark is brand art on its own brand background, such as a gradient. This covers Amp, Herdr, Maestro and Rex.
+The mark is brand art on its own brand background, such as a gradient. This covers Amp, Herdr, Maestro, Rex and the Capy Captain mark.
 
 The art is inset to 74% of the diameter on its own background. The tolerance is 5 points. The colour threshold is 140, so the gradient counts as background.
+
+## Picker size
+
+The picker shows marks at 24 px on phones and 28 px on wider screens. `sizes` in the JSON lists those sizes. The script also measures each mark at twice each size and fails a mark that drifts from its target there. `files` adds marks outside `site/public/avatars` that the picker and the hero show.
 
 ## Re-cutting
 

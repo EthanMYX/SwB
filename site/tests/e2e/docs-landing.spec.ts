@@ -44,7 +44,7 @@ test('the Get started picker is the one app selector and Connect points to it', 
   await expect(page).toHaveURL('/docs/get-started');
   const picker = page.locator('[data-app-setup-picker]');
   await expect(picker.getByRole('checkbox')).toHaveCount(46);
-  await expect(picker.locator('h3')).toHaveText(['Assistants', 'Terminal agents', 'Agent workspaces', 'Chat platforms', 'Events']);
+  await expect(picker.locator('h3')).toHaveText(['Assistants', 'Coding agents', 'Agent managers', 'Chat platforms', 'Events', 'Connect another app']);
 });
 
 test('ticking apps builds one combined prompt with a guide link per app', async ({ page, context }) => {
@@ -68,7 +68,7 @@ test('ticking apps builds one combined prompt with a guide link per app', async 
   const guides = picker.locator('[data-app-guides] a');
   await expect(guides).toHaveCount(8);
   expect(await guides.evaluateAll((links) => links.map((link) => link.getAttribute('aria-label')))).toEqual(
-    ['Claude Code', 'Orca', 'Herdr', 'Devin', 'Slack', 'Feishu / Lark', 'Matrix', 'iMessage']);
+    ['Claude Code', 'Devin', 'Orca', 'Herdr', 'Slack', 'Feishu / Lark', 'Matrix', 'iMessage']);
   await expect(guides.first()).toHaveAttribute('href', '/docs/setup/claude-code');
   await expect(guides.first()).toHaveAttribute('title', 'Claude Code');
   await copy.click();
