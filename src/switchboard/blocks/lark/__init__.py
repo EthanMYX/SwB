@@ -215,10 +215,16 @@ class LarkBlock(ChatBlock):
         if not self.connected():
             return {"done": done, "next": [{"by": "person", "do": self.missing()[0]}]}
         done.append(f"Connected the {TITLE} bot.")
-        steps = [{"by": "you", "do": step} for step in self.missing()]
-        if steps:
-            steps.insert(0, {"by": "person", "do": "Send a direct message to the bot. Confirm your open ID from the most recent direct chat."})
-        else:
+        unowned = [space for space in self.spaces.values() if not self.owners(space)]
+        owners = [chat["user_id"] for chat in reversed(self._chats.values()) if chat.get("user_id")]
+        steps = [{"by": "you", "do": step} for step in self.missing() if ".owner_ids" not in step]
+        for space in unowned:
+            if owners:
+                steps.append(self.core.registrations.request(principal, block=self.name, kind="owner", label=f"{owners[0]} as the owner of {space.label}",
+                                                             target={"settings": {"spaces": {space.label: {"owner_ids": [owners[0]]}}}}))
+            else:
+                steps.append({"by": "person", "do": "Send a direct message to the bot. Then call connect again."})
+        if not steps:
             steps.extend(await main_setup_step(self.core, principal, self, project, choose))
         return {"done": done, "next": steps, "setup": self.setup()}
 

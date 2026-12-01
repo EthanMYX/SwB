@@ -151,6 +151,19 @@ class MatrixBlock(ChatBlock):
     def owner_hint(self) -> str:
         return "Set owner_ids to your Matrix user ID."
 
+    def space_candidates(self, project: str | None) -> list[dict[str, Any]]:
+        direct = {room for rooms in self._direct.values() for room in rooms}
+        out = []
+        for room in self._members:
+            if room in self._rooms or room in direct or not ROOM_ID.fullmatch(room):
+                continue
+            label = "room-" + re.sub(r"[^a-z0-9]+", "-", room.lower()).strip("-")[:24]
+            out.append({"name": room, "settings": {"spaces": {label: {"rooms": [room], **({"project": project} if project else {})}}}})
+        return out
+
+    def owner_candidates(self) -> list[tuple[str, str | None]]:
+        return [(user, None) for user in reversed(self._direct) if user != self.bot_user_id]
+
     async def connect_steps(self, kind: str, principal: Principal, project: str | None, choose: dict[str, Any] | None) -> dict[str, Any]:
         out = await super().connect_steps(kind, principal, project, choose)
         steps = [step for step in out["next"] if not step.get("optional")]
