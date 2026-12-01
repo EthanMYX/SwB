@@ -33,7 +33,8 @@ def test_boot_renames_legacy_database_with_backup_and_sidecars(tmp_path, caplog)
     with caplog.at_level(logging.INFO, logger="switchboard"):
         assert migrate_instance_db(data) == data / INSTANCE_DB
     assert "Renamed switchboard.db to swb.db." in caplog.messages
-    assert not any(data.glob(f"{LEGACY_INSTANCE_DB}-*")) and not (data / LEGACY_INSTANCE_DB).exists()
+    assert not any(data.glob(f"{LEGACY_INSTANCE_DB}-*"))
+    assert (data / LEGACY_INSTANCE_DB).is_symlink() and (data / LEGACY_INSTANCE_DB).readlink().as_posix() == INSTANCE_DB
     assert _names(data / INSTANCE_DB) == ["Alpha", "Beta"]
     [saved] = data.glob(f"{LEGACY_INSTANCE_DB}.pre-swb-*")
     assert _names(saved) == ["Alpha", "Beta"]
@@ -45,6 +46,25 @@ def test_boot_renames_legacy_database_with_backup_and_sidecars(tmp_path, caplog)
     assert not caplog.messages
     assert len(list(data.glob(f"{LEGACY_INSTANCE_DB}.pre-swb-*"))) == 1
     assert _names(data / INSTANCE_DB) == ["Alpha", "Beta"]
+
+
+def test_rollback_image_opens_the_same_data_through_the_old_name(tmp_path):
+    data = _legacy_data(tmp_path)
+    migrate_instance_db(data)
+    store = Store(data / INSTANCE_DB)
+    try:
+        store.x("INSERT INTO projects(slug, name, created_at, updated_at) VALUES ('gamma', 'Gamma', 1, 1)")
+        assert _names(data / LEGACY_INSTANCE_DB) == ["Alpha", "Beta", "Gamma"]
+    finally:
+        store.close()
+    old = Store(data / LEGACY_INSTANCE_DB)
+    try:
+        old.x("INSERT INTO projects(slug, name, created_at, updated_at) VALUES ('delta', 'Delta', 1, 1)")
+        assert not any(data.glob(f"{LEGACY_INSTANCE_DB}-*"))
+    finally:
+        old.close()
+    assert _names(data / INSTANCE_DB) == ["Alpha", "Beta", "Delta", "Gamma"]
+    assert migrate_instance_db(data) == data / INSTANCE_DB and (data / LEGACY_INSTANCE_DB).is_symlink()
 
 
 def test_boot_keeps_existing_swb_database(tmp_path):

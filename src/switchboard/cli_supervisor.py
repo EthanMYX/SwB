@@ -378,7 +378,7 @@ def _instance_files(data: Path, env: dict[str, str], instance: Instance | None) 
         configs.extend(p.with_name("local.yaml") for p in tuple(configs))
     if instance is not None:
         configs.append(instance.base / ".env")
-    return (*((data / name, True) for name in _DATABASES),
+    return (*((data / name, True) for name in _DATABASES if not (data / name).is_symlink()),
             *((data / name, False) for name in _INSTANCE_KEYS),
             *((p, False) for p in dict.fromkeys(p.absolute() for p in configs)))
 

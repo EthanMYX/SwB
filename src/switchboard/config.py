@@ -446,6 +446,7 @@ def migrate_instance_db(data_dir: Path) -> Path:
         if os.path.exists(f"{legacy}{suffix}"):
             os.replace(f"{legacy}{suffix}", f"{db}{suffix}")
     os.replace(legacy, db)
+    os.symlink(INSTANCE_DB, legacy)
     logging.getLogger("switchboard").info("Renamed %s to %s.", LEGACY_INSTANCE_DB, INSTANCE_DB)
     return db
 
