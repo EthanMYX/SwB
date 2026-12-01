@@ -205,7 +205,7 @@ blocks:
 
 Utilisez le nom d'agent qu'affiche `switchboard_status`. Ajoutez une autorisation pour chaque agent. Reprenez le même libellé d'espace de travail dans l'entrée de l'espace de travail et dans l'autorisation. Pour le manifeste réservé à votre compte, ajoutez `user_only: true` à côté de `team_id`. Retirez `bot` de `identities`. Définissez l'autorisation sur `[user]`.
 
-Redémarrez SwB quand `connect` le demande. L'agent peut vérifier chaque identité Slack avec `slack_workspaces`. Une identité est le bot ou votre compte.
+SwB utilise immédiatement les jetons enregistrés. L'agent peut vérifier chaque identité Slack avec `slack_workspaces`. Une identité est le bot ou votre compte.
 
 ## Identifiants
 

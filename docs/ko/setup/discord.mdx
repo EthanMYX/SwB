@@ -57,7 +57,7 @@ Discord가 토큰을 보여 주는 동안 **Copy**를 클릭하세요. Discord�
 
 토큰을 저장하면 에이전트가 `discord_status`를 호출합니다. 에이전트는 봇, Gateway 연결, 서버를 확인합니다. 그리고 `setup.invite_url`의 초대 링크를 줍니다.
 
-에이전트는 `config/switchboard.yaml`의 `blocks.discord.spaces` 아래에 서버를 설정합니다. 공간은 서버를 SwB 프로젝트에 연결합니다. 에이전트는 `guild_id`와 `owner_ids`를 설정합니다. 에이전트가 `discord_post`를 호출하게 하려면 `blocks.discord.agents` 아래에서 접근 권한을 주세요. 파일을 수정한 뒤 SwB을 다시 시작하세요.
+에이전트가 서버용 승인 링크를 줍니다. 링크를 열고 **Approve**를 선택하세요. SwB이 서버를 공간으로 추가하고, 나를 소유자로 지정하고, 에이전트에게 접근 권한을 줍니다. 공간은 서버를 SwB 프로젝트에 연결합니다. SwB은 공간을 바로 사용합니다.
 
 `discord_status`의 `discovered.guilds`에서 서버 ID를 찾으세요. 설정 파일의 공간에 서버 ID를 추가하세요. 공간에는 Discord 서버 하나의 설정이 들어 있습니다.
 

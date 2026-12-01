@@ -100,7 +100,7 @@ blocks:
         project: demo
 ```
 
-Reinicia SwB después de guardar el secreto del webhook y actualizar las rutas.
+SwB usa el secreto del webhook en cuanto lo guardas. Reinicia SwB después de actualizar las rutas.
 
 El agente llama de nuevo a `connect(what="github")` para obtener los enlaces que falten del App ID o de la clave privada. Para pasar de un token de acceso personal existente a una App, elige `choose={"credential":"app"}`.
 
@@ -126,7 +126,7 @@ En GitHub, abre los ajustes de la app → **Advanced** → **Recent deliveries**
 
 ## Resolver problemas
 
-Si hay un error de firma, sigue [Definir el secreto del webhook](#definir-el-secreto-del-webhook) para generar un secreto nuevo. Escríbelo en los ajustes de la GitHub App. Pide a tu agente que llame a `connect(what="github", choose={"replace":"secret"})`. Guarda el mismo secreto con el enlace de entrega. Reinicia SwB. Envía el evento otra vez desde **Recent deliveries**.
+Si hay un error de firma, sigue [Definir el secreto del webhook](#definir-el-secreto-del-webhook) para generar un secreto nuevo. Escríbelo en los ajustes de la GitHub App. Pide a tu agente que llame a `connect(what="github", choose={"replace":"secret"})`. Guarda el mismo secreto con el enlace de entrega. Envía el evento otra vez desde **Recent deliveries**.
 
 Si `connect` pide permiso de escritura en **Issues**, abre los ajustes de la app → **Permissions & events**. Cambia **Issues** a **Read & write** y acepta el cambio en la instalación.
 
