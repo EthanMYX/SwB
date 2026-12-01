@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom"
 import { toast } from "sonner"
 import { Actor } from "@/components/console/actor"
 import { ConfirmAction } from "@/components/console/confirm-action"
-import { Lamp } from "@/components/console/lamp"
 import { Time } from "@/components/time"
 import { Button } from "@/components/ui/button"
 import { Select } from "@/components/ui/select"
@@ -82,8 +81,7 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
           <Actor identity={identity}>{agent.registered_at && <>{identity && /* i18n-literal */ ", "}<Time value={agent.registered_at} /></>}</Actor>
         </Row>}
         <Row label={t("agents.field.lastSeen")}>
-          <span className="flex items-center gap-2"><Lamp state={agent.state} label={t(agent.state === "on" ? "agents.status.active"
-            : agent.state === "fault" ? "agents.status.needsAttention" : "agents.status.inactive")} /><Time value={agent.last_seen} /></span>
+          {agent.last_seen && <Time value={agent.last_seen} />}
         </Row>
       </Section>
       {(target && current || agent.type === "routine") && <Section title={t("agents.settings.settings")}>
@@ -112,10 +110,10 @@ export function AgentSettings({ agent, detail }: { agent: Agent; detail: AgentDe
       {(removable || detail.keys.length > 0) && <section className="mt-10 border-t pt-4">
         <div className="flex flex-wrap gap-2">
           {removable && <ConfirmAction title={t("agents.routines.confirmRemove", { name: agent.name })} action={t("agents.routines.remove")} onConfirm={() => removeRoutine.mutate()}>
-            <Button variant="destructive" size="sm" disabled={busy}>{t("agents.routines.removeNamed", { name: agent.name })}</Button>
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.routines.removeNamed", { name: agent.name })}</Button>
           </ConfirmAction>}
           {detail.keys.map(key => <ConfirmAction key={key.id} title={t("agents.tokens.confirmRevoke", { id: key.id })} action={t("agents.tokens.revoke")} onConfirm={() => revoke.mutate(key.id)}>
-            <Button variant="destructive" size="sm" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
+            <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" disabled={busy}>{t("agents.tokens.revokeNamed", { id: key.id })}</Button>
           </ConfirmAction>)}
         </div>
       </section>}

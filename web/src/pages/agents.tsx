@@ -219,8 +219,8 @@ export function AgentsPage() {
   return (
     <>
       <div className={detail.data || (id && detail.isPending) ? "hidden pt-2 md:block" : "pt-2"}>
-        <AgentSetup agents={query.data ?? []} />
         <AgentList agents={query.data ?? []} state={state} />
+        <AgentSetup agents={query.data ?? []} />
       </div>
       {id && detail.isPending && (
         <section aria-label={t("agents.details.label")}>

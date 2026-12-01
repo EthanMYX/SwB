@@ -71,7 +71,7 @@ export function AgentSetup({ agents }: { agents: Agent[] }) {
   }
 
   return (
-    <section className="border-b pb-4" aria-labelledby="connect-agent">
+    <section className="mt-10 border-t pt-6" aria-labelledby="connect-agent">
       <h2 id="connect-agent" className="text-heading-md">{t("agents.setup.heading")}</h2>
       {choiceGroups.map(({ group, choices }) => (
         <section key={group} className="mt-4" aria-labelledby={`connect-${group}`}>
