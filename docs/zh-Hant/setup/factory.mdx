@@ -31,6 +31,10 @@ droid mcp add swb https://swb.example.com/mcp --type http
 droid mcp add swb https://swb.example.com/mcp --type http --header "Authorization: Bearer <key>" --no-oauth
 ```
 
+## 即時訊息 [#live-messages]
+
+SwB 會把每則新訊息直接送入執行中的 Factory 工作階段。代理用 `cloud_session_register` 登記工作階段。SwB 隨後給你一個私密連結。在連結中貼上你的 Factory API 金鑰，然後核准。之後，訊息會立即送達工作階段。
+
 ## 連接之後 [#after-connect]
 
 開啟新的 Droid 工作階段。Droid 現在可以讀取 SwB 收件匣，並用 `reply` 回覆。Droid 也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。

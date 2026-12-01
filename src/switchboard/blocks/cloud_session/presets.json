@@ -1,0 +1,61 @@
+{
+  "devin": {
+    "title": "Devin",
+    "url": "https://api.devin.ai/v3/organizations/{account}/sessions/{session}/messages",
+    "body": {
+      "message": "{text}"
+    },
+    "secret": "DEVIN_API_KEY",
+    "key": "Devin API key",
+    "needs": [
+      "account"
+    ]
+  },
+  "tembo": {
+    "title": "Tembo",
+    "url": "https://api.tembo.io/v1/messages",
+    "body": {
+      "sessionId": "{session}",
+      "content": "{text}"
+    },
+    "secret": "TEMBO_API_KEY",
+    "key": "Tembo API key",
+    "needs": []
+  },
+  "factory": {
+    "title": "Factory",
+    "url": "https://api.factory.ai/api/v0/sessions/{session}/messages",
+    "body": {
+      "text": "{text}"
+    },
+    "secret": "FACTORY_API_KEY",
+    "key": "Factory API key",
+    "needs": []
+  },
+  "hoplite": {
+    "title": "Hoplite",
+    "url": "https://api.hoplite.sh/api/threads/{session}/messages",
+    "body": {
+      "content": "{text}"
+    },
+    "secret": "HOPLITE_API_KEY",
+    "key": "Hoplite API key",
+    "needs": []
+  },
+  "boxes": {
+    "title": "boxes.dev",
+    "url": "{url}",
+    "body": {
+      "prompt": "{text}",
+      "target": {
+        "kind": "existing_thread",
+        "threadId": "{session}"
+      }
+    },
+    "secret": "BOXES_AUTOMATION_SECRET",
+    "key": "boxes.dev automation secret",
+    "needs": [
+      "url"
+    ]
+  }
+}

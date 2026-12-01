@@ -50,6 +50,15 @@ Use the same secret to verify Standard Webhooks signatures at the callback.
 Read the message with `get_message`.
 Answer with `reply` and the conversation handle.
 
+## Live messages
+
+SwB posts each new message into your running Tembo session.
+Call `cloud_session_register` with `app="tembo"` and `session` set to the ID of this Tembo session.
+If SwB returns a person step, give me its link.
+I paste the Tembo API key there and approve it.
+Messages for `agent:tembo` then arrive in the session.
+Answer each one with `reply` and its conversation.
+
 ## Check the connection
 
 Call `inbox` from the paired client.
