@@ -161,6 +161,7 @@ class AdeCapability(Capability):
         self._starting: set[tuple[str, str]] = set()
         self._previous: dict[str, dict[str, Session]] = {}
         self._bound: dict[tuple[str, str], dict[str, str]] = {}
+        self._own: dict[tuple[str, str], str] = {}
         self._locks: dict[str, asyncio.Lock] = {}
 
     def available(self) -> str | None:
@@ -180,8 +181,20 @@ class AdeCapability(Capability):
         return next((reason for key, reason in self._unavailable.items() if key.endswith(".json") or key == "config"),
                     self._unavailable_reason)
 
+    async def _caller_session(self, driver: Driver, caller: str) -> str:
+        if driver.caller_session is None or not caller:
+            return ""
+        if (own := self._own.get((driver.name, caller))) is None:
+            command, path = driver.caller_session
+            own = at(await _run(driver, command, {"caller": caller}), path)
+            if not isinstance(own, str) or not LOCAL_SESSION_ID.fullmatch(own) or own.startswith("-"):
+                raise CapabilityError(_FAILED)
+            self._own[driver.name, caller] = own
+        return own
+
     async def _snapshot(self, driver: Driver) -> dict[str, Session]:
         bindings = {"caller": _caller(driver)}
+        own = await self._caller_session(driver, bindings["caller"])
         data = at(await _run(driver, driver.list, bindings), driver.sessions)
         if not isinstance(data, list):
             raise CapabilityError(_FAILED)
@@ -189,7 +202,7 @@ class AdeCapability(Capability):
         for row in data:
             ident, state = at(row, driver.id), at(row, driver.state)
             if (not isinstance(ident, str) or not LOCAL_SESSION_ID.fullmatch(ident) or ident.startswith("-")
-                    or ident == bindings["caller"] or not matches(row, driver.where, bindings)
+                    or ident in (bindings["caller"], own) or not matches(row, driver.where, bindings)
                     or any(at(row, path) in (MISSING, None, "") for path in driver.present)):
                 continue
             bound = {key: at(row, path) for key, path in driver.bind}

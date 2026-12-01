@@ -158,9 +158,9 @@ class Command:
 
 def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> tuple[Command, dict]:
     default, maximum = {"available": (2, 3), "list": (3, 3), "check": (2, 2), "send": (3, 15),
-                        "wait": (3, 5), "read": (3, 5)}[operation]
+                        "wait": (3, 5), "read": (3, 5), "caller_session": (3, 5)}[operation]
     options = {"available": "", "list": "expect", "check": "expect", "send": "stdin expect reply receipt output",
-               "wait": "expect", "read": "expect reply"}[operation]
+               "wait": "expect", "read": "expect reply", "caller_session": "expect"}[operation]
     outputs = {"list": ("json", "lines"), "send": ("json", "none")}.get(operation, ("json",))
     data = _object(value, "argv" + (" reply" if operation == "read" else ""),
                    "timeout " + options + " " + extra + (" output" if len(outputs) > 1 else ""))
@@ -217,12 +217,13 @@ class Driver:
     read: Command | None
     without_caller: tuple[Command, Reply] | None
     bind: tuple[tuple[str, tuple[str, ...]], ...] = ()
+    caller_session: tuple[Command, tuple[str, ...]] | None = None
 
 
 def manifest(raw: bytes) -> Driver:
     _require(len(raw) <= _MAX_FILE, "Manifest is too large.")
     data = _object(json.loads(raw, object_pairs_hook=_unique, parse_constant=invalid_constant), "name available list send",
-                   "caller_env caller_error environment linux_executable check wait read without_caller")
+                   "caller_env caller_error environment linux_executable check wait read without_caller caller_session")
     name = data["name"]
     _require(driver_name(name), "Invalid or reserved driver name.")
     caller = data.get("caller_env", "")
@@ -265,15 +266,22 @@ def manifest(raw: bytes) -> Driver:
         fallback_send, _ = _command(alt["send"], "send", {"session", "text"} | bind.keys())
         _require(fallback_send.receipt is None and fallback_send.reply is None, "A caller fallback needs a separate read.")
         fallback = fallback_send, _reply(alt["reply"], {"session", "text"})
+    own = None
+    if "caller_session" in data:
+        lookup, lookup_fields = _command(data["caller_session"], "caller_session", {"caller"}, "session")
+        _require(caller and "{caller}" in lookup.argv and "session" in lookup_fields,
+                 "A caller session lookup needs a caller argument and a session field.")
+        own = lookup, _path(lookup_fields["session"])
     linux_executable = data.get("linux_executable")
     if "linux_executable" in data:
         _require(_valid_executable(linux_executable)
                  and all(command is None or command.argv[0] == available.argv[0]
-                         for command in (listing, check, send, wait, read, fallback[0] if fallback else None)),
+                         for command in (listing, check, send, wait, read, fallback[0] if fallback else None,
+                                         own[0] if own else None)),
                  "Use one bare or absolute Linux executable for all operations.")
     return Driver(name, available, listing, *(_path(fields[key]) for key in ("sessions", "id", "name", "dir", "state")),
                   states, _conditions(fields.get("where", {}), common), tuple(map(_path, present)),
-                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, fallback, bound)
+                  caller, caller_error, tuple(env), linux_executable, check, send, wait, read, fallback, bound, own)
 
 
 def drivers() -> tuple[dict[str, Driver], dict[str, str]]:

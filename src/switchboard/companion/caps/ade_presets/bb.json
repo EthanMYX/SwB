@@ -16,6 +16,11 @@
     "states": {"pending": "ended", "idle": "idle", "starting": "working", "active": "working",
                "stopping": "working", "error": "blocked"}
   },
+  "caller_session": {
+    "argv": ["bb", "terminal", "show", "{caller}", "--json"],
+    "expect": {"id": "{caller}"},
+    "session": "threadId"
+  },
   "send": {
     "argv": ["bb", "thread", "tell", "{session}", "--mode", "queue", "--message-file", "-", "--json"],
     "stdin": "text",
