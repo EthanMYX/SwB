@@ -22,7 +22,7 @@ export const exchangeCopy = {
   },
   ja: {
     "you": "あなた",
-    "setup": "この連携をセットアップ"
+    "setup": "セットアップ"
   },
 } satisfies Record<Locale, { you: string; setup: string }>;
 
@@ -58,7 +58,7 @@ export const exchangeScenes: ExchangeScene[] = [
   {
     app: 'claude',
     apps: ['claude', 'muse', 'codex'],
-    title: { en: "Claude, Muse and Codex share one decision", 'zh-Hans': "Claude、Muse 和 Codex 共享同一项决策", 'zh-Hant': "Claude、Muse 和 Codex 共用同一項決策", es: "Claude, Muse y Codex comparten una decisión", fr: "Claude, Muse et Codex partagent une décision", de: "Claude, Muse und Codex teilen eine Entscheidung", ko: "Claude, Muse, Codex가 같은 결정을 공유해요", ja: "Claude、Muse、Codex で決定を共有" },
+    title: { en: "Claude, Muse and Codex share one decision", 'zh-Hans': "Claude、Muse 和 Codex 共享同一项决策", 'zh-Hant': "Claude、Muse 和 Codex 共用同一項決策", es: "Claude, Muse y Codex comparten una decisión", fr: "Claude, Muse et Codex partagent une décision", de: "Claude, Muse und Codex teilen eine Entscheidung", ko: "Claude, Muse, Codex가 같은 결정을 공유해요", ja: "Claude、Muse、Codex が共有" },
     messages: [
       ['claude', { en: "We chose Postgres for the project.", 'zh-Hans': "我们决定这个项目用 Postgres。", 'zh-Hant': "我們決定這個專案用 Postgres。", es: "Elegimos Postgres para el proyecto.", fr: "Nous avons choisi Postgres pour le projet.", de: "Wir nehmen Postgres für das Projekt.", ko: "프로젝트에 Postgres를 쓰기로 했어요.", ja: "プロジェクトには Postgres を使うことにしました。" }],
       ['muse', { en: "Saved. It is in my notes too.", 'zh-Hans': "已保存，我的笔记里也有了。", 'zh-Hant': "已儲存，我的筆記裡也有了。", es: "Guardado. Ya está también en mis notas.", fr: "C’est noté, dans mes notes aussi.", de: "Gespeichert. Es steht auch in meinen Notizen.", ko: "저장했어요. 제 노트에도 있어요.", ja: "保存しました。私のメモにも入っています。" }],
@@ -80,7 +80,7 @@ export const exchangeScenes: ExchangeScene[] = [
   {
     app: 'grok-bot',
     apps: ['grok-bot', 'github', 'slack'],
-    title: { en: "Grok Bot triages GitHub issues in Slack", 'zh-Hans': "Grok Bot 在 Slack 中分流 GitHub 议题", 'zh-Hant': "Grok Bot 在 Slack 中分流 GitHub 議題", es: "Grok Bot clasifica issues de GitHub en Slack", fr: "Grok Bot trie les tickets GitHub dans Slack", de: "Grok Bot sortiert GitHub-Issues in Slack", ko: "Grok Bot이 Slack에서 GitHub 이슈를 분류해요", ja: "Grok Bot が GitHub の Issue を振り分け" },
+    title: { en: "Grok Bot triages GitHub issues in Slack", 'zh-Hans': "Grok Bot 在 Slack 中分流 GitHub 议题", 'zh-Hant': "Grok Bot 在 Slack 中分流 GitHub 議題", es: "Grok Bot clasifica issues de GitHub en Slack", fr: "Grok Bot trie les tickets GitHub dans Slack", de: "Grok Bot sortiert GitHub-Issues in Slack", ko: "Grok Bot이 Slack에서 GitHub 이슈를 분류해요", ja: "Grok Bot が Issue を振り分け" },
     messages: [
       ['github', { en: "New issue. The app crashes on start.", 'zh-Hans': "新议题，应用启动时崩溃。", 'zh-Hant': "新議題，應用程式啟動時當機。", es: "Nuevo issue. La app falla al iniciar.", fr: "Nouveau ticket. L’app plante au démarrage.", de: "Neues Issue. Die App stürzt beim Start ab.", ko: "새 이슈예요. 앱이 시작할 때 멈춰요.", ja: "新しい Issue です。起動時にアプリが落ちます。" }],
       ['grok-bot', { en: "Labeled as a bug with high priority.", 'zh-Hans': "已标为缺陷，优先级高。", 'zh-Hant': "已標為錯誤，優先順序高。", es: "Etiquetado como error de prioridad alta.", fr: "Étiqueté comme bug, priorité haute.", de: "Als Bug mit hoher Priorität markiert.", ko: "높은 우선순위 버그로 표시했어요.", ja: "優先度の高いバグとしてラベルを付けました。" }],

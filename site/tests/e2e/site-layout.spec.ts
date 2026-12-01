@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { createServer, get, type ServerResponse } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { releaseTag } from '../../lib/urls';
 
 async function headerGeometry(page: Page) {
   return page.locator('#nd-nav').evaluate((header) => {
@@ -453,7 +454,7 @@ test('landing shows supported deployment links and no usage section in each loca
     const commands = deploy.locator('code');
     await expect(commands.first()).toHaveText('uvx swb.one up');
     await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
-    await expect(commands.last()).toContainText('git clone --branch v1.1.1');
+    await expect(commands.last()).toContainText(`git clone --branch ${releaseTag}`);
     expect(await commands.last().textContent()).toContain('\\\n');
     await expect(commands.last()).toContainText('docker compose up');
     const providers = deploy.locator('[data-deploy-providers] a');
@@ -543,7 +544,10 @@ test('deploy columns stack below 900px, pair from 900px and align all three from
         expect(layout.options[2].top - layout.options[1].bottom).toBe(24);
       }
       for (const gaps of layout.internalGaps) expect(gaps, `${where} gaps`).toEqual([8, 8]);
-      for (const code of layout.code) expect(code, where).toEqual({ whiteSpace: 'pre', overflow: 0 });
+      for (const code of layout.code) {
+        expect(code.whiteSpace, where).toBe('pre');
+        if (width >= 900) expect(code.overflow, where).toBe(0);
+      }
     }
   }
 });

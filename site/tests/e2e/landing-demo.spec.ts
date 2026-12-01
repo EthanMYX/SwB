@@ -8,7 +8,10 @@ const TYPING = 700;
 const FIRST = 600;
 const sendAt = (turn: number) => FIRST + TYPING + turn * BEAT;
 const counts = (page: Page) => page.locator('.swb-win-live').evaluateAll((nodes) => nodes.map((node) => node.querySelectorAll('.swb-win-message').length));
-const inView = (page: Page) => page.locator('.swb-exchange').evaluate((node) => node.scrollIntoView({ block: 'center' }));
+const inView = async (page: Page) => {
+  await page.locator('.swb-exchange').evaluate((node) => node.scrollIntoView({ block: 'center' }));
+  await expect(page.locator('.swb-exchange[data-playing]')).toHaveCount(1);
+};
 
 
 function firstMessageGaps(windows: Element[]) {
@@ -23,7 +26,7 @@ test.describe('server-rendered demo', () => {
     await page.goto('/');
     const windows = page.locator('.swb-win');
     await expect(windows).toHaveCount(exchangeScenes.length);
-    await expect(windows.first().locator('.swb-win-live .swb-win-message')).toBeVisible();
+    await expect(windows.first().locator('.swb-win-live .swb-win-message').first()).toBeVisible();
     expect(await windows.evaluateAll(firstMessageGaps)).toEqual(Array(exchangeScenes.length).fill(10));
   });
 });
@@ -90,7 +93,8 @@ test('Simplified Chinese dark landing at 1024px has zero page-wide CLS at load a
   await inView(page);
   const transcript = windows.first().locator('.swb-win-live');
   const messages = transcript.locator('.swb-win-message');
-  await page.clock.runFor(sendAt(exchangeScenes.length * 3) + 100);
+  await expect(messages).toHaveCount(4);
+  await page.clock.runFor(sendAt(0) + 100);
   await expect(messages).toHaveCount(5);
   await expect(messages.last().locator('p:last-child')).toHaveText(exchangeScenes[0].messages[0][1]['zh-Hans']);
   await expect.poll(() => transcript.evaluate((node) => node.scrollTop)).toBeGreaterThan(0);
@@ -104,7 +108,7 @@ test('the grid sends one message per beat, one window at a time, after a typing 
   await inView(page);
   await page.clock.runFor(250);
   let previous = await counts(page);
-  expect(previous).toEqual(Array(exchangeScenes.length).fill(1));
+  expect(previous).toEqual(exchangeScenes.map(({ messages }) => messages.length));
   await expect(page.locator('.swb-win-typing')).toHaveCount(0);
   let elapsed = 250;
   for (let turn = 0; turn < exchangeScenes.length * 2; turn++) {
@@ -131,16 +135,20 @@ test('the grid pauses off screen and in a hidden tab', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
   await page.goto('/');
-  await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 320 });
+  await page.evaluate(() => scrollTo(0, 0));
+  await expect(page.locator('.swb-exchange[data-playing]')).toHaveCount(0);
   await page.clock.runFor(BEAT * 8);
-  expect(await counts(page)).toEqual(Array(exchangeScenes.length).fill(1));
+  const full = exchangeScenes.map(({ messages }) => messages.length);
+  expect(await counts(page)).toEqual(full);
   await inView(page);
   await page.clock.runFor(sendAt(0) + 50);
-  expect((await counts(page))[0]).toBe(2);
+  expect((await counts(page))[0]).toBe(full[0] + 1);
   await page.evaluate(() => {
     Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
     document.dispatchEvent(new Event('visibilitychange'));
   });
+  await expect(page.locator('.swb-exchange[data-playing]')).toHaveCount(0);
   const paused = await counts(page);
   await page.clock.runFor(BEAT * 8);
   expect(await counts(page)).toEqual(paused);
@@ -149,7 +157,7 @@ test('the grid pauses off screen and in a hidden tab', async ({ page }) => {
     document.dispatchEvent(new Event('visibilitychange'));
   });
   await page.clock.runFor(BEAT + 50);
-  expect((await counts(page))[1]).toBe(2);
+  expect((await counts(page))[1]).toBe(full[1] + 1);
 });
 
 test('demo grid changes from one to two to three columns at 900px and 1280px', async ({ page }) => {
@@ -162,31 +170,32 @@ test('demo grid changes from one to two to three columns at 900px and 1280px', a
   }
 });
 
-test('new messages fade and rise 8px, and earlier messages glide up only on overflow', async ({ page }) => {
+test('every window starts full, then new messages fade and rise 8px while the oldest glide out', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.clock.install();
   await page.goto('/');
   await inView(page);
   const body = page.locator('.swb-win-live').first();
-  await page.clock.runFor(sendAt(0) + 10);
   const messages = body.locator('.swb-win-message');
-  await expect(messages).toHaveCount(2);
-  const entry = await messages.last().evaluate((message) => {
-    const track = message.getAnimations()[0].effect as KeyframeEffect;
-    return { start: track.getKeyframes()[0], duration: track.getTiming().duration };
-  });
-  expect(entry).toMatchObject({ duration: 350, start: { opacity: '0', transform: 'translateY(8px)', easing: 'ease-out' } });
-
-  await page.clock.runFor(sendAt(exchangeScenes.length * 2) - sendAt(0));
-  await expect(messages).toHaveCount(4);
+  await expect(messages).toHaveCount(exchangeScenes[0].messages.length);
   expect(await body.evaluate((node) => node.scrollTop)).toBe(0);
+  const fill = await page.locator('.swb-win-live').evaluateAll((bodies) => bodies.map((node) => {
+    const last = [...node.querySelectorAll('.swb-win-message')].at(-1)!.getBoundingClientRect().bottom;
+    return node.getBoundingClientRect().bottom - last;
+  }));
+  for (const gap of fill) expect(gap).toBeLessThanOrEqual(48);
   const positions = body.evaluate((node) => new Promise<number[]>((resolve) => {
     const samples: number[] = [];
     node.addEventListener('scroll', () => samples.push(node.scrollTop));
     node.addEventListener('scrollend', () => resolve(samples), { once: true });
   }));
-  await page.clock.runFor(exchangeScenes.length * BEAT);
-  await expect(messages).toHaveCount(5);
+  await page.clock.runFor(sendAt(0) + 10);
+  await expect(messages).toHaveCount(exchangeScenes[0].messages.length + 1);
+  const entry = await messages.last().evaluate((message) => {
+    const track = message.getAnimations()[0].effect as KeyframeEffect;
+    return { start: track.getKeyframes()[0], duration: track.getTiming().duration };
+  });
+  expect(entry).toMatchObject({ duration: 350, start: { opacity: '0', transform: 'translateY(8px)', easing: 'ease-out' } });
   const samples = await positions;
   const bottom = samples.at(-1)!;
   expect(bottom).toBeGreaterThan(0);
@@ -219,7 +228,7 @@ test('every demo window links to setup for exactly its apps in each locale', asy
     expect(new Set([app, ...messages.flatMap(([speaker]) => speaker === 'you' ? [] : [speaker])])).toEqual(new Set(apps));
     expect(setupIdsFrom(apps)).toHaveLength(apps.length);
   }
-  for (const [prefix, label, lang] of [['', 'Set this up', 'en'], ['/zh-Hans', '设置这个场景', 'zh-Hans'], ['/ja', 'この連携をセットアップ', 'ja']] as const) {
+  for (const [prefix, label, lang] of [['', 'Set this up', 'en'], ['/zh-Hans', '设置这个场景', 'zh-Hans'], ['/ja', 'セットアップ', 'ja']] as const) {
     await page.goto(`${prefix}/`);
     for (const { app, apps, title } of exchangeScenes) {
       const window = page.locator(`[data-exchange-window="${app}"]`);

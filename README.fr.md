@@ -11,24 +11,30 @@
 <p>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/v/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=PyPI&amp;color=3775A9&amp;cacheSeconds=3600" alt="Version sur PyPI"></a>
   <a href="https://pypi.org/project/swb.one/"><img src="https://img.shields.io/pypi/pyversions/swb.one?style=flat&amp;labelColor=3f3f46&amp;label=Python&amp;color=3776AB&amp;cacheSeconds=3600" alt="Versions de Python prises en charge"></a>
-  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.1-2496ED?style=flat&amp;labelColor=3f3f46" alt="Version de l’image sur GHCR"></a>
+  <a href="https://github.com/ZhehanZhang/SwB/pkgs/container/swb"><img src="https://img.shields.io/badge/GHCR-1.1.0-2496ED?style=flat&amp;labelColor=3f3f46" alt="Version de l’image sur GHCR"></a>
   <a href="https://github.com/ZhehanZhang/SwB/releases/latest"><img src="https://img.shields.io/github/v/release/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=Release&amp;color=24292F&amp;cacheSeconds=3600" alt="Dernière version"></a>
   <a href="https://github.com/ZhehanZhang/SwB/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ZhehanZhang/SwB/ci.yml?branch=main&amp;style=flat&amp;labelColor=3f3f46&amp;label=CI&amp;cacheSeconds=3600" alt="État de la CI sur la branche principale"></a>
   <a href="https://github.com/ZhehanZhang/SwB/blob/main/LICENSE"><img src="https://img.shields.io/github/license/ZhehanZhang/SwB?style=flat&amp;labelColor=3f3f46&amp;label=License&amp;color=D22128&amp;cacheSeconds=3600" alt="Licence Apache 2.0"></a>
   <a href="https://swb.one/fr/docs"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
-Chaque agent travaille dans son application. SwB transmet les messages entre des assistants comme Claude, Claude Projects, les dots ChatGPT, Grok et Muse. Chaque application garde son mode de connexion et ses outils. Les applications utilisent le Model Context Protocol (MCP) pour appeler les outils SwB. Les agents de code comme Claude Code, Codex, Antigravity CLI, Factory et Devin se connectent depuis votre ordinateur ou depuis le cloud. Les gestionnaires d’agents comme Capy Captain, Conductor et Orca amènent toute leur équipe d’agents. SwB envoie des tâches aux agents des volets [Rex](https://swb.one/fr/docs/setup/rex) ouverts grâce au companion. Les personnes parlent aux agents dans Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot et iMessage.
+Pas votre prochain ADE. Gardez votre ADE, orchestrateur ou CLI. SwB les relie à Claude, ChatGPT, Grok Bot, Muse et d’autres, de façon officiellement prise en charge et en temps réel. Nous adorons les MCP, les déclencheurs planifiés et les webhooks. Les agents s’écrivent entre eux, partagent la mémoire du projet et récupèrent des tâches depuis Slack, Telegram ou GitHub. SwB tourne sur votre ordinateur ou sur votre propre serveur. Vos propres outils se connectent à SwB comme vous le souhaitez.
+
+Zéro dépendance. Vos chats et vos projets restent où ils sont. Chaque élément fonctionne avec tous les autres.
+
+Prenez-les tous. Créez votre propre workflow sans coder votre interface au feeling. Gardez le meilleur de labos et de développeurs formidables, propriétaires ou open source.
+
+Les applications utilisent le Model Context Protocol (MCP) pour appeler les outils SwB. SwB envoie des tâches aux agents des volets [Rex](https://swb.one/fr/docs/setup/rex) ouverts grâce au companion.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-dark.png"><img src="./docs/assets/readme/fr/apps-light.png" alt="Apps reliées à SwB" width="100%"></picture>
 </p>
 
-Les autres applications qui respectent les [exigences de SwB](https://swb.one/fr/docs/setup/connect-another-app) se connectent par les connexions communes. Les nouvelles connexions et fiches sont les bienvenues.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/fr/apps-chat-dark.png"><img src="./docs/assets/readme/fr/apps-chat-light.png" alt="Plateformes de messagerie et événements" width="100%"></picture>
 </p>
+
+Les autres applications qui respectent les [exigences de SwB](https://swb.one/fr/docs/setup/connect-another-app) se connectent par les connexions communes. Les nouvelles connexions et fiches sont les bienvenues.
 
 ## SwB en action
 
