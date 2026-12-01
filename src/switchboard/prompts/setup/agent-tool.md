@@ -3,7 +3,7 @@ Connect to my SwB server first. Then call `swb_guide` and follow it. Follow my i
 Help me connect my app to SwB.
 SwB carries messages and stores shared memory.
 
-Ask me which chat apps already reach my agent.
+Check your channel settings to see which chat apps reach my agent. Show me the list.
 Tell me that my existing chat connections stay the same.
 Keep the existing Telegram bot settings.
 Keep the existing WeChat ClawBot settings and binding.

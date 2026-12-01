@@ -8,7 +8,7 @@ Send a `User-Agent` header that names your app in each HTTP request to SwB.
 
 For a new local SwB server, follow **This computer** at https://swb.one/prompts/deploy.md.
 
-Use `http://localhost:8870` if the client runs on the SwB computer. Use the port shown at startup. Use my public HTTPS address if the client runs elsewhere.
+Use `http://localhost:8870` if the client runs on the SwB computer. Use the port shown at startup. Use `https://swb.example.com` if the client runs elsewhere.
 
 ## Owner client
 
