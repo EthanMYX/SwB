@@ -26,7 +26,8 @@ KEY_ENV_PREFIX = "SWB_KEY_"
 MIN_KEY_LEN = 24
 INSTANCE_CONFIG = Path("config/swb.yaml")
 LEGACY_INSTANCE_CONFIG = Path("config/switchboard.yaml")
-INSTANCE_DB = "switchboard.db"
+INSTANCE_DB = "swb.db"
+LEGACY_INSTANCE_DB = "switchboard.db"
 CONFIG_PATHS = (INSTANCE_CONFIG, LEGACY_INSTANCE_CONFIG, Path("/config/swb.yaml"), Path("/config/switchboard.yaml"))
 DEFAULT_HOST = "127.0.0.1"
 DEFAULT_PORT = "8870"
@@ -424,9 +425,29 @@ def _data_paths(env: Mapping[str, str], raw: Mapping[str, Any], instance: Instan
     if not instance.explicit and not has_config:
         return (home_data if instance.bare_home else Path("data")), None
     data = instance.base / "data"
-    if not instance.explicit and not os.path.lexists(data) and (home_data / INSTANCE_DB).is_file():
+    if not instance.explicit and not os.path.lexists(data) and any((home_data / name).is_file() for name in (INSTANCE_DB, LEGACY_INSTANCE_DB)):
         return home_data, data
     return data, None
+
+
+def migrate_instance_db(data_dir: Path) -> Path:
+    db, legacy = data_dir / INSTANCE_DB, data_dir / LEGACY_INSTANCE_DB
+    if db.exists() or not legacy.is_file():
+        return db
+    import sqlite3
+    from contextlib import closing
+    from datetime import datetime, timezone
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    with closing(sqlite3.connect(legacy)) as source, closing(sqlite3.connect(data_dir / f"{LEGACY_INSTANCE_DB}.pre-swb-{stamp}")) as copy:
+        source.backup(copy)
+        copy.execute("PRAGMA journal_mode=DELETE")
+        source.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    for suffix in ("-wal", "-shm"):
+        if os.path.exists(f"{legacy}{suffix}"):
+            os.replace(f"{legacy}{suffix}", f"{db}{suffix}")
+    os.replace(legacy, db)
+    logging.getLogger("switchboard").info("Renamed %s to %s.", LEGACY_INSTANCE_DB, INSTANCE_DB)
+    return db
 
 
 def instance_data_dir(env: Mapping[str, str], instance: Instance) -> Path:

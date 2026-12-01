@@ -320,7 +320,7 @@ class GitHubBlock(Block):
         self.http = aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=15))
         self.api.http = httpx.AsyncClient(base_url=API_URL, timeout=10, transport=self.core.http_transport,
                                           headers={"Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2026-03-10",
-                                                   "User-Agent": "Switchboard-GitHub"})
+                                                   "User-Agent": "SwB-GitHub"})
         self.core.spawn(self._recover_deliveries())
         for sink in self.sinks.values():
             self.core.spawn(sink.run(self.http))

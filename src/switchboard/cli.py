@@ -446,7 +446,7 @@ def main(argv: list[str] | None = None, *, background: bool = False) -> None:
                     if path := config_path(None, env, instance=instance):
                         files[CONFIG.as_posix()] = path
                     files[".env"] = base / ".env"
-                out = args.out or data / "backups" / f"switchboard-{utc_stamp()}.tar.gz"
+                out = args.out or data / "backups" / f"swb-{utc_stamp()}.tar.gz"
                 print(f"Backup saved at {write_archive(data, out, files)}.")
             else:
                 restore_archive(args.file, data, base, force=args.force)

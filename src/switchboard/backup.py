@@ -13,7 +13,7 @@ from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 from . import __version__
-from .config import INSTANCE_CONFIG, INSTANCE_DB
+from .config import INSTANCE_CONFIG, INSTANCE_DB, LEGACY_INSTANCE_DB
 from .sealed import check_sealed_keys
 
 DATABASES = (INSTANCE_DB, "slack.db")
@@ -96,9 +96,8 @@ def snapshot_data_dir(data_dir: Path, dest_dir: Path) -> Path:
     """Save the data and its keys in a new private folder."""
     if any(dest_dir.resolve().is_relative_to((data_dir / name).resolve()) for name in DATA_TREES):
         raise BackupError("Save the snapshot outside the SwB mirror folders.")
-    source = data_dir / INSTANCE_DB
-    if not source.is_file():
-        source = data_dir / LEGACY_DB
+    source = next((data_dir / name for name in (INSTANCE_DB, LEGACY_INSTANCE_DB, LEGACY_DB) if (data_dir / name).is_file()),
+                  data_dir / INSTANCE_DB)
     if not source.is_file():
         raise BackupError(f"Find the SwB database in {data_dir} before you make a backup.")
     dest_dir.mkdir(mode=0o700, parents=True)
@@ -144,7 +143,7 @@ def _allowed_path(name: str, *, directory: bool = False) -> bool:
         return directory or len(path.parts) > 1
     if directory:
         return path == PurePosixPath(INSTANCE_CONFIG.parent.as_posix())
-    return name in (MANIFEST, *DATABASES, *DATA_FILES, *INSTANCE_FILES)
+    return name in (MANIFEST, LEGACY_INSTANCE_DB, *DATABASES, *DATA_FILES, *INSTANCE_FILES)
 
 
 def _verify_snapshot(root: Path) -> dict:
@@ -155,7 +154,7 @@ def _verify_snapshot(root: Path) -> dict:
         version, generation, files = manifest["version"], manifest["schema_generation"], manifest["files"]
         if not isinstance(version, str) or type(generation) is not int or generation < 0 or not isinstance(files, dict):
             raise ValueError
-        if INSTANCE_DB not in files:
+        if INSTANCE_DB not in files and LEGACY_INSTANCE_DB not in files:
             raise ValueError
     except (FileNotFoundError, KeyError, TypeError, ValueError):
         raise BackupError("Use a snapshot with a valid manifest.") from None
@@ -228,7 +227,8 @@ def _install_files(root: Path, sources: dict[str, Path | None]):
 def restore_data_dir(snapshot_dir: Path, data_dir: Path) -> None:
     """Install a verified snapshot in a stopped instance."""
     manifest = _verify_snapshot(snapshot_dir)
-    with closing(_read_database(snapshot_dir / INSTANCE_DB)) as database:
+    instance_db = snapshot_dir / (INSTANCE_DB if INSTANCE_DB in manifest["files"] else LEGACY_INSTANCE_DB)
+    with closing(_read_database(instance_db)) as database:
         check_sealed_keys(database, snapshot_dir)
         stamped_version, generation = database_stamp(database)
     if generation != manifest["schema_generation"]:
@@ -237,12 +237,12 @@ def restore_data_dir(snapshot_dir: Path, data_dir: Path) -> None:
     if running and stamped[:1] > running[:1]:
         raise BackupError("Upgrade SwB to the database's major version before you restore it.")
     sources: dict[str, Path | None] = {}
-    for database in (LEGACY_DB, *DATABASES):
+    for database in (LEGACY_DB, LEGACY_INSTANCE_DB, *DATABASES):
         for suffix in ("-wal", "-shm", "-journal"):
             sources[database + suffix] = None
-    sources[LEGACY_DB] = None
+    sources[LEGACY_DB] = sources[LEGACY_INSTANCE_DB] = None
     for name in (*DATA_FILES, *DATA_TREES, *reversed(DATABASES)):
-        source = snapshot_dir / name
+        source = instance_db if name == INSTANCE_DB else snapshot_dir / name
         sources[name] = source if source.exists() else None
     with _install_files(data_dir, sources):
         pass
@@ -273,7 +273,7 @@ def write_archive(data_dir: Path, out: Path, instance_files: dict[str, Path]) ->
 
 
 def restore_archive(archive: Path, data_dir: Path, instance_dir: Path, *, force: bool) -> None:
-    if not force and any(os.path.lexists(data_dir / name) for name in (LEGACY_DB, *DATABASES)):
+    if not force and any(os.path.lexists(data_dir / name) for name in (LEGACY_DB, LEGACY_INSTANCE_DB, *DATABASES)):
         raise BackupError("Choose an empty data folder or use --force to replace the database.")
     with TemporaryDirectory() as temp:
         snapshot = Path(temp)

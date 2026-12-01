@@ -208,7 +208,7 @@ class Sink:
         if problem := row["failure"] or ("destination_changed" if changed else self.setup_problem):
             self._finish(delivery, problem, row["attempts"])
             return
-        headers = {"Idempotency-Key": delivery, "User-Agent": "Switchboard-GitHub", "Content-Type": "application/json"}
+        headers = {"Idempotency-Key": delivery, "User-Agent": "SwB-GitHub", "Content-Type": "application/json"}
         if self.signature_header and self.secret:
             headers[self.signature_header] = stripe_signature(self.secret, body, int(now))
         status, after = None, 0.0

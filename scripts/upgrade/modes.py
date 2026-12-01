@@ -398,7 +398,7 @@ class Install:
                     }},
                 },
             }
-            (instance / "config" / "swb.yaml").write_text(json.dumps(config), encoding="utf-8")
+            (instance / "config" / "switchboard.yaml").write_text(json.dumps(config), encoding="utf-8")
             if self.mode in {"compose", "docker"}:
                 data = instance / "data"
                 data.mkdir(mode=0o700)
@@ -553,7 +553,7 @@ class Install:
 
     def _container_env(self, variant: str) -> dict[str, str]:
         return {
-            **self._server_env(variant), "SWB_DATA_DIR": "/data", "SWB_CONFIG": "/config/swb.yaml",
+            **self._server_env(variant), "SWB_DATA_DIR": "/data", "SWB_CONFIG": "/config/switchboard.yaml",
             "PYTHONPATH": "/harness/startup:/harness/support",
             "SWB_UPGRADE_FIXTURES": "/fixture", "SWB_UPGRADE_CONTAINER": "1",
         }

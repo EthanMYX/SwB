@@ -151,7 +151,7 @@ def main(argv: list[str] | None = None, *, listener: socket | None = None, tunne
             startup_logs.defer(logging.getLogger("uvicorn"))
             startup_logs.defer(logging.getLogger("uvicorn.access"))
         try:
-            if args.cmd == "routine" and not (instance_data_dir(env, instance) / INSTANCE_DB).is_file():
+            if args.cmd == "routine" and not any((instance_data_dir(env, instance) / name).is_file() for name in (INSTANCE_DB, "switchboard.db")):
                 parser.exit(2, "swb: Choose an existing instance with --dir.\n")
             core = Switchboard(tunnel_url=tunnel_url, env=deployment_env if deployment_env is not None else env,
                                loopback_origin=loopback_origin, instance=instance)

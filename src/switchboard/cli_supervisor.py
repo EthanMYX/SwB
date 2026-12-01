@@ -28,7 +28,7 @@ from threading import Thread
 
 from . import installed_version
 from .cli import CliError
-from .config import CONFIG_PATHS, INSTANCE_DB, Instance, config_path, instance_data_dir, load_config
+from .config import CONFIG_PATHS, INSTANCE_DB, LEGACY_INSTANCE_DB, Instance, config_path, instance_data_dir, load_config
 from .deployment import PLATFORM
 from .env import env_value
 
@@ -37,7 +37,7 @@ _POLL = 0.5
 _START_TIMEOUT = 30
 _STOP_TIMEOUT = 15
 _SERVE_HOSTS = {"localhost", "127.0.0.1", "0.0.0.0", "::1", "::"}
-_DATABASES = (INSTANCE_DB, "capy-bridge.db", "slack.db")
+_DATABASES = (INSTANCE_DB, LEGACY_INSTANCE_DB, "capy-bridge.db", "slack.db")
 _INSTANCE_KEYS = ("form-secret", "block-secrets-key", "claim-key", "mcp-events.key", "routine-key", "owner-key")
 _CHILD = "SWB_UPDATE_SUPERVISED"
 _CANDIDATE = "SWB_UPDATE_CANDIDATE"
