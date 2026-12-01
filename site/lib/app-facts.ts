@@ -1,4 +1,4 @@
-import type { Locale } from './i18n';
+import type { Locale } from './locales';
 
 export type Connection = 'oauth' | 'oauthOrKey' | 'key' | 'pairing' | 'routineToken' | 'botToken' | 'appCredentials' | 'qr' | 'companion' | 'githubApp' | 'signingSecret' | 'accessToken' | 'slackTokens' | 'apiKeyOrPairing';
 export type Delivery = 'inbox' | 'wake' | 'session' | 'channel' | 'task' | 'chat' | 'events' | 'projectOrInbox';

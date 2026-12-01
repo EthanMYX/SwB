@@ -1,5 +1,5 @@
 import { appFacts } from './app-facts';
-import type { Locale } from './i18n';
+import type { Locale } from './locales';
 
 type Entry = readonly [name: string, slug: string, mark: string, prompt: string];
 
