@@ -5,6 +5,7 @@ workspace_projects and channel_projects for the intake."""
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Callable
 from functools import partial
 from typing import TYPE_CHECKING, Any
@@ -28,6 +29,16 @@ INSTRUCTIONS = """Use slack_* tools to read and write in the Slack workspaces yo
 The bot posts with a persona. Posts as the owner wait for their approval.
 Messages that mention @swb reach your inbox when addressed to you."""
 
+
+def create_app_link() -> str:
+    """The Slack create-app link with the SwB manifest filled in."""
+    from importlib.resources import files
+    from urllib.parse import quote
+
+    import yaml
+
+    manifest = yaml.safe_load(files("switchboard.slack").joinpath("manifest.yaml").read_text(encoding="utf-8"))
+    return f"https://api.slack.com/apps?new_app=1&manifest_json={quote(json.dumps(manifest, separators=(',', ':')))}"
 
 class SlackBlock(SlackIntake, SlackActions):
     connect_kinds = ("slack",)
@@ -191,9 +202,9 @@ class SlackBlock(SlackIntake, SlackActions):
             if len(fields) > 1:
                 names = [f"{field.label} ({field.name})" for field in fields]
                 instruction = f"Save {', '.join(names[:-1])} and {names[-1]} for Slack workspace {label}."
-                return {"done": done, "next": [self.group_step(principal, group, instruction)]}
+                return {"done": done, "next": [{**self.group_step(principal, group, instruction), "create_app": create_app_link()}]}
             field, = fields
-            return {"done": done, "next": [self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label)]}
+            return {"done": done, "next": [{**self.token_step(principal, name, self.next_step(), kind=field.kind, label=field.label), "create_app": create_app_link()}]}
         step = self.next_step()
         return {"done": done, "next": [{"by": "person", "do": step}] if step else
                 await main_setup_step(self.core, principal, self, project, choose)}
