@@ -1,6 +1,7 @@
 'use client';
 
 import { Popover, PopoverContent, PopoverTrigger } from 'fumadocs-ui/components/ui/popover';
+import { Link as LinkIcon } from 'lucide-react';
 import { createContext, use, useLayoutEffect, useState, type ReactNode } from 'react';
 import { getStartedCopy } from '@/lib/get-started-copy';
 import type { Locale } from '@/lib/i18n';
@@ -45,7 +46,7 @@ function AddressPopover({ lang, open, onOpenChange, className, inline }: {
   const copy = getStartedCopy[lang];
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <PopoverTrigger type="button" className={className} data-set-address={inline ? 'inline' : ''}>{setLabels[lang]}</PopoverTrigger>
+      <PopoverTrigger type="button" className={className} data-set-address={inline ? 'inline' : ''}>{inline && <LinkIcon aria-hidden="true" />}{setLabels[lang]}</PopoverTrigger>
       <PopoverContent className="w-[calc(100vw-2.5rem)] p-1 sm:w-80 sm:p-2" aria-label={copy.address}>
         <SwbAddressField label={copy.address} error={copy.addressError}
           popover={{ labels: addressLabels[lang], clear: () => saveAddress(null), copy: null }} />

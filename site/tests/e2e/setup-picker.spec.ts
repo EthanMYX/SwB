@@ -60,7 +60,7 @@ test('the docs picker combines and copies setup prompts without shifting', async
     'If the SwB tools are missing, ask me to add SwB as a custom MCP server.',
     'switchboard.message.created',
   ]) expect(prompt.split(phrase)).toHaveLength(2);
-  expect(prompt.indexOf('Help me connect ')).toBeLessThan(prompt.indexOf('### Slack'));
+  expect(prompt.indexOf('Help me run SwB.')).toBeLessThan(prompt.indexOf('### Slack'));
   expect(prompt.indexOf('### Slack')).toBeLessThan(prompt.indexOf('### Telegram'));
   expect(prompt).toContain('### Discord');
   expect(prompt).not.toContain('### Companion');

@@ -22,8 +22,9 @@ export async function Document({ page, version = latestDocsKey }: { page: Docume
   const markdown = latest ? markdownUrl(page) : undefined;
   const sourcePath = latest ? page.path : `versions/${version}/${page.path}`;
   const githubUrl = `${repository}/blob/${releaseBranch}/docs/${sourcePath.split('/').map(encodeURIComponent).join('/')}`;
-  const hasAddress = latest && hasSwbExample(await page.data.getText('processed'));
-  const startNext = page.slugs.join('/') === 'get-started' ? versionLoader.getPage(latest ? ['install'] : [], page.locale) : undefined;
+  const start = page.slugs.join('/') === 'get-started';
+  const hasAddress = latest && !start && hasSwbExample(await page.data.getText('processed'));
+  const startNext = start ? versionLoader.getPage(latest ? ['install'] : [], page.locale) : undefined;
 
   return (
     <DocsPage toc={toc} full={full} data-swb-toc={hasToc || undefined}
