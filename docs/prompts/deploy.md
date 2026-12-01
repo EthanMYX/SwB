@@ -43,7 +43,7 @@ Use `http://localhost:8870/mcp` with the chosen port.
 Use the release branch for a source build. Run these commands on the computer you will use to build or deploy SwB.
 
 ```bash
-git clone --branch v1.1.0 https://github.com/ZhehanZhang/SwB.git
+git clone https://github.com/ZhehanZhang/SwB.git
 cd SwB
 ```
 

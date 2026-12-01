@@ -1,13 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { releaseTag } from '../../lib/urls';
 import { observeLayoutShifts, readLayoutShifts } from './layout-shifts';
 
 const start = '/docs/v1.1/get-started';
 const latestStart = '/docs/get-started';
 const deploy = '/docs/deploy';
-const renderBlueprint = `https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB/tree/${releaseTag}`;
+const renderBlueprint = `https://render.com/deploy?repo=https://github.com/ZhehanZhang/SwB`;
 const railwayTemplate = 'https://railway.com/deploy/swb';
 const fallbackAgents = [
   'Claude Projects', 'Claude', 'ChatGPT', 'ChatGPT dots', 'Muse', 'Grok', 'Grok Bot', 'OpenClaw',
