@@ -25,6 +25,11 @@ TRUST = (
 )
 GUIDE = "Read the setup guide at https://swb.one/docs/setup/{id} for reference.\n\n" + TRUST + "\n\n"
 OPEN_SESSIONS = {
+    "orchestrator": (
+        "Orchestrator session", "--cap ade --cap hooks",
+        "For Orchestrator, make sure the `ao` command runs on the device. Keep the Orchestrator app open. "
+        "SwB then sends each message into an open Orchestrator session and reads the Chat reply.",
+    ),
     "maestro": (
         "Maestro tab", "--cap ade --cap hooks",
         "For Maestro, install `maestro-cli` from Settings, General, Maestro CLI. Keep the Maestro app open. "

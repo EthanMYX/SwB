@@ -27,7 +27,7 @@ export const appFacts = {
   rex: ['pairing', 'session', 'companion'],
   paradev: ['oauthOrKey', 'inbox', 'computer'],
   happy: ['oauthOrKey', 'inbox', 'computer'],
-  orchestrator: ['oauthOrKey', 'inbox', 'computer'],
+  orchestrator: ['oauthOrKey', 'session', 'computer'],
   devin: ['pairing', 'inbox', 'cloud'],
   tembo: ['pairing', 'inbox', 'cloud'],
   hoplite: ['pairing', 'inbox', 'cloud'],

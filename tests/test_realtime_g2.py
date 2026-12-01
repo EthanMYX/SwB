@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DRIVERS = {
     "bb": ("ade", "bb"),
     "maestro": ("ade", "maestro"),
+    "orchestrator": ("ade", "orchestrator"),
     "openchamber": ("opencode", None),
 }
 FALLBACK = {"happy", "monocode"}
