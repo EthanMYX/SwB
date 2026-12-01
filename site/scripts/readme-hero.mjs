@@ -11,7 +11,7 @@ import sharp from 'sharp';
 const { values: args } = parseArgs({ options: {
   sha: { type: 'string' }, locales: { type: 'string' }, themes: { type: 'string' }, width: { type: 'string' },
   port: { type: 'string' }, out: { type: 'string' }, selector: { type: 'string' }, work: { type: 'string' },
-  seconds: { type: 'string' }, fps: { type: 'string' }, fade: { type: 'string' }, seed: { type: 'string' },
+  seconds: { type: 'string' }, start: { type: 'string' }, fps: { type: 'string' }, fade: { type: 'string' }, seed: { type: 'string' },
 } });
 if (!args.sha) throw new Error('Pass --sha <commit> to build the site at that commit');
 
@@ -23,8 +23,9 @@ const port = Number(args.port ?? 3917);
 const selector = args.selector ?? 'section.swb-hero-grid';
 const out = args.out ?? join(repo, 'docs/assets/readme');
 const seconds = Number(args.seconds ?? 11.2);
+const start = Number(args.start ?? 7.9);
 const fps = Number(args.fps ?? 25);
-const fade = Number(args.fade ?? .32);
+const fade = Number(args.fade ?? .4);
 const seed = Number(args.seed ?? 0x5eed);
 const run = (command, list, cwd) => {
   const result = spawnSync(command, list, { cwd, stdio: 'inherit' });
@@ -83,7 +84,7 @@ try {
           await Promise.all([...document.images].map((image) => image.decode().catch(() => {})));
         });
         const hero = page.locator(selector);
-        const step = 1000 / fps, count = Math.round(seconds * fps), warm = count;
+        const step = 1000 / fps, count = Math.round(seconds * fps), warm = Math.round(start * fps);
         const frames = [];
         for (let i = 0; i < warm + count; i++) {
           await page.evaluate(pin, i * step);
