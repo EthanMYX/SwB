@@ -88,6 +88,18 @@ class SlackBlock(SlackIntake, SlackActions):
 
         return result
 
+    async def secret_saved(self, name: str) -> None:
+        labels = [label for label, names in self.token_names.items() if name in names
+                  and all(self.core.secret(n) for n in names)]
+        if self.engine is None or not labels:
+            return
+        async with self._credential_lock:
+            for label in labels:
+                for n in self.token_names[label]:
+                    self.engine.env[n] = self.core.secret(n)
+            await self.engine.reload_credentials(labels)
+        self.core.changed()
+
     async def credential_replaced(self, name: str) -> None:
         labels = [label for label, names in self.token_names.items() if name in names]
         if self.engine is None or not labels:
@@ -160,7 +172,7 @@ class SlackBlock(SlackIntake, SlackActions):
         if step := self.config_step():
             return step
         if any(not self.engine.env.get(name) for names in self.token_names.values() for name in names):
-            return "Restart SwB to apply the saved Slack tokens."
+            return "Save the Slack tokens again through the private links from connect(what='slack')."
         for label, ws in self.engine.config.workspaces.items():
             rt = self.engine.runtimes.get(label)
             if ws.intake == "socket" and (rt is None or not rt.connected):

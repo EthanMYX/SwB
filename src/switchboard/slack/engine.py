@@ -212,10 +212,12 @@ class SlackEngine:
 
     async def reload_credentials(self, labels: list[str]) -> None:
         for label in labels:
-            if (rt := self.runtimes.pop(label, None)) is None:
+            rt = self.runtimes.pop(label, None)
+            if rt is not None:
+                await rt.stop()
+            elif (cfg := self.config.workspaces.get(label)) is None:
                 continue
-            await rt.stop()
-            replacement = WorkspaceRuntime(self, rt.cfg, self.client_factory)
+            replacement = WorkspaceRuntime(self, rt.cfg if rt is not None else cfg, self.client_factory)
             await replacement.validate()
             self.runtimes[label] = replacement
             if self.connect and self._active:
