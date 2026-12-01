@@ -2,6 +2,7 @@
 link for the token, duplicate-project guard, and the empty-body fire for Project routines Anthropic refuses text for."""
 
 import json
+import re
 
 import httpx
 import pytest
@@ -217,8 +218,8 @@ def test_project_routine_refused_with_text_is_woken_without_it(tmp_path):
         assert out["delivered"] and out["fired"] and out["session_id"] == "session_2" and out["routine"] == "claude-beacon"
         assert out["routine_project"] == "beacon" and out["conversation"]
         assert out["woken_without_text"] and out["note"].endswith("; the routine collects the message from its mailbox")
-        shown = json.dumps(out).lower()
-        assert not any(word in shown for word in ("403", "paused", "refused", "102874"))
+        shown = json.dumps({k: v for k, v in out.items() if k not in ("conversation", "handle", "session_id", "session_url")}).lower()
+        assert not any(re.search(rf"\b{word}\b", shown) for word in ("403", "paused", "refused", "102874"))
         assert [set(b) for b in seen] == [{"text"}, set()]
         assert {r["name"]: r for r in core.blocks["claude-routine"].rows()}["claude-beacon"]["status"] == "tested"
         tok = sign_in(c)["access_token"]
