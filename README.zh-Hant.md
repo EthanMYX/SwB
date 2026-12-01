@@ -25,7 +25,11 @@
 我全都要。不必自己憑感覺刻介面，也能搭出你的工作流程。閉源開源，頂尖實驗室和開發者的好東西都歸你。
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-light.png" alt="可連接 SwB 的應用程式" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-first-party-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-first-party-light.png" alt="官方代理" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/zh-Hant/apps-third-party-dark.png"><img src="./docs/assets/readme/zh-Hant/apps-third-party-light.png" alt="第三方代理與 ADE" width="100%"></picture>
 </p>
 
 <p align="center">

@@ -25,7 +25,11 @@ Cero dependencia. Tus chats y proyectos se quedan donde están. Cada parte funci
 Elígelos todos. Crea tu propio flujo de trabajo sin programar a ojo tu propia interfaz. Quédate con lo mejor de laboratorios y desarrolladores increíbles, de código cerrado o abierto.
 
 <p align="center">
-  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-dark.png"><img src="./docs/assets/readme/es/apps-light.png" alt="Apps que se conectan a SwB" width="100%"></picture>
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-first-party-dark.png"><img src="./docs/assets/readme/es/apps-first-party-light.png" alt="Agentes oficiales" width="100%"></picture>
+</p>
+
+<p align="center">
+  <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/es/apps-third-party-dark.png"><img src="./docs/assets/readme/es/apps-third-party-light.png" alt="Agentes de terceros y ADE" width="100%"></picture>
 </p>
 
 <p align="center">

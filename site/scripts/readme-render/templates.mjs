@@ -429,7 +429,8 @@ export function lanes(locale, theme) {
 
 export const components = {
   banner: { render: banner, localized: true, optional: true },
-  apps: { render: appsGrid('apps'), localized: true },
+  'apps-first-party': { render: appsGrid('apps-first-party'), localized: true },
+  'apps-third-party': { render: appsGrid('apps-third-party'), localized: true },
   'apps-chat': { render: appsGrid('apps-chat'), localized: true },
   'see-it-work': { render: seeItWork, localized: true },
   hosting: { render: hostingRow, localized: true },
