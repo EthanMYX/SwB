@@ -157,11 +157,9 @@ const scenarios: Scenario[] = [
     },
   },
   {
-    name: "agent-revoke-inline", path: "/agents/northwind-procurement-assistant-staging", interact: async (page) => {
-      await page.getByRole("tab", { name: "Tokens", exact: true }).press("Space")
-      await expectActiveTab(page, "Tokens")
-      await button(page, "Revoke").first().click()
-      await expect(button(page, "Revoke token")).toBeVisible()
+    name: "agent-revoke-confirm", path: "/agents/northwind-procurement-assistant-staging", interact: async (page) => {
+      await button(page, /^Revoke ak_/).first().click()
+      await expect(page.getByRole("alertdialog", { name: /^Revoke ak_.+\?$/ })).toBeVisible()
     },
   },
   {
