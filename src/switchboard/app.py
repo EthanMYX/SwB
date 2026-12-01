@@ -463,6 +463,9 @@ def create_app(core: "Switchboard", *, on_started: Callable[[], None] | None = N
             return show_claim(form_csrf, credentials.validation_message(message))
         core.audit.record(origin="http", source=actor, client=client_ip(request.scope), destination="core", action="token_claim",
                           outcome="ok", target=name)
+        if core.registrations.owns(name):
+            await core.registrations.approved(name)
+            return pages.claim_message_page(t("pages.claim.labelSaved", label=credentials.claim_label(claim["label"] or "SwB")), 200)
         if name == MEMORY_BACKUP_CREDENTIAL:
             core.memory_git.credential_saved()
         for block in chats:
