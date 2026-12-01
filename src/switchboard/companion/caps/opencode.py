@@ -119,7 +119,7 @@ def _discover(document: Any) -> _Routes:
             select("/api/permission/request") if prefix else select("/permission"),
             select("/api/form", "/api/question/request") if prefix else select("/question"),
             directory_params,
-            select(single + "/wait", method="post") if body == "prompt" else "",
+            select(single + "/wait", "/api/experimental/session/{sessionID}/wait", method="post") if body == "prompt" else "",
         )
     raise CapabilityError(_UNAVAILABLE)
 
@@ -257,10 +257,13 @@ class OpenCodeCapability(Capability):
         return httpx.AsyncClient(base_url=self._url, auth=self._auth, timeout=10, trust_env=False, follow_redirects=False)
 
     async def _find_routes(self, client: httpx.AsyncClient) -> _Routes:
-        try:
-            return _discover(await _get(client, "/doc"))
-        except (httpx.HTTPError, ValueError, RecursionError):
-            raise CapabilityError(_UNAVAILABLE) from None
+        for path in ("/doc", "/openapi.json"):
+            try:
+                document = await _get(client, path)
+            except (httpx.HTTPError, ValueError, RecursionError):
+                continue
+            return _discover(document)
+        raise CapabilityError(_UNAVAILABLE)
 
     def _state(self, session: str) -> str:
         return "blocked" if self._pending.get(session) else self._states.get(session, self._default_state)
