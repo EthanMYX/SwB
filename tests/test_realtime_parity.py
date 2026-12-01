@@ -18,6 +18,8 @@ PUSH = "switchboard.blocks.mcp.push:InboxPush"
 EVENTS = "switchboard.blocks.mcp.events:EventsExtension"
 HOOKS = "switchboard.companion.caps.hooks:HooksCapability"
 ADE = "switchboard.companion.caps.ade:AdeCapability"
+CLOUD = "switchboard.blocks.cloud_session:CloudSessionBlock"
+OPENCODE = "switchboard.companion.caps.opencode:OpenCodeCapability"
 
 DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "claude-project": ("wake", ("switchboard.blocks.claude_routine:ClaudeRoutineBlock",)),
@@ -32,8 +34,8 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "muse": ("wake", ("switchboard.hook_wake:HookWake",)),
     "mcp-client": ("mcpPush", (PUSH, EVENTS)),
     "amp": ("session", ("src/switchboard/companion/amp/swb.ts", HOOKS)),
-    "factory": ("inbox", FALLBACK),
-    "devin": ("inbox", FALLBACK),
+    "factory": ("cloudSession", (CLOUD,)),
+    "devin": ("cloudSession", (CLOUD,)),
     "capy-captain": ("task", ("switchboard.blocks.capy:CapyBlock",)),
     "openclaw": ("channel", ("integrations/openclaw/openclaw.plugin.json",)),
     "conductor": ("projectOrInbox", ("switchboard.blocks.conductor:ConductorBlock", *FALLBACK)),
@@ -41,22 +43,22 @@ DRIVERS: dict[str, tuple[str, tuple[str, ...]]] = {
     "paseo": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/paseo.json")),
     "herdr": ("session", ("switchboard.companion.caps.herdr:HerdrCapability",)),
     "rex": ("session", ("switchboard.companion.caps.rex:RexCapability",)),
-    "paradev": ("inbox", FALLBACK),
+    "paradev": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/paradev.json")),
     "happy": ("inbox", FALLBACK),
-    "orchestrator": ("inbox", FALLBACK),
-    "tembo": ("inbox", FALLBACK),
-    "hoplite": ("inbox", FALLBACK),
-    "agent-of-empires": ("inbox", FALLBACK),
-    "bb": ("inbox", FALLBACK),
-    "boxes": ("inbox", FALLBACK),
-    "claude-squad": ("inbox", FALLBACK),
-    "cmux": ("inbox", FALLBACK),
-    "emdash": ("inbox", FALLBACK),
-    "maestro": ("inbox", FALLBACK),
+    "orchestrator": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/orchestrator.json")),
+    "tembo": ("cloudSession", (CLOUD,)),
+    "hoplite": ("cloudSession", (CLOUD,)),
+    "agent-of-empires": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/agent-of-empires.json")),
+    "bb": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/bb.json")),
+    "boxes": ("cloudSession", (CLOUD,)),
+    "claude-squad": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/claude-squad.json")),
+    "cmux": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/cmux.json")),
+    "emdash": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/emdash.json")),
+    "maestro": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/maestro.json")),
     "monocode": ("inbox", FALLBACK),
     "multica": ("inbox", FALLBACK),
-    "openchamber": ("inbox", FALLBACK),
-    "traycer": ("inbox", FALLBACK),
+    "openchamber": ("session", (OPENCODE,)),
+    "traycer": ("session", (ADE, "src/switchboard/companion/caps/ade_presets/traycer.json")),
 }
 
 

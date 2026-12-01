@@ -166,7 +166,7 @@ def _command(value: Any, operation: str, fields: set[str], extra: str = "") -> t
                    "timeout " + options + " " + extra + (" output" if len(outputs) > 1 else ""))
     output = data.get("output", "json")
     _require(output in outputs and (output != "none" or not ({"expect", "reply", "receipt"} & data.keys())),
-             "Invalid output format.")
+             "Use a supported output format, with JSON output for expectations and replies.")
     variables = {"{" + field + "}" for field in fields}
     _require(isinstance(data["argv"], list) and 0 < len(data["argv"]) <= 64, "Invalid argv.")
     argv = [(arg["option"], arg["value"]) if isinstance(arg, dict) and arg.keys() == {"option", "value"}
