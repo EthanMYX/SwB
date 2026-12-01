@@ -674,6 +674,7 @@ html:lang(zh) .prose :is(code, kbd) {
   .swb-hero-grid > .swb-hero-copy { margin-block-start: 2.1rem; }
   .swb-hero-grid { grid-template-rows: auto 1fr; align-content: start; }
   .swb-hero-grid > .swb-hero-copy, .swb-hero-grid > .swb-hero { align-self: start; }
+  .swb-hero-grid > .swb-hero { margin-block-start: 1rem; }
 }
 .swb-hero-controls > [data-hero-actions] { justify-self: stretch; justify-content: center; }
 @media (min-width: 1024px) { .swb-hero-controls > [data-hero-actions] { justify-content: flex-start; } }

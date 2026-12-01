@@ -20,7 +20,7 @@ const pages = {
   '/zh-Hant/docs/setup/mcp-client': html('zh-Hant', 'MCP 用戶端'),
   ...Object.fromEntries(Object.entries({ es: ['Empezar', 'Cliente MCP'], fr: ['Commencer', 'Client MCP'], de: ['Erste Schritte', 'MCP-Client'], ko: ['시작하기', 'MCP 클라이언트'], ja: ['はじめる', 'MCP クライアント'] })
     .flatMap(([lang, [landing, title]]) => [[`/${lang}/docs`, html(lang, landing)], [`/${lang}/docs/setup/mcp-client`, html(lang, title)]])),
-  '/': html('en', 'SwB', '<h1 id="landing-heading">First-party agents working together</h1>'),
+  '/': html('en', 'SwB', '<h1 id="landing-heading">First- and third-party agents working together</h1>'),
   '/about': html('en', 'About'),
   '/docs/setup/wechat': html('en', 'WeChat ClawBot'),
   '/docs/connect.mdx': ['text/markdown', '# Connect your agents\n\n```sh\nnpx skills add ZhehanZhang/SwB\n```'],

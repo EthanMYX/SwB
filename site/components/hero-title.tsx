@@ -18,7 +18,7 @@ export function HeroTitle({ lang, lead, talks, realtime, sub, without, fit }: Pr
         <span className="swb-headline-line">{realtime}</span>
       </h1>
       <p className="swb-hero-sub">
-        <span>{sub.split(/(?<=[,，。])\s*/).flatMap((part, i, parts) => [parts[i - 1]?.endsWith(',') ? ' ' : '', <span key={part} className="inline-block max-w-full text-balance">{part}</span>])}</span>
+        <span>{sub.split(/(?<=[,，、。])\s*/).flatMap((part, i, parts) => [parts[i - 1]?.endsWith(',') ? ' ' : '', <span key={part} className="inline-block max-w-full text-balance">{part}</span>])}</span>
         {without.map((line) => <span key={line}>{line}</span>)}
       </p>
     </>
