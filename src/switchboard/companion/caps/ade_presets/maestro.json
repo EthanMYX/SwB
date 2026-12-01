@@ -18,5 +18,16 @@
   "send": {
     "argv": ["maestro-cli", "dispatch", "{agent}", "--tab", "{session}", "--queue", "--", "{text}"],
     "expect": {"success": true, "tabId": "{session}"}
+  },
+  "read": {
+    "argv": ["maestro-cli", "session", "show", "{session}", "--tail", "50", "--json"],
+    "expect": {"success": true, "tabId": "{session}"},
+    "reply": {
+      "items": "messages",
+      "after": {"role": "user", "content": "{text}"},
+      "until": [{"role": "user"}],
+      "match": {"role": "assistant", "source": "stdout"},
+      "text": "content"
+    }
   }
 }
