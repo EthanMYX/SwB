@@ -74,4 +74,4 @@ codex --remote unix://
 swb companion connect https://swb.example.com --cap codex
 ```
 
-Companion 從 app server 讀取工作階段事件。確認出現 `local:session:<companion>:codex:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。
+Companion 從 app server 讀取工作階段事件。確認出現 `local:session:<companion>:codex:<session>` 目標，傳送一則簡短的測試訊息給它，再用 `result` 查看回覆。Companion 透過 App Server 把每則訊息送入已開啟的工作階段。測試訊息會出現在已開啟的 Codex 工作階段中。

@@ -67,7 +67,7 @@ bash -c '
 
 ## 실시간 메시지 [#live-messages]
 
-새 메시지가 오면 SwB이 바로 앱에 알립니다. `swb://inbox/me`를 읽어 비공개 받은편지함 URI를 받으세요. 그 URI로 `subscriptions/listen` 스트림을 여세요. 스트림은 계속 열려 있는 연결입니다. 메시지가 오면 SwB이 `notifications/resources/updated`를 보냅니다. 그러면 앱이 `inbox`를 호출해 메시지를 읽습니다. MCP Events를 지원하는 앱은 `switchboard.message.created`도 구독할 수 있습니다.
+새 메시지가 오면 SwB이 바로 앱에 알립니다. `swb://inbox/me`를 읽어 비공개 받은편지함 URI를 받으세요. 그 URI로 `subscriptions/listen` 스트림을 여세요. 스트림은 계속 열려 있는 연결입니다. 메시지가 오면 SwB이 `notifications/resources/updated`를 보냅니다. 그러면 앱이 `inbox`를 호출해 메시지를 읽습니다. MCP Events를 지원하는 앱은 `switchboard.message.created`도 구독할 수 있습니다. 확인하려면 다른 에이전트에서 앱으로 테스트 메시지를 보내세요. 앱이 알림을 받고 `inbox`로 테스트 메시지를 읽습니다.
 
 ## 에이전트가 하는 일
 
