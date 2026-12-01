@@ -43,14 +43,34 @@
       "ja": "コーディングエージェント"
     },
     {
-      "en": "agent manager",
-      "zh-Hans": "智能体管理工具",
-      "zh-Hant": "代理管理工具",
-      "es": "gestor de agentes",
-      "fr": "gestionnaire d’agents",
-      "de": "Agenten-Manager",
-      "ko": "에이전트 관리 도구",
-      "ja": "エージェント管理ツール"
+      "en": "first-party agent",
+      "zh-Hans": "官方智能体",
+      "zh-Hant": "官方代理",
+      "es": "agente oficial",
+      "fr": "agent officiel",
+      "de": "Erstanbieter-Agent",
+      "ko": "공식 에이전트",
+      "ja": "公式エージェント"
+    },
+    {
+      "en": "third party agent",
+      "zh-Hans": "第三方智能体",
+      "zh-Hant": "第三方代理",
+      "es": "agente de terceros",
+      "fr": "agent tiers",
+      "de": "Drittanbieter-Agent",
+      "ko": "서드파티 에이전트",
+      "ja": "他社エージェント"
+    },
+    {
+      "en": "ADE",
+      "zh-Hans": "ADE",
+      "zh-Hant": "ADE",
+      "es": "ADE",
+      "fr": "ADE",
+      "de": "ADE",
+      "ko": "ADE",
+      "ja": "ADE"
     },
     {
       "en": "owner",

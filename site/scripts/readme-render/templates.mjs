@@ -63,6 +63,7 @@ const glyphs = {
   railway: (theme) => 'site/public/marks/railway-on-' + theme + '.svg',
 };
 const lucide = {
+  mcp: '<path d="m4 17 6-6-6-6"/><path d="M12 19h8"/>',
   webhook: '<path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/>',
   local: '<path d="M18 5a2 2 0 0 1 2 2v8.526a2 2 0 0 0 .212.897l1.068 2.127a1 1 0 0 1-.9 1.45H3.62a1 1 0 0 1-.9-1.45l1.068-2.127A2 2 0 0 0 4 15.526V7a2 2 0 0 1 2-2z"/><path d="M20.054 15.987H3.946"/>',
   docker: '<path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/>',
@@ -135,7 +136,7 @@ export function tile(kind, size, theme) {
   let face;
   if (masked[kind]) face = '<span style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;background:' + p[masked[kind][1]] + ';mask:url(' + inline(masked[kind][0]) + ') center/contain no-repeat"></span>';
   else if (glyphs[kind]) face = '<img src="' + file(glyphs[kind](theme)) + '" alt="" style="width:' + inner(k.glyph) + 'px;height:' + inner(k.glyph) + 'px;object-fit:contain">';
-  else if (['webhook', 'local'].includes(kind)) face = icon(kind, inner(k.icon), p.foreground);
+  else if (['webhook', 'local', 'mcp'].includes(kind)) face = icon(kind, inner(k.icon), p.foreground);
   else throw new Error('No canonical mark for ' + kind);
   return '<span style="' + circle + 'background:var(--sunken)">' + face + '</span>';
 }
@@ -245,18 +246,21 @@ export function howItWorks(locale, theme) {
   const w = config.howItWorks;
   const c = copy.howItWorks[locale];
   const gap = (config.canvas.width - w.column * 3) / 2;
-  const header = (inner) => '<div style="height:' + w.header + 'px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 17px;background:var(--sunken);border-bottom:1px solid var(--border);font-size:' + w.title + 'px;font-weight:600;color:var(--muted)">' + inner + '</div>';
-  const column = (head, rows) => '<div style="width:' + w.column + 'px;height:' + w.height + 'px;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:' + w.radius + 'px;overflow:hidden;background:var(--surface)">' + head +
-    rows.map(([kind, row], i) => '<div style="' + (kind === 'item' ? 'height:' + w.row + 'px;' : 'flex:1;') + 'box-sizing:border-box;display:flex;gap:10px;padding:0 17px;' +
-      (kind === 'group' ? 'align-items:flex-end;padding-bottom:5px;font-size:' + w.group + 'px;font-weight:600;color:var(--muted);' : 'align-items:center;font-size:' + w.text + 'px;') +
-      (i < rows.length - 1 && kind !== 'group' ? 'border-bottom:1px solid var(--border)' : '') + '">' + row + '</div>').join('') + '</div>';
   const named = (kind) => tile(kind, w.mark, theme) + (config.apps.names[kind] ?? copy.names[kind]);
   const grouped = (groups) => groups.flatMap(({ id, items }) => [['group', copy.groups[locale][id]], ...items.map((kind) => ['item', named(kind)])]);
-  const connector = (label) => '<div style="position:relative;width:' + gap + 'px;height:' + w.height + 'px"><div style="position:absolute;left:0;right:0;top:' + (w.height / 2 - 4.5) + 'px;border-top:1px solid var(--border-strong)"></div>' +
-    '<div style="position:absolute;left:-2px;right:-2px;top:' + (w.height / 2 + 7) + 'px;text-align:center;text-wrap:balance;word-break:keep-all;font-size:' + w.label + 'px;line-height:14px;color:var(--muted)">' + label + '</div></div>';
-  return '<div style="display:flex">' + column(header(c.agents), grouped(w.agents)) + connector(c.in) +
-    column(header(mark('swb', 19, theme, { shape: 'circle' }).replace('class="tile round"', 'class="tile round" ') + '<span style="color:var(--fg)">SwB</span>'), c.features.map((f) => ['feature', f])) + connector(c.out) +
-    column(header(c.channels), grouped(w.channels)) + '</div>';
+  const sides = [grouped(w.agents), c.features.map((f) => ['feature', f]), grouped(w.channels)];
+  const count = Math.max(...sides.map((rows) => rows.length));
+  const height = w.header + count * w.row + 2;
+  const header = (inner) => '<div style="height:' + w.header + 'px;box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 17px;background:var(--sunken);border-bottom:1px solid var(--border);font-size:' + w.title + 'px;font-weight:600;color:var(--muted)">' + inner + '</div>';
+  const column = (head, rows) => '<div style="width:' + w.column + 'px;height:' + height + 'px;box-sizing:border-box;display:flex;flex-direction:column;border:1px solid var(--border);border-radius:' + w.radius + 'px;overflow:hidden;background:var(--surface)">' + head +
+    rows.map(([kind, row], i) => '<div style="height:' + w.row + 'px;flex:none;box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:0 17px;' +
+      (kind === 'group' ? 'font-size:' + w.group + 'px;font-weight:600;color:var(--muted);' : 'font-size:' + w.text + 'px;') +
+      (i < count - 1 ? 'border-bottom:1px solid var(--border)' : '') + '">' + row + '</div>').join('') + '</div>';
+  const connector = (label) => '<div style="position:relative;width:' + gap + 'px;height:' + height + 'px"><div style="position:absolute;left:0;right:0;top:' + (height / 2) + 'px;border-top:1px solid var(--border-strong)"></div>' +
+    '<div style="position:absolute;left:8px;right:8px;top:' + (height / 2 + 8) + 'px;text-align:center;text-wrap:balance;word-break:keep-all;font-size:' + w.label + 'px;line-height:14px;color:var(--muted)">' + label + '</div></div>';
+  return '<div style="display:flex">' + column(header(c.agents), sides[0]) + connector(c.in) +
+    column(header(mark('swb', 19, theme, { shape: 'circle' }).replace('class="tile round"', 'class="tile round" ') + '<span style="color:var(--fg)">SwB</span>'), sides[1]) + connector(c.out) +
+    column(header(c.channels), sides[2]) + '</div>';
 }
 
 function cubic(a, b, c, d, t) {

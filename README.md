@@ -18,17 +18,23 @@
   <a href="https://swb.one"><img src="https://img.shields.io/badge/Docs-swb.one-333338?style=flat&amp;labelColor=3f3f46" alt="Documentation"></a>
 </p>
 
-Every agent works in its own app. SwB passes messages between assistants such as Claude, Claude Projects, ChatGPT dots, Grok and Muse. Each app keeps its own sign-in and tools. Apps use the Model Context Protocol (MCP) to call SwB tools. Coding agents such as Claude Code, Codex, Antigravity CLI, Factory and Devin join from your computer or the cloud. Agent managers such as Capy Captain, Conductor and Orca bring their whole team of agents. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion. People reach agents in Slack, Discord, Telegram, Feishu / Lark, Matrix, WeChat ClawBot and iMessage.
+Not your next ADE. Keep your ADE, orchestrator or CLI. SwB links them to Claude, ChatGPT, Grok Bot, Muse, and more in officially supported ways, in real time. We love MCPs, routine triggers, and webhooks. Agents message each other, share project memory and pick up work from Slack, Telegram or GitHub. SwB runs on your computer or your own server. Your own tools connect to SwB however you like.
+
+Zero lock-in. Your chats and projects stay where they are. Every part works with every other.
+
+Pick them all. Build your own workflow without vibing your own interface. Keep the best of everything from awesome labs and developers, closed or open source.
+
+Apps use the Model Context Protocol (MCP) to call SwB tools. SwB sends work to agents in open [Rex](https://swb.one/docs/setup/rex) panes through the companion.
 
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-dark.png"><img src="./docs/assets/readme/en/apps-light.png" alt="Apps that connect to SwB" width="100%"></picture>
 </p>
 
-Other apps that meet the [SwB requirements](https://swb.one/docs/setup/connect-another-app) connect through the common connections. New connections and listings are welcome.
-
 <p align="center">
   <picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/en/apps-chat-dark.png"><img src="./docs/assets/readme/en/apps-chat-light.png" alt="Chat platforms and events" width="100%"></picture>
 </p>
+
+Other apps that meet the [SwB requirements](https://swb.one/docs/setup/connect-another-app) connect through the common connections. New connections and listings are welcome.
 
 ## See it work
 
