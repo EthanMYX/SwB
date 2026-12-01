@@ -1,8 +1,10 @@
 {
   "pagesIndex": "../get-started",
   "pages": [
+    "---SwB をデプロイする---",
     "../install",
     "../first-run",
+    "---アプリを接続する---",
     "../connect"
   ]
 }
