@@ -21,6 +21,21 @@ description: 將 OpenChamber 的終端機代理連線至 SwB。
 
 在 OpenChamber 開啟新的工作階段。你的代理現在可以讀取 SwB 收件匣，並用 `reply` 回覆。代理也能使用你分享的記憶。加入[狀態掛鉤](/zh-Hant/docs/local-sessions#狀態掛鉤)，即可在 SwB 查看工作階段的狀態。
 
+## 將工作送到已開啟的工作階段 [#open-session]
+
+SwB 可以把每則訊息直接送進已開啟的 OpenChamber 工作階段。OpenChamber 以 OpenCode 執行。在裝置上啟動一個 OpenCode 伺服器。依照 [OpenChamber 伺服器指南](https://github.com/openchamber/openchamber/blob/main/packages/docs/content/docs/opencode-server.mdx)，用這個伺服器啟動 OpenChamber。
+
+```sh
+opencode serve --hostname 127.0.0.1 --port 4096
+OPENCODE_HOST=http://127.0.0.1:4096 OPENCODE_SKIP_START=true openchamber
+```
+
+用同一個伺服器位址啟動 Companion。接著依照 [OpenCode 步驟](/zh-Hant/docs/local-sessions#opencode)檢查工作階段。
+
+```sh
+SWB_OPENCODE_URL=http://127.0.0.1:4096 swb companion connect https://swb.example.com --cap opencode
+```
+
 ## 參考 [#reference]
 
 若要進一步了解 OpenChamber，請造訪 [openchamber.dev](https://openchamber.dev)。

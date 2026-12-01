@@ -1,0 +1,22 @@
+{
+  "name": "maestro",
+  "environment": ["MAESTRO_USER_DATA", "APPDATA"],
+  "available": {
+    "argv": ["maestro-cli", "status"]
+  },
+  "list": {
+    "argv": ["maestro-cli", "session", "list", "--json"],
+    "expect": {"success": true},
+    "sessions": "sessions",
+    "id": "tabId",
+    "name": "name",
+    "dir": "cwd",
+    "state": "state",
+    "states": {"idle": "idle", "busy": "working", "unknown": "unknown"},
+    "bind": {"agent": "agentId"}
+  },
+  "send": {
+    "argv": ["maestro-cli", "dispatch", "{agent}", "--tab", "{session}", "--queue", "--", "{text}"],
+    "expect": {"success": true, "tabId": "{session}"}
+  }
+}

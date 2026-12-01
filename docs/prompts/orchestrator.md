@@ -34,6 +34,7 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 
 | Local session | Companion option |
 | --- | --- |
+| Orchestrator session | `--cap ade --cap hooks` |
 | Claude Code in Herdr | `--cap herdr --cap hooks` |
 | Claude Code in Rex | `--cap rex --cap hooks` |
 | Claude Code with status hooks | `--cap hooks` |
@@ -42,6 +43,8 @@ Use `swb companion connect https://swb.example.com` with the option for my sessi
 | DeepSeek | `--cap dsh` |
 
 Use the guide to prepare the Codex app server, OpenCode server or DeepSeek bridge when applicable. For OpenCode, set `SWB_OPENCODE_URL` to the local server address before pairing.
+
+For Orchestrator, make sure the `ao` command runs on the device. Keep the Orchestrator app open. SwB then sends each message into an open Orchestrator session and reads the Chat reply.
 
 A status hook runs a command when an agent reports a change. On macOS or Linux, set up the Claude Code hook from `channel/hooks/hooks.json`. Use the existing hook if I have the SwB Claude Code plugin. The hook runs `swb hook claude-code`.
 

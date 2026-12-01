@@ -23,6 +23,16 @@ SwB을 배포한 뒤 이 앱을 연결하세요. 배포 방법은 [시작하기]
 
 Traycer에서 새 세션을 여세요. 이제 에이전트가 SwB 받은편지함을 읽고 `reply`로 답장을 보낼 수 있습니다. 에이전트는 공유한 메모리도 사용할 수 있습니다. [상태 훅](/ko/docs/local-sessions#상태-훅)을 추가하세요. 상태 훅은 세션 상태를 SwB에 알려 줍니다.
 
+## 열린 세션으로 작업 보내기 [#open-session]
+
+SwB은 열린 Traycer 세션으로 메시지를 바로 보낼 수 있습니다. [Traycer 명령](https://docs.traycer.ai/cli/commands)을 설치하세요. Traycer 에이전트의 터미널에서 컴패니언을 시작하세요. SwB은 같은 Task의 다른 에이전트로 작업을 보냅니다.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[기기를 페어링](/ko/docs/companion)하세요. 소유자 권한이 있는 SwB 에이전트에게 `targets(block="local")` 호출을 요청하세요. 결과에 나온 세션으로 테스트 메시지를 보내세요.
+
 ## 참고 [#reference]
 
 자세한 내용은 [traycer.ai](https://traycer.ai)에서 확인하세요.

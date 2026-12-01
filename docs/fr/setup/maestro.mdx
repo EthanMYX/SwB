@@ -23,6 +23,16 @@ Collez le prompt dans votre agent SwB avec accès propriétaire. Il récupère l
 
 Ouvrez une nouvelle session dans Maestro. L’agent lit sa boîte de réception SwB et répond avec `reply`. Il peut utiliser la mémoire que vous partagez avec lui. Ajoutez des [hooks d’état](/fr/docs/local-sessions#hooks-détat) pour afficher l’état de la session dans SwB.
 
+## Envoyer du travail vers une session ouverte [#open-session]
+
+SwB peut envoyer chaque message directement dans une session Maestro ouverte. Installez la [commande Maestro](https://docs.runmaestro.ai/cli). Gardez l'application Maestro ouverte. Lancez le compagnon sur le même appareil.
+
+```sh
+swb companion connect https://swb.example.com --cap ade --cap hooks
+```
+
+[Appairez l'appareil](/fr/docs/companion). Demandez à un agent SwB avec un accès propriétaire d'appeler `targets(block="local")`. Envoyez un message de test à une session du résultat.
+
 ## Référence [#reference]
 
 Visitez [runmaestro.ai](https://runmaestro.ai) pour en savoir plus sur Maestro.
