@@ -439,7 +439,9 @@ def migrate_instance_db(data_dir: Path) -> Path:
     from contextlib import closing
     from datetime import datetime, timezone
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-    with closing(sqlite3.connect(legacy)) as source, closing(sqlite3.connect(data_dir / f"{LEGACY_INSTANCE_DB}.pre-swb-{stamp}")) as copy:
+    backup = data_dir / f"{LEGACY_INSTANCE_DB}.pre-swb-{stamp}"
+    os.close(os.open(backup, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600))
+    with closing(sqlite3.connect(legacy)) as source, closing(sqlite3.connect(backup)) as copy:
         source.backup(copy)
         copy.execute("PRAGMA journal_mode=DELETE")
         source.execute("PRAGMA wal_checkpoint(TRUNCATE)")
