@@ -9,6 +9,8 @@ SwB lee y publica en Slack a través de una app de Slack que creas a partir de u
 
 La app usa Socket Mode. SwB abre esta conexión con Slack, así que tu servidor puede usar una dirección privada.
 
+Conecta esta app después de desplegar SwB. Para desplegar SwB, consulta [Empezar](/es/docs/get-started#deploy-swb).
+
 ## Antes de empezar
 
 Usa una cuenta de Slack que pueda crear e instalar apps en el espacio de trabajo. Tu organización puede exigir la aprobación de las apps. Inicia sesión en SwB como propietario.
@@ -205,7 +207,7 @@ blocks:
 
 Usa el nombre de agente que muestra `switchboard_status`. Añade una concesión por cada agente. Usa la misma etiqueta de espacio de trabajo en la entrada del espacio y en la concesión. Para el manifiesto «Solo tu cuenta», añade `user_only: true` junto a `team_id`. Quita `bot` de `identities`. Cambia la concesión a `[user]`.
 
-Reinicia SwB cuando `connect` lo pida. El agente puede comprobar cada identidad de Slack con `slack_workspaces`. Una identidad es el bot o tu cuenta.
+SwB usa los tokens guardados de inmediato. El agente puede comprobar cada identidad de Slack con `slack_workspaces`. Una identidad es el bot o tu cuenta.
 
 ## Credenciales
 
