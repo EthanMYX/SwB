@@ -1,6 +1,7 @@
 import { once } from 'node:events';
 import { createServer, get, type ServerResponse } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
+import { releaseTag } from '../../lib/urls';
 
 async function headerGeometry(page: Page) {
   return page.locator('#nd-nav').evaluate((header) => {
@@ -453,7 +454,7 @@ test('landing shows supported deployment links and no usage section in each loca
     const commands = deploy.locator('code');
     await expect(commands.first()).toHaveText('uvx swb.one up');
     await expect(commands.nth(1)).toHaveText('pipx install swb.one && swb up');
-    await expect(commands.last()).toContainText('git clone --branch v1.1.1');
+    await expect(commands.last()).toContainText(`git clone --branch ${releaseTag}`);
     expect(await commands.last().textContent()).toContain('\\\n');
     await expect(commands.last()).toContainText('docker compose up');
     const providers = deploy.locator('[data-deploy-providers] a');
