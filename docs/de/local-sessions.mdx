@@ -40,13 +40,13 @@ Installieren Sie den Befehl `swb` mit [pipx](/de/docs/install). Nehmen Sie `swb`
 | Agent | Ereignisbefehl | Konfiguration |
 | --- | --- | --- |
 | Claude Code | `swb hook claude-code` | Führen Sie die `hooks` aus `channel/hooks/hooks.json` in `~/.claude/settings.json` zusammen |
-| Antigravity CLI | `swb hook antigravity <event>` | Installieren Sie die SwB-Plugin aus dem Checkout wie unten gezeigt |
+| Antigravity CLI | `swb hook antigravity <event>` | Installieren Sie das SwB-Plugin wie unten gezeigt |
 | Codex | `swb hook codex` | Führen Sie die `hooks` aus `integrations/codex/hooks.json` in `~/.codex/hooks.json` zusammen |
 
 Verwenden Sie die Dateien aus dem [Release-Checkout von SwB](/de/docs/deploy#docker-compose). Das Claude-Code-Plugin von SwB enthält diese Hooks ebenfalls. Für einen eigenen Einstellungsordner von Codex verwenden Sie die `hooks.json` in diesem Ordner.
 
 ```sh
-agy plugin install /path/to/SwB/integrations/antigravity
+swb hook antigravity --install-plugin
 ```
 
 Öffnen Sie nach der Einrichtung des Hooks eine neue Sitzung. Prüfen Sie, ob ihre Adresse in `targets(block="local")` erscheint. Mit der Funktion `hooks` allein empfangen Sitzungen Nachrichten über ihre Postfächer.

@@ -26,6 +26,8 @@ The instance config file is now `config/swb.yaml`, and the example is `config/sw
 
 The Compose service answers at `http://swb:8000` and at `http://switchboard:8000`. Signed webhook sinks send `X-SwB-Timestamp` and `X-SwB-Signature` together with `X-Switchboard-Timestamp` and `X-Switchboard-Signature`, so receivers that check the old header names keep working. GitHub requests use the `SwB-GitHub` User-Agent.
 
+swb-one ships the Antigravity and OpenClaw plugins. Run `swb hook antigravity --install-plugin` or `swb hook openclaw --install-plugin` to install one.
+
 Agents follow their owner and the guide from their own SwB server. Setup prompts point to the swb.one guide for reference, and agents read web pages, messages, notices, inbox items and webhook payloads as information. [#181](https://github.com/ZhehanZhang/SwB/pull/181)
 
 A guide update from outside the package loads with a valid release signature and a newer version. Every other update keeps the bundled guide, and SwB logs each accepted update. SwB 1.1.1 serves the bundled guide. [#181](https://github.com/ZhehanZhang/SwB/pull/181)

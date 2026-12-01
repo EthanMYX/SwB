@@ -4,14 +4,16 @@ import json
 import os
 import re
 import select
+import shutil
 import socket
 import stat
+import subprocess
 import sys
 import time
 from contextlib import ExitStack
 from importlib.resources import files
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, mkdtemp
 from typing import Any
 
 from ..connect import AGENT_RE
@@ -275,15 +277,59 @@ def _install_amp_plugin() -> None:
     print(f"Installed the Amp plugin at {destination}")
 
 
+PLUGINS = {
+    "antigravity": ("Antigravity CLI", (("agy", "plugin", "install", "{dir}"),)),
+    "openclaw": ("OpenClaw", (("npm", "ci", "--omit=dev", "--prefix", "{dir}"),
+                              ("openclaw", "plugins", "install", "--link", "--force", "--accept-capabilities", "{dir}"))),
+}
+
+
+def plugin_source(name: str) -> Path:
+    packaged = files("switchboard").joinpath("plugins", name)
+    if packaged.is_dir():
+        return Path(str(packaged))
+    return Path(__file__).resolve().parents[3] / "integrations" / name
+
+
+def _install_plugin(name: str) -> None:
+    app, commands = PLUGINS[name]
+    config = Path(os.environ.get("XDG_CONFIG_HOME") or "")
+    if not config.is_absolute():
+        config = Path.home() / ".config"
+    destination = config / "swb" / "plugins" / name
+    source = plugin_source(name)
+    if not source.is_dir():
+        raise SystemExit(f"Reinstall swb-one to get the {app} plugin.")
+    try:
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        staging = Path(mkdtemp(dir=destination.parent, prefix=f".{name}-"))
+        shutil.copytree(source, staging, dirs_exist_ok=True, ignore=shutil.ignore_patterns("node_modules", "dist", "test"))
+        if destination.exists():
+            shutil.rmtree(destination)
+        staging.replace(destination)
+    except OSError:
+        raise SystemExit(f"Unable to copy the {app} plugin to {destination}.") from None
+    for command in commands:
+        argv = [part.format(dir=destination) for part in command]
+        if shutil.which(argv[0]) is None:
+            raise SystemExit(f"Install {argv[0]} and run swb hook {name} --install-plugin again.")
+        if subprocess.run(argv, stdin=subprocess.DEVNULL).returncode:
+            raise SystemExit(f"{' '.join(argv[:3])} stopped with an error. Fix it and run swb hook {name} --install-plugin again.")
+    print(f"Installed the {app} plugin from {destination}")
+
+
 def run(args: list[str]) -> None:
     if args in (["-h"], ["--help"]):
         print("Usage\n  swb hook {" + ",".join(EVENT_STATES) + "}")
         print("  swb hook antigravity <event>\n  swb hook <name>\n  swb hook <name> --wakes <session>")
-        print("  swb hook amp --install-plugin")
+        print("  swb hook {amp,antigravity,openclaw} --install-plugin")
         print("Forward a local agent event from standard input or stream wakes for a session.")
         return
     if args == ["amp", "--install-plugin"]:
         _install_amp_plugin()
+        return
+    if len(args) == 2 and args[0] in PLUGINS and args[1] == "--install-plugin":
+        _install_plugin(args[0])
         return
     stream = len(args) == 3 and args[1] == "--wakes" and wake_subscription(args[0], args[2])
     antigravity = len(args) == 2 and args[0] == "antigravity"
