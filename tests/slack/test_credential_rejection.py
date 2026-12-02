@@ -84,12 +84,12 @@ def slack(tmp_path, monkeypatch):
     return open_app
 
 
-async def test_slack_auth_test_rejects_only_the_stored_identity(slack):
+async def test_slack_auth_test_flags_each_rejected_stored_identity(slack):
     errors = {("xoxb-a", "auth.test"): (200, "invalid_auth"), ("xoxp-b", "auth.test"): (200, "token_revoked")}
     async with slack(errors, env={"B_USER": "xoxp-b"}) as (core, _, _):
         assert set(core.slack.runtime("a2a").clients) == {"user"}
-        [rejection] = core._credential_rejections()
-        assert (rejection["name"], rejection["kind"]) == ("A_BOT", "slack_bot")
+        rejections = {(r["name"], r["kind"]) for r in core._credential_rejections()}
+        assert rejections == {("A_BOT", "slack_bot"), ("B_USER", "slack_user")}
         assert core.status()["next_steps"][0] == "Replace the A_BOT credential for slack."
 
 

@@ -394,7 +394,7 @@ def test_claim_consumption_is_atomic_and_persisted(make):
     new_store = Store(core.store.path)
     try:
         assert Claims(new_store).secret(NAME) == VALUE
-        assert core.secret(NAME) == "environment-value"
+        assert core.secret(NAME) == VALUE
         assert (core.data_dir / "claim-key").stat().st_mode & 0o777 == 0o600
     finally:
         new_store.close()

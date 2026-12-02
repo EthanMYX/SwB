@@ -349,12 +349,16 @@ class Switchboard:
 
     def secret(self, name: str) -> str | None:
         try:
-            return env_value(self.cfg.env, name) or self.claims.secret(name)
+            return self.claims.secret(name) or env_value(self.cfg.env, name)
         except InvalidToken:
             return None
 
     def credential_tag(self, name: str, value: str | None = None) -> bytes | None:
-        if env_value(self.cfg.env, name):
+        try:
+            stored = self.claims.secret(name)
+        except InvalidToken:
+            stored = None
+        if (not stored and env_value(self.cfg.env, name)) or (value is not None and stored and value != stored):
             return None
         return self.claims.credential_tag(name, value)
 

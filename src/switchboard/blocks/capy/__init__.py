@@ -375,10 +375,7 @@ class CapyBlock(Block):
         except CapyError as e:
             if e.status in (401, 403):
                 instruction = "Create a Capy API key that can see your Captains."
-                if self.core.cfg.env.get(CAPY_KEY):
-                    step = {"by": "person", "do": f"{instruction} Replace CAPY_API_KEY on the server and restart SwB."}
-                else:
-                    step = self.token_step(principal, CAPY_KEY, f"{instruction} Enter it through this private link.")
+                step = self.token_step(principal, CAPY_KEY, f"{instruction} Enter it through this private link.")
                 return {"done": done, "next": [step]}
             raise BlockError("Capy could not list Captains. Try again.") from e
         done.extend(f"Available Captain: {c.get('name') or c.get('title') or c['id']} ({c['id']})." for c in captains)

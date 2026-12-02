@@ -2,24 +2,19 @@
 
 import json
 from importlib.resources import files
-from textwrap import indent
 from typing import Any
 from urllib.parse import urlsplit
 
-import yaml
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
 from ...auth import Principal
-from ...block_env import GITHUB_SECRET, configured_env
 from ...chat_setup import main_setup_step, wechat_binding_step
 from ...config import Config
 from ...connect import public_https_prerequisite
 from ...doc_links import doc_link, rewrite_doc_links
 from ...modes import PROVIDERS
-from ...projects import ProjectError
-from ...targets import slugify
-from .. import BlockError, load
+from .. import BlockError
 from .coding import AGENT_TOOLS, agent_tool_steps, coding_steps
 from .kit import Kit
 
@@ -28,24 +23,8 @@ CLIENTS = ("mcp-client", "chatgpt", "claude", "grok", "muse", *CODING_CLIENTS)
 BLOCKS = {"claude-project": "claude-routine", "capy-captain": "capy", "slack": "slack", "github": "github",
           "grok-bot": "grok-routine", "discord": "discord", "telegram": "telegram", "dots": "dots", "webhook": "webhook",
           "wechat": "wechat", "imessage": "imessage", "lark": "lark", "matrix": "matrix"}
-BLOCK_EXAMPLES = {
-    "discord": {"spaces": {"home": {"guild_id": "100000000000000001", "owner_ids": ["100000000000000002"], "mode": "watch"}}},
-    "telegram": {"spaces": {"home": {"chats": [-1001111111111], "owner_ids": [222222], "mode": "watch"}}},
-    "matrix": {"spaces": {"home": {"rooms": ["!room:matrix.example.org"], "owner_ids": ["@owner:matrix.example.org"]}}},
-    "wechat": {"agents": {"claude": ["owner"]}},
-    "lark": {"domain": "lark"},
-    "slack": {"agents": {"owner": {"workspaces": {"a2a": ["bot"]}}}, "workspaces": {"a2a": {
-        "team_id": "T0DEMO0001", "intake": "socket", "app_token_env": "SLACK_A2A_APP_TOKEN",
-        "identities": {"bot": {"token_env": "SLACK_A2A_BOT_TOKEN", "write": "free"}},
-    }}},
-    "github": {"secret_env": GITHUB_SECRET, "spaces": {"example-org/app": {"mode": {"mode": "watch", "target": "agent:beta"}}}},
-    "dots": {"delivery": "mailbox", "dots": {"example-dot": {"name": "Example Dot", "mailbox": "chatgpt"}}},
-}
-RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {}}
-ROUTINE_ENV_ONLY = {
-    "claude-routine": ("CLAUDE_ROUTINE_ID", "CLAUDE_ROUTINE_TOKEN"),
-    "grok-routine": ("GROK_ROUTINE_URL", "GROK_ROUTINE_SECRET"),
-}
+RUNTIME_ENABLE = {"discord": {}, "telegram": {}, "matrix": {}, "lark": {"domain": "lark"}, "dots": {"delivery": "mailbox"}, "github": {},
+                  "claude-routine": {}, "grok-routine": {}, "capy": {}, "webhook": {}, "wechat": {}, "imessage": {}}
 ALIASES = {"grok-routine": "grok-bot"}
 CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins"
 HOSTED_CLIENT_INSTRUCTIONS = {
@@ -61,77 +40,6 @@ GUIDE_TITLE_WORDS = {
     "wechat": "WeChat ClawBot",
 }
 CHAT_BLOCKS = {"slack", "discord", "telegram", "lark", "matrix", "wechat", "imessage"}
-
-
-def enable_steps(cfg: Config, name: str, choose: dict[str, Any], project: str | None = None) -> list[dict[str, Any]]:
-    restart = {"by": "you", "do": "Restart SwB."}
-    routine_env = ROUTINE_ENV_ONLY.get(name)
-    if routine_env and not cfg.blocks_from_file:
-        return [{"by": "person", "do": f"Set {' and '.join(routine_env)} in .env."}, restart]
-
-    config = {"use": name, "enabled": True, **BLOCK_EXAMPLES.get(name, {})}
-    if name == "lark" and "domain" in choose:
-        domain = choose["domain"]
-        if domain not in ("feishu", "lark"):
-            raise ToolError("Choose feishu or lark as the domain.")
-        config["domain"] = domain
-    if name == "matrix":
-        homeserver = choose.get("homeserver")
-        if homeserver is None:
-            args: dict[str, Any] = {"what": "matrix", "choose": {"homeserver": "<Matrix homeserver HTTPS URL>"}}
-            if project:
-                args["project"] = project
-            return [{"by": "you", "do": "Ask for the Matrix homeserver HTTPS address and call connect again.",
-                     "call": {"tool": "connect", "arguments": args}}]
-        from ..matrix import homeserver_url
-
-        try:
-            config["homeserver"] = homeserver_url(homeserver)
-        except BlockError as exc:
-            raise ToolError(str(exc)) from exc
-    if project and name in CHAT_BLOCKS:
-        group = "workspaces" if name == "slack" else "spaces"
-        if name in ("matrix", "wechat", "imessage", "lark"):
-            config["project"] = project
-        else:
-            config[group] = {label: {**space, "project": project} for label, space in config[group].items()}
-    if name == "conductor":
-        config.update({key: field["default"] for key, field in load(name).manifest.config_schema["properties"].items()})
-    if name == "dots" and (dot := choose.get("dot")) is not None:
-        if not isinstance(dot, str) or not (slug := slugify(dot)):
-            raise ToolError("Choose a dot name with letters or digits.")
-        config["dots"] = {slug: {"name": dot.strip(), "mailbox": "chatgpt"}}
-    if cfg.blocks_from_file:
-        instruction = "Merge this YAML under blocks in config/swb.yaml."
-        snippet = indent(yaml.safe_dump({name: config}, sort_keys=False).rstrip(), "  ")
-    else:
-        instruction = "Add this blocks section to config/swb.yaml."
-        snippet = yaml.safe_dump({"blocks": {**cfg.blocks, name: config}}, sort_keys=False).rstrip()
-    if name == "slack":
-        instruction += " Replace T0DEMO0001 with the Slack workspace ID."
-    elif name == "github":
-        instruction += " Replace example-org/app with the GitHub repository. Replace agent:beta with an address from targets."
-    elif name == "discord":
-        instruction += " Replace guild_id and owner_ids with your Discord server and user IDs."
-    elif name == "telegram":
-        instruction += " Replace chats and owner_ids with your Telegram group and user IDs."
-    elif name == "matrix":
-        instruction += " Replace the example room ID and owner user ID with your Matrix IDs."
-    elif name == "wechat":
-        instruction += " Replace claude with the connected agent that should receive your WeChat messages."
-    names = configured_env(name, config)
-    if name == "matrix":
-        instruction += " Call connect again after restart to get the access token claim link."
-    if name == "conductor":
-        instruction += " Use the private claim link to save CONDUCTOR_API_KEY after restart."
-    elif names:
-        instruction += f" Use {', '.join(names)} in .env or get private claim links after restart."
-    elif routine_env:
-        instruction += (
-            " Get private claim links after restart."
-            f" Environment-only installs use {' and '.join(routine_env)} in .env."
-        )
-    return [{"by": "you", "do": instruction, "snippet": snippet}, restart]
 
 
 def register_guides(mcp: MCPServer, cfg: Config) -> dict[str, dict[str, str]]:
@@ -256,7 +164,7 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             return {**result, "done": [], "next": [
                 {"by": "person", "do": f"Run connect for {what} from the owner's sign-in."}], **modes}
         choose = (choose or {}) if p.is_unrestricted_owner or what in CODING_CLIENTS else {}
-        if what == "slack" and block is None and p.is_unrestricted_owner and "slack" not in core.cfg.disabled_blocks and core.cfg.public_url:
+        if what == "slack" and block is None and p.is_unrestricted_owner and core.cfg.public_url:
             from ..slack import create_app_link
 
             user_only = choose.get("identity") == "user"
@@ -267,10 +175,11 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             return {**result, "done": [], "next": [{**step, "create_app": create_app_link()},
                                                   {"by": "you", "do": "Call connect again after the token is saved.",
                                                    "call": {"tool": "connect", "arguments": {"what": "slack"}}}]}
-        if (what in BLOCKS and block is None and BLOCKS[what] in RUNTIME_ENABLE and p.is_unrestricted_owner
-                and BLOCKS[what] not in core.cfg.disabled_blocks):
+        if what == "wechat" and block is None and (step := wechat_binding_step(choose, project)):
+            return {**result, "done": [], "next": [step]}
+        if what in BLOCKS and block is None and BLOCKS[what] in RUNTIME_ENABLE and p.is_unrestricted_owner:
             settings = dict(RUNTIME_ENABLE[BLOCKS[what]])
-            if project and what == "matrix":
+            if project and what in ("matrix", "wechat", "imessage", "lark"):
                 settings["project"] = project.strip().lower().removeprefix("project:")
             if what == "lark" and choose.get("domain") in ("feishu", "lark"):
                 settings["domain"] = choose["domain"]
@@ -291,15 +200,8 @@ def register(mcp: MCPServer, kit: Kit) -> None:
             return {**result, "done": [], "next": [step, {"by": "you", "do": "Call connect again after the approval.",
                                                           "call": {"tool": "connect", "arguments": {"what": what}}}]}
         if what in BLOCKS and block is None:
-            if what == "wechat" and (step := wechat_binding_step(choose, project)):
-                return {**result, "done": [], "next": [step]}
-            chat_project = None
-            if project and what in CHAT_BLOCKS:
-                try:
-                    chat_project = core.projects.get(project.strip().lower().removeprefix("project:")).slug
-                except ProjectError as e:
-                    raise ToolError(str(e)) from e
-            return {**result, "done": [], "next": enable_steps(core.cfg, BLOCKS[what], choose, chat_project)}
+            return {**result, "done": [], "next": [{"by": "you", "do": f"Give SwB its public HTTPS address, then call connect for {what} again.",
+                                                  "call": {"tool": "connect", "arguments": {"what": what}}}]}
         outcome = "ok"
         try:
             if what in CODING_CLIENTS:
@@ -313,17 +215,13 @@ def register(mcp: MCPServer, kit: Kit) -> None:
                     out["next"].extend(steps)
                 if what == "conductor" and p.is_unrestricted_owner:
                     args = {"what": what, **({"project": project} if project else {})}
-                    if block is None and "conductor" not in core.cfg.disabled_blocks:
+                    if block is None:
                         from ..conductor import CONFIG_EXAMPLE
 
                         steps = [core.registrations.request(p, block="core", kind="enable", label="Turn on Conductor Cloud in SwB",
                                                             target={"name": "conductor", "use": "conductor", "settings": dict(CONFIG_EXAMPLE)}),
                                  {"by": "you", "do": "Call connect again after the approval for the Conductor Cloud claim link.",
                                   "call": {"tool": "connect", "arguments": args}}]
-                    elif block is None:
-                        steps = enable_steps(core.cfg, what, choose)
-                        steps.append({"by": "you", "do": "Call connect again after restart for the Conductor Cloud claim link.",
-                                      "call": {"tool": "connect", "arguments": args}})
                     else:
                         cloud = await kit.run(block.connect_steps(what, p, project, choose))
                         out["done"].extend(cloud["done"])

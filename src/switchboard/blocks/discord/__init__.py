@@ -225,12 +225,10 @@ class DiscordBlock(ChatBlock):
         out = []
         tool = f"{self.name}_provision"
         if not self.token():
-            out.append(f"No bot token: open the link from {tool} and save it, or set {self.token_env}.")
+            out.append(f"No bot token: open the link from {tool} and save it.")
         code = self._gateway.fatal_code
         if self._rejected:
             step = f"Open a new token link from {tool} and save a new Discord bot token."
-            if env_value(self.core.cfg.env, self.token_env):
-                step = f"Replace {self.token_env}. Restart SwB."
             out.append(f"Discord rejected the bot token. {step}")
         elif code in FATAL_STEPS:
             out.append(FATAL_STEPS[code])

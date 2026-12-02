@@ -101,7 +101,7 @@ class GitHubAPI:
         self._key: RSAPrivateKey | None = None
 
     def credentials(self) -> tuple[str, str, str, str]:
-        return (self.app_id or self.core.secret(self.app_id_env) or "",
+        return (self.core.secret(self.app_id_env) or self.app_id or "",
                 self.installation_id or self.core.secret(INSTALLATION_ID_ENV) or "",
                 self.core.secret(self.private_key_env) or "", self.core.secret(self.token_env) or "")
 

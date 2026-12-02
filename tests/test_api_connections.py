@@ -116,7 +116,7 @@ def test_telegram_receiver_issue_keeps_english_and_exposes_message_key(make, fro
     assert data["state"] == "in_use_elsewhere"
     issue = "This bot already sends messages to another program. Create a new bot for SwB in BotFather."
     if from_env:
-        issue += " Replace TELEGRAM_BOT_TOKEN with the new token. Restart SwB."
+        issue += " Open a new token link from telegram_provision and save the new token."
     assert data["details"]["receiver_issue"] == issue
     assert data["details"]["receiver_issue_key"] == "connections.telegram.receiverConflict" + ("Env" if from_env else "")
     assert data["details"]["receiver_issue_args"] == ({"variable": "TELEGRAM_BOT_TOKEN"} if from_env else {})
