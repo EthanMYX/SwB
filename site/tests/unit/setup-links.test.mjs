@@ -48,3 +48,12 @@ test('every landing hero app links to Get started with exactly that app selected
     assert.equal(href, `/ja/docs/get-started?agents=${id}`);
   }
 });
+
+test('the agents query reads known ids and the deploy prompt names those apps', async () => {
+  const { agentsQuery, deployPromptFor } = await import('../../lib/setup-links.ts');
+  assert.deepEqual(agentsQuery('?agents=claude-project,nope,capy,,claude-project'), ['claude-project', 'capy-captain']);
+  assert.deepEqual(agentsQuery(''), []);
+  assert.equal(deployPromptFor('Deploy.', []), 'Deploy.');
+  assert.equal(deployPromptFor('Deploy.', ['grok-bot']), 'Deploy.\n\n## My apps\n\nI use Grok Bot. Offer these apps first when you find which app connects first. After the first app connects, give me https://swb.one/docs?agents=grok-bot to connect each app.');
+  assert.match(deployPromptFor('Deploy.', ['muse', 'factory', 'orca']), /I use Muse, Factory and Orca\. .* https:\/\/swb\.one\/docs\?agents=muse,factory,orca to connect each app\.$/);
+});

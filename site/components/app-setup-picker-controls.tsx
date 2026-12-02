@@ -4,7 +4,7 @@ import { Check, Copy, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { appChoices, appGroups, groupLabels } from '@/lib/app-groups';
 import { localize, type Locale } from '@/lib/i18n';
-import { setupAliases } from '@/lib/setup-links';
+import { agentsQuery } from '@/lib/setup-links';
 import { combineSetupPrompts } from '@/lib/setup-picker';
 import type { setupPickerCopy } from '@/lib/setup-picker-copy';
 import { personalizeSwb } from '@/lib/urls';
@@ -44,9 +44,7 @@ export function AppSetupPickerControls({ lang, labels, sources }: Props) {
   const chosen = appChoices.filter(({ id }) => selection.includes(id));
 
   useEffect(() => {
-    const ids = new URLSearchParams(window.location.search).get('agents')?.split(',') ?? [];
-    const known = new Set<string>(appChoices.map(({ id }) => id));
-    const picked = ids.map((id) => setupAliases.get(id) ?? id).filter((id, index, all) => known.has(id) && all.indexOf(id) === index);
+    const picked = agentsQuery(window.location.search);
     setSelection(picked);
     if (picked.length) root.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
   }, []);

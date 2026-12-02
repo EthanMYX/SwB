@@ -3,6 +3,7 @@
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { openUrl, type Target } from '@/lib/setup';
+import { agentsQuery, deployPromptFor } from '@/lib/setup-links';
 import { personalizeSwb } from '@/lib/urls';
 import { MarkTile } from './mark-tile';
 import { useSwbAddress } from './swb-address-provider';
@@ -69,9 +70,15 @@ export function PromptActions({ text, labels, targets }: { text: string; labels:
   );
 }
 
-export function SetupPromptContent({ text, labels, targets }: { text: string; labels: Labels; targets: readonly Target[] }) {
+export function SetupPromptContent({ text, labels, targets, withAgents = false }: {
+  text: string; labels: Labels; targets: readonly Target[]; withAgents?: boolean;
+}) {
   const { address } = useSwbAddress();
-  const prompt = personalizeSwb(text, address);
+  const [agents, setAgents] = useState<string[]>([]);
+  useEffect(() => {
+    if (withAgents) setAgents(agentsQuery(window.location.search));
+  }, [withAgents]);
+  const prompt = personalizeSwb(deployPromptFor(text, agents), address);
   return (
     <>
       <PromptActions text={prompt} labels={labels} targets={targets} />

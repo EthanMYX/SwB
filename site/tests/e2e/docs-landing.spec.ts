@@ -178,3 +178,39 @@ test('the agents query works in every locale', async ({ page }) => {
   await page.goto('/zh-Hans/docs?agents=claude,slack');
   await expect(page.locator('[data-app-setup-picker]').getByRole('checkbox', { checked: true })).toHaveCount(2);
 });
+
+test('the agents query carries its apps into the deploy and connect prompts in every locale', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const link = 'https://swb.one/docs?agents=claude-project,capy-captain';
+  for (const locale of locales) {
+    await page.goto(`${localize(locale, '/docs')}?agents=claude-project,nope,capy-captain`);
+    const picker = page.locator('[data-app-setup-picker]');
+    await expect(picker.getByRole('checkbox', { checked: true }), locale).toHaveCount(2);
+    for (const name of ['Claude Projects', 'Capy Captain']) await expect(picker.getByRole('checkbox', { name, exact: true }), locale).toBeChecked();
+    const deploy = page.locator('figure.swb-prompt').filter({ hasText: 'Read the deploy guide' });
+    await expect(deploy.locator('pre'), locale).toContainText('I use Claude Projects and Capy Captain.');
+    await expect(deploy.locator('pre'), locale).toContainText(`give me ${link} to connect each app.`);
+    const prompt = await deploy.locator('pre').textContent();
+    for (const host of ['claude.ai', 'chatgpt.com']) {
+      const href = await deploy.locator(`a[href^="https://${host}/"]`).getAttribute('href');
+      expect(new URL(href!).searchParams.get('q'), `${locale} ${host}`).toBe(prompt);
+    }
+    await deploy.locator('[data-prompt-actions] button').click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText()), locale).toBe(prompt);
+    const setup = await picker.getByRole('textbox').inputValue();
+    for (const name of ['Claude Projects', 'Capy Captain']) expect(setup, locale).toContain(`### ${name}`);
+  }
+  await page.goto('/docs?agents=claude-project,capy-captain');
+  await page.locator('[data-set-address="inline"]').click();
+  const field = page.locator('[data-address-popover] input');
+  await field.fill('https://swb.example.net');
+  await field.press('Enter');
+  await expect(page.locator('[aria-label="Your SwB address swb.example.net"]').first()).toBeAttached();
+  await page.keyboard.press('Escape');
+  await expect(page).toHaveURL(/agents=claude-project,capy-captain/);
+  const picker = page.locator('[data-app-setup-picker]');
+  await expect(picker.getByRole('checkbox', { checked: true })).toHaveCount(2);
+  const deploy = page.locator('figure.swb-prompt').filter({ hasText: 'Read the deploy guide' });
+  await expect(deploy.locator('pre')).toContainText('I use Claude Projects and Capy Captain.');
+  expect(await picker.getByRole('textbox').inputValue()).toContain('### Capy Captain');
+});
