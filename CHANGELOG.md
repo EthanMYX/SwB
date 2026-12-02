@@ -2,6 +2,16 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.2] - 2026-12-02
+
+### Fixed
+
+Every MCP client that follows the MCP specification registers for OAuth with SwB. SwB accepts https callbacks on any host, loopback callbacks and app schemes, so Grok Bot, Cursor, VS Code, Windsurf and Capy sign in. An owner-set `auth.redirect_uris` list still limits the callbacks. The owner approves each sign-in. [#258](https://github.com/ZhehanZhang/SwB/pull/258)
+
+### Changed
+
+The Claude Project setup prompt tells the person to add the API trigger in the routine's edit form. It also shows how to add SwB to a routine that exists. [#259](https://github.com/ZhehanZhang/SwB/pull/259)
+
 ## [1.1.1] - 2026-12-01
 
 ### Added
