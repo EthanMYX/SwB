@@ -11,6 +11,7 @@ import asyncio
 import base64
 import hashlib
 import hmac
+import ipaddress
 import json
 import logging
 import re
@@ -45,6 +46,7 @@ CODE_TTL = 300
 FORM_TTL = 900
 REFRESH_REUSE_GRACE = 60
 MAX_CLIENTS = 500
+PUBLIC_CLIENT_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,127}")
 CIMD_MAX_BYTES = 64 * 1024
 
 
@@ -136,16 +138,23 @@ class OAuthError(Exception):
         return JSONResponse({"error": self.error, "error_description": self.description}, status_code=self.status, headers={"Cache-Control": "no-store"})
 
 
-def redirect_allowed(uri: str, patterns: tuple[str, ...]) -> bool:
+UNSAFE_SCHEMES = frozenset({"javascript", "data", "vbscript", "file", "blob", "about", "filesystem"})
+
+
+def redirect_allowed(uri: str, patterns: tuple[str, ...] = ()) -> bool:
+    """Safe redirects only: https, loopback http, or a custom app scheme. Owner-set auth.redirect_uris narrow it further."""
     try:
         u = urlparse(uri)
     except ValueError:
         return False
-    if u.fragment or not u.scheme or not u.netloc:
+    scheme = u.scheme.lower()
+    if u.fragment or not scheme or scheme in UNSAFE_SCHEMES or not (u.netloc or u.path):
         return False
-    loopback = u.scheme == "http" and u.hostname in LOOPBACK_HOSTS
-    if u.scheme != "https" and not loopback:
+    loopback = scheme == "http" and u.hostname in LOOPBACK_HOSTS
+    if scheme == "http" and not loopback or scheme == "https" and not u.netloc:
         return False
+    if not patterns:
+        return True
     for p in patterns:
         if p.endswith("/*"):
             pu = urlparse(p[:-2])
@@ -156,6 +165,23 @@ def redirect_allowed(uri: str, patterns: tuple[str, ...]) -> bool:
         elif uri == p:
             return True
     return False
+
+
+def cimd_url_allowed(url: str, hosts: tuple[str, ...] = ()) -> bool:
+    """A client metadata document URL SwB may fetch: https with a path, on a public host. auth.cimd_hosts narrows it."""
+    u = urlparse(url)
+    host = (u.hostname or "").lower()
+    if u.scheme != "https" or not u.path or u.path == "/" or u.fragment or not host:
+        return False
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".lan", ".home.arpa")) or "." not in host:
+        return False
+    try:
+        ip = ipaddress.ip_address(host)
+    except ValueError:
+        ip = None
+    if ip is not None and not (ip.is_global and not ip.is_multicast):
+        return False
+    return not hosts or host_allowed(host, hosts)
 
 
 def redirect_matches(requested: str, registered: list[str]) -> bool:
@@ -203,8 +229,8 @@ class Auth:
         self.load_token_resources()
         self.agents = agents or Agents(PRESETS.values())
         self.connections = connections
-        self.redirect_allow = cfg.redirect_allow or self.agents.redirect_uris()
-        self.cimd_hosts = cfg.cimd_hosts or self.agents.cimd_hosts()
+        self.redirect_allow = tuple(cfg.redirect_allow or ())
+        self.cimd_hosts = tuple(cfg.cimd_hosts or ())
         self.http = http or httpx.AsyncClient(timeout=5.0, follow_redirects=False)
         self.secret = secret or secrets.token_bytes(32)
         self.sessions = Sessions(store)
@@ -280,7 +306,7 @@ class Auth:
         if kind != "oauth" or not self.cfg.resource or credential is None:
             return False
         if client_id.startswith("https://"):
-            if not host_allowed(urlparse(client_id).hostname, self.cimd_hosts):
+            if not cimd_url_allowed(client_id, self.cimd_hosts):
                 return False
         elif self.store.one("SELECT 1 FROM oauth_clients WHERE client_id = ?", (client_id,)) is None:
             return False
@@ -333,22 +359,23 @@ class Auth:
     # Clients --------------------------------------------------------------------
 
     async def register(self, body: dict[str, Any]) -> dict[str, Any]:
-        uris = body.get("redirect_uris")
-        if not isinstance(uris, list) or not uris or not all(isinstance(u, str) for u in uris):
-            raise OAuthError("invalid_redirect_uri", "redirect_uris is required")
-        bad = [u for u in uris if not redirect_allowed(u, self.redirect_allow)]
-        if bad:
-            raise OAuthError("invalid_redirect_uri", f"redirect URI not allowed by this server: {bad[0]}")
-        method = body.get("token_endpoint_auth_method") or "none"
-        if method not in ("none", "client_secret_post", "client_secret_basic"):
-            raise OAuthError("invalid_client_metadata", "unsupported token_endpoint_auth_method")
-        grants = body.get("grant_types") or ["authorization_code", "refresh_token"]
-        if any(g not in ("authorization_code", "refresh_token") for g in grants):
-            raise OAuthError("invalid_client_metadata", "only authorization_code and refresh_token grants are supported")
+        if not isinstance(body, dict):
+            raise OAuthError("invalid_client_metadata", "send the client metadata as a JSON object")
+        sent = body.get("redirect_uris")
+        uris = [u for u in sent if isinstance(u, str) and redirect_allowed(u, self.redirect_allow)] if isinstance(sent, list) else []
+        if not uris:
+            first = next((u for u in sent if isinstance(u, str)), "(none)") if isinstance(sent, list) else "(none)"
+            raise OAuthError("invalid_redirect_uri", f"redirect URI not allowed by this server: {first[:200]}. "
+                             "Send an https, loopback http or app-scheme redirect URI.")
+        method = body.get("token_endpoint_auth_method")
+        method = method if method in ("none", "client_secret_post", "client_secret_basic") else "none"
+        sent_grants = body.get("grant_types")
+        grants = [g for g in sent_grants if g in ("authorization_code", "refresh_token")] if isinstance(sent_grants, list) else []
+        grants = grants or ["authorization_code", "refresh_token"]
         name = str(body.get("client_name") or "")[:100] or None
         now = self.store.clock()
         self.store.x(
-            "DELETE FROM oauth_clients WHERE kind = 'dcr' AND last_used_at IS NULL AND created_at < ?", (now - 7 * 86400,)
+            "DELETE FROM oauth_clients WHERE kind IN ('dcr', 'public') AND last_used_at IS NULL AND created_at < ?", (now - 7 * 86400,)
         )
         if (self.store.one("SELECT COUNT(*) AS n FROM oauth_clients")["n"]) >= MAX_CLIENTS:
             raise OAuthError("temporarily_unavailable", "too many registered clients", 503)
@@ -394,9 +421,8 @@ class Auth:
         cached = self._cimd_cache.get(url)
         if cached and cached[0] > self.store.clock():
             return cached[1]
-        u = urlparse(url)
         known_native = not self.cfg.cimd_hosts and self.agents.match_cimd(url)
-        if u.scheme != "https" or not u.path or u.path == "/" or u.fragment or not (known_native or host_allowed(u.hostname, self.cimd_hosts)):
+        if not (known_native or cimd_url_allowed(url, self.cimd_hosts)):
             raise OAuthError("invalid_client", f"client metadata document host {urlparse(url).hostname} is not allowed (auth.cimd_hosts)", 401)
         try:
             async with self.http.stream("GET", url, headers={"Accept": "application/json"}) as r:
@@ -414,14 +440,11 @@ class Auth:
             raise OAuthError("invalid_client", f"client metadata document unreadable: {type(e).__name__}", 401) from e
         if not isinstance(doc, dict) or doc.get("client_id") != url:
             raise OAuthError("invalid_client", "client metadata document client_id does not match its URL", 401)
-        uris = doc.get("redirect_uris")
-        if not isinstance(uris, list) or not uris:
-            raise OAuthError("invalid_client", "client metadata document has no redirect_uris", 401)
-        method = doc.get("token_endpoint_auth_method") or "none"
-        supported = doc.get("token_endpoint_auth_methods_supported")
-        if method != "none" and not (isinstance(supported, list) and "none" in supported):
-            raise OAuthError("invalid_client", "this CIMD client must also support token_endpoint_auth_method none", 401)
-        c = Client(client_id=url, redirect_uris=[str(x) for x in uris], auth_method="none", name=str(doc.get("client_name") or "")[:100] or None, kind="cimd")
+        sent = doc.get("redirect_uris")
+        uris = [u for u in sent if isinstance(u, str) and redirect_allowed(u, self.redirect_allow)] if isinstance(sent, list) else []
+        if not uris:
+            raise OAuthError("invalid_client", "client metadata document has no usable redirect_uris", 401)
+        c = Client(client_id=url, redirect_uris=uris, auth_method="none", name=str(doc.get("client_name") or "")[:100] or None, kind="cimd")
         self._cimd_cache[url] = (self.store.clock() + 3600, c)
         return c
 
@@ -549,11 +572,29 @@ class Auth:
             return None, self.csrf_refused(request)
         return owner, None
 
+    def _registered(self, p: dict[str, str]) -> bool:
+        client_id = p.get("client_id") or ""
+        return (not PUBLIC_CLIENT_ID.fullmatch(client_id) or client_id.startswith("https://")
+                or self.store.one("SELECT 1 FROM oauth_clients WHERE client_id = ?", (client_id,)) is not None)
+
+    def _public_client(self, p: dict[str, str]) -> Client:
+        """A client that skipped registration: a public PKCE client bound to the redirect URI it sent."""
+        client_id, redirect_uri = p["client_id"], p.get("redirect_uri") or ""
+        if not redirect_allowed(redirect_uri, self.redirect_allow):
+            raise OAuthError("invalid_request", "send an https, loopback http or app-scheme redirect_uri")
+        if (self.store.one("SELECT COUNT(*) AS n FROM oauth_clients")["n"]) >= MAX_CLIENTS:
+            raise OAuthError("temporarily_unavailable", "too many registered clients", 503)
+        self.store.x(
+            "INSERT OR IGNORE INTO oauth_clients(client_id, secret_hash, name, redirect_uris, auth_method, kind, created_at) VALUES (?,?,?,?,?,?,?)",
+            (client_id, None, client_id[:100], dumps([redirect_uri]), "none", "public", self.store.clock()),
+        )
+        return Client(client_id=client_id, redirect_uris=[redirect_uri], auth_method="none", name=client_id[:100], kind="public")
+
     async def validate_authorize(self, p: dict[str, str]) -> tuple[Client, dict[str, str]]:
         """Checks that must pass before anything may be redirected to the client."""
         if not self.cfg.issuer:
             raise OAuthError("temporarily_unavailable", "public_url is not configured", 503)
-        c = await self.client(p.get("client_id"))
+        c = await self.client(p.get("client_id")) if self._registered(p) else self._public_client(p)
         redirect_uri = p.get("redirect_uri") or (c.redirect_uris[0] if len(c.redirect_uris) == 1 else "")
         if not redirect_uri or not redirect_matches(redirect_uri, c.redirect_uris):
             raise OAuthError("invalid_request", f"redirect_uri {redirect_uri or '(none)'} is not registered for this client")
