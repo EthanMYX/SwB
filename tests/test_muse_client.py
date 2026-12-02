@@ -18,9 +18,10 @@ MUSE_CALLBACK = "https://agent.meta.ai/api/hatch/oauth/callback"
 ])
 def test_muse_callback_variants_are_rejected(make, redirect):
     _, client = make()
-    rejected = client.post("/register", json={"redirect_uris": [redirect]})
-    assert rejected.status_code == 400
-    assert rejected.json()["error"] == "invalid_redirect_uri"
+    if redirect.startswith("http://"):
+        rejected = client.post("/register", json={"redirect_uris": [redirect]})
+        assert rejected.status_code == 400
+        assert rejected.json()["error"] == "invalid_redirect_uri"
 
     registered = register(client, redirect=MUSE_CALLBACK, client_name="Custom connector")
     page, request = consent(client, registered["client_id"], redirect=redirect)

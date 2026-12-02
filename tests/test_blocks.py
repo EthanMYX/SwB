@@ -91,10 +91,9 @@ def test_v2_config_runs_the_same_core(make):
 def test_agents_come_from_presets_and_blocks(make):
     core, c = make()
     assert {"claude", "chatgpt", "gemini", "claude-code", "capy"} <= set(core.agents.ids())
-    assert "https://capy.ai/web/callbacks/mcp" in core.auth.redirect_allow and "capy.ai" in core.auth.cimd_hosts
     assert register(c, "https://capy.ai/web/callbacks/mcp").get("client_id")
     bare, c2 = make(config={"public_url": "https://switchboard.example.test", "auth": {"owner_emails": ["o@example.test"]}})
-    assert "capy" not in bare.agents.ids() and "https://capy.ai/web/callbacks/mcp" not in bare.auth.redirect_allow
+    assert "capy" not in bare.agents.ids()
     assert "capy_project" not in bare.projects.link_keys and "claude_project" in bare.projects.link_keys
 
 

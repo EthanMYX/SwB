@@ -10,8 +10,8 @@ from starlette.testclient import TestClient
 
 root = Path(__file__).resolve().parents[3]
 version = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
-candidate = "1.1.1"
-assert version in {"1.0.0", "1.1.0", candidate}, f"Unexpected release source version: {version}"
+candidate = "1.1.2"
+assert version in {"1.0.0", "1.1.0", "1.1.1", candidate}, f"Unexpected release source version: {version}"
 switchboard.__version__ = candidate
 
 sys.path.insert(0, str(root / "scripts" / "upgrade"))
