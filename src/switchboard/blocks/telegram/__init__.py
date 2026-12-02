@@ -167,12 +167,9 @@ class TelegramBlock(ChatBlock):
             return [issue]
         steps = []
         if not self.token():
-            steps.append(f"no bot token: open the link from {self.name}_provision, or set {self.token_env}")
+            steps.append(f"no bot token: open the link from {self.name}_provision")
         if self._rejected:
-            if env_value(self.core.cfg.env, self.token_env):
-                steps.append(f"Telegram rejected the bot token. Replace {self.token_env}. Restart SwB.")
-            else:
-                steps.append("Telegram rejected the bot token. Open a new token link.")
+            steps.append(f"Telegram rejected the bot token. Open a new token link from {self.name}_provision.")
         if self._privacy and any(self.core.modes.resolve(self.name, label, str(chat))[0] in ("watch", "assist", "triage")
                                  for chat, label in self._groups.items()):
             steps.append("in @BotFather: /setprivacy, choose the bot, Disable, then remove and re-add the bot to the group")
@@ -186,8 +183,8 @@ class TelegramBlock(ChatBlock):
         if issue is None:
             return None
         _, args = issue
-        if variable := args.get("variable"):
-            return f"{RECEIVER_CONFLICT} Replace {variable} with the new token. Restart SwB."
+        if args.get("variable"):
+            return f"{RECEIVER_CONFLICT} Open a new token link from {self.name}_provision and save the new token."
         return RECEIVER_CONFLICT
 
     def _has_receiver_conflict(self) -> bool:

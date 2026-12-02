@@ -7,7 +7,6 @@ import json
 from typing import TYPE_CHECKING, Any
 
 from ...connect import public_https_prerequisite
-from ...env import env_value
 from ...guidance import routine_stub
 from ...targets import SLUG_RE
 from .. import BlockError
@@ -118,9 +117,7 @@ async def connect_steps(block: GrokRoutineBlock, kind: str, principal: Principal
         env_name = routine[f"{field}_env"]
         if (replace and field != replace) or (not replace and field != rejected and core.secret(env_name)):
             continue
-        if env_value(core.cfg.env, env_name):
-            steps.append({"by": "person", "do": f"Change {env_name} in .env and restart SwB."})
-        elif field == "url":
+        if field == "url":
             steps.append(block.token_step(principal, env_name, f"Enter the Grok routine's {label} through this private link.", url=True))
         else:
             instruction = f"Copy only the {label} value from the Grok routine. Enter it through this private link."

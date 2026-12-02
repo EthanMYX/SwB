@@ -98,19 +98,15 @@ def test_github_replace_all_uses_the_saved_personal_access_token(make):
     assert replacements["GITHUB_TOKEN"]["link"] != previous["GITHUB_TOKEN"]["link"]
 
 
-def test_github_replace_all_points_to_configuration_for_overrides(make):
+def test_github_replace_all_gives_claim_links_for_environment_values(make):
     env = {"SWITCHBOARD_KEY_OWNER": STATIC_KEY, "CUSTOM_HOOK_SECRET": INITIAL, "CUSTOM_APP_KEY": "fixture-key"}
     cfg = base_config(version=2, blocks={"mcp": {}, "github": {
         "secret_env": "CUSTOM_HOOK_SECRET", "app_id": 12345, "private_key_env": "CUSTOM_APP_KEY",
     }})
     core, client = make(cfg, env=env)
     steps = connect(client, {"replace": "all"})["next"]
-    assert steps == [{"by": "person", "do": instruction} for instruction in (
-        "Change CUSTOM_HOOK_SECRET in .env and restart SwB.",
-        "Change blocks.github.app_id in config/swb.yaml and restart SwB.",
-        "Change CUSTOM_APP_KEY in .env and restart SwB.",
-    )]
-    assert not core.store.q("SELECT 1 FROM claim_links")
+    assert len(steps) == 3 and all(step.get("link") for step in steps)
+    assert not any("restart" in step["do"].lower() or ".env" in step["do"] or "swb.yaml" in step["do"] for step in steps)
 
 
 @pytest.mark.parametrize("invalid", ["true", True, ["secret"]])

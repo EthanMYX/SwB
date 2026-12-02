@@ -872,7 +872,7 @@ def test_gateway_skips_optional_intent_and_reconnects_after_claim_rotation(disco
 
         before = status()
         assert not before["connected"] and before["setup"]["token_source"] is None
-        assert "discord_provision" in before["missing"][0] and "DISCORD_BOT_TOKEN" in before["missing"][0]
+        assert "discord_provision" in before["missing"][0] and "DISCORD_BOT_TOKEN" not in before["missing"][0]
         assert "application_id" in before["missing"][1]
         save(MOCK_TOKEN)
         client.portal.call(identify, first, MOCK_TOKEN)

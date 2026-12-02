@@ -263,7 +263,7 @@ def test_grok_late_rejection_does_not_flag_a_credential_resaved_in_flight(grok, 
 
 
 @pytest.mark.parametrize("status", [401, 403])
-def test_grok_environment_secret_requires_restart_instead_of_claim(make, monkeypatch, status):
+def test_grok_environment_secret_gets_a_claim_link(make, monkeypatch, status):
     cfg = base_config(version=2, blocks={"mcp": {}, "grok-routine": {"routines": {
         "grok-demo": {"url_env": "GROK_TEST_URL", "secret_env": "GROK_TEST_KEY"},
     }}})
@@ -279,8 +279,7 @@ def test_grok_environment_secret_requires_restart_instead_of_claim(make, monkeyp
     assert not payload(call(client, STATIC_KEY, test["tool"], test["arguments"]))["fired"]
     for choose in ({"name": "grok-demo"}, {"name": "grok-demo", "replace": "secret"}):
         [step] = connect(client, choose=choose)["next"]
-        assert step == {"by": "person", "do": "Change GROK_TEST_KEY in .env and restart SwB."}
-    assert not core.store.q("SELECT 1 FROM secrets")
+        assert step["link"] and "restart" not in step["do"].lower() and ".env" not in step["do"]
     assert not core.store.q("SELECT 1 FROM credential_rejections")
 
 

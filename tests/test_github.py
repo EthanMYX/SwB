@@ -1431,16 +1431,15 @@ async def test_stored_github_pat_rejections_from_verify_and_write(github):
         assert [row["target"] for row in core.audit.recent(action="credential_rejected")] == ["FIXTURE_PAT"]
 
 
-async def test_github_pat_environment_override_does_not_offer_a_claim(github):
+async def test_github_stored_pat_overrides_the_environment(github):
     def api(request):
-        assert request.headers["Authorization"] == "Bearer fixture-env-token"
+        assert request.headers["Authorization"] == "Bearer fixture-stored-token"
         return httpx.Response(401)
 
     async with github(env={"GITHUB_TOKEN": "fixture-env-token"}, http_transport=httpx.MockTransport(api)) as (core, _):
         core.claims.save_secret("GITHUB_TOKEN", "fixture-stored-token")
         await core.blocks["github"].refresh_installation()
-        assert not core._credential_rejections()
-        assert not core.audit.recent(action="credential_rejected")
+        assert core.audit.recent(action="credential_rejected")
 
 
 @pytest.mark.parametrize("unauthorized", ["/repos/acme/app/installation", "/app/installations/70/access_tokens", "/repos/acme/app/issues"])

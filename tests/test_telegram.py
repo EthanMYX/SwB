@@ -36,7 +36,7 @@ TOKEN = f"{BOT}:" + "fake_" * 8
 REJECTED = f"{BOT}:" + "invalid_" * 5
 NEW_TOKEN = f"{BOT + 1}:" + "new_" * 10
 CLAIM_KEY = "fake-owner-key-" + "x" * 32
-ENV_CONFLICT = f"{RECEIVER_CONFLICT} Replace TELEGRAM_BOT_TOKEN with the new token. Restart SwB."
+ENV_CONFLICT = f"{RECEIVER_CONFLICT} Open a new token link from telegram_provision and save the new token."
 GROUP, UNKNOWN = -1001111111111, -1002222222222
 BOT_NAME, ROUTINE_NAME = "ExampleSwbBot", 'Ops & <Build> "Desk"'
 
@@ -385,7 +385,7 @@ def test_missing_before_token_and_after_botfather_rejects_it(run, code, caplog):
         setup = block.setup()
         assert setup["bot_father_url"] == "https://t.me/BotFather"
         assert setup["token_source"] is None and setup["bot_url"] is None and setup["claim_pending"] is False
-        assert block.missing() == ["no bot token: open the link from telegram_provision, or set TELEGRAM_BOT_TOKEN"]
+        assert block.missing() == ["no bot token: open the link from telegram_provision"]
         provision = payload(call(c, STATIC_KEY, "telegram_provision", {}))
         assert provision["setup"]["claim_pending"] is True
         path = provision["link"].removeprefix(PUBLIC)
@@ -393,7 +393,7 @@ def test_missing_before_token_and_after_botfather_rejects_it(run, code, caplog):
         assert form.status_code == 200, form.text
         csrf = form.text.split('name="csrf" value="')[1].split('"')[0]
         assert c.post(path, headers=OWNER, data={"csrf": csrf, "token": REJECTED}).status_code == 200
-        assert c.portal.call(until, block.missing) == ["Telegram rejected the bot token. Open a new token link."]
+        assert c.portal.call(until, block.missing) == ["Telegram rejected the bot token. Open a new token link from telegram_provision."]
         assert not block.connected() and len(bot.calls["getMe"]) == 1
         assert REJECTED not in caplog.text
 
@@ -633,7 +633,7 @@ def test_claim_saves_token_and_reconnects_and_status_orders_remaining_setup(run)
     bot.privacy, bot.hidden = True, {GROUP}
     spaces = {"group": {"chats": [GROUP], "listen": [GROUP]}, "dm": {"owner_ids": [OWNER_ID]}}
     with run(token=None, bot=bot, spaces=spaces) as (core, c, block, _, _):
-        assert block.missing() == ["no bot token: open the link from telegram_provision, or set TELEGRAM_BOT_TOKEN",
+        assert block.missing() == ["no bot token: open the link from telegram_provision",
                                    "set blocks.telegram.spaces.group.owner_ids (DM the bot and look up your id in telegram_status)"]
         provision = payload(call(c, STATIC_KEY, "telegram_provision", {}))
         path = provision["link"].removeprefix(PUBLIC)
