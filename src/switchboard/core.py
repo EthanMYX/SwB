@@ -358,7 +358,7 @@ class Switchboard:
             stored = self.claims.secret(name)
         except InvalidToken:
             stored = None
-        if not stored and env_value(self.cfg.env, name):
+        if (not stored and env_value(self.cfg.env, name)) or (value is not None and stored and value != stored):
             return None
         return self.claims.credential_tag(name, value)
 
