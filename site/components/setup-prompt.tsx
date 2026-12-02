@@ -16,7 +16,8 @@ export function SetupPrompt({ name, lang = 'en', frozen = false }: { name: strin
   const text = readPrompt(name, frozen);
   return (
     <figure className="swb-prompt not-prose my-6 overflow-hidden rounded-lg border bg-fd-card">
-      <SetupPromptContent text={text} labels={labels[lang]} targets={name === 'muse' ? [] : ['claude', 'chatgpt']} />
+      <SetupPromptContent text={text} labels={labels[lang]} targets={name === 'muse' ? [] : ['claude', 'chatgpt']}
+        withAgents={name === 'deploy'} />
     </figure>
   );
 }
