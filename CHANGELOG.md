@@ -2,6 +2,18 @@
 
 This file records changes in each release. It follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.3] - 2026-12-02
+
+### Added
+
+Container images on GHCR carry a build provenance attestation. Check it with `gh attestation verify oci://ghcr.io/zhehanzhang/swb:1.1.3 --repo ZhehanZhang/SwB`. [#262](https://github.com/ZhehanZhang/SwB/pull/262)
+
+### Changed
+
+Every connect block turns on from one owner approval link. SwB loads the block at once and saves it, so the server keeps running. This covers Claude Projects, Grok Bot, Capy, webhooks, WeChat, iMessage, Discord, Telegram, Matrix, Feishu / Lark, dots, GitHub, Conductor and Slack. A value saved through a claim link takes priority over the same value in `.env`. [#263](https://github.com/ZhehanZhang/SwB/pull/263)
+
+Agent hints point to `connect` or `project_update` for each setup step. [#264](https://github.com/ZhehanZhang/SwB/pull/264)
+
 ## [1.1.2] - 2026-12-02
 
 ### Fixed
