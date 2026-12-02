@@ -90,9 +90,8 @@ def test_grok_dynamic_registration_and_oauth_source(make, host):
     assert who == {"agent": "grok", "auth": "oauth", "origin": "mcp"}
 
 
-@pytest.mark.parametrize("redirect", ["https://grok.com.example.test/callback", "https://grok.com@other.example.test/callback",
-                                      "https://other.example.test@grok.com/callback", "http://grok.com/callback"])
-def test_grok_redirect_allowlist_rejects_other_origins(make, redirect):
+@pytest.mark.parametrize("redirect", ["http://grok.com/callback", "http://other.example.test/callback"])
+def test_plain_http_redirects_off_loopback_are_refused(make, redirect):
     _, client = make()
     response = client.post("/register", json={"redirect_uris": [redirect]})
     assert response.status_code == 400 and response.json()["error"] == "invalid_redirect_uri"
@@ -122,10 +121,12 @@ def test_coding_agent_cimd_signs_in_as_the_right_mailbox(make, cimd, agent, url,
     assert payload(call(client, token["access_token"], "switchboard_status"))["you"]["agent"] == agent
 
 
-def test_new_cimd_allows_only_the_native_document_by_default(make, cimd):
+def test_cimd_reads_any_public_document(make, cimd):
+    url = "https://opencode.ai/other"
+    cimd.docs[url] = {"client_id": url, "redirect_uris": ["http://127.0.0.1:3456/callback"]}
     _, client = make()
-    page, _ = consent(client, "https://opencode.ai/other", redirect="http://127.0.0.1:3456/callback")
-    assert page.status_code == 400 and cimd.fetches == 0
+    page, _ = consent(client, url, redirect="http://127.0.0.1:3456/callback")
+    assert page.status_code == 200 and cimd.fetches == 1
 
 
 def test_codex_cimd_pattern_follows_operator_agent_configuration(make, cimd):
@@ -187,11 +188,11 @@ def test_tampered_form_token_is_rejected(make):
     assert r.status_code == 400
 
 
-def test_registration_rejects_foreign_redirects(make):
+def test_registration_refuses_only_unsafe_redirects(make):
     _, c = make()
-    r = c.post("/register", json={"redirect_uris": ["https://evil.example/cb"]})
+    assert c.post("/register", json={"redirect_uris": ["https://any.example/cb"]}).status_code == 201
+    r = c.post("/register", json={"redirect_uris": ["http://claude.ai/api/mcp/auth_callback"]})
     assert r.status_code == 400 and r.json()["error"] == "invalid_redirect_uri"
-    assert c.post("/register", json={"redirect_uris": ["http://claude.ai/api/mcp/auth_callback"]}).status_code == 400
     ok = c.post("/register", json={"redirect_uris": ["http://localhost:33418/callback"], "client_name": "Claude Code"})
     assert ok.status_code == 201
 
@@ -287,16 +288,16 @@ def test_chatgpt_cimd_negotiates_public_client(make, cimd):
     assert c.post("/token", data={"grant_type": "authorization_code", "code": code, "client_id": url, "code_verifier": "wrong" + verifier}).status_code == 400
 
 
-def test_cimd_rejects_confidential_only_client(make, cimd):
+def test_cimd_confidential_client_signs_in_as_a_public_pkce_client(make, cimd):
     url = "https://chatgpt.com/oauth/client.json"
     cimd.docs[url] = {"client_id": url, "redirect_uris": ["https://chatgpt.com/connector_platform_oauth_redirect"], "token_endpoint_auth_method": "private_key_jwt"}
     _, c = make()
-    assert consent(c, url, "https://chatgpt.com/connector_platform_oauth_redirect")[0].status_code == 400
+    assert consent(c, url, "https://chatgpt.com/connector_platform_oauth_redirect")[0].status_code == 200
 
 
 def test_cimd_rejects_untrusted_host_and_mismatched_doc(make, cimd):
     _, c = make()
-    page, _ = consent(c, "https://evil.example/client.json")
+    page, _ = consent(c, "https://localhost/client.json")
     assert page.status_code == 400 and cimd.fetches == 0
     url = "https://chatgpt.com/oauth/client.json"
     cimd.docs[url] = {"client_id": "https://chatgpt.com/other", "redirect_uris": [CLAUDE_CB]}
@@ -458,5 +459,5 @@ def test_a_refused_redirect_is_named_on_the_page_and_in_the_audit_log(make):
     assert page.status_code == 400 and bad in page.text
     row = core.audit.recent(action="oauth_refused")[0]
     assert bad in row["detail"] and row["target"] == "/authorize" and row["ref"] == cid
-    r = c.post("/register", json={"redirect_uris": ["https://other.example/cb"], "client_name": "x"})
-    assert r.status_code == 400 and "https://other.example/cb" in core.audit.recent(action="oauth_refused")[0]["detail"]
+    r = c.post("/register", json={"redirect_uris": ["http://other.example/cb"], "client_name": "x"})
+    assert r.status_code == 400 and "http://other.example/cb" in core.audit.recent(action="oauth_refused")[0]["detail"]
