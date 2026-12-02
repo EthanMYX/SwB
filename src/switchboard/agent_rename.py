@@ -48,12 +48,12 @@ def rename_agent(core: Switchboard, principal: Principal, old: str, new: str) ->
     if old in cfg.source_names.values() or any(cfg.inbox_keys.get(key.name) == old for key in cfg.static_keys):
         raise ConnectError("Choose a paired agent with a separate name from the sign-in settings.")
     if any((route.get("match") or {}).get("agent") == old for route in cfg.routes):
-        raise ConnectError("Remove the agent's entries in routes from the SwB config. Restart SwB and try again.")
+        raise ConnectError("This agent has routes that the server owner set. Keep this name, or pair a new agent under the new name.")
     for limits in (cfg.key_scopes, cfg.key_tools, cfg.key_targets):
         original = limits.get(old)
         expected = None if original is None else tuple(new_scope if value == old_scope else value for value in original)
         if limits.get(new) != expected:
-            raise ConnectError("Copy the agent's access rules to the new name in the SwB config. Restart SwB and try again.")
+            raise ConnectError("This agent has access rules that the server owner set. Keep this name, or pair a new agent under the new name.")
     resources = [(f"target:{old}", f"target:{new}"), (f"target:{old_scope}", f"target:{new_scope}"),
                  (f"memory:{old_scope}", f"memory:{new_scope}")]
 

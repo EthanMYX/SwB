@@ -1049,8 +1049,8 @@ class CapyBlock(Block):
             else:
                 out["candidates"]["capy_project"] = [{"id": c["id"], "name": c.get("name"), "code": c.get("code"),
                                                       "repos": [r.get("repoFullName") for r in c.get("repos") or []]} for c in pick]
-                out["notes"].append(f"{len(pick)} Capy projects match by {how}; ask the owner which one and set links.capy_project"
-                                    if pick else "no Capy project matches its repos or name; ask the owner, or set links.capy_project")
+                out["notes"].append(f"{len(pick)} Capy projects match by {how}; ask the owner which one and save it with project_update links.capy_project"
+                                    if pick else "no Capy project matches its repos or name; ask the owner which one and save it with project_update links.capy_project")
         if not capy_id:
             out["notes"].append("not linked, so no route was added; the global route still applies")
             return out

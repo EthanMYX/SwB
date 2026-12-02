@@ -188,7 +188,7 @@ class LarkBlock(ChatBlock):
             return ["Save the Request URL in Events & Callbacks on the Open Platform."]
         if self._bot is None:
             return ["Publish the app version. Then send a direct message to the bot."]
-        return [f"Add the confirmed open ID to blocks.{self.name}.spaces.{space.label}.owner_ids. Restart SwB."
+        return [f"Call connect for {self.name} and approve the owner of {space.label}."
                 for space in self.spaces.values() if not self.owners(space)]
 
     def setup(self) -> dict[str, Any]:
@@ -224,7 +224,7 @@ class LarkBlock(ChatBlock):
             return {"done": done, "next": [approval], "setup": self.setup()}
         unowned = [space for space in self.spaces.values() if not self.owners(space)]
         owners = [chat["user_id"] for chat in reversed(self._chats.values()) if chat.get("user_id")]
-        steps = [{"by": "you", "do": step} for step in self.missing() if ".owner_ids" not in step]
+        steps = [{"by": "you", "do": step} for step in self.missing() if "approve the owner" not in step]
         for space in unowned:
             if owners:
                 steps.append(self.core.registrations.request(principal, block=self.name, kind="owner", label=f"{owners[0]} as the owner of {space.label}",
