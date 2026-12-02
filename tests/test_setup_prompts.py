@@ -114,7 +114,7 @@ def test_connect_wechat_asks_about_the_binding_before_enabling_the_block(make):
     first = payload(call(client, STATIC_KEY, "connect", {"what": "wechat"}))
     assert "another app already uses this ClawBot" in first["next"][0]["do"]
     separate = payload(call(client, STATIC_KEY, "connect", {"what": "wechat", "choose": {"existing_binding": False}}))
-    assert "use: wechat" in separate["next"][0]["snippet"]
+    assert separate["next"][0]["link"]
 
 
 @pytest.mark.parametrize("what", ("discord", "slack", "telegram", "wechat"))
@@ -128,10 +128,7 @@ def test_new_chat_connect_uses_the_selected_project(make, what):
         assert first["next"][0]["call"]["arguments"]["project"] == "project:example"
         choose["existing_binding"] = False
     setup = payload(call(client, STATIC_KEY, "connect", {**args, "choose": choose}))
-    if what in ("discord", "slack", "telegram"):
-        assert setup["next"][0]["link"] and setup["next"][1]["call"]["arguments"]["what"] == what
-        return
-    assert "project: example" in setup["next"][0]["snippet"]
+    assert setup["next"][0]["link"] and setup["next"][1]["call"]["arguments"]["what"] == what
 
 
 def test_connect_telegram_suggests_a_main_before_avatar_setup(make, monkeypatch):
