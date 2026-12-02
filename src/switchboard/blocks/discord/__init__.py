@@ -37,7 +37,7 @@ FATAL_STEPS = {
     4011: "Discord requires sharding for this bot. Use a bot that does not require sharding.",
     4012: "Discord no longer accepts this Gateway API version. Upgrade SwB.",
     4013: "Discord rejected the Gateway intents. Upgrade SwB.",
-    4014: "Turn on Message Content Intent under Bot in the Discord Developer Portal, or set message_content: false and lose follow-ups without a mention.",
+    4014: "Turn on Message Content Intent under Bot in the Discord Developer Portal. Then call connect for discord again.",
 }
 WEBHOOK_TOKEN_RE = re.compile(r"[A-Za-z0-9_-]+")
 PERSONA_NAME_RE = re.compile(r"discord|clyde", re.IGNORECASE)

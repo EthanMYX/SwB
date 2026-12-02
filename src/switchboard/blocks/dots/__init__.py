@@ -321,7 +321,7 @@ class DotsBlock(Block):
                 channel = made["channel"]["id"]
                 self.slack_engine.store.audit("agent:dots", "relay_channel_created", self.workspace, channel=channel, name=name)
         if channel is None:
-            self.problems_.append(f"no relay channel #{name} in {self.workspace}; create it, or set create: true and give the user token groups:write")
+            self.problems_.append(f"no relay channel #{name} in {self.workspace}: create the private channel #{name}, then call connect for dots again")
             return None
         self.core.store.x("INSERT INTO dot_relays(workspace, channel, created) VALUES (?,?,1) ON CONFLICT(workspace) DO UPDATE SET channel = excluded.channel",
                           (self.workspace, channel))

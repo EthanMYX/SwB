@@ -133,7 +133,7 @@ def test_rename_refuses_names_in_use_and_preserves_key_limits(make):
     assert "in use" in error_text(request("paired-old", "paired-new"))
     assert "Rename the SWB_KEY_CAPY environment variable" in error_text(request("capy", "replacement"))
     core.cfg.key_tools["paired-old"] = ("inbox",)
-    assert "Copy the agent's access rules" in error_text(request("paired-old", "replacement"))
+    assert "access rules that the server owner set" in error_text(request("paired-old", "replacement"))
     assert core.auth.verify_bearer(key).source == "paired-old"
     core.cfg.key_tools["replacement"] = ("inbox",)
     assert payload(request("paired-old", "replacement"))["new"] == "replacement"
