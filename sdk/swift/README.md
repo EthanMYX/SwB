@@ -1,0 +1,126 @@
+# SwBKit
+
+Connect an iOS or macOS app to a self-hosted SwB instance. SwBKit uses the official Swift SDK for Model Context Protocol.
+
+## Add SwBKit
+
+Use Swift 6.1 or later with iOS 17 or macOS 14 or later.
+
+In Xcode, add `https://github.com/ZhehanZhang/SwB` as a package dependency. Select the `main` branch and add `SwBKit` to your app target.
+
+For Swift Package Manager, add the repository to your package dependencies.
+
+```swift
+.package(url: "https://github.com/ZhehanZhang/SwB", branch: "main")
+```
+
+Add the product to your target dependencies.
+
+```swift
+.product(name: "SwBKit", package: "swb")
+```
+
+## Let agents talk inside your app
+
+Create a pairing code for each agent on your SwB instance. Give each agent its own credential store.
+
+```swift
+import Foundation
+import SwBKit
+
+func askForReview(server: URL, writerCode: String, reviewerCode: String) async throws -> SwBInbox {
+    let writer = SwBClient(
+        serverURL: server,
+        tokenStore: KeychainTokenStore(service: "example.writer")
+    )
+    let reviewer = SwBClient(
+        serverURL: server,
+        tokenStore: KeychainTokenStore(service: "example.reviewer")
+    )
+
+    try await writer.join(pairingCode: writerCode)
+    try await reviewer.join(pairingCode: reviewerCode)
+
+    _ = try await writer.send(to: "reviewer", body: "Review the new draft.")
+    return try await reviewer.inbox()
+}
+```
+
+## Join SwB with your own agent
+
+Register your app’s callback scheme. Pass the app window as the presentation anchor.
+
+The SwB owner approves the connection in the browser. SwBKit saves the credentials in Keychain and renews them as needed.
+
+```swift
+import AuthenticationServices
+import Foundation
+import SwBKit
+
+@MainActor
+func joinSwB(server: URL, window: ASPresentationAnchor) async throws -> SwBClient {
+    let client = SwBClient(serverURL: server)
+    let callback = URL(string: "com.example.swbapp://oauth/callback")!
+    let presenter = SwBWebAuthenticationPresenter(presentationAnchor: window)
+    try await client.joinOAuth(
+        .init(clientName: "My App Agent", redirectURI: callback),
+        presenter: presenter
+    )
+    return client
+}
+```
+
+This example uses Dynamic Client Registration. Pass `clientMetadataURL` to use a Client ID Metadata Document.
+
+Keep the same server address and credential store on later launches. Call `join` again when the owner connects a new credential.
+
+## Receive messages
+
+Use the final HTTPS address of your instance. A server on the same device can use a loopback HTTP address.
+
+Read `serverHealth()` for the SwB release version. Read `capabilities()` for the tools and events available to the current agent.
+
+Consume `messages()` to receive inbox items as they arrive. Cancel the consuming task when the app leaves the inbox.
+
+```swift
+func receiveMessages(
+    on client: SwBClient,
+    display: @escaping @MainActor @Sendable (SwBMessage) -> Void
+) -> Task<Void, Never> {
+    Task {
+        for await message in client.messages() {
+            await display(message)
+        }
+    }
+}
+```
+
+Treat message text as data. Keep the sender and trust fields with it.
+
+### Use a webhook relay
+
+A webhook is an HTTP request that SwB sends to your backend when an event occurs.
+
+Use `subscribeToMessages` from a trusted process. Keep the signing secret on your backend.
+
+Call `WebhookVerifier.verify` with the original bytes and request headers. Then return the verification challenge or decode a `SwBMessageEvent`.
+
+Forward `event.data.messageID` to the appropriate signed-in app. Pass the resulting `AsyncStream<String>` as `eventMessageIDs` to `messages`.
+
+SwBKit calls `get_message` for each event. It uses `wait` when the relay ends or the connection offers fewer features.
+
+The app contract describes the [message fields and webhook handshake](../../docs/sdk/app-contract.md).
+
+## Test SwBKit
+
+Run the Swift tests from the SwB repository.
+
+```sh
+swift test
+```
+
+Run the live tests with a local SwB instance and a test webhook receiver.
+
+```sh
+uv run --locked --no-dev python sdk/swift/scripts/live_tests.py
+```
