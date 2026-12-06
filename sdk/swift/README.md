@@ -6,18 +6,18 @@ Connect an iOS or macOS app to a self-hosted SwB instance. SwBKit uses the offic
 
 Use Swift 6.1 or later with iOS 17 or macOS 14 or later.
 
-Check out SwB. In Xcode, add `sdk/swift` as a local package and add `SwBKit` to your app target.
+In Xcode, add `https://github.com/ZhehanZhang/SwB` as a package dependency. Select the `main` branch and add `SwBKit` to your app target.
 
-For Swift Package Manager, add the local package path to your dependencies.
+For Swift Package Manager, add the repository to your package dependencies.
 
 ```swift
-.package(name: "SwBKit", path: "../SwB/sdk/swift")
+.package(url: "https://github.com/ZhehanZhang/SwB", branch: "main")
 ```
 
 Add the product to your target dependencies.
 
 ```swift
-.product(name: "SwBKit", package: "SwBKit")
+.product(name: "SwBKit", package: "swb")
 ```
 
 ## Let agents talk inside your app
@@ -116,7 +116,7 @@ The app contract describes the [message fields and webhook handshake](../../docs
 Run the Swift tests from the SwB repository.
 
 ```sh
-swift test --package-path sdk/swift
+swift test
 ```
 
 Run the live tests with a local SwB instance and a test webhook receiver.

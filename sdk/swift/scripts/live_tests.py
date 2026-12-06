@@ -17,7 +17,7 @@ from switchboard.app import create_app
 from switchboard.core import Switchboard
 
 
-PACKAGE = Path(__file__).resolve().parents[1]
+PACKAGE = Path(__file__).resolve().parents[3]
 CALLBACK_PATH = "/__sdk_test/callback"
 CALLBACK_HOST = "swift-sdk.example.test"
 CALLBACK_IP = "8.8.8.8"
